@@ -63,7 +63,9 @@ module ia780i_golden_top
   //---------------------------------------------------------------------------
   // General Clocks
   //---------------------------------------------------------------------------
-  input              USER_CLK,
+  input              USER_CLK
+`ifdef not_yet
+  ,
   input              U1PPS,
   input              CLKA,
   //---------------------------------------------------------------------------
@@ -213,11 +215,90 @@ module ia780i_golden_top
   input              EMAC_RX_CLK,
   input              EMAC_RX_CTL,
   input        [3:0] EMAC_RXD
+`endif
   );
 
 // The BMC_IF_PRESENT_L must be driven to ensure proper BMC operation.
 // When the Bittware BMC FPGA IP is integrated into the design, comment out the statement below (and connect BMC_IF_PRESENT_L to the IP).
 assign BMC_IF_PRESENT_L = 1'b1;
 
+pcie8x8x pcie8x8x
+(
+.clk_clk     (USER_CLK),
+.reset_reset (1'b0),
+
+.intel_pcie_rtile_mcdma_0_refclk0_clk         (PCIE_REFCLK0),
+.intel_pcie_rtile_mcdma_0_refclk1_clk         (PCIE_REFCLK1),
+.intel_pcie_rtile_mcdma_0_pin_perst_reset_n   (PERST_L),
+
+// ===== PCIe x16 RX =====
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in0 (PCIE_RX_P[0]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in0 (PCIE_RX_N[0]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in1 (PCIE_RX_P[1]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in1 (PCIE_RX_N[1]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in2 (PCIE_RX_P[2]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in2 (PCIE_RX_N[2]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in3 (PCIE_RX_P[3]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in3 (PCIE_RX_N[3]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in4 (PCIE_RX_P[4]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in4 (PCIE_RX_N[4]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in5 (PCIE_RX_P[5]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in5 (PCIE_RX_N[5]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in6 (PCIE_RX_P[6]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in6 (PCIE_RX_N[6]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in7 (PCIE_RX_P[7]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in7 (PCIE_RX_N[7]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in8 (PCIE_RX_P[8]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in8 (PCIE_RX_N[8]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in9 (PCIE_RX_P[9]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in9 (PCIE_RX_N[9]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in10(PCIE_RX_P[10]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in10(PCIE_RX_N[10]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in11(PCIE_RX_P[11]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in11(PCIE_RX_N[11]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in12(PCIE_RX_P[12]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in12(PCIE_RX_N[12]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in13(PCIE_RX_P[13]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in13(PCIE_RX_N[13]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in14(PCIE_RX_P[14]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in14(PCIE_RX_N[14]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in15(PCIE_RX_P[15]),
+.intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in15(PCIE_RX_N[15]),
+
+// ===== PCIe x16 TX =====
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out0 (PCIE_TX_P[0]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out0 (PCIE_TX_N[0]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out1 (PCIE_TX_P[1]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out1 (PCIE_TX_N[1]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out2 (PCIE_TX_P[2]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out2 (PCIE_TX_N[2]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out3 (PCIE_TX_P[3]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out3 (PCIE_TX_N[3]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out4 (PCIE_TX_P[4]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out4 (PCIE_TX_N[4]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out5 (PCIE_TX_P[5]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out5 (PCIE_TX_N[5]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out6 (PCIE_TX_P[6]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out6 (PCIE_TX_N[6]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out7 (PCIE_TX_P[7]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out7 (PCIE_TX_N[7]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out8 (PCIE_TX_P[8]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out8 (PCIE_TX_N[8]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out9 (PCIE_TX_P[9]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out9 (PCIE_TX_N[9]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out10(PCIE_TX_P[10]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out10(PCIE_TX_N[10]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out11(PCIE_TX_P[11]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out11(PCIE_TX_N[11]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out12(PCIE_TX_P[12]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out12(PCIE_TX_N[12]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out13(PCIE_TX_P[13]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out13(PCIE_TX_N[13]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out14(PCIE_TX_P[14]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out14(PCIE_TX_N[14]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out15(PCIE_TX_P[15]),
+.intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out15(PCIE_TX_N[15])
+
+);
 endmodule // ia780i_golden_top
 

@@ -30,7 +30,7 @@
 # -- None
 # ------------------------------------------------------------------------------ #
 
-set_global_assignment -name LAST_QUARTUS_VERSION "24.1.0 Pro Edition"
+set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 Pro Edition"
 set_global_assignment -name TOP_LEVEL_ENTITY ia780i_golden_top
 set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
 
@@ -126,9 +126,20 @@ set_instance_assignment -name HSSI_PARAMETER "vsr_mode=VSR_MODE_HIGH_LOSS" -to Q
 set_instance_assignment -name HSSI_PARAMETER "vsr_mode=VSR_MODE_HIGH_LOSS" -to QSFPDD1_RX_P[6] -entity ia780i_golden_top
 set_instance_assignment -name HSSI_PARAMETER "vsr_mode=VSR_MODE_HIGH_LOSS" -to QSFPDD1_RX_P[7] -entity ia780i_golden_top
 
+
 # Uncomment/comment for your preferred top level.
 #set_global_assignment -name VHDL_FILE ia780i_golden_top.vhd
 set_global_assignment -name VERILOG_FILE ia780i_golden_top.v
 
 set_global_assignment -name SDC_FILE ia780i_golden_top.sdc
 
+source chai_nvm.tcl
+
+set_global_assignment -name QSYS_FILE pcie8x8x.qsys
+set_global_assignment -name IP_FILE  ./ip/pcie8x8x/pcie8x8x_chai_nvm_0.ip
+set_global_assignment -name IP_FILE  ./ip/pcie8x8x/pcie8x8x_pcie_bam_interpreter_0.ip
+set_global_assignment -name IP_FILE  ./ip/pcie8x8x/pcie8x8x_pcie_bam_interpreter_1.ip
+set_global_assignment -name IP_FILE  ./ip/pcie8x8x/pcie8x8x_s10_user_rst_clkgate_0.ip
+set_global_assignment -name IP_FILE  ./ip/pcie8x8x/pcie8x8x_reset_in.ip
+set_global_assignment -name IP_FILE  ./ip/pcie8x8x/pcie8x8x_clock_in.ip
+set_global_assignment -name IP_FILE  ./ip/pcie8x8x/pcie8x8x_intel_pcie_rtile_mcdma_0.ip

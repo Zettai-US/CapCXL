@@ -21,6 +21,7 @@ module intel_pcie_bam_interpreter_hw #(
    parameter PFNUM_WIDTH      = 3,
    parameter VFNUM_WIDTH      = 11,
    parameter BAM_ENABLE       = 0,
+   parameter BAS_ENABLE       = 0,
    parameter MAP_BAR          = 0,
    parameter MAP_PF           = 0,
    parameter MAP_VF           = 0,
