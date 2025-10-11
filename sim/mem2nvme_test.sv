@@ -77,6 +77,8 @@ class mytest extends apci_testcase_base;
     mem_callbacks     cb;
     apci_func_info    mem_funcs[$];
     apci_func_info    ctrl_funcs[$];
+    int               mem_ports[$];
+    int               ctrl_ports[$];
 
     enumerate_devices(mgrs);
     cb = register_mem_callback();
@@ -106,24 +108,30 @@ class mytest extends apci_testcase_base;
         string role = classify_device(func);
 
         if (role == "mem2nvme") begin
+          int port_id = derive_port_id(func);
           if (func.mem_ranges.size == 0) begin
             test_log.warn($psprintf("mem2nvme: device %0s reports no memory BARs",
                                     apci_sprint_bdf(func.bdf)));
           end else begin
             ctrl_funcs.push_back(func);
-            test_log.info($psprintf("mem2nvme: queued mem2nvme endpoint %0s window_bar=%h ctrl_bar=%h",
+            ctrl_ports.push_back(port_id);
+            test_log.info($psprintf("mem2nvme: queued mem2nvme endpoint %0s port=%0d window_bar=%h ctrl_bar=%h",
                                     apci_sprint_bdf(func.bdf),
+                                    port_id,
                                     func.mem_ranges[0].base,
                                     (func.mem_ranges.size > 1) ? func.mem_ranges[1].base : 64'h0));
           end
         end else if (role == "pcie_vmem") begin
+          int port_id = derive_port_id(func);
           if (func.mem_ranges.size == 0) begin
             test_log.warn($psprintf("mem2nvme: pcie_vmem %0s reports no memory BARs",
                                     apci_sprint_bdf(func.bdf)));
           end else begin
             mem_funcs.push_back(func);
-            test_log.info($psprintf("mem2nvme: detected pcie_vmem memory window %0s bar=%h",
+            mem_ports.push_back(port_id);
+            test_log.info($psprintf("mem2nvme: detected pcie_vmem memory window %0s port=%0d bar=%h",
                                     apci_sprint_bdf(func.bdf),
+                                    port_id,
                                     func.mem_ranges[0].base));
           end
         end else begin
@@ -143,8 +151,10 @@ class mytest extends apci_testcase_base;
     begin
       program_nvme_path(seq_util,
                         mem_funcs[0],
+                        mem_ports[0],
                         mem_funcs[0].mem_ranges[0],
                         ctrl_funcs[0],
+                        ctrl_ports[0],
                         ctrl_funcs[0].mem_ranges[0],
                         sq_base,
                         cq_base,
@@ -180,6 +190,16 @@ class mytest extends apci_testcase_base;
     end
 
     return null;
+  endfunction
+
+  function automatic int derive_port_id(apci_func_info func);
+    apci_device_mgr mgr = func.get_device_mgr();
+    if (mgr == null) begin
+      test_log.warn($psprintf("mem2nvme: unable to determine port for %0s; defaulting to port0",
+                              apci_sprint_bdf(func.bdf)));
+      return 0;
+    end
+    return int'(mgr.bus_num.df.dev);
   endfunction
 
   // Block until the root complex finishes enumerating all devices.
@@ -222,20 +242,24 @@ class mytest extends apci_testcase_base;
       apci_func_info  func,
       bit             is_write,
       bit [63:0]      addr,
-      int unsigned    length_dw = 1);
+      int unsigned    length_dw = 1,
+      int             port_id   = -1);
     apci_transaction tr;
 
     tr      = seq_util.create_tr(func, is_write, APCI_TRANS_mem, length_dw);
     tr.tc   = 0;
     tr.addr = addr;
+    tr.port_id = port_id;
     return tr;
   endfunction
 
   // Program queue locations, wait for traffic, then stage completion data.
   task automatic program_nvme_path(apci_seq_util   seq_util,
                                    apci_func_info  mem_func,
+                                   int             mem_port_id,
                                    apci_bar_t      mem_bar,
                                    apci_func_info  ctrl_func,
+                                   int             ctrl_port_id,
                                    apci_bar_t      ctrl_bar,
                                    bit [63:0]      sq_base,
                                    bit [63:0]      cq_base,
@@ -258,42 +282,42 @@ class mytest extends apci_testcase_base;
                             apci_sprint_bdf(mem_func.bdf)));
 
     // Prime the BAR by issuing a read.
-    status_probe_tr = make_mem_transaction(seq_util, ctrl_func, 0, ctrl_bar.base);
+    status_probe_tr = make_mem_transaction(seq_util, ctrl_func, 0, ctrl_bar.base, 1, ctrl_port_id);
     rc_app_bfm.post_transaction(status_probe_tr);
     status_probe_tr.wait_done(test_info.wait_tr_done, "wait mbar probe");
 
     // Configure control and queue bases.
-    ctrl_tr = make_mem_transaction(seq_util, ctrl_func, 1, ctrl_bar.base + NVME_CTRL_OFFSET);
+    ctrl_tr = make_mem_transaction(seq_util, ctrl_func, 1, ctrl_bar.base + NVME_CTRL_OFFSET, 1, ctrl_port_id);
     ctrl_tr.payload.delete();
     ctrl_tr.payload.push_back(NVME_ENABLE_VALUE);
     rc_app_bfm.post_transaction(ctrl_tr);
 
-    sq_base_tr = make_mem_transaction(seq_util, ctrl_func, 1, ctrl_bar.base + NVME_SQ_BASE_OFFSET, 2);
+    sq_base_tr = make_mem_transaction(seq_util, ctrl_func, 1, ctrl_bar.base + NVME_SQ_BASE_OFFSET, 2, ctrl_port_id);
     sq_base_tr.payload.delete();
     sq_base_tr.payload.push_back(sq_base[31:0]);
     sq_base_tr.payload.push_back(sq_base[63:32]);
     rc_app_bfm.post_transaction(sq_base_tr);
 
-    cq_base_tr = make_mem_transaction(seq_util, ctrl_func, 1, ctrl_bar.base + NVME_CQ_BASE_OFFSET, 2);
+    cq_base_tr = make_mem_transaction(seq_util, ctrl_func, 1, ctrl_bar.base + NVME_CQ_BASE_OFFSET, 2, ctrl_port_id);
     cq_base_tr.payload.delete();
     cq_base_tr.payload.push_back(cq_base[31:0]);
     cq_base_tr.payload.push_back(cq_base[63:32]);
     rc_app_bfm.post_transaction(cq_base_tr);
 
-    ready_tr = make_mem_transaction(seq_util, ctrl_func, 1, ctrl_bar.base + NVME_READY_OFFSET);
+    ready_tr = make_mem_transaction(seq_util, ctrl_func, 1, ctrl_bar.base + NVME_READY_OFFSET, 1, ctrl_port_id);
     ready_tr.payload.delete();
     ready_tr.payload.push_back(NVME_ENABLE_VALUE);
     rc_app_bfm.post_transaction(ready_tr);
 
     // access memory region and wait for the nvme sq db req sent.
-    doorbell_poll_tr = make_mem_transaction(seq_util, mem_func, 0, mem_bar.base);
+    doorbell_poll_tr = make_mem_transaction(seq_util, mem_func, 0, mem_bar.base, 1, mem_port_id);
     rc_app_bfm.post_transaction(doorbell_poll_tr);
 
     test_log.info("mem2nvme: waiting for submission queue doorbell");
     @cb.m_event;
 
     // Mirror the submission queue entry.
-    sq_read_tr = make_mem_transaction(seq_util, ctrl_func, 0, ctrl_bar.base + NVME_SQ_WINDOW, 16);
+    sq_read_tr = make_mem_transaction(seq_util, ctrl_func, 0, ctrl_bar.base + NVME_SQ_WINDOW, 16, ctrl_port_id);
     rc_app_bfm.post_transaction(sq_read_tr);
     test_log.info("mem2nvme: waiting for submission queue entry readback");
     sq_read_tr.wait_done(test_info.wait_tr_done, "wait sq entry");
@@ -305,7 +329,8 @@ class mytest extends apci_testcase_base;
                                      ctrl_func,
                                      1,
                                      ctrl_bar.base + NVME_DATA_WINDOW,
-                                     DATA_CHUNK_DW);
+                                     DATA_CHUNK_DW,
+                                     ctrl_port_id);
       rc_app_bfm.post_transaction(data_tr);
     end
 
@@ -321,7 +346,8 @@ class mytest extends apci_testcase_base;
                                        ctrl_func,
                                        1,
                                        ctrl_bar.base + NVME_CQ_WINDOW,
-                                       4);
+                                       4,
+                                       ctrl_port_id);
     cq_write_tr.payload.delete();
     cq_write_tr.payload.push_back(cqe_data[3*32 +: 32]);
     cq_write_tr.payload.push_back(cqe_data[2*32 +: 32]);
