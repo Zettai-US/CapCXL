@@ -10,194 +10,354 @@ import apci_pkg::*;
 import apci_pkg_test::*;
 `include "apci_defines.svh"
 
+// Captures memory accesses and raises an event once a queue doorbell fires.
 class mem_callbacks extends apci_callbacks;
   apci_device bfm_handle;
   event m_event;
 
   function new(apci_device bfm_handle);
-		this.bfm_handle = bfm_handle;
+    this.bfm_handle = bfm_handle;
   endfunction
 
   virtual function void read_mem_cb(
     input bit             is_host_mem,
-    input bit[63:0]       addr       ,
-    input bit[31:0]       ndw        ,
-    input bit[3:0]        first_be   ,
-    input bit[3:0]        last_be    ,
-    ref   bit[31:0]       va[]       ,
-    input avery_data_base src         );
-		test_log.info($psprintf("read me cb: ADDR %0h, NDW %0h, FBE %0h, LBE  %0h,",
-	    addr, ndw, first_be, last_be));
-	  -> m_event;
+    input bit[63:0]       addr,
+    input bit[31:0]       ndw,
+    input bit[3:0]        first_be,
+    input bit[3:0]        last_be,
+    ref   bit[31:0]       va[],
+    input avery_data_base src
+  );
+    test_log.info($psprintf("mem2nvme: read_cb addr=%0h ndw=%0h fbe=%0h lbe=%0h",
+                            addr, ndw, first_be, last_be));
+    -> m_event;
   endfunction
 
   virtual function void write_mem_cb(
     input bit             is_host_mem,
-    input bit[63:0]       addr       ,
-    input bit[3:0]        first_be   ,
-    input bit[3:0]        last_be    ,
-    ref   bit[31:0]       va[]       ,
+    input bit[63:0]       addr,
+    input bit[3:0]        first_be,
+    input bit[3:0]        last_be,
+    ref   bit[31:0]       va[],
     input avery_data_base src
-		);
-		test_log.info($psprintf("write mem cb: ADDR %0h, FBE %0h, LBE  %0h,",
-	    addr, first_be, last_be));
-	  -> m_event;
+  );
+    test_log.info($psprintf("mem2nvme: write_cb addr=%0h fbe=%0h lbe=%0h",
+                            addr, first_be, last_be));
+    -> m_event;
   endfunction
 endclass
 
 class mytest extends apci_testcase_base;
+  localparam time        ENUM_TIMEOUT_PS         = 1_000_000_000;       // 1 ms @ 1 ps time unit
+  localparam bit [15:0]  AVERY_VENDOR_ID         = 16'h1172;
+  localparam bit [15:0]  DEVICE_ID_PCIE_VMEM     = 16'h0000;
+  localparam bit [15:0]  DEVICE_ID_MEM2NVME      = 16'h0001;
+  localparam bit [63:0]  NVME_CTRL_OFFSET        = 64'h0000_0000_0000_3200;
+  localparam bit [63:0]  NVME_SQ_BASE_OFFSET     = 64'h0000_0000_0000_3300;
+  localparam bit [63:0]  NVME_CQ_BASE_OFFSET     = 64'h0000_0000_0000_3400;
+  localparam bit [63:0]  NVME_READY_OFFSET       = 64'h0000_0000_0000_0010;
+  localparam bit [63:0]  NVME_SQ_WINDOW          = 64'h0000_0001_8000_0000;
+  localparam bit [63:0]  NVME_DATA_WINDOW        = 64'h0000_0001_1000_0000;
+  localparam bit [63:0]  NVME_CQ_WINDOW          = 64'h0000_0001_9000_0000;
+  localparam bit [31:0]  NVME_ENABLE_VALUE       = 32'h0000_0001;
+  localparam int unsigned DATA_CHUNK_DW          = 512 / 4;
+  localparam int unsigned NUM_DATA_CHUNKS        = 8;
+
   function new();
-		super.new("mem2nvme_test");
+    super.new("mem2nvme_test");
   endfunction
 
   virtual task test_body();
-		apci_device_mgr  mgrs[$];
-		apci_seq_util    seq0 = new(bfm, rc_app_bfm);
-		apci_addr_range_t ranges[$];
-		bit [63:0] sq_base;
-		bit [63:0] cq_base;
-		bit [63:0] hmem;
-		mem_callbacks cb;
+    apci_device_mgr   mgrs[$];
+    apci_seq_util     seq_util = new(bfm, rc_app_bfm);
+    apci_addr_range_t host_mem_ranges[$];
+    bit [63:0]        host_mem_top;
+    bit [63:0]        sq_base;
+    bit [63:0]        cq_base;
+    mem_callbacks     cb;
+    apci_func_info    mem2nvme_funcs[$];
+    apci_func_info    pcie_vmem_funcs[$];
 
-		// wait for bus enumeration finish
-		rc_app_bfm.collect_devices(-1, mgrs);
-		// and wait for enumeration done
-		foreach(mgrs[i]) begin
-	    mgrs[i].wait_configured(1e9);
-		end
+    enumerate_devices(mgrs);
+    cb = register_mem_callback();
+    log_device_identity(mgrs);
 
-		cb = new(rc);
-		rc.append_callback(cb);
+    rc.get_host_mem_ranges(host_mem_ranges);
+    report_host_mem_ranges(host_mem_ranges);
 
-		rc.get_host_mem_ranges(ranges);
-		foreach (ranges[i]) begin
-	    test_log.info($psprintf("mem2nvme: Host mem range[%0d]: %s", i, apci_sprint_addr_range(ranges[i])));
-		end
-		hmem    = ranges[0].base + ranges[0].len;
-		sq_base = hmem + 32'h1_0000;
-		cq_base = hmem + 32'h2_0000;
-	  test_log.info($psprintf("mem2nvme: hmem=%h, sq=%h, cq=%h", hmem, sq_base, cq_base));
+    if (host_mem_ranges.size == 0) begin
+      test_log.fatal("mem2nvme: no host memory ranges discovered");
+    end
 
-		// find a memory BAR in the endpoints
-		foreach (mgrs[i])  begin
-	    if (mgrs[i].dev_type inside {APCI_DEVICE_ep, APCI_DEVICE_legacy_ep}) begin
-				foreach (mgrs[i].finfs[j]) begin
-		    	apci_func_info func = mgrs[i].finfs[j];
-		    	if (func.mem_ranges.size > 0) begin
-						apci_transaction tr;
-						apci_bar_t vbar = func.mem_ranges[0];
-						apci_bar_t mbar = func.mem_ranges[1];
-						test_log.info($psprintf("mem2nvme: vbar %h", vbar.base));
-						test_log.info($psprintf("mem2nvme: mbar %h", mbar.base));
+    host_mem_top = host_mem_ranges[0].base + host_mem_ranges[0].len;
+    sq_base      = host_mem_top + 32'h1_0000;
+    cq_base      = host_mem_top + 32'h2_0000;
 
-						test_log.info($psprintf("mem2nvme: read reg"));
-		    		tr = seq0.create_tr(func, 0/*read*/, APCI_TRANS_mem);
-		    		tr.tc = 0;
-		    		tr.addr = mbar.base;
-		    		tr.length = 1;
-						rc_app_bfm.post_transaction(tr);
-						tr.wait_done(test_info.wait_tr_done, "wait reg0");
+    test_log.info($psprintf("mem2nvme: hmem_top=%h sq_base=%h cq_base=%h",
+                            host_mem_top, sq_base, cq_base));
 
-						test_log.info($psprintf("mem2nvme: prep reg"));
-		    		tr = seq0.create_tr(func, 1/*write*/, APCI_TRANS_mem);
-		    		tr.tc = 0;
-		    		tr.addr = mbar.base + 32'h3200;
-		    		tr.length = 1;
-		    		tr.payload.delete();
-		    		tr.payload.push_back(32'h0000_0001);
-						rc_app_bfm.post_transaction(tr);
+    foreach (mgrs[i]) begin
+      if (!(mgrs[i].dev_type inside {APCI_DEVICE_ep, APCI_DEVICE_legacy_ep})) begin
+        continue;
+      end
 
-		    		tr = seq0.create_tr(func, 1/*write*/, APCI_TRANS_mem, 2);
-		    		tr.tc = 0;
-		    		tr.addr = mbar.base + 32'h3300;
-		    		tr.length = 2;
-		    		tr.payload.delete();
-		    		tr.payload.push_back(sq_base[31:0]);  // sq base lo
-		    		tr.payload.push_back(sq_base[63:32]); // sq base hi
-						rc_app_bfm.post_transaction(tr);
+      foreach (mgrs[i].finfs[j]) begin
+        apci_func_info func = mgrs[i].finfs[j];
+        string role = classify_device(func);
 
-		    		tr = seq0.create_tr(func, 1/*write*/, APCI_TRANS_mem, 2);
-		    		tr.tc = 0;
-		    		tr.addr = mbar.base + 32'h3400;
-		    		tr.length = 2;
-		    		tr.payload.delete();
-		    		tr.payload.push_back(cq_base[31:0]);  // cq base lo
-		    		tr.payload.push_back(cq_base[63:32]); // cq base hi
-						rc_app_bfm.post_transaction(tr);
+        if (role == "mem2nvme") begin
+          if (func.mem_ranges.size == 0) begin
+            test_log.warn($psprintf("mem2nvme: device %0s reports no memory BARs",
+                                    apci_sprint_bdf(func.bdf)));
+          end else begin
+            mem2nvme_funcs.push_back(func);
+            test_log.info($psprintf("mem2nvme: queued mem2nvme endpoint %0s window_bar=%h ctrl_bar=%h",
+                                    apci_sprint_bdf(func.bdf),
+                                    func.mem_ranges[0].base,
+                                    (func.mem_ranges.size > 1) ? func.mem_ranges[1].base : 64'h0));
+          end
+        end else if (role == "pcie_vmem") begin
+          if (func.mem_ranges.size == 0) begin
+            test_log.warn($psprintf("mem2nvme: pcie_vmem %0s reports no memory BARs",
+                                    apci_sprint_bdf(func.bdf)));
+          end else begin
+            pcie_vmem_funcs.push_back(func);
+            test_log.info($psprintf("mem2nvme: detected pcie_vmem memory window %0s bar=%h",
+                                    apci_sprint_bdf(func.bdf),
+                                    func.mem_ranges[0].base));
+          end
+        end else begin
+          // other devices are ignored; identity already logged by log_device_identity()
+        end
+      end
+    end
 
-		    		tr = seq0.create_tr(func, 1/*write*/, APCI_TRANS_mem);
-		    		tr.tc = 0;
-		    		tr.addr = mbar.base + 32'h0010;
-		    		tr.length = 1;
-		    		tr.payload.delete();
-		    		tr.payload.push_back(32'h0000_0001); // nvme ready #, select axi bus
-						rc_app_bfm.post_transaction(tr);
+    if (mem2nvme_funcs.size == 0) begin
+      test_log.fatal("mem2nvme: no mem2nvme endpoint discovered; nothing to exercise");
+    end
 
-		    		tr = seq0.create_tr(func, 0/*read*/, APCI_TRANS_mem);
-		    		tr.tc = 0;
-		    		tr.addr = vbar.base;
-		    		tr.length = 1;
-						rc_app_bfm.post_transaction(tr);
+    if (pcie_vmem_funcs.size == 0) begin
+      test_log.fatal("mem2nvme: no pcie_vmem device discovered; cannot exercise memory translation path");
+    end
 
-						test_log.info($psprintf("mem2nvme: waiting for db"));
-						// wait for sq db
-						@cb.m_event;
+    foreach (mem2nvme_funcs[idx]) begin
+      apci_func_info mem_func = mem2nvme_funcs[idx];
+      apci_func_info window_func = select_pcie_vmem(mem_func, pcie_vmem_funcs);
+      apci_bar_t     mem_window_bar;
+      apci_bar_t     ctrl_bar;
 
-						begin 
-							apci_transaction tr0;
+      if (window_func == null) begin
+        test_log.warn($psprintf("mem2nvme: no pcie_vmem partner found for %0s",
+                                apci_sprint_bdf(mem_func.bdf)));
+        continue;
+      end
 
-		    			tr0 = seq0.create_tr(func, 0/*read*/, APCI_TRANS_mem, 16);
-		    			tr0.tc = 0;
-		    			tr0.addr = mbar.base + 64'h1_8000_0000; // sq
-							rc_app_bfm.post_transaction(tr0);
-							test_log.info($psprintf("mem2nvme: waiting for sq entry read back"));
-							tr0.wait_done(test_info.wait_tr_done, "wait sq entry");
-						end
+      if (mem_func.mem_ranges.size == 0) begin
+        test_log.warn($psprintf("mem2nvme: %0s has no control BAR",
+                                apci_sprint_bdf(mem_func.bdf)));
+        continue;
+      end
 
-						// 4096 byte data xfer, 8x512
-						repeat(8) begin
-							apci_transaction tr0;
-		    			int k = $urandom;
+      if (window_func.mem_ranges.size == 0) begin
+        test_log.warn($psprintf("mem2nvme: partner %0s has no memory window BAR",
+                                apci_sprint_bdf(window_func.bdf)));
+        continue;
+      end
 
-		    			tr0 = seq0.create_tr(func, 1/*read*/, APCI_TRANS_mem, 512/4);
-		    			tr0.tc = 0;
-		    			tr0.addr = mbar.base + 64'h1_1000_0000; // dat
-							rc_app_bfm.post_transaction(tr0);
-						end
+      ctrl_bar       = mem_func.mem_ranges[0];
+      mem_window_bar = window_func.mem_ranges[0];
 
-						// cq entry
-						begin
-							apci_transaction tr0;
-							bit [127:0] cqe_data;
+      program_nvme_path(seq_util,
+                        mem_func,
+                        ctrl_bar,
+                        window_func,
+                        mem_window_bar,
+                        sq_base,
+                        cq_base,
+                        cb);
+    end
+  endtask
 
-							cqe_data[63:0]   = 64'h0;       // dw1,dw0
-  						cqe_data[79:64]  = 1;           // sq_hdr_ptr;
-  						cqe_data[95:80]  = 16'h0;
-  						cqe_data[111:96] = 0;           // cid;
-  						cqe_data[112]    = 1;           // phase;
-  						cqe_data[127:113]= 16'h0;
+  // Identify which device the function represents so the test can skip helpers.
+  function automatic string classify_device(apci_func_info func);
+    if (func.vendor_id == AVERY_VENDOR_ID) begin
+      case (func.device_id)
+        DEVICE_ID_PCIE_VMEM: return "pcie_vmem";
+        DEVICE_ID_MEM2NVME : return "mem2nvme";
+        default            : return "unknown_avery";
+      endcase
+    end
+    return "non_avery";
+  endfunction
 
-		    			tr0 = seq0.create_tr(func, 1/*read*/, APCI_TRANS_mem, 4);
-		    			tr0.tc = 0;
-		    			tr0.addr = mbar.base + 64'h1_9000_0000; // dat
-		    			tr0.length = 4;
-		    			tr0.payload.delete();
-		    			tr0.payload.push_back(cqe_data[3*32 +: 32]);
-		    			tr0.payload.push_back(cqe_data[2*32 +: 32]);
-		    			tr0.payload.push_back(cqe_data[1*32 +: 32]);
-		    			tr0.payload.push_back(cqe_data[0*32 +: 32]);
-							rc_app_bfm.post_transaction(tr0);
-						end
+  function automatic apci_func_info select_pcie_vmem(
+      apci_func_info     mem_func,
+      ref apci_func_info window_funcs[$]);
+    apci_device_mgr mem_mgr = mem_func.get_device_mgr();
 
-						tr.wait_done(test_info.wait_tr_done, "wait vbar");
-					end
-				end
-	    end
-		end
+    foreach (window_funcs[idx]) begin
+      if (window_funcs[idx].get_device_mgr() == mem_mgr) begin
+        return window_funcs[idx];
+      end
+    end
 
-    endtask
-	endclass
+    if (window_funcs.size() > 0) begin
+      return window_funcs[0];
+    end
 
+    return null;
+  endfunction
 
-	`APCI_START_TEST
-	endmodule
+  // Block until the root complex finishes enumerating all devices.
+  task automatic enumerate_devices(ref apci_device_mgr mgrs[$]);
+    rc_app_bfm.collect_devices(-1, mgrs);
+    foreach (mgrs[idx]) begin
+      mgrs[idx].wait_configured(ENUM_TIMEOUT_PS);
+    end
+  endtask
+
+  // Install a callback to detect queue activity.
+  function automatic mem_callbacks register_mem_callback();
+    mem_callbacks cb = new(rc);
+    rc.append_callback(cb);
+    return cb;
+  endfunction
+
+  // Report enumeration results to the log for traceability.
+  task automatic log_device_identity(ref apci_device_mgr mgrs[$]);
+    foreach (mgrs[idx]) begin
+      foreach (mgrs[idx].finfs[func_idx]) begin
+        apci_func_info func = mgrs[idx].finfs[func_idx];
+        test_log.info($psprintf("mem2nvme: device %0s vendor=%04h device=%04h",
+                                apci_sprint_bdf(func.bdf), func.vendor_id, func.device_id));
+      end
+    end
+  endtask
+
+  // Dump discovered host memory windows so the queue placement is easy to follow.
+  task automatic report_host_mem_ranges(ref apci_addr_range_t ranges[$]);
+    foreach (ranges[idx]) begin
+      test_log.info($psprintf("mem2nvme: Host mem range[%0d]: %s",
+                              idx, apci_sprint_addr_range(ranges[idx])));
+    end
+  endtask
+
+  // Helper that creates a deterministic memory transaction targeting the provided BAR.
+  function automatic apci_transaction make_mem_transaction(
+      apci_seq_util   seq_util,
+      apci_func_info  func,
+      bit             is_write,
+      bit [63:0]      addr,
+      int unsigned    length_dw = 1);
+    apci_transaction tr;
+
+    tr      = seq_util.create_tr(func, is_write, APCI_TRANS_mem, length_dw);
+    tr.tc   = 0;
+    tr.addr = addr;
+    return tr;
+  endfunction
+
+  // Program queue locations, wait for traffic, then stage completion data.
+  task automatic program_nvme_path(apci_seq_util   seq_util,
+                                   apci_func_info  mem_func,
+                                   apci_bar_t      ctrl_bar,
+                                   apci_func_info  window_func,
+                                   apci_bar_t      mem_window_bar,
+                                   bit [63:0]      sq_base,
+                                   bit [63:0]      cq_base,
+                                   mem_callbacks   cb);
+    apci_transaction ctrl_tr;
+    apci_transaction sq_base_tr;
+    apci_transaction cq_base_tr;
+    apci_transaction ready_tr;
+    apci_transaction status_probe_tr;
+    apci_transaction doorbell_poll_tr;
+    apci_transaction sq_read_tr;
+    apci_transaction cq_write_tr;
+
+    bit [127:0]      cqe_data;
+
+    test_log.info($psprintf("mem2nvme: ctrl_bar=%h (mem2nvme %0s) window_bar=%h (pcie_vmem %0s)",
+                            ctrl_bar.base,
+                            apci_sprint_bdf(mem_func.bdf),
+                            mem_window_bar.base,
+                            apci_sprint_bdf(window_func.bdf)));
+
+    // Prime the BAR by issuing a read.
+    status_probe_tr = make_mem_transaction(seq_util, mem_func, 0, ctrl_bar.base);
+    rc_app_bfm.post_transaction(status_probe_tr);
+    status_probe_tr.wait_done(test_info.wait_tr_done, "wait mbar probe");
+
+    // Configure control and queue bases.
+    ctrl_tr = make_mem_transaction(seq_util, mem_func, 1, ctrl_bar.base + NVME_CTRL_OFFSET);
+    ctrl_tr.payload.delete();
+    ctrl_tr.payload.push_back(NVME_ENABLE_VALUE);
+    rc_app_bfm.post_transaction(ctrl_tr);
+
+    sq_base_tr = make_mem_transaction(seq_util, mem_func, 1, ctrl_bar.base + NVME_SQ_BASE_OFFSET, 2);
+    sq_base_tr.payload.delete();
+    sq_base_tr.payload.push_back(sq_base[31:0]);
+    sq_base_tr.payload.push_back(sq_base[63:32]);
+    rc_app_bfm.post_transaction(sq_base_tr);
+
+    cq_base_tr = make_mem_transaction(seq_util, mem_func, 1, ctrl_bar.base + NVME_CQ_BASE_OFFSET, 2);
+    cq_base_tr.payload.delete();
+    cq_base_tr.payload.push_back(cq_base[31:0]);
+    cq_base_tr.payload.push_back(cq_base[63:32]);
+    rc_app_bfm.post_transaction(cq_base_tr);
+
+    ready_tr = make_mem_transaction(seq_util, mem_func, 1, ctrl_bar.base + NVME_READY_OFFSET);
+    ready_tr.payload.delete();
+    ready_tr.payload.push_back(NVME_ENABLE_VALUE);
+    rc_app_bfm.post_transaction(ready_tr);
+
+    // access memory region and wait for the nvme sq db req sent.
+    doorbell_poll_tr = make_mem_transaction(seq_util, window_func, 0, mem_window_bar.base);
+    rc_app_bfm.post_transaction(doorbell_poll_tr);
+
+    test_log.info("mem2nvme: waiting for submission queue doorbell");
+    @cb.m_event;
+
+    // Mirror the submission queue entry.
+    sq_read_tr = make_mem_transaction(seq_util, mem_func, 0, ctrl_bar.base + NVME_SQ_WINDOW, 16);
+    rc_app_bfm.post_transaction(sq_read_tr);
+    test_log.info("mem2nvme: waiting for submission queue entry readback");
+    sq_read_tr.wait_done(test_info.wait_tr_done, "wait sq entry");
+
+    // Issue eight 512-byte payload writes into the data window.
+    repeat (NUM_DATA_CHUNKS) begin
+      apci_transaction data_tr;
+      data_tr = make_mem_transaction(seq_util,
+                                     mem_func,
+                                     1,
+                                     ctrl_bar.base + NVME_DATA_WINDOW,
+                                     DATA_CHUNK_DW);
+      rc_app_bfm.post_transaction(data_tr);
+    end
+
+    // Stage a completion entry inside the CQ window.
+    cqe_data[63:0]    = 64'h0;        // dw1/dw0
+    cqe_data[79:64]   = 16'h1;        // sq_hdr_ptr
+    cqe_data[95:80]   = 16'h0;
+    cqe_data[111:96]  = 16'h0;        // cid
+    cqe_data[112]     = 1'b1;         // phase
+    cqe_data[127:113] = 16'h0;
+
+    cq_write_tr = make_mem_transaction(seq_util,
+                                       mem_func,
+                                       1,
+                                       ctrl_bar.base + NVME_CQ_WINDOW,
+                                       4);
+    cq_write_tr.payload.delete();
+    cq_write_tr.payload.push_back(cqe_data[3*32 +: 32]);
+    cq_write_tr.payload.push_back(cqe_data[2*32 +: 32]);
+    cq_write_tr.payload.push_back(cqe_data[1*32 +: 32]);
+    cq_write_tr.payload.push_back(cqe_data[0*32 +: 32]);
+    rc_app_bfm.post_transaction(cq_write_tr);
+
+    doorbell_poll_tr.wait_done(test_info.wait_tr_done, "wait doorbell poll");
+  endtask
+endclass
+
+`APCI_START_TEST
+endmodule
