@@ -151,10 +151,10 @@ class mytest extends apci_testcase_base;
     begin
       program_nvme_path(seq_util,
                         mem_funcs[0],
-                        mem_ports[0],
+                        0, //mem_ports[0],
                         mem_funcs[0].mem_ranges[0],
                         ctrl_funcs[0],
-                        ctrl_ports[0],
+                        1, //ctrl_ports[0],
                         ctrl_funcs[0].mem_ranges[0],
                         sq_base,
                         cq_base,
