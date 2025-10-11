@@ -75,8 +75,8 @@ class mytest extends apci_testcase_base;
     bit [63:0]        sq_base;
     bit [63:0]        cq_base;
     mem_callbacks     cb;
-    apci_func_info    mem2nvme_funcs[$];
-    apci_func_info    pcie_vmem_funcs[$];
+    apci_func_info    mem_funcs[$];
+    apci_func_info    ctrl_funcs[$];
 
     enumerate_devices(mgrs);
     cb = register_mem_callback();
@@ -110,7 +110,7 @@ class mytest extends apci_testcase_base;
             test_log.warn($psprintf("mem2nvme: device %0s reports no memory BARs",
                                     apci_sprint_bdf(func.bdf)));
           end else begin
-            mem2nvme_funcs.push_back(func);
+            ctrl_funcs.push_back(func);
             test_log.info($psprintf("mem2nvme: queued mem2nvme endpoint %0s window_bar=%h ctrl_bar=%h",
                                     apci_sprint_bdf(func.bdf),
                                     func.mem_ranges[0].base,
@@ -121,7 +121,7 @@ class mytest extends apci_testcase_base;
             test_log.warn($psprintf("mem2nvme: pcie_vmem %0s reports no memory BARs",
                                     apci_sprint_bdf(func.bdf)));
           end else begin
-            pcie_vmem_funcs.push_back(func);
+            mem_funcs.push_back(func);
             test_log.info($psprintf("mem2nvme: detected pcie_vmem memory window %0s bar=%h",
                                     apci_sprint_bdf(func.bdf),
                                     func.mem_ranges[0].base));
@@ -132,25 +132,20 @@ class mytest extends apci_testcase_base;
       end
     end
 
-    if (mem2nvme_funcs.size == 0) begin
+    if (ctrl_funcs.size == 0) begin
       test_log.fatal("mem2nvme: no mem2nvme endpoint discovered; nothing to exercise");
     end
 
-    if (pcie_vmem_funcs.size == 0) begin
+    if (mem_funcs.size == 0) begin
       test_log.fatal("mem2nvme: no pcie_vmem device discovered; cannot exercise memory translation path");
     end
 
     begin
-      apci_func_info ctrl_func = mem2nvme_funcs[0];
-      apci_func_info mem_func  = pcie_vmem_funcs[0];
-      apci_bar_t     ctrl_bar  = mem_func.mem_ranges[0];
-      apci_bar_t     mem_bar   = ctrl_func.mem_ranges[0];
-
       program_nvme_path(seq_util,
-                        mem_func,
-                        mem_bar,
-                        ctrl_func,
-                        ctrl_bar,
+                        mem_funcs[0],
+                        mem_funcs[0].mem_ranges[0],
+                        ctrl_funcs[0],
+                        ctrl_funcs[0].mem_ranges[0],
                         sq_base,
                         cq_base,
                         cb);
@@ -320,7 +315,7 @@ class mytest extends apci_testcase_base;
     cqe_data[95:80]   = 16'h0;
     cqe_data[111:96]  = 16'h0;        // cid
     cqe_data[112]     = 1'b1;         // phase
-    cqe_data[127:113] = 16'h0;
+    cqe_data[127:113] = 15'h0;
 
     cq_write_tr = make_mem_transaction(seq_util,
                                        ctrl_func,
