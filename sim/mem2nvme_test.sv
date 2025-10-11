@@ -91,7 +91,7 @@ class mytest extends apci_testcase_base;
       test_log.fatal("mem2nvme: no host memory ranges discovered");
     end
 
-    host_mem_top = host_mem_ranges[0].base + host_mem_ranges[0].len;
+    host_mem_top = host_mem_ranges[2].base + host_mem_ranges[2].len; // for port1
     sq_base      = host_mem_top + 32'h1_0000;
     cq_base      = host_mem_top + 32'h2_0000;
 
