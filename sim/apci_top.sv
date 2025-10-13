@@ -9,6 +9,12 @@ import apci_pkg_test::*;
 apci_device rc;
 apci_device ep0;
 
+`define CXL_PIPE_MODE_4x2
+
+`ifdef CXL_PIPE_MODE_4x2
+    `define APCI_NUM_LANES 4
+`endif
+
 `ifndef APCI_NUM_LANES
     `define APCI_NUM_LANES 8
 `endif
