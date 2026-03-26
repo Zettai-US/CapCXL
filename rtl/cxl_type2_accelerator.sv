@@ -1,230 +1,172 @@
-//------------------------------------------------------------------------------
-// CXL Type 2 Accelerator Wrapper (Port 0 - x8)
-//------------------------------------------------------------------------------
-// Implements a CXL Type 2 device (CXL.cache + CXL.mem) with:
-//   - Capability Extension Unit (CEU) for token verification
-//   - Shadow registers for base+bounds enforcement (CHERI-style)
-//   - Secure communication channel with host CPU
-//   - MMIO doorbell for compiler<->CEU communication
-//
-// CXL Type 2 = accelerator with coherent access to host memory (CXL.cache)
-//              and host-accessible device memory (CXL.mem)
-//
-// The CEU sits on the address translation path. Every memory request from
-// the host goes through the CEU, which verifies the capability token in
-// the LAM bits before allowing access.
-//------------------------------------------------------------------------------
+//=====================================================================
+// CXL Type 2 Accelerator Wrapper
+//=====================================================================
+// Wraps CXL R-tile Port 0 with CEU and cache coherency logic
+// Provides CXL.cache + CXL.mem with capability-based security
 
-module cxl_type2_accelerator
-  import capcxl_pkg::*;
-(
+`timescale 1ns/1ps
+`include "capcxl_pkg.sv"
+
+module cxl_type2_accelerator #(
+  parameter AXI_ADDR_WIDTH = 64,
+  parameter AXI_DATA_WIDTH = 512,
+  parameter AXI_ID_WIDTH   = 12
+) (
   input  logic                          clk,
   input  logic                          rst_n,
 
-  // --- CXL.cache interface (to host memory, coherent) ---
-  // Request channel (device -> host)
-  output logic                          cache_req_valid,
-  output logic [PHYS_ADDR_WIDTH-1:0]   cache_req_addr,
-  output logic [2:0]                    cache_req_type,
-  output logic [511:0]                  cache_req_data,
-  input  logic                          cache_req_ready,
-  // Response channel (host -> device)
-  input  logic                          cache_rsp_valid,
-  input  logic [511:0]                  cache_rsp_data,
-  input  logic [1:0]                    cache_rsp_status,
-  output logic                          cache_rsp_ready,
+  // CXL Port 0 Interface (from Intel R-tile)
+  // Write Address Channel
+  input  logic [AXI_ADDR_WIDTH-1:0]     cxl_awaddr,
+  input  logic [7:0]                    cxl_awlen,
+  input  logic [2:0]                    cxl_awsize,
+  input  logic [AXI_ID_WIDTH-1:0]       cxl_awid,
+  input  logic                          cxl_awvalid,
+  output logic                          cxl_awready,
 
-  // --- CXL.mem interface (host -> device memory) ---
-  // From CXL IP after protocol decode
-  input  logic                          mem_req_valid,
-  input  logic [PHYS_ADDR_WIDTH-1:0]   mem_req_addr,
-  input  logic [2:0]                    mem_req_type,    // {X, W, R}
-  input  logic [511:0]                  mem_req_data,
-  output logic                          mem_req_ready,
-  // Response back to host
-  output logic                          mem_rsp_valid,
-  output logic [511:0]                  mem_rsp_data,
-  output logic [1:0]                    mem_rsp_status,  // 00=OK, 01=FAULT, 10=ERR
-  input  logic                          mem_rsp_ready,
+  // Read Address Channel
+  input  logic [AXI_ADDR_WIDTH-1:0]     cxl_araddr,
+  input  logic [7:0]                    cxl_arlen,
+  input  logic [2:0]                    cxl_arsize,
+  input  logic [AXI_ID_WIDTH-1:0]       cxl_arid,
+  input  logic                          cxl_arvalid,
+  output logic                          cxl_arready,
 
-  // --- Local device memory interface (Avalon-MM master) ---
-  output logic [PHYS_ADDR_WIDTH-1:0]   local_mem_address,
-  output logic                          local_mem_read,
-  output logic                          local_mem_write,
-  output logic [511:0]                  local_mem_writedata,
-  output logic [63:0]                   local_mem_byteenable,
-  input  logic [511:0]                  local_mem_readdata,
-  input  logic                          local_mem_readdatavalid,
-  input  logic                          local_mem_waitrequest,
+  // Write Data Channel
+  input  logic [AXI_DATA_WIDTH-1:0]     cxl_wdata,
+  input  logic [AXI_DATA_WIDTH/8-1:0]   cxl_wstrb,
+  input  logic                          cxl_wvalid,
+  output logic                          cxl_wready,
 
-  // --- MMIO CEU doorbell interface (from BAM) ---
-  input  logic [15:0]                   ceu_avmm_address,
-  input  logic                          ceu_avmm_read,
-  input  logic                          ceu_avmm_write,
-  input  logic [63:0]                   ceu_avmm_writedata,
-  input  logic [7:0]                    ceu_avmm_byteenable,
-  output logic [63:0]                   ceu_avmm_readdata,
-  output logic                          ceu_avmm_readdatavalid,
-  output logic                          ceu_avmm_waitrequest,
+  // Read Data Channel
+  output logic [AXI_DATA_WIDTH-1:0]     cxl_rdata,
+  output logic [1:0]                    cxl_rresp,
+  output logic                          cxl_rvalid,
+  input  logic                          cxl_rready,
 
-  // --- Interrupt outputs ---
-  output logic                          fault_irq,
+  // Write Response Channel
+  output logic [1:0]                    cxl_bresp,
+  output logic                          cxl_bvalid,
+  input  logic                          cxl_bready,
 
-  // --- Status ---
-  output logic                          link_up,
-  output cxl_device_type_t              device_type
+  // Memory Controller Interface (to mc_top)
+  // Write Address Channel
+  output logic [AXI_ADDR_WIDTH-1:0]     mc_awaddr,
+  output logic [7:0]                    mc_awlen,
+  output logic [2:0]                    mc_awsize,
+  output logic [AXI_ID_WIDTH-1:0]       mc_awid,
+  output logic                          mc_awvalid,
+  input  logic                          mc_awready,
+
+  // Read Address Channel
+  output logic [AXI_ADDR_WIDTH-1:0]     mc_araddr,
+  output logic [7:0]                    mc_arlen,
+  output logic [2:0]                    mc_arsize,
+  output logic [AXI_ID_WIDTH-1:0]       mc_arid,
+  output logic                          mc_arvalid,
+  input  logic                          mc_arready,
+
+  // Write Data Channel
+  output logic [AXI_DATA_WIDTH-1:0]     mc_wdata,
+  output logic [AXI_DATA_WIDTH/8-1:0]   mc_wstrb,
+  output logic                          mc_wvalid,
+  input  logic                          mc_wready,
+
+  // Read Data Channel
+  input  logic [AXI_DATA_WIDTH-1:0]     mc_rdata,
+  input  logic [1:0]                    mc_rresp,
+  input  logic                          mc_rvalid,
+  output logic                          mc_rready,
+
+  // Write Response Channel
+  input  logic [1:0]                    mc_bresp,
+  input  logic                          mc_bvalid,
+  output logic                          mc_bready,
+
+  // CEU Secret Key (from SPDM)
+  input  logic [capcxl_pkg::TOKEN_WIDTH-1:0] ceu_secret_key,
+  input  logic                          ceu_key_valid,
+
+  // CEU Status/Fault Signals
+  output logic                          ceu_fault_irq,
+  output logic [AXI_ADDR_WIDTH-1:0]     ceu_fault_addr
 );
 
-  assign device_type = CXL_TYPE2;
+  // The Type 2 accelerator simply routes all traffic through the HDM interceptor
+  // (which contains the CEU). This wrapper exists for architectural clarity.
 
-  //--------------------------------------------------------------------------
-  // CEU instance - sits on the CXL.mem request path
-  //--------------------------------------------------------------------------
-  logic                          ceu_req_valid;
-  logic [PHYS_ADDR_WIDTH-1:0]   ceu_req_addr;
-  logic                          ceu_req_ready;
-  logic                          ceu_rsp_valid;
-  logic [PHYS_ADDR_WIDTH-1:0]   ceu_rsp_addr;
-  logic                          ceu_rsp_fault;
-  ceu_status_t                   ceu_rsp_status;
+  capcxl_hdm_interceptor #(
+    .AXI_ADDR_WIDTH(AXI_ADDR_WIDTH),
+    .AXI_DATA_WIDTH(AXI_DATA_WIDTH),
+    .AXI_ID_WIDTH(AXI_ID_WIDTH)
+  ) hdm_interceptor (
+    .clk(clk),
+    .rst_n(rst_n),
 
-  shadow_reg_entry_t             shadow_regs [SHADOW_REG_COUNT];
+    // Slave side (from CXL R-tile Port 0)
+    .s_axi_awaddr(cxl_awaddr),
+    .s_axi_awlen(cxl_awlen),
+    .s_axi_awsize(cxl_awsize),
+    .s_axi_awid(cxl_awid),
+    .s_axi_awvalid(cxl_awvalid),
+    .s_axi_awready(cxl_awready),
 
-  capability_extension_unit u_ceu (
-    .clk                (clk),
-    .rst_n              (rst_n),
+    .s_axi_araddr(cxl_araddr),
+    .s_axi_arlen(cxl_arlen),
+    .s_axi_arsize(cxl_arsize),
+    .s_axi_arid(cxl_arid),
+    .s_axi_arvalid(cxl_arvalid),
+    .s_axi_arready(cxl_arready),
 
-    // Address verification path
-    .req_valid          (ceu_req_valid),
-    .req_addr           (ceu_req_addr),
-    .req_is_cxl         (1'b1),
-    .req_access_type    (mem_req_type),
-    .req_ready          (ceu_req_ready),
+    .s_axi_wdata(cxl_wdata),
+    .s_axi_wstrb(cxl_wstrb),
+    .s_axi_wvalid(cxl_wvalid),
+    .s_axi_wready(cxl_wready),
 
-    .rsp_valid          (ceu_rsp_valid),
-    .rsp_addr           (ceu_rsp_addr),
-    .rsp_fault          (ceu_rsp_fault),
-    .rsp_status         (ceu_rsp_status),
-    .rsp_ready          (mem_rsp_ready),
+    .s_axi_rdata(cxl_rdata),
+    .s_axi_rresp(cxl_rresp),
+    .s_axi_rvalid(cxl_rvalid),
+    .s_axi_rready(cxl_rready),
 
-    .shadow_regs        (shadow_regs),
+    .s_axi_bresp(cxl_bresp),
+    .s_axi_bvalid(cxl_bvalid),
+    .s_axi_bready(cxl_bready),
 
-    // MMIO doorbell
-    .avmm_address       (ceu_avmm_address),
-    .avmm_read          (ceu_avmm_read),
-    .avmm_write         (ceu_avmm_write),
-    .avmm_writedata     (ceu_avmm_writedata),
-    .avmm_byteenable    (ceu_avmm_byteenable),
-    .avmm_readdata      (ceu_avmm_readdata),
-    .avmm_readdatavalid (ceu_avmm_readdatavalid),
-    .avmm_waitrequest   (ceu_avmm_waitrequest),
+    // Master side (to memory controller)
+    .m_axi_awaddr(mc_awaddr),
+    .m_axi_awlen(mc_awlen),
+    .m_axi_awsize(mc_awsize),
+    .m_axi_awid(mc_awid),
+    .m_axi_awvalid(mc_awvalid),
+    .m_axi_awready(mc_awready),
 
-    // SPDM key (not connected in this wrapper - use capcxl_g5x8x2_top instead)
-    .spdm_derived_key   ({XOR_KEY_WIDTH{1'b0}}),
-    .spdm_key_valid     (1'b0),
+    .m_axi_araddr(mc_araddr),
+    .m_axi_arlen(mc_arlen),
+    .m_axi_arsize(mc_arsize),
+    .m_axi_arid(mc_arid),
+    .m_axi_arvalid(mc_arvalid),
+    .m_axi_arready(mc_arready),
 
-    .fault_irq          (fault_irq)
+    .m_axi_wdata(mc_wdata),
+    .m_axi_wstrb(mc_wstrb),
+    .m_axi_wvalid(mc_wvalid),
+    .m_axi_wready(mc_wready),
+
+    .m_axi_rdata(mc_rdata),
+    .m_axi_rresp(mc_rresp),
+    .m_axi_rvalid(mc_rvalid),
+    .m_axi_rready(mc_rready),
+
+    .m_axi_bresp(mc_bresp),
+    .m_axi_bvalid(mc_bvalid),
+    .m_axi_bready(mc_bready),
+
+    // CEU Interface
+    .ceu_secret_key(ceu_secret_key),
+    .ceu_key_valid(ceu_key_valid),
+    .ceu_fault_irq(ceu_fault_irq),
+    .ceu_fault_addr(ceu_fault_addr)
   );
 
-  //--------------------------------------------------------------------------
-  // CXL.mem request path: Host -> CEU -> Local Memory
-  //--------------------------------------------------------------------------
-  // Feed incoming CXL.mem requests through the CEU for verification
-  assign ceu_req_valid = mem_req_valid;
-  assign ceu_req_addr  = mem_req_addr;
-  assign mem_req_ready = ceu_req_ready;
-
-  // Pipeline register for data (aligns with CEU latency)
-  logic [511:0] mem_data_pipe;
-  logic [2:0]   mem_type_pipe;
-
-  always_ff @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin
-      mem_data_pipe <= '0;
-      mem_type_pipe <= '0;
-    end else if (ceu_req_ready && mem_req_valid) begin
-      mem_data_pipe <= mem_req_data;
-      mem_type_pipe <= mem_req_type;
-    end
-  end
-
-  // After CEU verification, route to local memory or return fault
-  typedef enum logic [1:0] {
-    MEM_IDLE,
-    MEM_ACCESS,
-    MEM_WAIT_RSP
-  } mem_state_t;
-
-  mem_state_t mem_state;
-
-  always_ff @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin
-      mem_state          <= MEM_IDLE;
-      local_mem_address  <= '0;
-      local_mem_read     <= 1'b0;
-      local_mem_write    <= 1'b0;
-      local_mem_writedata <= '0;
-      local_mem_byteenable <= '0;
-      mem_rsp_valid      <= 1'b0;
-      mem_rsp_data       <= '0;
-      mem_rsp_status     <= '0;
-    end else begin
-      case (mem_state)
-        MEM_IDLE: begin
-          mem_rsp_valid <= 1'b0;
-          if (ceu_rsp_valid) begin
-            if (ceu_rsp_fault) begin
-              // Return fault response to host
-              mem_rsp_valid  <= 1'b1;
-              mem_rsp_data   <= '0;
-              mem_rsp_status <= 2'b01; // FAULT
-              mem_state      <= MEM_IDLE;
-            end else begin
-              // Verified - issue to local memory
-              local_mem_address    <= ceu_rsp_addr;
-              local_mem_read       <= mem_type_pipe[0]; // R bit
-              local_mem_write      <= mem_type_pipe[1]; // W bit
-              local_mem_writedata  <= mem_data_pipe;
-              local_mem_byteenable <= {64{1'b1}};
-              mem_state            <= MEM_ACCESS;
-            end
-          end
-        end
-
-        MEM_ACCESS: begin
-          if (!local_mem_waitrequest) begin
-            local_mem_read  <= 1'b0;
-            local_mem_write <= 1'b0;
-            if (mem_type_pipe[0]) // Read - wait for data
-              mem_state <= MEM_WAIT_RSP;
-            else begin // Write - done
-              mem_rsp_valid  <= 1'b1;
-              mem_rsp_data   <= '0;
-              mem_rsp_status <= 2'b00; // OK
-              mem_state      <= MEM_IDLE;
-            end
-          end
-        end
-
-        MEM_WAIT_RSP: begin
-          if (local_mem_readdatavalid) begin
-            mem_rsp_valid  <= 1'b1;
-            mem_rsp_data   <= local_mem_readdata;
-            mem_rsp_status <= 2'b00; // OK
-            mem_state      <= MEM_IDLE;
-          end
-        end
-      endcase
-    end
-  end
-
-  //--------------------------------------------------------------------------
-  // CXL.cache interface (device-initiated coherent access to host memory)
-  //--------------------------------------------------------------------------
-  // Directly exposed for accelerator logic to use.
-  // The accelerator fabric connects here to issue coherent reads/writes
-  // to host memory via CXL.cache protocol.
-  assign cache_rsp_ready = 1'b1; // Always accept responses
-  assign link_up = rst_n; // Simplified - real design checks CXL link training
-
 endmodule
+

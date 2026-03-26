@@ -1,94 +1,157 @@
-//------------------------------------------------------------------------------
-// CapCXL Package - Common types and parameters for the CapCXL architecture
-//------------------------------------------------------------------------------
+//=====================================================================
+// CapCXL Package: Common types, parameters, and register definitions
+//=====================================================================
+// Capability-Based Memory Protection for CXL
+// Implements CHERI-style spatial and temporal memory safety with XOR tokens
+
 package capcxl_pkg;
 
-  // CapCXL address parameters
-  parameter int PHYS_ADDR_WIDTH   = 64;
-  parameter int LAM_BIT_HI        = 62;  // Upper LAM bit position
-  parameter int LAM_BIT_LO        = 57;  // Lower LAM bit position (6 bits for token)
-  parameter int LAM_TOKEN_WIDTH   = LAM_BIT_HI - LAM_BIT_LO + 1; // 6 bits
-  parameter int CBIT_POS          = 57;  // C-bit position (bit 57, after LAM strip)
-  parameter int CAP_TOKEN_WIDTH   = LAM_TOKEN_WIDTH; // Must match LAM bit range
-  parameter int REAL_VA_WIDTH     = 57;  // Real VA is untouched below LAM
+  //-------------------------------------------------------------------
+  // Global Parameters
+  //-------------------------------------------------------------------
 
-  // Shadow register parameters
-  parameter int SHADOW_REG_COUNT  = 16;  // Number of shadow register pairs
-  parameter int SHADOW_REG_WIDTH  = 64;
+  // Token encoding: LAM bits [62:57] encode capability token
+  parameter TOKEN_WIDTH = 6;
+  parameter TOKEN_MSB = 62;
+  parameter TOKEN_LSB = 57;
 
-  // CEU XOR key width
-  parameter int XOR_KEY_WIDTH     = CAP_TOKEN_WIDTH;
+  // Shadow register file
+  parameter SHADOW_ENTRIES = 16;
+  parameter SHADOW_ADDR_WIDTH = 4;
 
-  // CXL device type definitions
-  typedef enum logic [1:0] {
-    CXL_TYPE1 = 2'b00,  // CXL.cache only
-    CXL_TYPE2 = 2'b01,  // CXL.cache + CXL.mem (accelerator)
-    CXL_TYPE3 = 2'b10   // CXL.mem only (memory expander)
-  } cxl_device_type_t;
+  // SAT (Source Address Table)
+  parameter SAT_ENTRIES = 256;
+  parameter SAT_ADDR_WIDTH = 8;
 
-  // Capability token structure (fat pointer metadata)
+  // AXI-MM interface widths (for CXL R-tile)
+  parameter AXI_ADDR_WIDTH = 64;
+  parameter AXI_DATA_WIDTH = 512;  // HDM supports up to 512-bit data
+  parameter AXI_ID_WIDTH = 12;
+
+  // Host and group IDs for SAT
+  parameter HOST_ID_WIDTH = 8;
+  parameter GROUP_ID_WIDTH = 8;
+
+  //-------------------------------------------------------------------
+  // Type Definitions
+  //-------------------------------------------------------------------
+
+  // Capability Token Structure
   typedef struct packed {
-    logic [PHYS_ADDR_WIDTH-1:0] base_addr;   // Base address of capability
-    logic [PHYS_ADDR_WIDTH-1:0] end_addr;    // End address (bounds)
-    logic [CAP_TOKEN_WIDTH-1:0] token;       // Capability token
-    logic [2:0]                 permissions;  // R/W/X permissions
-    logic                       valid;       // Capability valid
-  } capability_t;
+    logic [TOKEN_WIDTH-1:0] token;    // XOR with secret key
+    logic                   valid;    // Token is active
+    logic                   c_bit;    // Capability bit (set by CEU after verification)
+  } capability_token_t;
 
-  // Shadow register entry (base + bounds + token)
+  // Shadow Register Entry (CHERI-style)
   typedef struct packed {
-    logic [PHYS_ADDR_WIDTH-1:0] base;
-    logic [PHYS_ADDR_WIDTH-1:0] bound;
-    logic [CAP_TOKEN_WIDTH-1:0] token;
-    logic [2:0]                 perms;  // RWX
-    logic                       cbit;   // The CHERI-style C-bit
-    logic                       valid;
-  } shadow_reg_entry_t;
+    logic [AXI_ADDR_WIDTH-1:0] base;         // Capability base address
+    logic [AXI_ADDR_WIDTH-1:0] bound;        // Capability upper bound
+    logic                      perm_read;    // Read permission
+    logic                      perm_write;   // Write permission
+    logic                      perm_exec;    // Execute permission
+    logic                      valid;        // Entry is valid
+    capability_token_t         capability;   // Associated token
+  } shadow_entry_t;
 
-  // CEU command for MMIO doorbell interface
-  typedef enum logic [3:0] {
-    CEU_CMD_NOP         = 4'h0,
-    CEU_CMD_GEN_TOKEN   = 4'h1,  // Generate new capability token
-    CEU_CMD_REVOKE      = 4'h2,  // Revoke a capability token
-    CEU_CMD_VERIFY      = 4'h3,  // Verify a token (manual)
-    CEU_CMD_SET_KEY     = 4'h4,  // Set XOR secret key
-    CEU_CMD_QUERY       = 4'h5,  // Query capability status
-    CEU_CMD_SET_SHADOW  = 4'h6,  // Write a shadow register
-    CEU_CMD_GET_SHADOW  = 4'h7   // Read a shadow register
-  } ceu_cmd_t;
-
-  // CEU status codes
-  typedef enum logic [3:0] {
-    CEU_STS_OK          = 4'h0,
-    CEU_STS_FAULT       = 4'h1,  // Token verification failed
-    CEU_STS_BOUNDS      = 4'h2,  // Bounds check failed
-    CEU_STS_PERM        = 4'h3,  // Permission violation
-    CEU_STS_REVOKED     = 4'h4,  // Token was revoked
-    CEU_STS_BUSY        = 4'hF
-  } ceu_status_t;
-
-  // Access control entry for Type 3 device SAT table
+  // SAT Entry (Source Address Table for Type 3)
   typedef struct packed {
-    logic [15:0] host_id;
-    logic [15:0] group_id;       // Global user group
-    logic [63:0] dcd_region_base;
-    logic [63:0] dcd_region_size;
-    logic [2:0]  permissions;    // RWX for this host/group
-    logic        valid;
+    logic [HOST_ID_WIDTH-1:0]       host_id;        // Source host ID
+    logic [GROUP_ID_WIDTH-1:0]      group_id;       // Access group
+    logic [AXI_ADDR_WIDTH-1:0]      region_base;    // Region start address
+    logic [AXI_ADDR_WIDTH-1:0]      region_size;    // Region size
+    logic                           perm_read;      // Read allowed
+    logic                           perm_write;     // Write allowed
+    logic                           perm_exec;      // Execute allowed
+    logic                           valid;          // Entry is valid
   } sat_entry_t;
 
-  parameter int SAT_TABLE_DEPTH  = 256;
-  parameter int SAT_ADDR_WIDTH   = $clog2(SAT_TABLE_DEPTH);
+  // CEU Command/Status Register definitions
+  typedef enum logic [2:0] {
+    CEU_CMD_NOP        = 3'b000,
+    CEU_CMD_SET_TOKEN  = 3'b001,
+    CEU_CMD_REVOKE_TOKEN = 3'b010,
+    CEU_CMD_CLEAR_SHADOW = 3'b011,
+    CEU_CMD_SET_KEY    = 3'b100    // Only writable by SPDM
+  } ceu_cmd_t;
 
-  // MMIO doorbell register map offsets
-  parameter int MMIO_CEU_CMD       = 16'h0000;
-  parameter int MMIO_CEU_STATUS    = 16'h0008;
-  parameter int MMIO_CEU_TOKEN_IN  = 16'h0010;
-  parameter int MMIO_CEU_TOKEN_OUT = 16'h0018;
-  parameter int MMIO_CEU_ADDR_IN   = 16'h0020;
-  parameter int MMIO_CEU_ADDR_OUT  = 16'h0028;
-  parameter int MMIO_CEU_KEY       = 16'h0030;
-  parameter int MMIO_SHADOW_BASE   = 16'h0100;  // Shadow regs start here
-  parameter int MMIO_SAT_BASE      = 16'h1000;  // SAT table starts here
+  // SAT Command definitions
+  typedef enum logic [1:0] {
+    SAT_CMD_NOP        = 2'b00,
+    SAT_CMD_ADD_ENTRY  = 2'b01,
+    SAT_CMD_DEL_ENTRY  = 2'b10,
+    SAT_CMD_CLEAR_ALL  = 2'b11
+  } sat_cmd_t;
+
+  // SPDM State Machine
+  typedef enum logic [3:0] {
+    SPDM_STATE_IDLE        = 4'h0,
+    SPDM_STATE_HELLO       = 4'h1,
+    SPDM_STATE_GET_CAPS    = 4'h2,
+    SPDM_STATE_NEG_ALGO    = 4'h3,
+    SPDM_STATE_GET_DIGEST  = 4'h4,
+    SPDM_STATE_GET_CERT    = 4'h5,
+    SPDM_STATE_CHALLENGE   = 4'h6,
+    SPDM_STATE_KEY_EXCHANGE = 4'h7,
+    SPDM_STATE_FINISH      = 4'h8,
+    SPDM_STATE_ACTIVE      = 4'h9,
+    SPDM_STATE_ERROR       = 4'hF
+  } spdm_state_t;
+
+  //-------------------------------------------------------------------
+  // MMIO Register Map (relative to BAR address)
+  //-------------------------------------------------------------------
+  // CEU MMIO (Port 0): Base address configurable via PCI BAR
+  parameter CEU_MMIO_BASE = 64'h0000_0000;
+
+  // CEU Registers (32-bit MMIO)
+  parameter CEU_DOORBELL_OFFSET    = 32'h00;      // Write: command, Index: shadow entry
+  parameter CEU_STATUS_OFFSET      = 32'h04;      // Read: CEU status/fault info
+  parameter CEU_FAULT_ADDR_OFFSET  = 32'h08;      // Read: Address of failed access
+  parameter CEU_TOKEN_OFFSET       = 32'h0C;      // Write: Token value for entry
+  parameter CEU_BOUND_OFFSET       = 32'h10;      // Write: Upper bound
+  parameter CEU_PERM_OFFSET        = 32'h14;      // Write: RWX permissions
+  parameter CEU_CLEAR_OFFSET       = 32'h18;      // Write: Clear token (revoke)
+
+  // SAT MMIO (Port 1): Base address configurable via PCI BAR
+  parameter SAT_MMIO_BASE = 64'h0000_0000;
+
+  // SAT Registers (32-bit MMIO)
+  parameter SAT_ENTRY_IDX_OFFSET   = 32'h00;      // Write: SAT entry index
+  parameter SAT_ENTRY_HOST_OFFSET  = 32'h04;      // Write: Host ID for entry
+  parameter SAT_ENTRY_REGION_OFFSET = 32'h08;     // Write: Region base/size
+  parameter SAT_ENTRY_PERM_OFFSET  = 32'h0C;      // Write: RWX permissions
+  parameter SAT_CMD_OFFSET         = 32'h10;      // Write: SAT command
+  parameter SAT_STATUS_OFFSET      = 32'h14;      // Read: SAT status
+  parameter SAT_VIOLATION_ADDR_OFFSET = 32'h18;   // Read: Violation address
+
+  //-------------------------------------------------------------------
+  // Utility Functions
+  //-------------------------------------------------------------------
+
+  // Check if address is within capability bounds
+  function automatic logic in_bounds(
+    logic [AXI_ADDR_WIDTH-1:0] addr,
+    logic [AXI_ADDR_WIDTH-1:0] base,
+    logic [AXI_ADDR_WIDTH-1:0] bound
+  );
+    return (addr >= base && addr < bound);
+  endfunction
+
+  // Extract token from LAM bits
+  function automatic logic [TOKEN_WIDTH-1:0] extract_token(
+    logic [AXI_ADDR_WIDTH-1:0] addr
+  );
+    return addr[TOKEN_MSB:TOKEN_LSB];
+  endfunction
+
+  // Check token validity (XOR with key should yield 0)
+  function automatic logic verify_token(
+    logic [TOKEN_WIDTH-1:0] token,
+    logic [TOKEN_WIDTH-1:0] secret_key
+  );
+    return (token ^ secret_key) == 0;
+  endfunction
 
 endpackage
+

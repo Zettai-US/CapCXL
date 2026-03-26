@@ -7324,7 +7324,7 @@ module rtile_cxl_ip #(
 		parameter hssi_ctr_u_phy_top_u_phy_octet0_powerdown_mode                                                                                      = "false",
 		parameter hssi_ctr_u_phy_top_u_phy_octet1_powerdown_mode                                                                                      = "false",
 		parameter hssi_ctr_u_rnr_aibaux_top_wrp_powerdown_mode                                                                                        = "false",
-		parameter hssi_ctr_silicon_rev                                                                                                                = "10nm8arnrb",
+		parameter hssi_ctr_silicon_rev                                                                                                                = "10nm7arnrb",
 		parameter opt_d2h_req23_en_hwtcl                                                                                                              = 1,
 		parameter opt_cache_formatb_en_hwtcl                                                                                                          = 1,
 		parameter opt_tx_big_buffer_hwtcl                                                                                                             = 1,
@@ -89137,7 +89137,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_ctr_u_rnr_aibaux_top_wrp_powerdown_mode_check ( .error(1'b1) );
 		end
-		if (hssi_ctr_silicon_rev != "10nm8arnrb")
+		if (hssi_ctr_silicon_rev != "10nm7arnrb")
 		begin
 		// synthesis translate_off
 			initial begin
@@ -89238,7 +89238,7 @@ module rtile_cxl_ip #(
 		end
 	endgenerate
 
-	intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_ast_2331_bxegcli #(
+	intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_ast_2331_tjbj4by #(
 		.hssi_aib_ssm_silicon_rev                                                                                                            ("14nm5"),
 		.hssi_aibnd_rx_0_aib_ber_margining_ctrl                                                                                              ("aib_ber_margining_setting0"),
 		.hssi_aibnd_rx_0_aib_datasel_gr0                                                                                                     ("aib_datasel0_setting0"),
@@ -96559,7 +96559,7 @@ module rtile_cxl_ip #(
 		.hssi_ctr_u_phy_top_u_phy_octet0_powerdown_mode                                                                                      ("false"),
 		.hssi_ctr_u_phy_top_u_phy_octet1_powerdown_mode                                                                                      ("false"),
 		.hssi_ctr_u_rnr_aibaux_top_wrp_powerdown_mode                                                                                        ("false"),
-		.hssi_ctr_silicon_rev                                                                                                                ("10nm8arnrb"),
+		.hssi_ctr_silicon_rev                                                                                                                ("10nm7arnrb"),
 		.opt_d2h_req23_en_hwtcl                                                                                                              (1),
 		.opt_cache_formatb_en_hwtcl                                                                                                          (1),
 		.opt_tx_big_buffer_hwtcl                                                                                                             (1),

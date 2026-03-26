@@ -33,9 +33,8 @@
 //
 // Main interfaces / groupings:
 //   CXL Gen5 x8x2 (R-tile) - CapCXL Security Architecture
-//     Port 0: CXL Type 2 Accelerator (CEU + Shadow Regs)
-//     Port 1: CXL Type 3 Memory Expander (SAT + Access Control)
-//   Original: PCIe Gen5x16 (R-tile)
+//     Port 0: CXL Type 2 Accelerator with CEU (capability tokens)
+//     Port 1: CXL Type 3 Memory Expander with SAT (access control)
 //   General Clocks
 //   F-Tile Clocking, used for the QSFP-DDs
 //   Board Management Controller (BMC) Interface
@@ -228,75 +227,75 @@ assign BMC_IF_PRESENT_L = 1'b1;
 //---------------------------------------------------------------------------
 // CapCXL Gen5 x8x2 Subsystem
 //---------------------------------------------------------------------------
-// Port 0 (lanes 0-7):  CXL Type 2 Accelerator (CXL.cache + CXL.mem)
-//                       - CEU for capability token verification
-//                       - Shadow registers for base+bounds (CHERI-style)
-//                       - MMIO doorbell for compiler communication
-//
-// Port 1 (lanes 8-15): CXL Type 3 Memory Expander (CXL.mem)
-//                       - SAT table for inter-host access control
-//                       - DCD region management
-//                       - Violation logging
+// Port 0 (lanes 0-7):  CXL Type 2 Accelerator with CEU for capability tokens
+// Port 1 (lanes 8-15): CXL Type 3 Memory Expander with SAT for access control
 //---------------------------------------------------------------------------
 
-wire         p0_fault_irq;
-wire         p1_violation_irq;
-wire         p0_link_up;
-wire         p1_link_up;
-wire [3:0]   spdm_state_out;
-wire         spdm_session_active;
+wire p0_fault_irq;
+wire [63:0] p0_fault_addr;
+wire p1_violation_irq;
+wire [63:0] p1_violation_addr;
+wire [3:0] spdm_state;
+wire spdm_session_active;
 
 capcxl_g5x8x2_top u_capcxl (
-  .clk              (USER_CLK),
-  .rst_n            (1'b1),
+  .clk(USER_CLK),
+  .rst_n(1'b1),                 // Core reset driven by CXL IP internally
 
   // CXL R-tile clocks and reset
-  .refclk0          (PCIE_REFCLK0),
-  .refclk1          (PCIE_REFCLK1),
-  .refclk4          (USER_CLK),        // Fabric PLL refclk (use USER_CLK for now)
-  .pin_perst_n      (PERST_L),
-  .nInit_done       (1'b0),            // Active-low init done
+  .refclk0(PCIE_REFCLK0),
+  .refclk1(PCIE_REFCLK1),
+  .refclk4(USER_CLK),           // Fabric PLL refclk
+  .pin_perst_n(PERST_L),        // Dedicated HIP reset
+  .nInit_done(1'b0),            // Active-low: 0 = init done
 
-  // CXL serial (x16 bifurcated)
-  .cxl_rx_p         (PCIE_RX_P),
-  .cxl_rx_n         (PCIE_RX_N),
-  .cxl_tx_p         (PCIE_TX_P),
-  .cxl_tx_n         (PCIE_TX_N),
+  .cxl_rx_p(PCIE_RX_P),
+  .cxl_rx_n(PCIE_RX_N),
+  .cxl_tx_p(PCIE_TX_P),
+  .cxl_tx_n(PCIE_TX_N),
 
-  // DDR4 (packed [1:0] for 2 channels, matching mc_emif_avmm)
-  // TODO: Connect to P0/P1_DDR4_* board pins when DDR is enabled
-  .mem_refclk       (2'b0),
-  .mem_ck           (),
-  .mem_ck_n         (),
-  .mem_a            (),
-  .mem_act_n        (),
-  .mem_ba           (),
-  .mem_bg           (),
-  .mem_cke          (),
-  .mem_cs_n         (),
-  .mem_odt          (),
-  .mem_reset_n      (),
-  .mem_par          (),
-  .mem_alert_n      (2'b11),
-  .mem_oct_rzqin    (2'b0),
-  .mem_dq           (),
-  .mem_dqs          (),
-  .mem_dqs_n        (),
-  .mem_dbi_n        (),
+  // DDR4 Memory Interface (to mc_top - placeholder for now)
+  .mc_awaddr(),
+  .mc_awlen(),
+  .mc_awsize(),
+  .mc_awid(),
+  .mc_awvalid(),
+  .mc_awready(1'b0),
 
-  // PIPE mode ports left unconnected at board level (synthesis uses serial)
-  // In simulation, connect these to PIPE BFM via `define CXL_SIM
+  .mc_araddr(),
+  .mc_arlen(),
+  .mc_arsize(),
+  .mc_arid(),
+  .mc_arvalid(),
+  .mc_arready(1'b0),
 
-  // Interrupts
-  .p0_fault_irq     (p0_fault_irq),
-  .p1_violation_irq (p1_violation_irq),
+  .mc_wdata(),
+  .mc_wstrb(),
+  .mc_wvalid(),
+  .mc_wready(1'b0),
 
-  // Status
-  .p0_link_up       (p0_link_up),
-  .p1_link_up       (p1_link_up),
-  .spdm_state_out   (spdm_state_out),
-  .spdm_session_active (spdm_session_active)
+  .mc_rdata(512'b0),
+  .mc_rresp(2'b0),
+  .mc_rvalid(1'b0),
+  .mc_rready(),
+
+  .mc_bresp(2'b0),
+  .mc_bvalid(1'b0),
+  .mc_bready(),
+
+  // Status/Interrupt Outputs
+  .p0_fault_irq(p0_fault_irq),
+  .p0_fault_addr(p0_fault_addr),
+
+  .p1_violation_irq(p1_violation_irq),
+  .p1_violation_addr(p1_violation_addr),
+
+  .spdm_state_out(spdm_state),
+  .spdm_session_active(spdm_session_active)
 );
 
+// Optional: Drive LEDs based on status
+assign LED_G_L = ~spdm_session_active;  // Green LED on when SPDM key established
+assign LED_R_L = ~(p0_fault_irq | p1_violation_irq);  // Red LED on for faults/violations
 endmodule // ia780i_golden_top
 

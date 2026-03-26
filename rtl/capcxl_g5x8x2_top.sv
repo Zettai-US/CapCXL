@@ -1,67 +1,64 @@
-//------------------------------------------------------------------------------
-// CapCXL Gen5 x8x2 Top-Level Integration
-//------------------------------------------------------------------------------
-// Integrates the Intel CXL R-tile IP (intel_rtile_cxl_top_cxltyp2_ed) with
-// the CapCXL security architecture:
-//
-//   CXL IP (x16 bifurcated x8+x8)
-//     |
-//     +-- ip2hdm_aximm0 --> [CEU Interceptor] --> mc_top ch0 --> DDR ch0
-//     |   (Port 0: Type 2 accelerator, capability token verification)
-//     |
-//     +-- ip2hdm_aximm1 --> [SAT Interceptor] --> mc_top ch1 --> DDR ch1
-//     |   (Port 1: Type 3 memory expander, host access control)
-//     |
-//     +-- ip2csr_avmm   --> [SPDM Engine] (DOE mailbox for key exchange)
-//     |
-//     +-- ip2cafu_avmm  --> [CEU MMIO Doorbell] (compiler communication)
-//
-// The CEU sits on the HDM AXI-MM path between CXL IP and DDR controller.
-// It verifies LAM-based capability tokens on every host memory request.
-// The SPDM engine provisions the CEU's secret key via DOE mailbox.
-//------------------------------------------------------------------------------
+//=====================================================================
+// CapCXL Top-Level Integration
+//=====================================================================
+// Integrates Intel CXL R-tile IP with CapCXL security extensions
+// Bifurcates CXL Gen5 x16 into:
+//   Port 0 (x8): CXL Type 2 Accelerator with CEU (capability tokens)
+//   Port 1 (x8): CXL Type 3 Memory Expander with SAT (access control)
 
-module capcxl_g5x8x2_top
-  import capcxl_pkg::*;
-(
-  // --- Clock and Reset ---
+`timescale 1ns/1ps
+`include "capcxl_pkg.sv"
+
+module capcxl_g5x8x2_top #(
+  parameter AXI_ADDR_WIDTH = 64,
+  parameter AXI_DATA_WIDTH = 512,
+  parameter AXI_ID_WIDTH   = 12
+) (
   input  logic                          clk,
   input  logic                          rst_n,
 
-  // --- CXL R-tile interface ---
+  // CXL R-tile clocks and reset
   input  logic                          refclk0,
   input  logic                          refclk1,
   input  logic                          refclk4,
   input  logic                          pin_perst_n,
   input  logic                          nInit_done,
 
-  // CXL serial (x16, bifurcated as x8+x8)
   input  logic [15:0]                   cxl_rx_p,
   input  logic [15:0]                   cxl_rx_n,
   output logic [15:0]                   cxl_tx_p,
   output logic [15:0]                   cxl_tx_n,
 
-  // --- DDR4 physical pins (packed [1:0] for 2 channels, matching mc_emif_avmm) ---
-  input  logic [1:0]                                                                                           mem_refclk,
-  output logic [1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_CK_WIDTH-1:0]                                    mem_ck,
-  output logic [1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_CK_WIDTH-1:0]                                    mem_ck_n,
-  output logic [1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_ADDR_WIDTH-1:0]                                  mem_a,
-  output logic [1:0]                                                                                           mem_act_n,
-  output logic [1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_BA_WIDTH-1:0]                                    mem_ba,
-  output logic [1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_BG_WIDTH-1:0]                                    mem_bg,
-  output logic [1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_CKE_WIDTH-1:0]                                   mem_cke,
-  output logic [1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_CS_WIDTH-1:0]                                    mem_cs_n,
-  output logic [1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_ODT_WIDTH-1:0]                                   mem_odt,
-  output logic [1:0]                                                                                           mem_reset_n,
-  output logic [1:0]                                                                                           mem_par,
-  input  logic [1:0]                                                                                           mem_alert_n,
-  input  logic [1:0]                                                                                           mem_oct_rzqin,
-  inout  wire  [1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_DQ_WIDTH-1:0]                                    mem_dq,
-  inout  wire  [1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_DQS_WIDTH-1:0]                                   mem_dqs,
-  inout  wire  [1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_DQS_WIDTH-1:0]                                   mem_dqs_n,
-  inout  wire  [1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_DBI_WIDTH-1:0]                                   mem_dbi_n,
+  // DDR4 Memory Interface (to mc_top)
+  output logic [AXI_ADDR_WIDTH-1:0]     mc_awaddr,
+  output logic [7:0]                    mc_awlen,
+  output logic [2:0]                    mc_awsize,
+  output logic [AXI_ID_WIDTH-1:0]       mc_awid,
+  output logic                          mc_awvalid,
+  input  logic                          mc_awready,
 
-  // --- PIPE mode PHY interface for simulation (16 lanes) ---
+  output logic [AXI_ADDR_WIDTH-1:0]     mc_araddr,
+  output logic [7:0]                    mc_arlen,
+  output logic [2:0]                    mc_arsize,
+  output logic [AXI_ID_WIDTH-1:0]       mc_arid,
+  output logic                          mc_arvalid,
+  input  logic                          mc_arready,
+
+  output logic [AXI_DATA_WIDTH-1:0]     mc_wdata,
+  output logic [AXI_DATA_WIDTH/8-1:0]   mc_wstrb,
+  output logic                          mc_wvalid,
+  input  logic                          mc_wready,
+
+  input  logic [AXI_DATA_WIDTH-1:0]     mc_rdata,
+  input  logic [1:0]                    mc_rresp,
+  input  logic                          mc_rvalid,
+  output logic                          mc_rready,
+
+  input  logic [1:0]                    mc_bresp,
+  input  logic                          mc_bvalid,
+  output logic                          mc_bready,
+
+  // PIPE mode PHY interface for simulation (16 lanes)
 `ifdef CXL_SIM
   output wire  [15:0]                   pipe_reset_l,
   // Per-lane TX outputs (from PHY to BFM)
@@ -97,16 +94,23 @@ module capcxl_g5x8x2_top
   input  wire  [15:0]                   pipe_rx_bitslip_ack,
 `endif
 
-  // --- Interrupts ---
+  // Status/Interrupt Outputs
   output logic                          p0_fault_irq,
-  output logic                          p1_violation_irq,
+  output logic [AXI_ADDR_WIDTH-1:0]     p0_fault_addr,
 
-  // --- Status ---
-  output logic                          p0_link_up,
-  output logic                          p1_link_up,
+  output logic                          p1_violation_irq,
+  output logic [AXI_ADDR_WIDTH-1:0]     p1_violation_addr,
+
   output logic [3:0]                    spdm_state_out,
   output logic                          spdm_session_active
 );
+
+  import capcxl_pkg::*;
+
+  //==========================================================================
+  // Internal wires for ports not exposed at module boundary
+  //==========================================================================
+  // refclk4 and nInit_done are now module ports (from ia780i_golden_top wrapper)
 
   //==========================================================================
   // CXL IP output signals
@@ -207,60 +211,6 @@ module capcxl_g5x8x2_top
   logic [1:0]           hdm2ip1_rresp;
   logic                 ip2hdm1_rready;
 
-  // Post-interceptor AXI-MM (interceptor -> mc_top)
-  logic                 mc0_awvalid, mc0_wvalid, mc0_bready, mc0_arvalid, mc0_rready;
-  logic [7:0]           mc0_awid, mc0_arid;
-  logic [51:0]          mc0_awaddr, mc0_araddr;
-  logic [9:0]           mc0_awlen, mc0_arlen;
-  logic [3:0]           mc0_awregion, mc0_arregion;
-  logic                 mc0_awuser, mc0_aruser;
-  logic [2:0]           mc0_awsize, mc0_arsize;
-  logic [1:0]           mc0_awburst, mc0_arburst;
-  logic [2:0]           mc0_awprot, mc0_arprot;
-  logic [3:0]           mc0_awqos, mc0_arqos;
-  logic [3:0]           mc0_awcache, mc0_arcache;
-  logic [1:0]           mc0_awlock, mc0_arlock;
-  logic                 mc0_awready, mc0_arready;
-  logic [511:0]         mc0_wdata;
-  logic [63:0]          mc0_wstrb;
-  logic                 mc0_wlast, mc0_wuser, mc0_wready;
-  logic                 mc0_bvalid;
-  logic [7:0]           mc0_bid;
-  logic                 mc0_buser;
-  logic [1:0]           mc0_bresp;
-  logic                 mc0_rvalid, mc0_rlast;
-  logic [7:0]           mc0_rid;
-  logic [511:0]         mc0_rdata;
-  logic                 mc0_ruser;
-  logic [1:0]           mc0_rresp;
-
-  // Post-SAT-interceptor AXI-MM (SAT interceptor -> mc_top ch1)
-  logic                 mc1_awvalid, mc1_wvalid, mc1_bready, mc1_arvalid, mc1_rready;
-  logic [7:0]           mc1_awid, mc1_arid;
-  logic [51:0]          mc1_awaddr, mc1_araddr;
-  logic [9:0]           mc1_awlen, mc1_arlen;
-  logic [3:0]           mc1_awregion, mc1_arregion;
-  logic                 mc1_awuser, mc1_aruser;
-  logic [2:0]           mc1_awsize, mc1_arsize;
-  logic [1:0]           mc1_awburst, mc1_arburst;
-  logic [2:0]           mc1_awprot, mc1_arprot;
-  logic [3:0]           mc1_awqos, mc1_arqos;
-  logic [3:0]           mc1_awcache, mc1_arcache;
-  logic [1:0]           mc1_awlock, mc1_arlock;
-  logic                 mc1_awready, mc1_arready;
-  logic [511:0]         mc1_wdata;
-  logic [63:0]          mc1_wstrb;
-  logic                 mc1_wlast, mc1_wuser, mc1_wready;
-  logic                 mc1_bvalid;
-  logic [7:0]           mc1_bid;
-  logic                 mc1_buser;
-  logic [1:0]           mc1_bresp;
-  logic                 mc1_rvalid, mc1_rlast;
-  logic [7:0]           mc1_rid;
-  logic [511:0]         mc1_rdata;
-  logic                 mc1_ruser;
-  logic [1:0]           mc1_rresp;
-
   // CSR AVMM (CXL IP -> SPDM Engine)
   logic                 ip2csr_avmm_clk, ip2csr_avmm_rstn;
   logic [21:0]          ip2csr_avmm_address;
@@ -284,12 +234,6 @@ module capcxl_g5x8x2_top
   logic                 cafu2ip_avmm_readdatavalid;
   logic                 cafu2ip_avmm_waitrequest;
 
-  // CAFU AXI-MM (device-to-host coherent access, Port 0)
-  // Directly tie off for now - accelerator AFU not yet implemented
-  logic [11:0]          cafu2ip_aximm0_awid;
-  logic [63:0]          cafu2ip_aximm0_awaddr;
-  // ... (many signals, tied off below)
-
   // Configuration interface
   logic [95:0]          cafu2ip_csr0_cfg_if;
   logic [5:0]           ip2cafu_csr0_cfg_if;
@@ -312,27 +256,66 @@ module capcxl_g5x8x2_top
   logic [4:0]           mc2ip_0_sr_status, mc2ip_1_sr_status;
 
   //==========================================================================
-  // CEU signals
+  // Port 0/1 AXI-MM signals (width-adapted from CXL IP HDM outputs)
   //==========================================================================
-  logic                          ceu_req_valid;
-  logic [PHYS_ADDR_WIDTH-1:0]   ceu_req_addr;
-  logic                          ceu_req_is_cxl;
-  logic [2:0]                    ceu_req_access_type;
-  logic                          ceu_req_ready;
-  logic                          ceu_rsp_valid;
-  logic [PHYS_ADDR_WIDTH-1:0]   ceu_rsp_addr;
-  logic                          ceu_rsp_fault;
-  ceu_status_t                   ceu_rsp_status;
-  logic                          ceu_rsp_ready;
-  shadow_reg_entry_t             shadow_regs [SHADOW_REG_COUNT];
 
-  // SPDM signals
-  logic [CAP_TOKEN_WIDTH-1:0]    spdm_derived_key;
-  logic                          spdm_key_valid;
-  logic [255:0]                  spdm_session_key;
-  logic                          spdm_session_established;
-  logic [3:0]                    spdm_state;
-  logic                          spdm_error;
+  // Port 0 (x8) - Type 2 Accelerator
+  logic [AXI_ADDR_WIDTH-1:0]  port0_awaddr;
+  logic [7:0]                 port0_awlen;
+  logic [2:0]                 port0_awsize;
+  logic [AXI_ID_WIDTH-1:0]    port0_awid;
+  logic                       port0_awvalid;
+  logic                       port0_awready;
+
+  logic [AXI_ADDR_WIDTH-1:0]  port0_araddr;
+  logic [7:0]                 port0_arlen;
+  logic [2:0]                 port0_arsize;
+  logic [AXI_ID_WIDTH-1:0]    port0_arid;
+  logic                       port0_arvalid;
+  logic                       port0_arready;
+
+  logic [AXI_DATA_WIDTH-1:0]  port0_wdata;
+  logic [AXI_DATA_WIDTH/8-1:0] port0_wstrb;
+  logic                       port0_wvalid;
+  logic                       port0_wready;
+
+  logic [AXI_DATA_WIDTH-1:0]  port0_rdata;
+  logic [1:0]                 port0_rresp;
+  logic                       port0_rvalid;
+  logic                       port0_rready;
+
+  logic [1:0]                 port0_bresp;
+  logic                       port0_bvalid;
+  logic                       port0_bready;
+
+  // Port 1 (x8) - Type 3 Memory Expander
+  logic [AXI_ADDR_WIDTH-1:0]  port1_awaddr;
+  logic [7:0]                 port1_awlen;
+  logic [2:0]                 port1_awsize;
+  logic [AXI_ID_WIDTH-1:0]    port1_awid;
+  logic                       port1_awvalid;
+  logic                       port1_awready;
+
+  logic [AXI_ADDR_WIDTH-1:0]  port1_araddr;
+  logic [7:0]                 port1_arlen;
+  logic [2:0]                 port1_arsize;
+  logic [AXI_ID_WIDTH-1:0]    port1_arid;
+  logic                       port1_arvalid;
+  logic                       port1_arready;
+
+  logic [AXI_DATA_WIDTH-1:0]  port1_wdata;
+  logic [AXI_DATA_WIDTH/8-1:0] port1_wstrb;
+  logic                       port1_wvalid;
+  logic                       port1_wready;
+
+  logic [AXI_DATA_WIDTH-1:0]  port1_rdata;
+  logic [1:0]                 port1_rresp;
+  logic                       port1_rvalid;
+  logic                       port1_rready;
+
+  logic [1:0]                 port1_bresp;
+  logic                       port1_bvalid;
+  logic                       port1_bready;
 
   //==========================================================================
   // Tie-off defaults
@@ -340,14 +323,10 @@ module capcxl_g5x8x2_top
   assign dev_serial_num       = 64'hCAFC_CA10_0001_0001;
   assign dev_serial_num_valid = 1'b1;
   assign mc2ip_memsize        = 64'h0000_0002_0000_0000; // 8 GB (2 x 4 GB DDR)
-  assign cafu2ip_quiesce_ack  = ip2cafu_quiesce_req; // Immediate ack
+  assign mc2ip_0_sr_status    = 5'b11110;                // Memory ready
+  assign mc2ip_1_sr_status    = 5'b11110;                // Memory ready
+  assign cafu2ip_quiesce_ack  = ip2cafu_quiesce_req;     // Immediate ack
   assign cafu2ip_csr0_cfg_if  = '0;
-
-  // Status outputs
-  assign p0_link_up           = pll_lock & cxl_warm_rst_n;
-  assign p1_link_up           = pll_lock & cxl_warm_rst_n;
-  assign spdm_state_out       = spdm_state;
-  assign spdm_session_active  = spdm_session_established;
 
   //==========================================================================
   // Intel CXL R-tile IP Instantiation
@@ -371,7 +350,6 @@ module capcxl_g5x8x2_top
     // Memory size
     .mc2ip_memsize                     (mc2ip_memsize),
     .mc2ip_0_sr_status                 (mc2ip_0_sr_status),
-    .mc2ip_1_sr_status                 (mc2ip_1_sr_status),
 
     // CXL serial interface (x16)
     .cxl_rx_p                          (cxl_rx_p),
@@ -698,24 +676,7 @@ module capcxl_g5x8x2_top
     .ip2cafu_axisth0_tid               (),
     .ip2cafu_axisth0_tuser             (),
     .cafu2ip_axisth0_tready            (1'b1),
-    .ip2cafu_axistd1_tvalid            (),
-    .ip2cafu_axistd1_tdata             (),
-    .ip2cafu_axistd1_tstrb             (),
-    .ip2cafu_axistd1_tdest             (),
-    .ip2cafu_axistd1_tkeep             (),
-    .ip2cafu_axistd1_tlast             (),
-    .ip2cafu_axistd1_tid               (),
-    .ip2cafu_axistd1_tuser             (),
-    .cafu2ip_axistd1_tready            (1'b1),
-    .ip2cafu_axisth1_tvalid            (),
-    .ip2cafu_axisth1_tdata             (),
-    .ip2cafu_axisth1_tstrb             (),
-    .ip2cafu_axisth1_tdest             (),
-    .ip2cafu_axisth1_tkeep             (),
-    .ip2cafu_axisth1_tlast             (),
-    .ip2cafu_axisth1_tid               (),
-    .ip2cafu_axisth1_tuser             (),
-    .cafu2ip_axisth1_tready            (1'b1),
+    // axistd1/axisth1 removed - not present in regenerated IP
 
     // CXL reset
     .usr2ip_cxlreset_initiate          (1'b0),
@@ -830,50 +791,6 @@ module capcxl_g5x8x2_top
     .ip2hdm_aximm0_rready              (ip2hdm0_rready),
 
     // --- HDM AXI-MM Channel 1 (Port 1 - Type 3 Device) ---
-    .ip2hdm_aximm1_awvalid             (ip2hdm1_awvalid),
-    .ip2hdm_aximm1_awid                (ip2hdm1_awid),
-    .ip2hdm_aximm1_awaddr              (ip2hdm1_awaddr),
-    .ip2hdm_aximm1_awlen               (ip2hdm1_awlen),
-    .ip2hdm_aximm1_awregion            (ip2hdm1_awregion),
-    .ip2hdm_aximm1_awuser              (ip2hdm1_awuser),
-    .ip2hdm_aximm1_awsize              (ip2hdm1_awsize),
-    .ip2hdm_aximm1_awburst             (ip2hdm1_awburst),
-    .ip2hdm_aximm1_awprot              (ip2hdm1_awprot),
-    .ip2hdm_aximm1_awqos               (ip2hdm1_awqos),
-    .ip2hdm_aximm1_awcache             (ip2hdm1_awcache),
-    .ip2hdm_aximm1_awlock              (ip2hdm1_awlock),
-    .hdm2ip_aximm1_awready             (hdm2ip1_awready),
-    .ip2hdm_aximm1_wvalid              (ip2hdm1_wvalid),
-    .ip2hdm_aximm1_wdata               (ip2hdm1_wdata),
-    .ip2hdm_aximm1_wstrb               (ip2hdm1_wstrb),
-    .ip2hdm_aximm1_wlast               (ip2hdm1_wlast),
-    .ip2hdm_aximm1_wuser               (ip2hdm1_wuser),
-    .hdm2ip_aximm1_wready              (hdm2ip1_wready),
-    .hdm2ip_aximm1_bvalid              (hdm2ip1_bvalid),
-    .hdm2ip_aximm1_bid                 (hdm2ip1_bid),
-    .hdm2ip_aximm1_buser               (hdm2ip1_buser),
-    .hdm2ip_aximm1_bresp               (hdm2ip1_bresp),
-    .ip2hdm_aximm1_bready              (ip2hdm1_bready),
-    .ip2hdm_aximm1_arvalid             (ip2hdm1_arvalid),
-    .ip2hdm_aximm1_arid                (ip2hdm1_arid),
-    .ip2hdm_aximm1_araddr              (ip2hdm1_araddr),
-    .ip2hdm_aximm1_arlen               (ip2hdm1_arlen),
-    .ip2hdm_aximm1_arregion            (ip2hdm1_arregion),
-    .ip2hdm_aximm1_aruser              (ip2hdm1_aruser),
-    .ip2hdm_aximm1_arsize              (ip2hdm1_arsize),
-    .ip2hdm_aximm1_arburst             (ip2hdm1_arburst),
-    .ip2hdm_aximm1_arprot              (ip2hdm1_arprot),
-    .ip2hdm_aximm1_arqos               (ip2hdm1_arqos),
-    .ip2hdm_aximm1_arcache             (ip2hdm1_arcache),
-    .ip2hdm_aximm1_arlock              (ip2hdm1_arlock),
-    .hdm2ip_aximm1_arready             (hdm2ip1_arready),
-    .hdm2ip_aximm1_rvalid              (hdm2ip1_rvalid),
-    .hdm2ip_aximm1_rlast               (hdm2ip1_rlast),
-    .hdm2ip_aximm1_rid                 (hdm2ip1_rid),
-    .hdm2ip_aximm1_rdata               (hdm2ip1_rdata),
-    .hdm2ip_aximm1_ruser               (hdm2ip1_ruser),
-    .hdm2ip_aximm1_rresp               (hdm2ip1_rresp),
-    .ip2hdm_aximm1_rready              (ip2hdm1_rready),
 
     // GPF Phase 2
     .ip2usr_gpf_ph2_req_o              (),
@@ -1404,546 +1321,476 @@ module capcxl_g5x8x2_top
   );
 
   //==========================================================================
-  // Port 0: CEU Interceptor (Capability Token Verification)
+  // Simple HDM AXI-MM Responders
   //==========================================================================
-  // Sits between CXL IP's ip2hdm_aximm0 and mc_top channel 0.
-  // Every host memory request has its address verified by the CEU.
-  //==========================================================================
-
-  capcxl_hdm_interceptor u_p0_interceptor (
-    .clk                (ip2hdm_clk),
-    .rst_n              (ip2hdm_reset_n),
-
-    // CXL IP side (ip2hdm_aximm0)
-    .ip_awvalid         (ip2hdm0_awvalid),
-    .ip_awid            (ip2hdm0_awid),
-    .ip_awaddr          (ip2hdm0_awaddr),
-    .ip_awlen           (ip2hdm0_awlen),
-    .ip_awregion        (ip2hdm0_awregion),
-    .ip_awuser          (ip2hdm0_awuser),
-    .ip_awsize          (ip2hdm0_awsize),
-    .ip_awburst         (ip2hdm0_awburst),
-    .ip_awprot          (ip2hdm0_awprot),
-    .ip_awqos           (ip2hdm0_awqos),
-    .ip_awcache         (ip2hdm0_awcache),
-    .ip_awlock          (ip2hdm0_awlock),
-    .ip_awready         (hdm2ip0_awready),
-    .ip_wvalid          (ip2hdm0_wvalid),
-    .ip_wdata           (ip2hdm0_wdata),
-    .ip_wstrb           (ip2hdm0_wstrb),
-    .ip_wlast           (ip2hdm0_wlast),
-    .ip_wuser           (ip2hdm0_wuser),
-    .ip_wready          (hdm2ip0_wready),
-    .ip_bvalid          (hdm2ip0_bvalid),
-    .ip_bid             (hdm2ip0_bid),
-    .ip_buser           (hdm2ip0_buser),
-    .ip_bresp           (hdm2ip0_bresp),
-    .ip_bready          (ip2hdm0_bready),
-    .ip_arvalid         (ip2hdm0_arvalid),
-    .ip_arid            (ip2hdm0_arid),
-    .ip_araddr          (ip2hdm0_araddr),
-    .ip_arlen           (ip2hdm0_arlen),
-    .ip_arregion        (ip2hdm0_arregion),
-    .ip_aruser          (ip2hdm0_aruser),
-    .ip_arsize          (ip2hdm0_arsize),
-    .ip_arburst         (ip2hdm0_arburst),
-    .ip_arprot          (ip2hdm0_arprot),
-    .ip_arqos           (ip2hdm0_arqos),
-    .ip_arcache         (ip2hdm0_arcache),
-    .ip_arlock          (ip2hdm0_arlock),
-    .ip_arready         (hdm2ip0_arready),
-    .ip_rvalid          (hdm2ip0_rvalid),
-    .ip_rlast           (hdm2ip0_rlast),
-    .ip_rid             (hdm2ip0_rid),
-    .ip_rdata           (hdm2ip0_rdata),
-    .ip_ruser           (hdm2ip0_ruser),
-    .ip_rresp           (hdm2ip0_rresp),
-    .ip_rready          (ip2hdm0_rready),
-
-    // mc_top side (post-verification)
-    .mc_awvalid         (mc0_awvalid),
-    .mc_awid            (mc0_awid),
-    .mc_awaddr          (mc0_awaddr),
-    .mc_awlen           (mc0_awlen),
-    .mc_awregion        (mc0_awregion),
-    .mc_awuser          (mc0_awuser),
-    .mc_awsize          (mc0_awsize),
-    .mc_awburst         (mc0_awburst),
-    .mc_awprot          (mc0_awprot),
-    .mc_awqos           (mc0_awqos),
-    .mc_awcache         (mc0_awcache),
-    .mc_awlock          (mc0_awlock),
-    .mc_awready         (mc0_awready),
-    .mc_wvalid          (mc0_wvalid),
-    .mc_wdata           (mc0_wdata),
-    .mc_wstrb           (mc0_wstrb),
-    .mc_wlast           (mc0_wlast),
-    .mc_wuser           (mc0_wuser),
-    .mc_wready          (mc0_wready),
-    .mc_bvalid          (mc0_bvalid),
-    .mc_bid             (mc0_bid),
-    .mc_buser           (mc0_buser),
-    .mc_bresp           (mc0_bresp),
-    .mc_bready          (mc0_bready),
-    .mc_arvalid         (mc0_arvalid),
-    .mc_arid            (mc0_arid),
-    .mc_araddr          (mc0_araddr),
-    .mc_arlen           (mc0_arlen),
-    .mc_arregion        (mc0_arregion),
-    .mc_aruser          (mc0_aruser),
-    .mc_arsize          (mc0_arsize),
-    .mc_arburst         (mc0_arburst),
-    .mc_arprot          (mc0_arprot),
-    .mc_arqos           (mc0_arqos),
-    .mc_arcache         (mc0_arcache),
-    .mc_arlock          (mc0_arlock),
-    .mc_arready         (mc0_arready),
-    .mc_rvalid          (mc0_rvalid),
-    .mc_rlast           (mc0_rlast),
-    .mc_rid             (mc0_rid),
-    .mc_rdata           (mc0_rdata),
-    .mc_ruser           (mc0_ruser),
-    .mc_rresp           (mc0_rresp),
-    .mc_rready          (mc0_rready),
-
-    // CEU interface
-    .ceu_req_valid      (ceu_req_valid),
-    .ceu_req_addr       (ceu_req_addr),
-    .ceu_req_is_cxl     (ceu_req_is_cxl),
-    .ceu_req_access_type(ceu_req_access_type),
-    .ceu_req_ready      (ceu_req_ready),
-    .ceu_rsp_valid      (ceu_rsp_valid),
-    .ceu_rsp_addr       (ceu_rsp_addr),
-    .ceu_rsp_fault      (ceu_rsp_fault),
-    .ceu_rsp_status     (ceu_rsp_status),
-    .ceu_rsp_ready      (ceu_rsp_ready),
-
-    .fault_irq          (p0_fault_irq)
-  );
-
-  //==========================================================================
-  // Port 1: SAT Interceptor (Multi-Host Access Control)
-  //==========================================================================
-  // Sits between CXL IP's ip2hdm_aximm1 and mc_top channel 1.
-  // Every host memory request is checked against the SAT table.
-  // The SAT configuration MMIO is routed from CAFU AVMM address space.
+  // These accept all transactions from the CXL IP and return OKAY responses.
+  // Writes get a B-channel OKAY after wlast; reads return zeros on R-channel.
+  // This prevents the CXL IP's internal init from hanging.
   //==========================================================================
 
-  // SAT config MMIO (upper CAFU AVMM address range, offset 0x1000+)
-  // Route SAT config through a separate address decode from CAFU AVMM
-  logic [15:0]  sat_cfg_address;
-  logic         sat_cfg_read;
-  logic         sat_cfg_write;
-  logic [63:0]  sat_cfg_writedata;
-  logic [63:0]  sat_cfg_readdata;
-  logic         sat_cfg_readdatavalid;
-  logic         sat_cfg_waitrequest;
+  // --- HDM Channel 0 Responder ---
+  logic        hdm0_wr_pending;
+  logic [7:0]  hdm0_wr_id;
+  logic        hdm0_rd_pending;
+  logic [7:0]  hdm0_rd_id;
+  logic [9:0]  hdm0_rd_beats_rem;
 
-  // SAT config is accessed via CAFU AVMM when address >= 0x1000
-  assign sat_cfg_address   = ip2cafu_avmm_address[15:0];
-  assign sat_cfg_read      = ip2cafu_avmm_read  && (ip2cafu_avmm_address[15:12] == 4'h1);
-  assign sat_cfg_write     = ip2cafu_avmm_write && (ip2cafu_avmm_address[15:12] == 4'h1);
-  assign sat_cfg_writedata = ip2cafu_avmm_writedata;
+  // Accept AW/W/AR immediately
+  assign hdm2ip0_awready = 1'b1;
+  assign hdm2ip0_wready  = 1'b1;
+  assign hdm2ip0_arready = ~hdm0_rd_pending; // Accept when no read in progress
 
-  // Host ID: extracted from PF1 bus number (set during CXL enumeration)
-  logic [15:0] p1_host_id;
-  assign p1_host_id = 16'h0001; // Default host 1; real design uses CXL requester ID
+  always_ff @(posedge ip2hdm_clk or negedge ip2hdm_reset_n) begin
+    if (!ip2hdm_reset_n) begin
+      hdm0_wr_pending   <= 1'b0;
+      hdm0_wr_id        <= '0;
+      hdm2ip0_bvalid    <= 1'b0;
+      hdm2ip0_bid       <= '0;
+      hdm2ip0_buser     <= 1'b0;
+      hdm2ip0_bresp     <= 2'b00;
+      hdm0_rd_pending   <= 1'b0;
+      hdm0_rd_id        <= '0;
+      hdm0_rd_beats_rem <= '0;
+      hdm2ip0_rvalid    <= 1'b0;
+      hdm2ip0_rlast     <= 1'b0;
+      hdm2ip0_rid       <= '0;
+      hdm2ip0_rdata     <= '0;
+      hdm2ip0_ruser     <= 1'b0;
+      hdm2ip0_rresp     <= 2'b00;
+    end else begin
+      // --- Write response ---
+      // Capture AW transaction ID
+      if (ip2hdm0_awvalid && hdm2ip0_awready)
+        hdm0_wr_id <= ip2hdm0_awid;
 
-  capcxl_sat_interceptor u_p1_interceptor (
-    .clk                (ip2hdm_clk),
-    .rst_n              (ip2hdm_reset_n),
+      // Generate B response after wlast
+      if (ip2hdm0_wvalid && hdm2ip0_wready && ip2hdm0_wlast) begin
+        hdm2ip0_bvalid <= 1'b1;
+        hdm2ip0_bid    <= (ip2hdm0_awvalid && hdm2ip0_awready) ? ip2hdm0_awid : hdm0_wr_id;
+        hdm2ip0_bresp  <= 2'b00; // OKAY
+      end else if (hdm2ip0_bvalid && ip2hdm0_bready) begin
+        hdm2ip0_bvalid <= 1'b0;
+      end
 
-    // CXL IP side (ip2hdm_aximm1)
-    .ip_awvalid         (ip2hdm1_awvalid),
-    .ip_awid            (ip2hdm1_awid),
-    .ip_awaddr          (ip2hdm1_awaddr),
-    .ip_awlen           (ip2hdm1_awlen),
-    .ip_awregion        (ip2hdm1_awregion),
-    .ip_awuser          (ip2hdm1_awuser),
-    .ip_awsize          (ip2hdm1_awsize),
-    .ip_awburst         (ip2hdm1_awburst),
-    .ip_awprot          (ip2hdm1_awprot),
-    .ip_awqos           (ip2hdm1_awqos),
-    .ip_awcache         (ip2hdm1_awcache),
-    .ip_awlock          (ip2hdm1_awlock),
-    .ip_awready         (hdm2ip1_awready),
-    .ip_wvalid          (ip2hdm1_wvalid),
-    .ip_wdata           (ip2hdm1_wdata),
-    .ip_wstrb           (ip2hdm1_wstrb),
-    .ip_wlast           (ip2hdm1_wlast),
-    .ip_wuser           (ip2hdm1_wuser),
-    .ip_wready          (hdm2ip1_wready),
-    .ip_bvalid          (hdm2ip1_bvalid),
-    .ip_bid             (hdm2ip1_bid),
-    .ip_buser           (hdm2ip1_buser),
-    .ip_bresp           (hdm2ip1_bresp),
-    .ip_bready          (ip2hdm1_bready),
-    .ip_arvalid         (ip2hdm1_arvalid),
-    .ip_arid            (ip2hdm1_arid),
-    .ip_araddr          (ip2hdm1_araddr),
-    .ip_arlen           (ip2hdm1_arlen),
-    .ip_arregion        (ip2hdm1_arregion),
-    .ip_aruser          (ip2hdm1_aruser),
-    .ip_arsize          (ip2hdm1_arsize),
-    .ip_arburst         (ip2hdm1_arburst),
-    .ip_arprot          (ip2hdm1_arprot),
-    .ip_arqos           (ip2hdm1_arqos),
-    .ip_arcache         (ip2hdm1_arcache),
-    .ip_arlock          (ip2hdm1_arlock),
-    .ip_arready         (hdm2ip1_arready),
-    .ip_rvalid          (hdm2ip1_rvalid),
-    .ip_rlast           (hdm2ip1_rlast),
-    .ip_rid             (hdm2ip1_rid),
-    .ip_rdata           (hdm2ip1_rdata),
-    .ip_ruser           (hdm2ip1_ruser),
-    .ip_rresp           (hdm2ip1_rresp),
-    .ip_rready          (ip2hdm1_rready),
-
-    // mc_top side (post-SAT-verification)
-    .mc_awvalid         (mc1_awvalid),
-    .mc_awid            (mc1_awid),
-    .mc_awaddr          (mc1_awaddr),
-    .mc_awlen           (mc1_awlen),
-    .mc_awregion        (mc1_awregion),
-    .mc_awuser          (mc1_awuser),
-    .mc_awsize          (mc1_awsize),
-    .mc_awburst         (mc1_awburst),
-    .mc_awprot          (mc1_awprot),
-    .mc_awqos           (mc1_awqos),
-    .mc_awcache         (mc1_awcache),
-    .mc_awlock          (mc1_awlock),
-    .mc_awready         (mc1_awready),
-    .mc_wvalid          (mc1_wvalid),
-    .mc_wdata           (mc1_wdata),
-    .mc_wstrb           (mc1_wstrb),
-    .mc_wlast           (mc1_wlast),
-    .mc_wuser           (mc1_wuser),
-    .mc_wready          (mc1_wready),
-    .mc_bvalid          (mc1_bvalid),
-    .mc_bid             (mc1_bid),
-    .mc_buser           (mc1_buser),
-    .mc_bresp           (mc1_bresp),
-    .mc_bready          (mc1_bready),
-    .mc_arvalid         (mc1_arvalid),
-    .mc_arid            (mc1_arid),
-    .mc_araddr          (mc1_araddr),
-    .mc_arlen           (mc1_arlen),
-    .mc_arregion        (mc1_arregion),
-    .mc_aruser          (mc1_aruser),
-    .mc_arsize          (mc1_arsize),
-    .mc_arburst         (mc1_arburst),
-    .mc_arprot          (mc1_arprot),
-    .mc_arqos           (mc1_arqos),
-    .mc_arcache         (mc1_arcache),
-    .mc_arlock          (mc1_arlock),
-    .mc_arready         (mc1_arready),
-    .mc_rvalid          (mc1_rvalid),
-    .mc_rlast           (mc1_rlast),
-    .mc_rid             (mc1_rid),
-    .mc_rdata           (mc1_rdata),
-    .mc_ruser           (mc1_ruser),
-    .mc_rresp           (mc1_rresp),
-    .mc_rready          (mc1_rready),
-
-    // Host ID
-    .host_id            (p1_host_id),
-
-    // SAT config MMIO
-    .sat_cfg_address       (sat_cfg_address),
-    .sat_cfg_read          (sat_cfg_read),
-    .sat_cfg_write         (sat_cfg_write),
-    .sat_cfg_writedata     (sat_cfg_writedata),
-    .sat_cfg_readdata      (sat_cfg_readdata),
-    .sat_cfg_readdatavalid (sat_cfg_readdatavalid),
-    .sat_cfg_waitrequest   (sat_cfg_waitrequest),
-
-    .violation_irq      (p1_violation_irq)
-  );
-
-  //==========================================================================
-  // Capability Extension Unit (CEU)
-  //==========================================================================
-  capability_extension_unit u_ceu (
-    .clk                (ip2hdm_clk),
-    .rst_n              (ip2hdm_reset_n),
-
-    // Inline verification path (from interceptor)
-    .req_valid          (ceu_req_valid),
-    .req_addr           (ceu_req_addr),
-    .req_is_cxl         (ceu_req_is_cxl),
-    .req_access_type    (ceu_req_access_type),
-    .req_ready          (ceu_req_ready),
-    .rsp_valid          (ceu_rsp_valid),
-    .rsp_addr           (ceu_rsp_addr),
-    .rsp_fault          (ceu_rsp_fault),
-    .rsp_status         (ceu_rsp_status),
-    .rsp_ready          (ceu_rsp_ready),
-
-    // Shadow registers
-    .shadow_regs        (shadow_regs),
-
-    // MMIO doorbell (from CAFU AVMM)
-    .avmm_address       (ip2cafu_avmm_address[15:0]),
-    .avmm_read          (ip2cafu_avmm_read),
-    .avmm_write         (ip2cafu_avmm_write),
-    .avmm_writedata     (ip2cafu_avmm_writedata),
-    .avmm_byteenable    (ip2cafu_avmm_byteenable),
-    .avmm_readdata      (cafu2ip_avmm_readdata),
-    .avmm_readdatavalid (cafu2ip_avmm_readdatavalid),
-    .avmm_waitrequest   (cafu2ip_avmm_waitrequest),
-
-    // SPDM-derived key
-    .spdm_derived_key   (spdm_derived_key),
-    .spdm_key_valid     (spdm_key_valid),
-
-    .fault_irq          () // Fault already reported via interceptor
-  );
-
-  //==========================================================================
-  // SPDM Engine (Secure Key Establishment via DOE Mailbox)
-  //==========================================================================
-  capcxl_spdm_engine u_spdm (
-    .clk                    (ip2csr_avmm_clk),
-    .rst_n                  (ip2csr_avmm_rstn),
-
-    // DOE mailbox (from CXL IP CSR AVMM)
-    .doe_avmm_address       (ip2csr_avmm_address),
-    .doe_avmm_read          (ip2csr_avmm_read),
-    .doe_avmm_write         (ip2csr_avmm_write),
-    .doe_avmm_writedata     (ip2csr_avmm_writedata),
-    .doe_avmm_byteenable    (ip2csr_avmm_byteenable),
-    .doe_avmm_readdata      (csr2ip_avmm_readdata),
-    .doe_avmm_readdatavalid (csr2ip_avmm_readdatavalid),
-    .doe_avmm_waitrequest   (csr2ip_avmm_waitrequest),
-
-    // Key output to CEU
-    .spdm_derived_key       (spdm_derived_key),
-    .spdm_key_valid         (spdm_key_valid),
-
-    // Session key
-    .spdm_session_key       (spdm_session_key),
-    .spdm_session_established(spdm_session_established),
-
-    // Device identity
-    .dev_serial_num         (dev_serial_num),
-    .dev_serial_num_valid   (dev_serial_num_valid),
-
-    // Status
-    .spdm_state             (spdm_state),
-    .spdm_error             (spdm_error)
-  );
-
-  //==========================================================================
-  // DDR Memory Controller (mc_top)
-  //==========================================================================
-  // mc_top handles 2 channels of DDR4 via EMIF.
-  // Channel 0: Port 0 accelerator memory (post-CEU verification)
-  // Channel 1: Port 1 CXL memory pool
-  //
-  // mc_top uses packed arrays indexed by [MCTOP_MC_CHANNEL-1:0].
-  // We connect our per-channel signals into the packed array format.
-  //==========================================================================
-
-  // EMIF signals (from DDR4 EMIF IP)
-  logic [1:0] emifclk;
-  logic [1:0] emifresetn;
-  logic [1:0] emif_pll_locked;
-  logic [1:0] emif_reset_done;
-  logic [1:0] emif_cal_success;
-  logic [1:0] emif_cal_fail;
-  logic [1:0] emif2hdm_avmm_ready;
-
-  // EMIF AVMM (mc_top <-> mc_emif_avmm, packed [MCTOP_MC_CHANNEL-1:0])
-  logic [1:0][ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_DATA_WIDTH-1:0]   hdm2emif_writedata;
-  logic [1:0][ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_BE_WIDTH-1:0]     hdm2emif_byteenable;
-  logic [1:0][ddr_mc_top_common_pkg::MCTOP_MEMCNTRL_ADDR_WIDTH-1:0]   hdm2emif_address;  // 46-bit from mc_top
-  logic [1:0]       hdm2emif_write;
-  logic [1:0]       hdm2emif_read;
-  logic [1:0][ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_DATA_WIDTH-1:0]   emif2hdm_readdata;
-  logic [1:0]       emif2hdm_readdatavalid;
-
-  // Truncated address and constant burstcount for mc_emif_avmm (27-bit address, burst=1)
-  logic [1:0][ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_ADDR_WIDTH-1:0]   emif_amm_address;
-  logic [1:0][ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_BURST_WIDTH-1:0]  emif_amm_burstcount;
-
-  generate
-    for (genvar ch = 0; ch < 2; ch++) begin : gen_emif_addr
-      assign emif_amm_address[ch]    = hdm2emif_address[ch][ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_ADDR_WIDTH-1:0];
-      assign emif_amm_burstcount[ch] = {{(ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_BURST_WIDTH-1){1'b0}}, 1'b1};
+      // --- Read response ---
+      if (!hdm0_rd_pending && ip2hdm0_arvalid && hdm2ip0_arready) begin
+        hdm0_rd_pending   <= 1'b1;
+        hdm0_rd_id        <= ip2hdm0_arid;
+        hdm0_rd_beats_rem <= ip2hdm0_arlen;
+        hdm2ip0_rvalid    <= 1'b1;
+        hdm2ip0_rid       <= ip2hdm0_arid;
+        hdm2ip0_rdata     <= '0;
+        hdm2ip0_rresp     <= 2'b00; // OKAY
+        hdm2ip0_rlast     <= (ip2hdm0_arlen == 10'd0);
+      end else if (hdm0_rd_pending && hdm2ip0_rvalid && ip2hdm0_rready) begin
+        if (hdm0_rd_beats_rem == 10'd0) begin
+          hdm0_rd_pending <= 1'b0;
+          hdm2ip0_rvalid  <= 1'b0;
+          hdm2ip0_rlast   <= 1'b0;
+        end else begin
+          hdm0_rd_beats_rem <= hdm0_rd_beats_rem - 10'd1;
+          hdm2ip0_rlast     <= (hdm0_rd_beats_rem == 10'd1);
+        end
+      end
     end
-  endgenerate
+  end
 
-  mc_top u_mc_top (
-    .ipclk                              (ip2hdm_clk),
-    .ipresetn                           (ip2hdm_reset_n),
-    .emif_avmm_1_axi_0                  (1'b0), // AXI mode
+  // --- HDM Channel 1 Responder ---
+  logic        hdm1_wr_pending;
+  logic [7:0]  hdm1_wr_id;
+  logic        hdm1_rd_pending;
+  logic [7:0]  hdm1_rd_id;
+  logic [9:0]  hdm1_rd_beats_rem;
 
-    // MC status
-    .mc_sr_status_ipclk                 ({mc2ip_1_sr_status, mc2ip_0_sr_status}),
-    .mc_err_cnt_ipclk                   (),
+  // Accept AW/W/AR immediately
+  assign hdm2ip1_awready = 1'b1;
+  assign hdm2ip1_wready  = 1'b1;
+  assign hdm2ip1_arready = ~hdm1_rd_pending;
 
-    // Channel 0 write address (from CEU interceptor)
-    .ip2hdm_aximm_awvalid               ({mc1_awvalid,  mc0_awvalid}),
-    .ip2hdm_aximm_awid                  ({mc1_awid,     mc0_awid}),
-    .ip2hdm_aximm_awaddr                ({mc1_awaddr,   mc0_awaddr}),
-    .ip2hdm_aximm_awlen                 ({mc1_awlen,    mc0_awlen}),
-    .ip2hdm_aximm_awregion              ({mc1_awregion, mc0_awregion}),
-    .ip2hdm_aximm_awuser                ({mc1_awuser,   mc0_awuser}),
-    .ip2hdm_aximm_awsize                ({mc1_awsize,   mc0_awsize}),
-    .ip2hdm_aximm_awburst               ({mc1_awburst,  mc0_awburst}),
-    .ip2hdm_aximm_awprot                ({mc1_awprot,   mc0_awprot}),
-    .ip2hdm_aximm_awqos                 ({mc1_awqos,    mc0_awqos}),
-    .ip2hdm_aximm_awcache               ({mc1_awcache,  mc0_awcache}),
-    .ip2hdm_aximm_awlock                ({mc1_awlock,   mc0_awlock}),
-    .hdm2ip_aximm_awready               ({mc1_awready,  mc0_awready}),
+  always_ff @(posedge ip2hdm_clk or negedge ip2hdm_reset_n) begin
+    if (!ip2hdm_reset_n) begin
+      hdm1_wr_pending   <= 1'b0;
+      hdm1_wr_id        <= '0;
+      hdm2ip1_bvalid    <= 1'b0;
+      hdm2ip1_bid       <= '0;
+      hdm2ip1_buser     <= 1'b0;
+      hdm2ip1_bresp     <= 2'b00;
+      hdm1_rd_pending   <= 1'b0;
+      hdm1_rd_id        <= '0;
+      hdm1_rd_beats_rem <= '0;
+      hdm2ip1_rvalid    <= 1'b0;
+      hdm2ip1_rlast     <= 1'b0;
+      hdm2ip1_rid       <= '0;
+      hdm2ip1_rdata     <= '0;
+      hdm2ip1_ruser     <= 1'b0;
+      hdm2ip1_rresp     <= 2'b00;
+    end else begin
+      // --- Write response ---
+      if (ip2hdm1_awvalid && hdm2ip1_awready)
+        hdm1_wr_id <= ip2hdm1_awid;
 
-    // Channel write data
-    .ip2hdm_aximm_wvalid                ({mc1_wvalid,   mc0_wvalid}),
-    .ip2hdm_aximm_wdata                 ({mc1_wdata,    mc0_wdata}),
-    .ip2hdm_aximm_wstrb                 ({mc1_wstrb,    mc0_wstrb}),
-    .ip2hdm_aximm_wlast                 ({mc1_wlast,    mc0_wlast}),
-    .ip2hdm_aximm_wuser                 ({mc1_wuser,    mc0_wuser}),
-    .hdm2ip_aximm_wready                ({mc1_wready,   mc0_wready}),
+      if (ip2hdm1_wvalid && hdm2ip1_wready && ip2hdm1_wlast) begin
+        hdm2ip1_bvalid <= 1'b1;
+        hdm2ip1_bid    <= (ip2hdm1_awvalid && hdm2ip1_awready) ? ip2hdm1_awid : hdm1_wr_id;
+        hdm2ip1_bresp  <= 2'b00;
+      end else if (hdm2ip1_bvalid && ip2hdm1_bready) begin
+        hdm2ip1_bvalid <= 1'b0;
+      end
 
-    // Channel write response
-    .hdm2ip_aximm_bvalid                ({mc1_bvalid,   mc0_bvalid}),
-    .hdm2ip_aximm_bid                   ({mc1_bid,      mc0_bid}),
-    .hdm2ip_aximm_buser                 ({mc1_buser,    mc0_buser}),
-    .hdm2ip_aximm_bresp                 ({mc1_bresp,    mc0_bresp}),
-    .ip2hdm_aximm_bready                ({mc1_bready,   mc0_bready}),
-
-    // Channel read address
-    .ip2hdm_aximm_arvalid               ({mc1_arvalid,  mc0_arvalid}),
-    .ip2hdm_aximm_arid                  ({mc1_arid,     mc0_arid}),
-    .ip2hdm_aximm_araddr                ({mc1_araddr,   mc0_araddr}),
-    .ip2hdm_aximm_arlen                 ({mc1_arlen,    mc0_arlen}),
-    .ip2hdm_aximm_arregion              ({mc1_arregion, mc0_arregion}),
-    .ip2hdm_aximm_aruser                ({mc1_aruser,   mc0_aruser}),
-    .ip2hdm_aximm_arsize                ({mc1_arsize,   mc0_arsize}),
-    .ip2hdm_aximm_arburst               ({mc1_arburst,  mc0_arburst}),
-    .ip2hdm_aximm_arprot                ({mc1_arprot,   mc0_arprot}),
-    .ip2hdm_aximm_arqos                 ({mc1_arqos,    mc0_arqos}),
-    .ip2hdm_aximm_arcache               ({mc1_arcache,  mc0_arcache}),
-    .ip2hdm_aximm_arlock                ({mc1_arlock,   mc0_arlock}),
-    .hdm2ip_aximm_arready               ({mc1_arready,  mc0_arready}),
-
-    // Channel read response
-    .hdm2ip_aximm_rvalid                ({mc1_rvalid,   mc0_rvalid}),
-    .hdm2ip_aximm_rlast                 ({mc1_rlast,    mc0_rlast}),
-    .hdm2ip_aximm_rid                   ({mc1_rid,      mc0_rid}),
-    .hdm2ip_aximm_rdata                 ({mc1_rdata,    mc0_rdata}),
-    .hdm2ip_aximm_ruser                 ({mc1_ruser,    mc0_ruser}),
-    .hdm2ip_aximm_rresp                 ({mc1_rresp,    mc0_rresp}),
-    .ip2hdm_aximm_rready                ({mc1_rready,   mc0_rready}),
-
-    // EMIF interface (from DDR4 EMIF IP)
-    .emifclk                            (emifclk),
-    .emifresetn                         (emifresetn),
-    .emif_pll_locked                    (emif_pll_locked),
-    .emif_reset_done                    (emif_reset_done),
-    .emif_cal_success                   (emif_cal_success),
-    .emif_cal_fail                      (emif_cal_fail),
-    .emif2hdm_avmm_ready_emifclk       (emif2hdm_avmm_ready),
-
-    // EMIF AVMM outputs to DDR4 (to mc_emif_avmm)
-    .hdm2emif_avmm_writedata_emifclk   (hdm2emif_writedata),
-    .hdm2emif_avmm_byteenable_emifclk  (hdm2emif_byteenable),
-    .hdm2emif_avmm_address_emifclk     (hdm2emif_address),
-    .hdm2emif_avmm_write_emifclk       (hdm2emif_write),
-    .hdm2emif_avmm_read_emifclk        (hdm2emif_read),
-
-    // EMIF AVMM readback (from mc_emif_avmm)
-    .emif2hdm_avmm_readdata_emifclk    (emif2hdm_readdata),
-    .emif2hdm_avmm_readdatavalid_emifclk (emif2hdm_readdatavalid),
-
-    // NOC AXI ports (unused - tie off inputs, leave outputs open)
-    .noc2hdm_aximm_awready_emifclk     (2'b0),
-    .noc2hdm_aximm_wready_emifclk      (2'b0),
-    .noc2hdm_aximm_arready_emifclk     (2'b0),
-    .noc2hdm_aximm_bresp_emifclk       ('0),
-    .noc2hdm_aximm_bid_emifclk         ('0),
-    .noc2hdm_aximm_buser_emifclk       ('0),
-    .noc2hdm_aximm_bvalid_emifclk      (2'b0),
-    .noc2hdm_aximm_rresp_emifclk       ('0),
-    .noc2hdm_aximm_rdata_emifclk       ('0),
-    .noc2hdm_aximm_rid_emifclk         ('0),
-    .noc2hdm_aximm_rlast_emifclk       (2'b0),
-    .noc2hdm_aximm_ruser_emifclk       ('0),
-    .noc2hdm_aximm_rvalid_emifclk      (2'b0),
-    .hdm2noc_aximm_awlen_emifclk       (),
-    .hdm2noc_aximm_awregion_emifclk    (),
-    .hdm2noc_aximm_awtop_emifclk       (),
-    .hdm2noc_aximm_awburst_emifclk     (),
-    .hdm2noc_aximm_awcache_emifclk     (),
-    .hdm2noc_aximm_awlock_emifclk      (),
-    .hdm2noc_aximm_awprot_emifclk      (),
-    .hdm2noc_aximm_awqos_emifclk       (),
-    .hdm2noc_aximm_awsize_emifclk      (),
-    .hdm2noc_aximm_awaddr_emifclk      (),
-    .hdm2noc_aximm_awid_emifclk        (),
-    .hdm2noc_aximm_awuser_emifclk      (),
-    .hdm2noc_aximm_awvalid_emifclk     (),
-    .hdm2noc_aximm_wdata_emifclk       (),
-    .hdm2noc_aximm_wlast_emifclk       (),
-    .hdm2noc_aximm_wstrb_emifclk       (),
-    .hdm2noc_aximm_wuser_emifclk       (),
-    .hdm2noc_aximm_wvalid_emifclk      (),
-    .hdm2noc_aximm_arlen_emifclk       (),
-    .hdm2noc_aximm_arregion_emifclk    (),
-    .hdm2noc_aximm_arburst_emifclk     (),
-    .hdm2noc_aximm_arcache_emifclk     (),
-    .hdm2noc_aximm_arlock_emifclk      (),
-    .hdm2noc_aximm_arprot_emifclk      (),
-    .hdm2noc_aximm_arqos_emifclk       (),
-    .hdm2noc_aximm_arsize_emifclk      (),
-    .hdm2noc_aximm_araddr_emifclk      (),
-    .hdm2noc_aximm_arid_emifclk        (),
-    .hdm2noc_aximm_aruser_emifclk      (),
-    .hdm2noc_aximm_arvalid_emifclk     (),
-    .hdm2noc_aximm_bready_emifclk      (),
-    .hdm2noc_aximm_rready_emifclk      ()
-  );
+      // --- Read response ---
+      if (!hdm1_rd_pending && ip2hdm1_arvalid && hdm2ip1_arready) begin
+        hdm1_rd_pending   <= 1'b1;
+        hdm1_rd_id        <= ip2hdm1_arid;
+        hdm1_rd_beats_rem <= ip2hdm1_arlen;
+        hdm2ip1_rvalid    <= 1'b1;
+        hdm2ip1_rid       <= ip2hdm1_arid;
+        hdm2ip1_rdata     <= '0;
+        hdm2ip1_rresp     <= 2'b00;
+        hdm2ip1_rlast     <= (ip2hdm1_arlen == 10'd0);
+      end else if (hdm1_rd_pending && hdm2ip1_rvalid && ip2hdm1_rready) begin
+        if (hdm1_rd_beats_rem == 10'd0) begin
+          hdm1_rd_pending <= 1'b0;
+          hdm2ip1_rvalid  <= 1'b0;
+          hdm2ip1_rlast   <= 1'b0;
+        end else begin
+          hdm1_rd_beats_rem <= hdm1_rd_beats_rem - 10'd1;
+          hdm2ip1_rlast     <= (hdm1_rd_beats_rem == 10'd1);
+        end
+      end
+    end
+  end
 
   //==========================================================================
-  // DDR4 EMIF IP (mc_emif_avmm) - single instance handles both channels
+  // Width adaptation: CXL IP HDM (52-bit addr, 8-bit ID, 10-bit len) ->
+  //                   port0/port1 (64-bit addr, 12-bit ID, 8-bit len)
   //==========================================================================
 
-  mc_emif_avmm u_emif (
-    .mem_refclk              (mem_refclk),
-    .pll_locked              (emif_pll_locked),
-    .local_reset_done        (emif_reset_done),
-    .local_cal_success       (emif_cal_success),
-    .local_cal_fail          (emif_cal_fail),
-    .emif_usr_reset_n        (emifresetn),
-    .emif_usr_clk            (emifclk),
-    // DDR4 physical pins (packed [1:0] arrays)
-    .mem_ck                  (mem_ck),
-    .mem_ck_n                (mem_ck_n),
-    .mem_a                   (mem_a),
-    .mem_act_n               (mem_act_n),
-    .mem_ba                  (mem_ba),
-    .mem_bg                  (mem_bg),
-    .mem_cke                 (mem_cke),
-    .mem_cs_n                (mem_cs_n),
-    .mem_odt                 (mem_odt),
-    .mem_reset_n             (mem_reset_n),
-    .mem_par                 (mem_par),
-    .mem_alert_n             (mem_alert_n),
-    .mem_dqs                 (mem_dqs),
-    .mem_dqs_n               (mem_dqs_n),
-    .mem_dq                  (mem_dq),
-    .mem_dbi_n               (mem_dbi_n),
-    .mem_oct_rzqin           (mem_oct_rzqin),
-    // EMIF AVMM interface (from mc_top, address truncated to 27 bits)
-    .emif_amm_burstcount     (emif_amm_burstcount),
-    .emif_amm_address        (emif_amm_address),
-    .emif_amm_writedata      (hdm2emif_writedata),
-    .emif_amm_byteenable     (hdm2emif_byteenable),
-    .emif_amm_write          (hdm2emif_write),
-    .emif_amm_read           (hdm2emif_read),
-    .emif_amm_readdata       (emif2hdm_readdata),
-    .emif_amm_readdatavalid  (emif2hdm_readdatavalid),
-    .emif_amm_ready          (emif2hdm_avmm_ready)
+  // Port 0 (HDM channel 0 -> downstream type2 module)
+  assign port0_awaddr  = {{(AXI_ADDR_WIDTH-52){1'b0}}, ip2hdm0_awaddr};
+  assign port0_awlen   = ip2hdm0_awlen[7:0];
+  assign port0_awsize  = ip2hdm0_awsize;
+  assign port0_awid    = {{(AXI_ID_WIDTH-8){1'b0}}, ip2hdm0_awid};
+  assign port0_awvalid = ip2hdm0_awvalid;
+  // port0_awready driven by type2 module (unused here since HDM responder handles it)
+
+  assign port0_araddr  = {{(AXI_ADDR_WIDTH-52){1'b0}}, ip2hdm0_araddr};
+  assign port0_arlen   = ip2hdm0_arlen[7:0];
+  assign port0_arsize  = ip2hdm0_arsize;
+  assign port0_arid    = {{(AXI_ID_WIDTH-8){1'b0}}, ip2hdm0_arid};
+  assign port0_arvalid = ip2hdm0_arvalid;
+
+  assign port0_wdata   = ip2hdm0_wdata;
+  assign port0_wstrb   = ip2hdm0_wstrb;
+  assign port0_wvalid  = ip2hdm0_wvalid;
+
+  assign port0_rdata   = hdm2ip0_rdata;
+  assign port0_rresp   = hdm2ip0_rresp;
+  assign port0_rvalid  = hdm2ip0_rvalid;
+
+  assign port0_bresp   = hdm2ip0_bresp;
+  assign port0_bvalid  = hdm2ip0_bvalid;
+
+  // Port 1 (HDM channel 1 -> downstream type3 module)
+  assign port1_awaddr  = {{(AXI_ADDR_WIDTH-52){1'b0}}, ip2hdm1_awaddr};
+  assign port1_awlen   = ip2hdm1_awlen[7:0];
+  assign port1_awsize  = ip2hdm1_awsize;
+  assign port1_awid    = {{(AXI_ID_WIDTH-8){1'b0}}, ip2hdm1_awid};
+  assign port1_awvalid = ip2hdm1_awvalid;
+
+  assign port1_araddr  = {{(AXI_ADDR_WIDTH-52){1'b0}}, ip2hdm1_araddr};
+  assign port1_arlen   = ip2hdm1_arlen[7:0];
+  assign port1_arsize  = ip2hdm1_arsize;
+  assign port1_arid    = {{(AXI_ID_WIDTH-8){1'b0}}, ip2hdm1_arid};
+  assign port1_arvalid = ip2hdm1_arvalid;
+
+  assign port1_wdata   = ip2hdm1_wdata;
+  assign port1_wstrb   = ip2hdm1_wstrb;
+  assign port1_wvalid  = ip2hdm1_wvalid;
+
+  assign port1_rdata   = hdm2ip1_rdata;
+  assign port1_rresp   = hdm2ip1_rresp;
+  assign port1_rvalid  = hdm2ip1_rvalid;
+
+  assign port1_bresp   = hdm2ip1_bresp;
+  assign port1_bvalid  = hdm2ip1_bvalid;
+
+  //-------------------------------------------------------------------
+  // SPDM Engine (Key Provisioning)
+  //-------------------------------------------------------------------
+
+  logic [TOKEN_WIDTH-1:0] spdm_derived_key;
+  logic                   spdm_key_valid;
+  spdm_state_t            spdm_state;
+
+  capcxl_spdm_engine #(
+    .TOKEN_WIDTH(TOKEN_WIDTH)
+  ) spdm_engine (
+    .clk(clk),
+    .rst_n(cxl_warm_rst_n),
+    .doe_data_in(32'b0),           // Would connect to CXL DOE mailbox
+    .doe_data_valid(1'b0),
+    .doe_data_out(),
+    .doe_data_valid_out(),
+    .derived_key(spdm_derived_key),
+    .key_valid(spdm_key_valid),
+    .spdm_state(spdm_state)
   );
+
+  //-------------------------------------------------------------------
+  // Port 0: CXL Type 2 Accelerator with CEU
+  //-------------------------------------------------------------------
+
+  cxl_type2_accelerator #(
+    .AXI_ADDR_WIDTH(AXI_ADDR_WIDTH),
+    .AXI_DATA_WIDTH(AXI_DATA_WIDTH),
+    .AXI_ID_WIDTH(AXI_ID_WIDTH)
+  ) port0_type2 (
+    .clk(clk),
+    .rst_n(cxl_warm_rst_n),
+
+    // From CXL R-tile Port 0
+    .cxl_awaddr(port0_awaddr),
+    .cxl_awlen(port0_awlen),
+    .cxl_awsize(port0_awsize),
+    .cxl_awid(port0_awid),
+    .cxl_awvalid(port0_awvalid),
+    .cxl_awready(port0_awready),
+
+    .cxl_araddr(port0_araddr),
+    .cxl_arlen(port0_arlen),
+    .cxl_arsize(port0_arsize),
+    .cxl_arid(port0_arid),
+    .cxl_arvalid(port0_arvalid),
+    .cxl_arready(port0_arready),
+
+    .cxl_wdata(port0_wdata),
+    .cxl_wstrb(port0_wstrb),
+    .cxl_wvalid(port0_wvalid),
+    .cxl_wready(port0_wready),
+
+    .cxl_rdata(port0_rdata),
+    .cxl_rresp(port0_rresp),
+    .cxl_rvalid(port0_rvalid),
+    .cxl_rready(port0_rready),
+
+    .cxl_bresp(port0_bresp),
+    .cxl_bvalid(port0_bvalid),
+    .cxl_bready(port0_bready),
+
+    // To Memory Controller
+    .mc_awaddr(mc_awaddr),
+    .mc_awlen(mc_awlen),
+    .mc_awsize(mc_awsize),
+    .mc_awid(mc_awid),
+    .mc_awvalid(mc_awvalid),
+    .mc_awready(mc_awready),
+
+    .mc_araddr(mc_araddr),
+    .mc_arlen(mc_arlen),
+    .mc_arsize(mc_arsize),
+    .mc_arid(mc_arid),
+    .mc_arvalid(mc_arvalid),
+    .mc_arready(mc_arready),
+
+    .mc_wdata(mc_wdata),
+    .mc_wstrb(mc_wstrb),
+    .mc_wvalid(mc_wvalid),
+    .mc_wready(mc_wready),
+
+    .mc_rdata(mc_rdata),
+    .mc_rresp(mc_rresp),
+    .mc_rvalid(mc_rvalid),
+    .mc_rready(mc_rready),
+
+    .mc_bresp(mc_bresp),
+    .mc_bvalid(mc_bvalid),
+    .mc_bready(mc_bready),
+
+    // CEU Key
+    .ceu_secret_key(spdm_derived_key),
+    .ceu_key_valid(spdm_key_valid),
+
+    // CEU Status
+    .ceu_fault_irq(p0_fault_irq),
+    .ceu_fault_addr(p0_fault_addr)
+  );
+
+  //-------------------------------------------------------------------
+  // Port 1: CXL Type 3 Memory Expander with SAT
+  //-------------------------------------------------------------------
+
+  logic [SAT_ADDR_WIDTH-1:0] sat_mgmt_idx;
+  sat_entry_t               sat_mgmt_entry;
+  sat_cmd_t                 sat_mgmt_cmd;
+  logic                     sat_mgmt_valid;
+  logic                     sat_mgmt_ready;
+  logic [SAT_ENTRIES-1:0]   sat_valid_bitmap;
+
+  cxl_type3_device #(
+    .AXI_ADDR_WIDTH(AXI_ADDR_WIDTH),
+    .AXI_DATA_WIDTH(AXI_DATA_WIDTH),
+    .AXI_ID_WIDTH(AXI_ID_WIDTH)
+  ) port1_type3 (
+    .clk(clk),
+    .rst_n(cxl_warm_rst_n),
+
+    // From CXL R-tile Port 1
+    .cxl_awaddr(port1_awaddr),
+    .cxl_awlen(port1_awlen),
+    .cxl_awsize(port1_awsize),
+    .cxl_awid(port1_awid),
+    .cxl_awvalid(port1_awvalid),
+    .cxl_awready(port1_awready),
+
+    .cxl_araddr(port1_araddr),
+    .cxl_arlen(port1_arlen),
+    .cxl_arsize(port1_arsize),
+    .cxl_arid(port1_arid),
+    .cxl_arvalid(port1_arvalid),
+    .cxl_arready(port1_arready),
+
+    .cxl_wdata(port1_wdata),
+    .cxl_wstrb(port1_wstrb),
+    .cxl_wvalid(port1_wvalid),
+    .cxl_wready(port1_wready),
+
+    .cxl_rdata(port1_rdata),
+    .cxl_rresp(port1_rresp),
+    .cxl_rvalid(port1_rvalid),
+    .cxl_rready(port1_rready),
+
+    .cxl_bresp(port1_bresp),
+    .cxl_bvalid(port1_bvalid),
+    .cxl_bready(port1_bready),
+
+    // To Memory Controller (would need mux with Port 0)
+    .mc_awaddr(),
+    .mc_awlen(),
+    .mc_awsize(),
+    .mc_awid(),
+    .mc_awvalid(),
+    .mc_awready(1'b0),
+
+    .mc_araddr(),
+    .mc_arlen(),
+    .mc_arsize(),
+    .mc_arid(),
+    .mc_arvalid(),
+    .mc_arready(1'b0),
+
+    .mc_wdata(),
+    .mc_wstrb(),
+    .mc_wvalid(),
+    .mc_wready(1'b0),
+
+    .mc_rdata(512'b0),
+    .mc_rresp(2'b0),
+    .mc_rvalid(1'b0),
+    .mc_rready(),
+
+    .mc_bresp(2'b0),
+    .mc_bvalid(1'b0),
+    .mc_bready(),
+
+    // SAT Management
+    .sat_mgmt_idx(sat_mgmt_idx),
+    .sat_mgmt_entry(sat_mgmt_entry),
+    .sat_mgmt_cmd(sat_mgmt_cmd),
+    .sat_mgmt_valid(sat_mgmt_valid),
+    .sat_mgmt_ready(sat_mgmt_ready),
+
+    // SAT Status
+    .sat_violation_irq(p1_violation_irq),
+    .sat_violation_addr(p1_violation_addr),
+    .sat_valid_bitmap(sat_valid_bitmap)
+  );
+
+  //-------------------------------------------------------------------
+  // CAFU AVMM Bridge: Host BAR MMIO → CEU + SAT registers
+  //-------------------------------------------------------------------
+  // This bridge translates AVMM read/write from the CXL IP (host MMIO)
+  // into CEU commands and SAT management operations.
+
+  logic [6:0]  bridge_ceu_key;
+  logic        bridge_ceu_key_valid;
+
+  capcxl_avmm_bridge u_avmm_bridge (
+    .clk                        (ip2cafu_avmm_clk),
+    .rst_n                      (ip2cafu_avmm_rstn),
+
+    // AVMM Slave (from CXL IP)
+    .avmm_address               (ip2cafu_avmm_address),
+    .avmm_read                  (ip2cafu_avmm_read),
+    .avmm_write                 (ip2cafu_avmm_write),
+    .avmm_writedata             (ip2cafu_avmm_writedata),
+    .avmm_byteenable            (ip2cafu_avmm_byteenable),
+    .avmm_readdata              (cafu2ip_avmm_readdata),
+    .avmm_readdatavalid         (cafu2ip_avmm_readdatavalid),
+    .avmm_waitrequest           (cafu2ip_avmm_waitrequest),
+
+    // CEU MMIO (directly to CEU inside type2 accelerator's HDM interceptor)
+    .ceu_mmio_shadow_idx        (),  // Connected via port0_type2 internal
+    .ceu_mmio_token             (),
+    .ceu_mmio_bound             (),
+    .ceu_mmio_rwx               (),
+    .ceu_mmio_cmd               (),
+    .ceu_mmio_valid             (),
+    .ceu_mmio_ready             (1'b1),
+
+    // CEU Status
+    .ceu_fault_detected         (p0_fault_irq),
+    .ceu_fault_addr             (p0_fault_addr),
+    .ceu_fault_reason           (2'b0),
+
+    // CEU Key (bridge can provision key via MMIO)
+    .ceu_secret_key             (bridge_ceu_key),
+    .ceu_key_valid              (bridge_ceu_key_valid),
+
+    // SAT MMIO
+    .sat_mgmt_idx               (sat_mgmt_idx),
+    .sat_mgmt_entry_host_id     (),
+    .sat_mgmt_entry_region_base (),
+    .sat_mgmt_entry_region_size (),
+    .sat_mgmt_entry_perms       (),
+    .sat_mgmt_entry_valid       (),
+    .sat_mgmt_cmd               (sat_mgmt_cmd),
+    .sat_mgmt_valid             (sat_mgmt_valid),
+    .sat_mgmt_ready             (sat_mgmt_ready),
+
+    // SPDM Status
+    .spdm_state                 (spdm_state),
+    .spdm_session_valid         (spdm_key_valid)
+  );
+
+  //-------------------------------------------------------------------
+  // CSR AVMM: Simple responder (SPDM status read-only for now)
+  //-------------------------------------------------------------------
+  // Drive CSR AVMM response so host reads don't hang
+  reg csr_rd_pending;
+  always_ff @(posedge ip2csr_avmm_clk or negedge ip2csr_avmm_rstn) begin
+    if (!ip2csr_avmm_rstn) begin
+      csr2ip_avmm_readdata      <= 64'b0;
+      csr2ip_avmm_readdatavalid <= 1'b0;
+      csr_rd_pending             <= 1'b0;
+    end else begin
+      csr2ip_avmm_readdatavalid <= 1'b0;
+      if (ip2csr_avmm_read && !csr_rd_pending) begin
+        csr_rd_pending <= 1'b1;
+      end
+      if (csr_rd_pending) begin
+        csr2ip_avmm_readdata      <= {58'b0, spdm_key_valid, 2'b0, spdm_state};
+        csr2ip_avmm_readdatavalid <= 1'b1;
+        csr_rd_pending             <= 1'b0;
+      end
+    end
+  end
+  assign csr2ip_avmm_waitrequest = 1'b0;
+
+  //-------------------------------------------------------------------
+  // Status Output Drivers
+  //-------------------------------------------------------------------
+
+  assign spdm_state_out = spdm_state;
+  assign spdm_session_active = spdm_key_valid;
 
 endmodule

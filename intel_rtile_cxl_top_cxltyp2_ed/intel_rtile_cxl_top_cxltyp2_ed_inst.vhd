@@ -17,7 +17,6 @@
 			cxl_tx_n                          : out std_logic_vector(15 downto 0);                     -- cxl_tx_n
 			cxl_tx_p                          : out std_logic_vector(15 downto 0);                     -- cxl_tx_p
 			mc2ip_0_sr_status                 : in  std_logic_vector(4 downto 0)   := (others => 'X'); -- mc_sr_status
-			mc2ip_1_sr_status                 : in  std_logic_vector(4 downto 0)   := (others => 'X'); -- mc_sr_status
 			ip2cafu_quiesce_req               : out std_logic;                                         -- quiesce_req
 			cafu2ip_quiesce_ack               : in  std_logic                      := 'X';             -- quiesce_ack
 			cafu2ip_aximm0_awid               : in  std_logic_vector(11 downto 0)  := (others => 'X'); -- awid
@@ -306,24 +305,6 @@
 			ip2cafu_axisth0_tid               : out std_logic_vector(7 downto 0);                      -- th0_tid
 			ip2cafu_axisth0_tuser             : out std_logic_vector(7 downto 0);                      -- th0_tuser
 			cafu2ip_axisth0_tready            : in  std_logic                      := 'X';             -- th0_tready
-			ip2cafu_axistd1_tvalid            : out std_logic;                                         -- td1_tvalid
-			ip2cafu_axistd1_tdata             : out std_logic_vector(71 downto 0);                     -- td1_tdata
-			ip2cafu_axistd1_tstrb             : out std_logic_vector(8 downto 0);                      -- td1_tstrb
-			ip2cafu_axistd1_tdest             : out std_logic_vector(2 downto 0);                      -- td1_tdest
-			ip2cafu_axistd1_tkeep             : out std_logic_vector(8 downto 0);                      -- td1_tkeep
-			ip2cafu_axistd1_tlast             : out std_logic;                                         -- td1_tlast
-			ip2cafu_axistd1_tid               : out std_logic_vector(7 downto 0);                      -- td1_tid
-			ip2cafu_axistd1_tuser             : out std_logic_vector(7 downto 0);                      -- td1_tuser
-			cafu2ip_axistd1_tready            : in  std_logic                      := 'X';             -- td1_tready
-			ip2cafu_axisth1_tvalid            : out std_logic;                                         -- th1_tvalid
-			ip2cafu_axisth1_tdata             : out std_logic_vector(71 downto 0);                     -- th1_tdata
-			ip2cafu_axisth1_tstrb             : out std_logic_vector(8 downto 0);                      -- th1_tstrb
-			ip2cafu_axisth1_tdest             : out std_logic_vector(2 downto 0);                      -- th1_tdest
-			ip2cafu_axisth1_tkeep             : out std_logic_vector(8 downto 0);                      -- th1_tkeep
-			ip2cafu_axisth1_tlast             : out std_logic;                                         -- th1_tlast
-			ip2cafu_axisth1_tid               : out std_logic_vector(7 downto 0);                      -- th1_tid
-			ip2cafu_axisth1_tuser             : out std_logic_vector(7 downto 0);                      -- th1_tuser
-			cafu2ip_axisth1_tready            : in  std_logic                      := 'X';             -- th1_tready
 			usr2ip_cxlreset_initiate          : in  std_logic                      := 'X';             -- cxlreset_initiate
 			ip2usr_cxlreset_req               : out std_logic;                                         -- cxlreset_req
 			usr2ip_cxlreset_ack               : in  std_logic                      := 'X';             -- cxlreset_ack
@@ -428,50 +409,6 @@
 			hdm2ip_aximm0_ruser               : in  std_logic                      := 'X';             -- ruser
 			hdm2ip_aximm0_rresp               : in  std_logic_vector(1 downto 0)   := (others => 'X'); -- rresp
 			ip2hdm_aximm0_rready              : out std_logic;                                         -- rready
-			ip2hdm_aximm1_awvalid             : out std_logic;                                         -- awvalid
-			ip2hdm_aximm1_awid                : out std_logic_vector(7 downto 0);                      -- awid
-			ip2hdm_aximm1_awaddr              : out std_logic_vector(51 downto 0);                     -- awaddr
-			ip2hdm_aximm1_awlen               : out std_logic_vector(9 downto 0);                      -- awlen
-			ip2hdm_aximm1_awregion            : out std_logic_vector(3 downto 0);                      -- awregion
-			ip2hdm_aximm1_awuser              : out std_logic;                                         -- awuser
-			ip2hdm_aximm1_awsize              : out std_logic_vector(2 downto 0);                      -- awsize
-			ip2hdm_aximm1_awburst             : out std_logic_vector(1 downto 0);                      -- awburst
-			ip2hdm_aximm1_awprot              : out std_logic_vector(2 downto 0);                      -- awport
-			ip2hdm_aximm1_awqos               : out std_logic_vector(3 downto 0);                      -- awqos
-			ip2hdm_aximm1_awcache             : out std_logic_vector(3 downto 0);                      -- awcache
-			ip2hdm_aximm1_awlock              : out std_logic_vector(1 downto 0);                      -- awlock
-			hdm2ip_aximm1_awready             : in  std_logic                      := 'X';             -- awready
-			ip2hdm_aximm1_wvalid              : out std_logic;                                         -- wvalid
-			ip2hdm_aximm1_wdata               : out std_logic_vector(511 downto 0);                    -- wdata
-			ip2hdm_aximm1_wstrb               : out std_logic_vector(63 downto 0);                     -- wstrb
-			ip2hdm_aximm1_wlast               : out std_logic;                                         -- wlast
-			ip2hdm_aximm1_wuser               : out std_logic;                                         -- wuser
-			hdm2ip_aximm1_wready              : in  std_logic                      := 'X';             -- wready
-			hdm2ip_aximm1_bvalid              : in  std_logic                      := 'X';             -- bvlaid
-			hdm2ip_aximm1_bid                 : in  std_logic_vector(7 downto 0)   := (others => 'X'); -- bid
-			hdm2ip_aximm1_buser               : in  std_logic                      := 'X';             -- buser
-			hdm2ip_aximm1_bresp               : in  std_logic_vector(1 downto 0)   := (others => 'X'); -- brsp
-			ip2hdm_aximm1_bready              : out std_logic;                                         -- bready
-			ip2hdm_aximm1_arvalid             : out std_logic;                                         -- arvalid
-			ip2hdm_aximm1_arid                : out std_logic_vector(7 downto 0);                      -- arid
-			ip2hdm_aximm1_araddr              : out std_logic_vector(51 downto 0);                     -- araddr
-			ip2hdm_aximm1_arlen               : out std_logic_vector(9 downto 0);                      -- arlen
-			ip2hdm_aximm1_arregion            : out std_logic_vector(3 downto 0);                      -- arregion
-			ip2hdm_aximm1_aruser              : out std_logic;                                         -- aruser
-			ip2hdm_aximm1_arsize              : out std_logic_vector(2 downto 0);                      -- arsize
-			ip2hdm_aximm1_arburst             : out std_logic_vector(1 downto 0);                      -- arburst
-			ip2hdm_aximm1_arprot              : out std_logic_vector(2 downto 0);                      -- arport
-			ip2hdm_aximm1_arqos               : out std_logic_vector(3 downto 0);                      -- arqos
-			ip2hdm_aximm1_arcache             : out std_logic_vector(3 downto 0);                      -- arcache
-			ip2hdm_aximm1_arlock              : out std_logic_vector(1 downto 0);                      -- arlock
-			hdm2ip_aximm1_arready             : in  std_logic                      := 'X';             -- arready
-			hdm2ip_aximm1_rvalid              : in  std_logic                      := 'X';             -- rvalid
-			hdm2ip_aximm1_rlast               : in  std_logic                      := 'X';             -- rlast
-			hdm2ip_aximm1_rid                 : in  std_logic_vector(7 downto 0)   := (others => 'X'); -- rid
-			hdm2ip_aximm1_rdata               : in  std_logic_vector(511 downto 0) := (others => 'X'); -- rdata
-			hdm2ip_aximm1_ruser               : in  std_logic                      := 'X';             -- ruser
-			hdm2ip_aximm1_rresp               : in  std_logic_vector(1 downto 0)   := (others => 'X'); -- rresp
-			ip2hdm_aximm1_rready              : out std_logic;                                         -- rready
 			ip2usr_gpf_ph2_req_o              : out std_logic;                                         -- gpf_req
 			usr2ip_gpf_ph2_ack_i              : in  std_logic                      := 'X';             -- gpf_ack
 			usr2ip_cache_evict_policy         : in  std_logic_vector(1 downto 0)   := (others => 'X'); -- cache_evict_policy
@@ -977,7 +914,6 @@
 			cxl_tx_n                          => CONNECTED_TO_cxl_tx_n,                          --              cxl_tx.cxl_tx_n
 			cxl_tx_p                          => CONNECTED_TO_cxl_tx_p,                          --                    .cxl_tx_p
 			mc2ip_0_sr_status                 => CONNECTED_TO_mc2ip_0_sr_status,                 --             mc2ip_0.mc_sr_status
-			mc2ip_1_sr_status                 => CONNECTED_TO_mc2ip_1_sr_status,                 --             mc2ip_1.mc_sr_status
 			ip2cafu_quiesce_req               => CONNECTED_TO_ip2cafu_quiesce_req,               --             quiesce.quiesce_req
 			cafu2ip_quiesce_ack               => CONNECTED_TO_cafu2ip_quiesce_ack,               --                    .quiesce_ack
 			cafu2ip_aximm0_awid               => CONNECTED_TO_cafu2ip_aximm0_awid,               -- axi2ccip_wraddr_ch0.awid
@@ -1266,24 +1202,6 @@
 			ip2cafu_axisth0_tid               => CONNECTED_TO_ip2cafu_axisth0_tid,               --                    .th0_tid
 			ip2cafu_axisth0_tuser             => CONNECTED_TO_ip2cafu_axisth0_tuser,             --                    .th0_tuser
 			cafu2ip_axisth0_tready            => CONNECTED_TO_cafu2ip_axisth0_tready,            --                    .th0_tready
-			ip2cafu_axistd1_tvalid            => CONNECTED_TO_ip2cafu_axistd1_tvalid,            --     ip2cafu_axistd1.td1_tvalid
-			ip2cafu_axistd1_tdata             => CONNECTED_TO_ip2cafu_axistd1_tdata,             --                    .td1_tdata
-			ip2cafu_axistd1_tstrb             => CONNECTED_TO_ip2cafu_axistd1_tstrb,             --                    .td1_tstrb
-			ip2cafu_axistd1_tdest             => CONNECTED_TO_ip2cafu_axistd1_tdest,             --                    .td1_tdest
-			ip2cafu_axistd1_tkeep             => CONNECTED_TO_ip2cafu_axistd1_tkeep,             --                    .td1_tkeep
-			ip2cafu_axistd1_tlast             => CONNECTED_TO_ip2cafu_axistd1_tlast,             --                    .td1_tlast
-			ip2cafu_axistd1_tid               => CONNECTED_TO_ip2cafu_axistd1_tid,               --                    .td1_tid
-			ip2cafu_axistd1_tuser             => CONNECTED_TO_ip2cafu_axistd1_tuser,             --                    .td1_tuser
-			cafu2ip_axistd1_tready            => CONNECTED_TO_cafu2ip_axistd1_tready,            --                    .td1_tready
-			ip2cafu_axisth1_tvalid            => CONNECTED_TO_ip2cafu_axisth1_tvalid,            --                    .th1_tvalid
-			ip2cafu_axisth1_tdata             => CONNECTED_TO_ip2cafu_axisth1_tdata,             --                    .th1_tdata
-			ip2cafu_axisth1_tstrb             => CONNECTED_TO_ip2cafu_axisth1_tstrb,             --                    .th1_tstrb
-			ip2cafu_axisth1_tdest             => CONNECTED_TO_ip2cafu_axisth1_tdest,             --                    .th1_tdest
-			ip2cafu_axisth1_tkeep             => CONNECTED_TO_ip2cafu_axisth1_tkeep,             --                    .th1_tkeep
-			ip2cafu_axisth1_tlast             => CONNECTED_TO_ip2cafu_axisth1_tlast,             --                    .th1_tlast
-			ip2cafu_axisth1_tid               => CONNECTED_TO_ip2cafu_axisth1_tid,               --                    .th1_tid
-			ip2cafu_axisth1_tuser             => CONNECTED_TO_ip2cafu_axisth1_tuser,             --                    .th1_tuser
-			cafu2ip_axisth1_tready            => CONNECTED_TO_cafu2ip_axisth1_tready,            --                    .th1_tready
 			usr2ip_cxlreset_initiate          => CONNECTED_TO_usr2ip_cxlreset_initiate,          --       cxl_reset_inf.cxlreset_initiate
 			ip2usr_cxlreset_req               => CONNECTED_TO_ip2usr_cxlreset_req,               --                    .cxlreset_req
 			usr2ip_cxlreset_ack               => CONNECTED_TO_usr2ip_cxlreset_ack,               --                    .cxlreset_ack
@@ -1388,50 +1306,6 @@
 			hdm2ip_aximm0_ruser               => CONNECTED_TO_hdm2ip_aximm0_ruser,               --                    .ruser
 			hdm2ip_aximm0_rresp               => CONNECTED_TO_hdm2ip_aximm0_rresp,               --                    .rresp
 			ip2hdm_aximm0_rready              => CONNECTED_TO_ip2hdm_aximm0_rready,              --                    .rready
-			ip2hdm_aximm1_awvalid             => CONNECTED_TO_ip2hdm_aximm1_awvalid,             --       ip2hdm_aximm1.awvalid
-			ip2hdm_aximm1_awid                => CONNECTED_TO_ip2hdm_aximm1_awid,                --                    .awid
-			ip2hdm_aximm1_awaddr              => CONNECTED_TO_ip2hdm_aximm1_awaddr,              --                    .awaddr
-			ip2hdm_aximm1_awlen               => CONNECTED_TO_ip2hdm_aximm1_awlen,               --                    .awlen
-			ip2hdm_aximm1_awregion            => CONNECTED_TO_ip2hdm_aximm1_awregion,            --                    .awregion
-			ip2hdm_aximm1_awuser              => CONNECTED_TO_ip2hdm_aximm1_awuser,              --                    .awuser
-			ip2hdm_aximm1_awsize              => CONNECTED_TO_ip2hdm_aximm1_awsize,              --                    .awsize
-			ip2hdm_aximm1_awburst             => CONNECTED_TO_ip2hdm_aximm1_awburst,             --                    .awburst
-			ip2hdm_aximm1_awprot              => CONNECTED_TO_ip2hdm_aximm1_awprot,              --                    .awport
-			ip2hdm_aximm1_awqos               => CONNECTED_TO_ip2hdm_aximm1_awqos,               --                    .awqos
-			ip2hdm_aximm1_awcache             => CONNECTED_TO_ip2hdm_aximm1_awcache,             --                    .awcache
-			ip2hdm_aximm1_awlock              => CONNECTED_TO_ip2hdm_aximm1_awlock,              --                    .awlock
-			hdm2ip_aximm1_awready             => CONNECTED_TO_hdm2ip_aximm1_awready,             --                    .awready
-			ip2hdm_aximm1_wvalid              => CONNECTED_TO_ip2hdm_aximm1_wvalid,              --                    .wvalid
-			ip2hdm_aximm1_wdata               => CONNECTED_TO_ip2hdm_aximm1_wdata,               --                    .wdata
-			ip2hdm_aximm1_wstrb               => CONNECTED_TO_ip2hdm_aximm1_wstrb,               --                    .wstrb
-			ip2hdm_aximm1_wlast               => CONNECTED_TO_ip2hdm_aximm1_wlast,               --                    .wlast
-			ip2hdm_aximm1_wuser               => CONNECTED_TO_ip2hdm_aximm1_wuser,               --                    .wuser
-			hdm2ip_aximm1_wready              => CONNECTED_TO_hdm2ip_aximm1_wready,              --                    .wready
-			hdm2ip_aximm1_bvalid              => CONNECTED_TO_hdm2ip_aximm1_bvalid,              --                    .bvlaid
-			hdm2ip_aximm1_bid                 => CONNECTED_TO_hdm2ip_aximm1_bid,                 --                    .bid
-			hdm2ip_aximm1_buser               => CONNECTED_TO_hdm2ip_aximm1_buser,               --                    .buser
-			hdm2ip_aximm1_bresp               => CONNECTED_TO_hdm2ip_aximm1_bresp,               --                    .brsp
-			ip2hdm_aximm1_bready              => CONNECTED_TO_ip2hdm_aximm1_bready,              --                    .bready
-			ip2hdm_aximm1_arvalid             => CONNECTED_TO_ip2hdm_aximm1_arvalid,             --                    .arvalid
-			ip2hdm_aximm1_arid                => CONNECTED_TO_ip2hdm_aximm1_arid,                --                    .arid
-			ip2hdm_aximm1_araddr              => CONNECTED_TO_ip2hdm_aximm1_araddr,              --                    .araddr
-			ip2hdm_aximm1_arlen               => CONNECTED_TO_ip2hdm_aximm1_arlen,               --                    .arlen
-			ip2hdm_aximm1_arregion            => CONNECTED_TO_ip2hdm_aximm1_arregion,            --                    .arregion
-			ip2hdm_aximm1_aruser              => CONNECTED_TO_ip2hdm_aximm1_aruser,              --                    .aruser
-			ip2hdm_aximm1_arsize              => CONNECTED_TO_ip2hdm_aximm1_arsize,              --                    .arsize
-			ip2hdm_aximm1_arburst             => CONNECTED_TO_ip2hdm_aximm1_arburst,             --                    .arburst
-			ip2hdm_aximm1_arprot              => CONNECTED_TO_ip2hdm_aximm1_arprot,              --                    .arport
-			ip2hdm_aximm1_arqos               => CONNECTED_TO_ip2hdm_aximm1_arqos,               --                    .arqos
-			ip2hdm_aximm1_arcache             => CONNECTED_TO_ip2hdm_aximm1_arcache,             --                    .arcache
-			ip2hdm_aximm1_arlock              => CONNECTED_TO_ip2hdm_aximm1_arlock,              --                    .arlock
-			hdm2ip_aximm1_arready             => CONNECTED_TO_hdm2ip_aximm1_arready,             --                    .arready
-			hdm2ip_aximm1_rvalid              => CONNECTED_TO_hdm2ip_aximm1_rvalid,              --                    .rvalid
-			hdm2ip_aximm1_rlast               => CONNECTED_TO_hdm2ip_aximm1_rlast,               --                    .rlast
-			hdm2ip_aximm1_rid                 => CONNECTED_TO_hdm2ip_aximm1_rid,                 --                    .rid
-			hdm2ip_aximm1_rdata               => CONNECTED_TO_hdm2ip_aximm1_rdata,               --                    .rdata
-			hdm2ip_aximm1_ruser               => CONNECTED_TO_hdm2ip_aximm1_ruser,               --                    .ruser
-			hdm2ip_aximm1_rresp               => CONNECTED_TO_hdm2ip_aximm1_rresp,               --                    .rresp
-			ip2hdm_aximm1_rready              => CONNECTED_TO_ip2hdm_aximm1_rready,              --                    .rready
 			ip2usr_gpf_ph2_req_o              => CONNECTED_TO_ip2usr_gpf_ph2_req_o,              --             gpf_ph2.gpf_req
 			usr2ip_gpf_ph2_ack_i              => CONNECTED_TO_usr2ip_gpf_ph2_ack_i,              --                    .gpf_ack
 			usr2ip_cache_evict_policy         => CONNECTED_TO_usr2ip_cache_evict_policy,         --         cache_evict.cache_evict_policy

@@ -11,7 +11,7 @@ module rnr_ial_sip_clkgen_pll (
 		output wire  outclk_1  // outclk1.clk
 	);
 
-	intel_rtile_cxl_top_cxltyp2_ed_altera_iopll_2000_u7qu56a rnr_ial_sip_clkgen_pll (
+	intel_rtile_cxl_top_cxltyp2_ed_altera_iopll_2000_u3lc3si rnr_ial_sip_clkgen_pll (
 		.refclk   (refclk),   //   input,  width = 1,  refclk.clk
 		.locked   (locked),   //  output,  width = 1,  locked.export
 		.rst      (rst),      //   input,  width = 1,   reset.reset
