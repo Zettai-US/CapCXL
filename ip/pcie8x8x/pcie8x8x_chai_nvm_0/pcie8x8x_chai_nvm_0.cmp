@@ -1,0 +1,109 @@
+	component pcie8x8x_chai_nvm_0 is
+		generic (
+			NTC_DMA_AW  : integer := 32;
+			NTC_DMA_BW  : integer := 32;
+			NTC_DMA_CW  : integer := 5;
+			NTC_DMA_DW  : integer := 256;
+			NTC_MMIO_AW : integer := 64;
+			NTC_MMIO_BW : integer := 4;
+			NTC_MMIO_CW : integer := 1;
+			NTC_MMIO_DW : integer := 32
+		);
+		port (
+			cfg_avmm_address           : in  std_logic_vector(15 downto 0)                        := (others => 'X'); -- address
+			cfg_avmm_write             : in  std_logic                                            := 'X';             -- write
+			cfg_avmm_read              : in  std_logic                                            := 'X';             -- read
+			cfg_avmm_writedata         : in  std_logic_vector(31 downto 0)                        := (others => 'X'); -- writedata
+			cfg_avmm_byteenable        : in  std_logic_vector(3 downto 0)                         := (others => 'X'); -- byteenable
+			cfg_avmm_waitrequest       : out std_logic;                                                               -- waitrequest
+			cfg_avmm_readdata          : out std_logic_vector(31 downto 0);                                           -- readdata
+			cfg_avmm_readdatavalid     : out std_logic;                                                               -- readdatavalid
+			m2b_avmm_address           : in  std_logic_vector(13 downto 0)                        := (others => 'X'); -- address
+			m2b_avmm_write             : in  std_logic                                            := 'X';             -- write
+			m2b_avmm_read              : in  std_logic                                            := 'X';             -- read
+			m2b_avmm_writedata         : in  std_logic_vector(31 downto 0)                        := (others => 'X'); -- writedata
+			m2b_avmm_byteenable        : in  std_logic_vector(3 downto 0)                         := (others => 'X'); -- byteenable
+			m2b_avmm_waitrequest       : out std_logic;                                                               -- waitrequest
+			m2b_avmm_readdata          : out std_logic_vector(31 downto 0);                                           -- readdata
+			m2b_avmm_readdatavalid     : out std_logic;                                                               -- readdatavalid
+			ssdinit_avmm_address       : in  std_logic_vector((((NTC_DMA_AW-1)-0)+1)-1 downto 0)  := (others => 'X'); -- address
+			ssdinit_avmm_write         : in  std_logic                                            := 'X';             -- write
+			ssdinit_avmm_read          : in  std_logic                                            := 'X';             -- read
+			ssdinit_avmm_writedata     : in  std_logic_vector((((NTC_DMA_DW-1)-0)+1)-1 downto 0)  := (others => 'X'); -- writedata
+			ssdinit_avmm_byteenable    : in  std_logic_vector((((NTC_DMA_BW-1)-0)+1)-1 downto 0)  := (others => 'X'); -- byteenable
+			ssdinit_avmm_burstcount    : in  std_logic_vector((((NTC_DMA_CW-1)-0)+1)-1 downto 0)  := (others => 'X'); -- burstcount
+			ssdinit_avmm_waitrequest   : out std_logic;                                                               -- waitrequest
+			ssdinit_avmm_readdata      : out std_logic_vector((((NTC_DMA_DW-1)-0)+1)-1 downto 0);                     -- readdata
+			ssdinit_avmm_readdatavalid : out std_logic;                                                               -- readdatavalid
+			mcdat_waitrequest          : out std_logic;                                                               -- waitrequest
+			mcdat_readdata             : out std_logic_vector(511 downto 0);                                          -- readdata
+			mcdat_readdatavalid        : out std_logic;                                                               -- readdatavalid
+			mcdat_writedata            : in  std_logic_vector(511 downto 0)                       := (others => 'X'); -- writedata
+			mcdat_address              : in  std_logic_vector(25 downto 0)                        := (others => 'X'); -- address
+			mcdat_byteenable           : in  std_logic_vector(63 downto 0)                        := (others => 'X'); -- byteenable
+			mcdat_read                 : in  std_logic                                            := 'X';             -- read
+			mcdat_write                : in  std_logic                                            := 'X';             -- write
+			csr_clk                    : in  std_logic                                            := 'X';             -- clk
+			core_clk_250m              : in  std_logic                                            := 'X';             -- clk
+			core_clk_200m              : in  std_logic                                            := 'X';             -- clk
+			ntcinit_avmm_address       : out std_logic_vector(63 downto 0);                                           -- address
+			ntcinit_avmm_write         : out std_logic;                                                               -- write
+			ntcinit_avmm_read          : out std_logic;                                                               -- read
+			ntcinit_avmm_writedata     : out std_logic_vector(31 downto 0);                                           -- writedata
+			ntcinit_avmm_byteenable    : out std_logic_vector((((NTC_MMIO_BW-1)-0)+1)-1 downto 0);                    -- byteenable
+			ntcinit_avmm_burstcount    : out std_logic_vector((((NTC_MMIO_CW-1)-0)+1)-1 downto 0);                    -- burstcount
+			ntcinit_avmm_waitrequest   : in  std_logic                                            := 'X';             -- waitrequest
+			ntcinit_avmm_readdata      : in  std_logic_vector(31 downto 0)                        := (others => 'X'); -- readdata
+			ntcinit_avmm_readdatavalid : in  std_logic                                            := 'X';             -- readdatavalid
+			aximm_awvalid              : in  std_logic                                            := 'X';             -- awvalid
+			aximm_awid                 : in  std_logic_vector(7 downto 0)                         := (others => 'X'); -- awid
+			aximm_awaddr               : in  std_logic_vector(30 downto 0)                        := (others => 'X'); -- awaddr
+			aximm_awlen                : in  std_logic_vector(7 downto 0)                         := (others => 'X'); -- awlen
+			aximm_awregion             : in  std_logic_vector(3 downto 0)                         := (others => 'X'); -- awregion
+			aximm_awuser               : in  std_logic                                            := 'X';             -- awuser
+			aximm_awsize               : in  std_logic_vector(2 downto 0)                         := (others => 'X'); -- awsize
+			aximm_awburst              : in  std_logic_vector(1 downto 0)                         := (others => 'X'); -- awburst
+			aximm_awprot               : in  std_logic_vector(2 downto 0)                         := (others => 'X'); -- awprot
+			aximm_awqos                : in  std_logic_vector(3 downto 0)                         := (others => 'X'); -- awqos
+			aximm_awcache              : in  std_logic_vector(3 downto 0)                         := (others => 'X'); -- awcache
+			aximm_awlock               : in  std_logic                                            := 'X';             -- awlock
+			aximm_awready              : out std_logic;                                                               -- awready
+			aximm_wvalid               : in  std_logic                                            := 'X';             -- wvalid
+			aximm_wdata                : in  std_logic_vector(511 downto 0)                       := (others => 'X'); -- wdata
+			aximm_wstrb                : in  std_logic_vector(63 downto 0)                        := (others => 'X'); -- wstrb
+			aximm_wlast                : in  std_logic                                            := 'X';             -- wlast
+			aximm_wuser                : in  std_logic                                            := 'X';             -- wuser
+			aximm_wready               : out std_logic;                                                               -- wready
+			aximm_bvalid               : out std_logic;                                                               -- bvalid
+			aximm_bid                  : out std_logic_vector(7 downto 0);                                            -- bid
+			aximm_buser                : out std_logic;                                                               -- buser
+			aximm_bresp                : out std_logic_vector(1 downto 0);                                            -- bresp
+			aximm_bready               : in  std_logic                                            := 'X';             -- bready
+			aximm_arvalid              : in  std_logic                                            := 'X';             -- arvalid
+			aximm_arid                 : in  std_logic_vector(7 downto 0)                         := (others => 'X'); -- arid
+			aximm_araddr               : in  std_logic_vector(30 downto 0)                        := (others => 'X'); -- araddr
+			aximm_arlen                : in  std_logic_vector(7 downto 0)                         := (others => 'X'); -- arlen
+			aximm_arregion             : in  std_logic_vector(3 downto 0)                         := (others => 'X'); -- arregion
+			aximm_aruser               : in  std_logic                                            := 'X';             -- aruser
+			aximm_arsize               : in  std_logic_vector(2 downto 0)                         := (others => 'X'); -- arsize
+			aximm_arburst              : in  std_logic_vector(1 downto 0)                         := (others => 'X'); -- arburst
+			aximm_arprot               : in  std_logic_vector(2 downto 0)                         := (others => 'X'); -- arprot
+			aximm_arqos                : in  std_logic_vector(3 downto 0)                         := (others => 'X'); -- arqos
+			aximm_arcache              : in  std_logic_vector(3 downto 0)                         := (others => 'X'); -- arcache
+			aximm_arlock               : in  std_logic                                            := 'X';             -- arlock
+			aximm_arready              : out std_logic;                                                               -- arready
+			aximm_rvalid               : out std_logic;                                                               -- rvalid
+			aximm_rlast                : out std_logic;                                                               -- rlast
+			aximm_rid                  : out std_logic_vector(7 downto 0);                                            -- rid
+			aximm_rdata                : out std_logic_vector(511 downto 0);                                          -- rdata
+			aximm_ruser                : out std_logic;                                                               -- ruser
+			aximm_rresp                : out std_logic_vector(1 downto 0);                                            -- rresp
+			aximm_rready               : in  std_logic                                            := 'X';             -- rready
+			cxl_clk                    : in  std_logic                                            := 'X';             -- clk
+			cxl_rst_n                  : in  std_logic                                            := 'X';             -- reset_n
+			csr_rst_n                  : in  std_logic                                            := 'X';             -- reset_n
+			core_200m_rst_n            : in  std_logic                                            := 'X';             -- reset_n
+			core_250m_rst_n            : in  std_logic                                            := 'X'              -- reset_n
+		);
+	end component pcie8x8x_chai_nvm_0;
+
