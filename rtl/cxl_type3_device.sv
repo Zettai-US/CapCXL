@@ -1,211 +1,226 @@
-//=====================================================================
-// CXL Type 3 Memory Expander Wrapper
-//=====================================================================
-// Wraps CXL R-tile Port 1 with SAT (Source Address Table) access control
-// Provides CXL.mem with inter-host isolation and key distribution
+//------------------------------------------------------------------------------
+// CXL Type 3 Device Wrapper (Port 1 - x8)
+//------------------------------------------------------------------------------
+// Implements a CXL Type 3 memory expander with device-side access control.
+// Responsibilities:
+//   - CXL.mem protocol handling (memory read/write from multiple hosts)
+//   - SAT (Source Address Table) based inter-host access control
+//   - DCD (Dynamic Capacity Device) region management
+//   - Global user group enforcement for shared memory
+//   - Index checking from device side
+//
+// The key insight: CXL hardware + SAT table handles inter-host isolation.
+// The CEU on each host handles intra-host (application-level) isolation.
+// Together they provide end-to-end capability-based protection for
+// disaggregated memory.
+//------------------------------------------------------------------------------
 
-`timescale 1ns/1ps
-`include "capcxl_pkg.sv"
-
-module cxl_type3_device #(
-  parameter AXI_ADDR_WIDTH = 64,
-  parameter AXI_DATA_WIDTH = 512,
-  parameter AXI_ID_WIDTH   = 12
-) (
+module cxl_type3_device
+  import capcxl_pkg::*;
+(
   input  logic                          clk,
   input  logic                          rst_n,
 
-  // CXL Port 1 Interface (from Intel R-tile)
-  // Write Address Channel
-  input  logic [AXI_ADDR_WIDTH-1:0]     cxl_awaddr,
-  input  logic [7:0]                    cxl_awlen,
-  input  logic [2:0]                    cxl_awsize,
-  input  logic [AXI_ID_WIDTH-1:0]       cxl_awid,
-  input  logic                          cxl_awvalid,
-  output logic                          cxl_awready,
+  // --- CXL.mem interface (from CXL IP, host-initiated) ---
+  input  logic                          mem_req_valid,
+  input  logic [PHYS_ADDR_WIDTH-1:0]   mem_req_addr,
+  input  logic [15:0]                   mem_req_host_id,
+  input  logic [2:0]                    mem_req_type,     // {X, W, R}
+  input  logic [511:0]                  mem_req_data,
+  output logic                          mem_req_ready,
 
-  // Read Address Channel
-  input  logic [AXI_ADDR_WIDTH-1:0]     cxl_araddr,
-  input  logic [7:0]                    cxl_arlen,
-  input  logic [2:0]                    cxl_arsize,
-  input  logic [AXI_ID_WIDTH-1:0]       cxl_arid,
-  input  logic                          cxl_arvalid,
-  output logic                          cxl_arready,
+  output logic                          mem_rsp_valid,
+  output logic [511:0]                  mem_rsp_data,
+  output logic [1:0]                    mem_rsp_status,
+  input  logic                          mem_rsp_ready,
 
-  // Write Data Channel
-  input  logic [AXI_DATA_WIDTH-1:0]     cxl_wdata,
-  input  logic [AXI_DATA_WIDTH/8-1:0]   cxl_wstrb,
-  input  logic                          cxl_wvalid,
-  output logic                          cxl_wready,
+  // --- Device-attached memory interface (Avalon-MM master) ---
+  output logic [PHYS_ADDR_WIDTH-1:0]   ddr_address,
+  output logic                          ddr_read,
+  output logic                          ddr_write,
+  output logic [511:0]                  ddr_writedata,
+  output logic [63:0]                   ddr_byteenable,
+  input  logic [511:0]                  ddr_readdata,
+  input  logic                          ddr_readdatavalid,
+  input  logic                          ddr_waitrequest,
 
-  // Read Data Channel
-  output logic [AXI_DATA_WIDTH-1:0]     cxl_rdata,
-  output logic [1:0]                    cxl_rresp,
-  output logic                          cxl_rvalid,
-  input  logic                          cxl_rready,
+  // --- Configuration MMIO (Avalon-MM slave, from BAM) ---
+  input  logic [15:0]                   cfg_avmm_address,
+  input  logic                          cfg_avmm_read,
+  input  logic                          cfg_avmm_write,
+  input  logic [63:0]                   cfg_avmm_writedata,
+  output logic [63:0]                   cfg_avmm_readdata,
+  output logic                          cfg_avmm_readdatavalid,
+  output logic                          cfg_avmm_waitrequest,
 
-  // Write Response Channel
-  output logic [1:0]                    cxl_bresp,
-  output logic                          cxl_bvalid,
-  input  logic                          cxl_bready,
+  // --- Interrupt ---
+  output logic                          violation_irq,
 
-  // Memory Controller Interface (to mc_top)
-  // Write Address Channel
-  output logic [AXI_ADDR_WIDTH-1:0]     mc_awaddr,
-  output logic [7:0]                    mc_awlen,
-  output logic [2:0]                    mc_awsize,
-  output logic [AXI_ID_WIDTH-1:0]       mc_awid,
-  output logic                          mc_awvalid,
-  input  logic                          mc_awready,
-
-  // Read Address Channel
-  output logic [AXI_ADDR_WIDTH-1:0]     mc_araddr,
-  output logic [7:0]                    mc_arlen,
-  output logic [2:0]                    mc_arsize,
-  output logic [AXI_ID_WIDTH-1:0]       mc_arid,
-  output logic                          mc_arvalid,
-  input  logic                          mc_arready,
-
-  // Write Data Channel
-  output logic [AXI_DATA_WIDTH-1:0]     mc_wdata,
-  output logic [AXI_DATA_WIDTH/8-1:0]   mc_wstrb,
-  output logic                          mc_wvalid,
-  input  logic                          mc_wready,
-
-  // Read Data Channel
-  input  logic [AXI_DATA_WIDTH-1:0]     mc_rdata,
-  input  logic [1:0]                    mc_rresp,
-  input  logic                          mc_rvalid,
-  output logic                          mc_rready,
-
-  // Write Response Channel
-  input  logic [1:0]                    mc_bresp,
-  input  logic                          mc_bvalid,
-  output logic                          mc_bready,
-
-  // SAT Management Interface (MMIO)
-  input  logic [capcxl_pkg::SAT_ADDR_WIDTH-1:0] sat_mgmt_idx,
-  input  capcxl_pkg::sat_entry_t               sat_mgmt_entry,
-  input  capcxl_pkg::sat_cmd_t                 sat_mgmt_cmd,
-  input  logic                          sat_mgmt_valid,
-  output logic                          sat_mgmt_ready,
-
-  // SAT Status/Violation Signals
-  output logic                          sat_violation_irq,
-  output logic [AXI_ADDR_WIDTH-1:0]     sat_violation_addr,
-  output logic [capcxl_pkg::SAT_ENTRIES-1:0] sat_valid_bitmap
+  // --- Status ---
+  output logic                          link_up,
+  output cxl_device_type_t              device_type
 );
 
-  import capcxl_pkg::*;
+  assign device_type = CXL_TYPE3;
 
-  //-------------------------------------------------------------------
-  // Internal signals for SAT query
-  //-------------------------------------------------------------------
+  //--------------------------------------------------------------------------
+  // Access Control Module
+  //--------------------------------------------------------------------------
+  logic                          ac_mem_valid;
+  logic [PHYS_ADDR_WIDTH-1:0]   ac_mem_addr;
+  logic [2:0]                    ac_mem_type;
+  logic [63:0]                   ac_mem_data_narrow;
+  logic                          ac_mem_ready;
+  logic                          ac_violation;
+  logic [15:0]                   ac_violation_host;
+  logic [PHYS_ADDR_WIDTH-1:0]   ac_violation_addr;
 
-  logic sat_query_valid;
-  logic [AXI_ADDR_WIDTH-1:0] sat_query_addr;
-  logic [HOST_ID_WIDTH-1:0] sat_query_host_id;
-  logic sat_access_allowed;
+  capcxl_access_control u_access_ctrl (
+    .clk                (clk),
+    .rst_n              (rst_n),
 
-  //-------------------------------------------------------------------
-  // Instantiate SAT Interceptor
-  //-------------------------------------------------------------------
+    // CXL.mem requests
+    .mem_req_valid      (mem_req_valid),
+    .mem_req_addr       (mem_req_addr),
+    .mem_req_host_id    (mem_req_host_id),
+    .mem_req_type       (mem_req_type),
+    .mem_req_data       (mem_req_data[63:0]),
+    .mem_req_ready      (mem_req_ready),
 
-  capcxl_sat_interceptor #(
-    .AXI_ADDR_WIDTH(AXI_ADDR_WIDTH),
-    .AXI_DATA_WIDTH(AXI_DATA_WIDTH),
-    .AXI_ID_WIDTH(AXI_ID_WIDTH)
-  ) sat_interceptor (
-    .clk(clk),
-    .rst_n(rst_n),
+    // Validated output
+    .mem_out_valid      (ac_mem_valid),
+    .mem_out_addr       (ac_mem_addr),
+    .mem_out_type       (ac_mem_type),
+    .mem_out_data       (ac_mem_data_narrow),
+    .mem_out_ready      (ac_mem_ready),
 
-    // Slave side (from CXL R-tile Port 1)
-    .s_axi_awaddr(cxl_awaddr),
-    .s_axi_awlen(cxl_awlen),
-    .s_axi_awsize(cxl_awsize),
-    .s_axi_awid(cxl_awid),
-    .s_axi_awvalid(cxl_awvalid),
-    .s_axi_awready(cxl_awready),
+    // Violations
+    .access_violation   (ac_violation),
+    .violation_host_id  (ac_violation_host),
+    .violation_addr     (ac_violation_addr),
 
-    .s_axi_araddr(cxl_araddr),
-    .s_axi_arlen(cxl_arlen),
-    .s_axi_arsize(cxl_arsize),
-    .s_axi_arid(cxl_arid),
-    .s_axi_arvalid(cxl_arvalid),
-    .s_axi_arready(cxl_arready),
+    // SAT table configuration
+    .cfg_address        (cfg_avmm_address),
+    .cfg_read           (cfg_avmm_read),
+    .cfg_write          (cfg_avmm_write),
+    .cfg_writedata      (cfg_avmm_writedata),
+    .cfg_readdata       (cfg_avmm_readdata),
+    .cfg_readdatavalid  (cfg_avmm_readdatavalid),
+    .cfg_waitrequest    (cfg_avmm_waitrequest),
 
-    .s_axi_wdata(cxl_wdata),
-    .s_axi_wstrb(cxl_wstrb),
-    .s_axi_wvalid(cxl_wvalid),
-    .s_axi_wready(cxl_wready),
-
-    .s_axi_rdata(cxl_rdata),
-    .s_axi_rresp(cxl_rresp),
-    .s_axi_rvalid(cxl_rvalid),
-    .s_axi_rready(cxl_rready),
-
-    .s_axi_bresp(cxl_bresp),
-    .s_axi_bvalid(cxl_bvalid),
-    .s_axi_bready(cxl_bready),
-
-    // Master side (to memory controller)
-    .m_axi_awaddr(mc_awaddr),
-    .m_axi_awlen(mc_awlen),
-    .m_axi_awsize(mc_awsize),
-    .m_axi_awid(mc_awid),
-    .m_axi_awvalid(mc_awvalid),
-    .m_axi_awready(mc_awready),
-
-    .m_axi_araddr(mc_araddr),
-    .m_axi_arlen(mc_arlen),
-    .m_axi_arsize(mc_arsize),
-    .m_axi_arid(mc_arid),
-    .m_axi_arvalid(mc_arvalid),
-    .m_axi_arready(mc_arready),
-
-    .m_axi_wdata(mc_wdata),
-    .m_axi_wstrb(mc_wstrb),
-    .m_axi_wvalid(mc_wvalid),
-    .m_axi_wready(mc_wready),
-
-    .m_axi_rdata(mc_rdata),
-    .m_axi_rresp(mc_rresp),
-    .m_axi_rvalid(mc_rvalid),
-    .m_axi_rready(mc_rready),
-
-    .m_axi_bresp(mc_bresp),
-    .m_axi_bvalid(mc_bvalid),
-    .m_axi_bready(mc_bready),
-
-    // SAT Interface
-    .sat_access_allowed(sat_access_allowed),
-    .sat_query_addr(sat_query_addr),
-    .sat_query_host_id(sat_query_host_id),
-    .sat_query_valid(sat_query_valid),
-    .sat_violation_irq(sat_violation_irq),
-    .sat_violation_addr(sat_violation_addr)
+    .violation_irq      (violation_irq)
   );
 
-  //-------------------------------------------------------------------
-  // Instantiate SAT Access Control
-  //-------------------------------------------------------------------
+  //--------------------------------------------------------------------------
+  // Memory access state machine
+  //--------------------------------------------------------------------------
+  // Routes validated requests to device-attached DDR
+  //--------------------------------------------------------------------------
+  typedef enum logic [1:0] {
+    DDR_IDLE,
+    DDR_ACCESS,
+    DDR_WAIT_RSP,
+    DDR_VIOLATION
+  } ddr_state_t;
 
-  capcxl_access_control #(
-    .AXI_ADDR_WIDTH(AXI_ADDR_WIDTH)
-  ) sat_controller (
-    .clk(clk),
-    .rst_n(rst_n),
-    .query_addr(sat_query_addr),
-    .query_host_id(sat_query_host_id),
-    .query_valid(sat_query_valid),
-    .access_allowed(sat_access_allowed),
-    .mgmt_sat_idx(sat_mgmt_idx),
-    .mgmt_entry(sat_mgmt_entry),
-    .mgmt_cmd(sat_mgmt_cmd),
-    .mgmt_valid(sat_mgmt_valid),
-    .mgmt_ready(sat_mgmt_ready),
-    .sat_valid_bitmap(sat_valid_bitmap)
-  );
+  ddr_state_t ddr_state;
+
+  // Data pipeline (full 512-bit CXL flit)
+  logic [511:0] req_data_pipe;
+  logic [2:0]   req_type_pipe;
+
+  assign ac_mem_ready = (ddr_state == DDR_IDLE);
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      ddr_state       <= DDR_IDLE;
+      ddr_address     <= '0;
+      ddr_read        <= 1'b0;
+      ddr_write       <= 1'b0;
+      ddr_writedata   <= '0;
+      ddr_byteenable  <= '0;
+      mem_rsp_valid   <= 1'b0;
+      mem_rsp_data    <= '0;
+      mem_rsp_status  <= '0;
+      req_data_pipe   <= '0;
+      req_type_pipe   <= '0;
+    end else begin
+      case (ddr_state)
+        DDR_IDLE: begin
+          mem_rsp_valid <= 1'b0;
+          if (ac_violation) begin
+            // Access denied - return error to host
+            mem_rsp_valid  <= 1'b1;
+            mem_rsp_data   <= '0;
+            mem_rsp_status <= 2'b10; // Access error
+            ddr_state      <= DDR_IDLE;
+          end else if (ac_mem_valid) begin
+            // Access permitted - route to DDR
+            ddr_address    <= ac_mem_addr;
+            ddr_read       <= ac_mem_type[0];
+            ddr_write      <= ac_mem_type[1];
+            ddr_writedata  <= {448'b0, ac_mem_data_narrow}; // Extend
+            ddr_byteenable <= {64{1'b1}};
+            req_type_pipe  <= ac_mem_type;
+            ddr_state      <= DDR_ACCESS;
+          end
+        end
+
+        DDR_ACCESS: begin
+          if (!ddr_waitrequest) begin
+            ddr_read  <= 1'b0;
+            ddr_write <= 1'b0;
+            if (req_type_pipe[0])
+              ddr_state <= DDR_WAIT_RSP;
+            else begin
+              mem_rsp_valid  <= 1'b1;
+              mem_rsp_data   <= '0;
+              mem_rsp_status <= 2'b00;
+              ddr_state      <= DDR_IDLE;
+            end
+          end
+        end
+
+        DDR_WAIT_RSP: begin
+          if (ddr_readdatavalid) begin
+            mem_rsp_valid  <= 1'b1;
+            mem_rsp_data   <= ddr_readdata;
+            mem_rsp_status <= 2'b00;
+            ddr_state      <= DDR_IDLE;
+          end
+        end
+
+        default: ddr_state <= DDR_IDLE;
+      endcase
+    end
+  end
+
+  //--------------------------------------------------------------------------
+  // Violation logging (ring buffer for forensics)
+  //--------------------------------------------------------------------------
+  localparam VLOG_DEPTH = 64;
+  localparam VLOG_AW    = $clog2(VLOG_DEPTH);
+
+  typedef struct packed {
+    logic [15:0]                  host_id;
+    logic [PHYS_ADDR_WIDTH-1:0]  addr;
+    logic [2:0]                   req_type;
+  } violation_log_t;
+
+  violation_log_t vlog [VLOG_DEPTH];
+  logic [VLOG_AW-1:0] vlog_wptr;
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      vlog_wptr <= '0;
+    end else if (ac_violation) begin
+      vlog[vlog_wptr].host_id  <= ac_violation_host;
+      vlog[vlog_wptr].addr     <= ac_violation_addr;
+      vlog[vlog_wptr].req_type <= mem_req_type;
+      vlog_wptr <= vlog_wptr + 1'b1;
+    end
+  end
+
+  assign link_up = rst_n;
 
 endmodule
-

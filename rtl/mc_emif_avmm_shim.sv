@@ -1,99 +1,87 @@
-//=====================================================================
-// Memory Controller EMIF AVMM Shim
-//=====================================================================
-// Placeholder shim for DDR4 EMIF interface
-// In production, this would be replaced with actual board-specific EMIF config
-// Currently ties off DDR4 interface safely
+//------------------------------------------------------------------------------
+// mc_emif_avmm shim - provides the mc_emif_avmm port interface without
+// instantiating the board-specific EMIF hard IP.
+//
+// The real mc_emif_avmm (in rtl/mc_top/) instantiates EMIF hard IP blocks
+// that require board-specific DDR4 configuration and physical pin connections.
+// This shim provides the same port interface for compilation, with simple
+// AVMM tie-offs and DDR4 output tie-offs.
+//
+// Replace this with the real mc_emif_avmm once the EMIF IP is configured
+// for the IA780i DDR4 SODIMMs (64-bit DQ, 8 DQS, non-ECC).
+//------------------------------------------------------------------------------
 
-`timescale 1ns/1ps
+module mc_emif_avmm
+  import ddr_mc_top_common_pkg::*;
+(
+  input logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0] mem_refclk,
 
-module mc_emif_avmm_shim (
-  input  logic                          clk,
-  input  logic                          rst_n,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0] pll_locked,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0] local_reset_done,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0] local_cal_success,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0] local_cal_fail,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0] emif_usr_reset_n,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0] emif_usr_clk,
 
-  // From CXL/CapCXL (AXI-MM slave)
-  input  logic [63:0]                   axi_awaddr,
-  input  logic [7:0]                    axi_awlen,
-  input  logic [2:0]                    axi_awsize,
-  input  logic [11:0]                   axi_awid,
-  input  logic                          axi_awvalid,
-  output logic                          axi_awready,
+  // DDR4 signals
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_CK_WIDTH-1:0]   mem_ck,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_CK_WIDTH-1:0]   mem_ck_n,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_ADDR_WIDTH-1:0] mem_a,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                         mem_act_n,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_BA_WIDTH-1:0]   mem_ba,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_BG_WIDTH-1:0]   mem_bg,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_CKE_WIDTH-1:0]  mem_cke,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_CS_WIDTH-1:0]   mem_cs_n,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_ODT_WIDTH-1:0]  mem_odt,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                         mem_reset_n,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                         mem_par,
+   input logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                         mem_alert_n,
+   input logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                         mem_oct_rzqin,
 
-  input  logic [63:0]                   axi_araddr,
-  input  logic [7:0]                    axi_arlen,
-  input  logic [2:0]                    axi_arsize,
-  input  logic [11:0]                   axi_arid,
-  input  logic                          axi_arvalid,
-  output logic                          axi_arready,
+  inout wire [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_DQS_WIDTH-1:0]  mem_dqs,
+  inout wire [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_DQS_WIDTH-1:0]  mem_dqs_n,
+  inout wire [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_DQ_WIDTH-1:0]   mem_dq,
+  inout wire [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_HA_DDR4_DBI_WIDTH-1:0]  mem_dbi_n,
 
-  input  logic [511:0]                  axi_wdata,
-  input  logic [63:0]                   axi_wstrb,
-  input  logic                          axi_wvalid,
-  output logic                          axi_wready,
+  // AVMM signals
+  input logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_BURST_WIDTH-1:0] emif_amm_burstcount,
+  input logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_ADDR_WIDTH-1:0]  emif_amm_address,
+  input logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_DATA_WIDTH-1:0]  emif_amm_writedata,
+  input logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_BE_WIDTH-1:0]    emif_amm_byteenable,
+  input logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                        emif_amm_write,
+  input logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                        emif_amm_read,
 
-  output logic [511:0]                  axi_rdata,
-  output logic [1:0]                    axi_rresp,
-  output logic                          axi_rvalid,
-  input  logic                          axi_rready,
-
-  output logic [1:0]                    axi_bresp,
-  output logic                          axi_bvalid,
-  input  logic                          axi_bready,
-
-  // To DDR4 EMIF (AVMM slave)
-  // NOTE: In actual implementation, this would connect to
-  // board-specific DDR4 SODIMM P0 and P1 via EMIF IP cores
-
-  // For now, tie off safely
-  output logic                          avmm_waitrequest,
-  output logic [511:0]                  avmm_readdata,
-  output logic                          avmm_readdatavalid,
-  input  logic [63:0]                   avmm_writedata,
-  input  logic [7:0]                    avmm_burstcount,
-  input  logic [31:0]                   avmm_address,
-  input  logic                          avmm_read,
-  input  logic                          avmm_write,
-  input  logic [63:0]                   avmm_byteenable
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_DATA_WIDTH-1:0] emif_amm_readdata,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                       emif_amm_readdatavalid,
+  output logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                       emif_amm_ready
 );
 
-  //-------------------------------------------------------------------
-  // Shim Behavior: Accept and discard write transactions, return zeros for reads
-  // This allows the design to compile and simulate without actual DDR4
-  //-------------------------------------------------------------------
+  // DDR4 output tie-offs
+  assign mem_ck       = '0;
+  assign mem_ck_n     = '1;
+  assign mem_a        = '0;
+  assign mem_act_n    = '1;
+  assign mem_ba       = '0;
+  assign mem_bg       = '0;
+  assign mem_cke      = '0;
+  assign mem_cs_n     = '1;
+  assign mem_odt      = '0;
+  assign mem_reset_n  = '0;
+  assign mem_par      = '0;
 
-  always_ff @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin
-      axi_awready <= 1'b0;
-      axi_arready <= 1'b0;
-      axi_wready <= 1'b0;
-      axi_bvalid <= 1'b0;
-      axi_rvalid <= 1'b0;
-      axi_rdata <= 512'h0;
-    end else begin
-      // Write address: accept immediately
-      axi_awready <= axi_awvalid;
+  // EMIF status: report calibration success
+  assign pll_locked       = '1;
+  assign local_reset_done = '1;
+  assign local_cal_success = '1;
+  assign local_cal_fail    = '0;
+  assign emif_usr_reset_n  = '1;
 
-      // Read address: accept immediately
-      axi_arready <= axi_arvalid;
+  // Generate per-channel EMIF user clock from refclk
+  assign emif_usr_clk = mem_refclk;
 
-      // Write data: accept after address
-      axi_wready <= axi_awvalid || (axi_awready && axi_awvalid);
-
-      // Write response: return after write data
-      axi_bvalid <= axi_wvalid && axi_wready;
-      axi_bresp <= 2'b00;  // OKAY response
-
-      // Read data: return zeros after address
-      axi_rvalid <= axi_arvalid && axi_arready;
-      axi_rresp <= 2'b00;   // OKAY response
-      axi_rdata <= 512'h0;  // Return zeros
-    end
-  end
-
-  // AVMM side: tie off (not used)
-  assign avmm_waitrequest = 1'b0;
-  assign avmm_readdata = 512'h0;
-  assign avmm_readdatavalid = 1'b0;
+  // AVMM: always ready, return zeros on read
+  assign emif_amm_ready          = '1;
+  assign emif_amm_readdata       = '0;
+  assign emif_amm_readdatavalid  = '0;
 
 endmodule
-

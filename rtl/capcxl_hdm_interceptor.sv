@@ -1,243 +1,425 @@
-//=====================================================================
-// Port 0 HDM Interceptor
-//=====================================================================
-// Sits on the AXI-MM data path between CXL R-tile Port 0 and memory controller
-// Routes all transactions through CEU for capability token verification
+//------------------------------------------------------------------------------
+// CapCXL HDM AXI-MM Interceptor
+//------------------------------------------------------------------------------
+// Sits between the CXL IP's ip2hdm_aximm port and the mc_top DDR controller.
+// Intercepts AXI-MM write/read address channels, extracts the physical address,
+// routes it through the CEU for token verification, then forwards the
+// (potentially modified) address to DDR or blocks the transaction on fault.
+//
+// For Port 0 (Type 2): CEU verifies LAM-based capability tokens
+// For Port 1 (Type 3): SAT-based access control (host_id check)
+//
+// AXI-MM signal widths from CXL IP:
+//   Address: 52-bit, ID: 8-bit, Len: 10-bit, Data: 512-bit, Strb: 64-bit
+//------------------------------------------------------------------------------
 
-`timescale 1ns/1ps
-`include "capcxl_pkg.sv"
-
-module capcxl_hdm_interceptor #(
-  parameter AXI_ADDR_WIDTH = 64,
-  parameter AXI_DATA_WIDTH = 512,
-  parameter AXI_ID_WIDTH   = 12
-) (
+module capcxl_hdm_interceptor
+  import capcxl_pkg::*;
+#(
+  parameter int AXI_ADDR_WIDTH = 52,
+  parameter int AXI_ID_WIDTH   = 8,
+  parameter int AXI_LEN_WIDTH  = 10,
+  parameter int AXI_DATA_WIDTH = 512,
+  parameter int AXI_STRB_WIDTH = 64
+)(
   input  logic                          clk,
   input  logic                          rst_n,
 
-  // From CXL R-tile Port 0 (AXI-MM Master)
-  input  logic [AXI_ADDR_WIDTH-1:0]     s_axi_awaddr,
-  input  logic [7:0]                    s_axi_awlen,
-  input  logic [2:0]                    s_axi_awsize,
-  input  logic [AXI_ID_WIDTH-1:0]       s_axi_awid,
-  input  logic                          s_axi_awvalid,
-  output logic                          s_axi_awready,
+  // --- CXL IP side (ip2hdm_aximm) - master interface ---
+  // Write address channel (from CXL IP)
+  input  logic                          ip_awvalid,
+  input  logic [AXI_ID_WIDTH-1:0]      ip_awid,
+  input  logic [AXI_ADDR_WIDTH-1:0]    ip_awaddr,
+  input  logic [AXI_LEN_WIDTH-1:0]     ip_awlen,
+  input  logic [3:0]                    ip_awregion,
+  input  logic                          ip_awuser,
+  input  logic [2:0]                    ip_awsize,
+  input  logic [1:0]                    ip_awburst,
+  input  logic [2:0]                    ip_awprot,
+  input  logic [3:0]                    ip_awqos,
+  input  logic [3:0]                    ip_awcache,
+  input  logic [1:0]                    ip_awlock,
+  output logic                          ip_awready,
 
-  input  logic [AXI_ADDR_WIDTH-1:0]     s_axi_araddr,
-  input  logic [7:0]                    s_axi_arlen,
-  input  logic [2:0]                    s_axi_arsize,
-  input  logic [AXI_ID_WIDTH-1:0]       s_axi_arid,
-  input  logic                          s_axi_arvalid,
-  output logic                          s_axi_arready,
+  // Write data channel (pass-through)
+  input  logic                          ip_wvalid,
+  input  logic [AXI_DATA_WIDTH-1:0]    ip_wdata,
+  input  logic [AXI_STRB_WIDTH-1:0]    ip_wstrb,
+  input  logic                          ip_wlast,
+  input  logic                          ip_wuser,
+  output logic                          ip_wready,
 
-  input  logic [AXI_DATA_WIDTH-1:0]     s_axi_wdata,
-  input  logic [AXI_DATA_WIDTH/8-1:0]   s_axi_wstrb,
-  input  logic                          s_axi_wvalid,
-  output logic                          s_axi_wready,
+  // Write response channel (pass-through from DDR side)
+  output logic                          ip_bvalid,
+  output logic [AXI_ID_WIDTH-1:0]      ip_bid,
+  output logic                          ip_buser,
+  output logic [1:0]                    ip_bresp,
+  input  logic                          ip_bready,
 
-  output logic [AXI_DATA_WIDTH-1:0]     s_axi_rdata,
-  output logic [1:0]                    s_axi_rresp,
-  output logic                          s_axi_rvalid,
-  input  logic                          s_axi_rready,
+  // Read address channel (from CXL IP)
+  input  logic                          ip_arvalid,
+  input  logic [AXI_ID_WIDTH-1:0]      ip_arid,
+  input  logic [AXI_ADDR_WIDTH-1:0]    ip_araddr,
+  input  logic [AXI_LEN_WIDTH-1:0]     ip_arlen,
+  input  logic [3:0]                    ip_arregion,
+  input  logic                          ip_aruser,
+  input  logic [2:0]                    ip_arsize,
+  input  logic [1:0]                    ip_arburst,
+  input  logic [2:0]                    ip_arprot,
+  input  logic [3:0]                    ip_arqos,
+  input  logic [3:0]                    ip_arcache,
+  input  logic [1:0]                    ip_arlock,
+  output logic                          ip_arready,
 
-  output logic [1:0]                    s_axi_bresp,
-  output logic                          s_axi_bvalid,
-  input  logic                          s_axi_bready,
+  // Read response channel (pass-through from DDR side)
+  output logic                          ip_rvalid,
+  output logic                          ip_rlast,
+  output logic [AXI_ID_WIDTH-1:0]      ip_rid,
+  output logic [AXI_DATA_WIDTH-1:0]    ip_rdata,
+  output logic                          ip_ruser,
+  output logic [1:0]                    ip_rresp,
+  input  logic                          ip_rready,
 
-  // To Memory Controller (AXI-MM Master)
-  output logic [AXI_ADDR_WIDTH-1:0]     m_axi_awaddr,
-  output logic [7:0]                    m_axi_awlen,
-  output logic [2:0]                    m_axi_awsize,
-  output logic [AXI_ID_WIDTH-1:0]       m_axi_awid,
-  output logic                          m_axi_awvalid,
-  input  logic                          m_axi_awready,
+  // --- DDR/mc_top side - slave interface ---
+  // Write address channel (to mc_top)
+  output logic                          mc_awvalid,
+  output logic [AXI_ID_WIDTH-1:0]      mc_awid,
+  output logic [AXI_ADDR_WIDTH-1:0]    mc_awaddr,
+  output logic [AXI_LEN_WIDTH-1:0]     mc_awlen,
+  output logic [3:0]                    mc_awregion,
+  output logic                          mc_awuser,
+  output logic [2:0]                    mc_awsize,
+  output logic [1:0]                    mc_awburst,
+  output logic [2:0]                    mc_awprot,
+  output logic [3:0]                    mc_awqos,
+  output logic [3:0]                    mc_awcache,
+  output logic [1:0]                    mc_awlock,
+  input  logic                          mc_awready,
 
-  output logic [AXI_ADDR_WIDTH-1:0]     m_axi_araddr,
-  output logic [7:0]                    m_axi_arlen,
-  output logic [2:0]                    m_axi_arsize,
-  output logic [AXI_ID_WIDTH-1:0]       m_axi_arid,
-  output logic                          m_axi_arvalid,
-  input  logic                          m_axi_arready,
+  // Write data channel (pass-through)
+  output logic                          mc_wvalid,
+  output logic [AXI_DATA_WIDTH-1:0]    mc_wdata,
+  output logic [AXI_STRB_WIDTH-1:0]    mc_wstrb,
+  output logic                          mc_wlast,
+  output logic                          mc_wuser,
+  input  logic                          mc_wready,
 
-  output logic [AXI_DATA_WIDTH-1:0]     m_axi_wdata,
-  output logic [AXI_DATA_WIDTH/8-1:0]   m_axi_wstrb,
-  output logic                          m_axi_wvalid,
-  input  logic                          m_axi_wready,
+  // Write response channel (from mc_top)
+  input  logic                          mc_bvalid,
+  input  logic [AXI_ID_WIDTH-1:0]      mc_bid,
+  input  logic                          mc_buser,
+  input  logic [1:0]                    mc_bresp,
+  output logic                          mc_bready,
 
-  input  logic [AXI_DATA_WIDTH-1:0]     m_axi_rdata,
-  input  logic [1:0]                    m_axi_rresp,
-  input  logic                          m_axi_rvalid,
-  output logic                          m_axi_rready,
+  // Read address channel (to mc_top)
+  output logic                          mc_arvalid,
+  output logic [AXI_ID_WIDTH-1:0]      mc_arid,
+  output logic [AXI_ADDR_WIDTH-1:0]    mc_araddr,
+  output logic [AXI_LEN_WIDTH-1:0]     mc_arlen,
+  output logic [3:0]                    mc_arregion,
+  output logic                          mc_aruser,
+  output logic [2:0]                    mc_arsize,
+  output logic [1:0]                    mc_arburst,
+  output logic [2:0]                    mc_arprot,
+  output logic [3:0]                    mc_arqos,
+  output logic [3:0]                    mc_arcache,
+  output logic [1:0]                    mc_arlock,
+  input  logic                          mc_arready,
 
-  input  logic [1:0]                    m_axi_bresp,
-  input  logic                          m_axi_bvalid,
-  output logic                          m_axi_bready,
+  // Read response channel (from mc_top)
+  input  logic                          mc_rvalid,
+  input  logic                          mc_rlast,
+  input  logic [AXI_ID_WIDTH-1:0]      mc_rid,
+  input  logic [AXI_DATA_WIDTH-1:0]    mc_rdata,
+  input  logic                          mc_ruser,
+  input  logic [1:0]                    mc_rresp,
+  output logic                          mc_rready,
 
-  // CEU Interface
-  input  logic [capcxl_pkg::TOKEN_WIDTH-1:0] ceu_secret_key,
-  input  logic                          ceu_key_valid,
+  // --- CEU interface ---
+  output logic                          ceu_req_valid,
+  output logic [PHYS_ADDR_WIDTH-1:0]   ceu_req_addr,
+  output logic                          ceu_req_is_cxl,
+  output logic [2:0]                    ceu_req_access_type,
+  input  logic                          ceu_req_ready,
+  input  logic                          ceu_rsp_valid,
+  input  logic [PHYS_ADDR_WIDTH-1:0]   ceu_rsp_addr,
+  input  logic                          ceu_rsp_fault,
+  input  ceu_status_t                   ceu_rsp_status,
+  output logic                          ceu_rsp_ready,
 
-  // CEU Signals
-  output logic                          ceu_fault_irq,
-  output logic [AXI_ADDR_WIDTH-1:0]     ceu_fault_addr
+  // --- Fault output ---
+  output logic                          fault_irq
 );
 
-  import capcxl_pkg::*;
+  //--------------------------------------------------------------------------
+  // Address interception state machine
+  //--------------------------------------------------------------------------
+  typedef enum logic [2:0] {
+    INT_IDLE,
+    INT_CEU_WAIT,
+    INT_FORWARD,
+    INT_FAULT_RSP
+  } int_state_t;
 
-  //-------------------------------------------------------------------
-  // AXI-MM Command/Data Channel Buffering
-  //-------------------------------------------------------------------
+  int_state_t aw_state, ar_state;
 
-  // Write Address Channel through CEU
-  logic ceu_aw_valid, ceu_aw_ready;
-  logic [AXI_ADDR_WIDTH-1:0] ceu_aw_addr;
+  // Buffered write address channel
+  logic [AXI_ID_WIDTH-1:0]   aw_id_buf;
+  logic [AXI_ADDR_WIDTH-1:0] aw_addr_buf;
+  logic [AXI_LEN_WIDTH-1:0]  aw_len_buf;
+  logic [3:0]                 aw_region_buf;
+  logic                       aw_user_buf;
+  logic [2:0]                 aw_size_buf;
+  logic [1:0]                 aw_burst_buf;
+  logic [2:0]                 aw_prot_buf;
+  logic [3:0]                 aw_qos_buf;
+  logic [3:0]                 aw_cache_buf;
+  logic [1:0]                 aw_lock_buf;
 
-  // Read Address Channel through CEU
-  logic ceu_ar_valid, ceu_ar_ready;
-  logic [AXI_ADDR_WIDTH-1:0] ceu_ar_addr;
+  // Buffered read address channel
+  logic [AXI_ID_WIDTH-1:0]   ar_id_buf;
+  logic [AXI_ADDR_WIDTH-1:0] ar_addr_buf;
+  logic [AXI_LEN_WIDTH-1:0]  ar_len_buf;
+  logic [3:0]                 ar_region_buf;
+  logic                       ar_user_buf;
+  logic [2:0]                 ar_size_buf;
+  logic [1:0]                 ar_burst_buf;
+  logic [2:0]                 ar_prot_buf;
+  logic [3:0]                 ar_qos_buf;
+  logic [3:0]                 ar_cache_buf;
+  logic [1:0]                 ar_lock_buf;
 
-  // Fault signals from CEU - separated by path
-  logic fault_detected_w, fault_detected_r;
-  logic [AXI_ADDR_WIDTH-1:0] fault_addr_w, fault_addr_r;
-  logic [1:0] fault_reason_w, fault_reason_r;
+  // CEU-verified addresses
+  logic [AXI_ADDR_WIDTH-1:0] aw_verified_addr;
+  logic [AXI_ADDR_WIDTH-1:0] ar_verified_addr;
+  logic                       aw_fault, ar_fault;
 
-  // Muxed fault outputs (priority: write path first)
-  logic fault_detected;
-  logic [AXI_ADDR_WIDTH-1:0] fault_addr;
-  logic [1:0] fault_reason;
+  // Arbitration: writes take priority (simpler, avoid deadlock)
+  logic                       ceu_arb_wr; // 1=write, 0=read currently using CEU
 
-  //-------------------------------------------------------------------
-  // Instantiate CEU on write address path
-  //-------------------------------------------------------------------
-
-  capability_extension_unit #(
-    .AXI_ADDR_WIDTH(AXI_ADDR_WIDTH),
-    .AXI_DATA_WIDTH(1),  // Dummy for address-only
-    .AXI_ID_WIDTH(1)
-  ) ceu_write (
-    .clk(clk),
-    .rst_n(rst_n),
-    .secret_key(ceu_secret_key),
-    .key_valid(ceu_key_valid),
-    .axi_addr(s_axi_awaddr),
-    .axi_write_data(0),
-    .axi_valid(s_axi_awvalid),
-    .axi_is_write(1'b1),
-    .axi_ready(s_axi_awready),
-    .out_addr(ceu_aw_addr),
-    .out_write_data(),
-    .out_valid(ceu_aw_valid),
-    .out_is_write(),
-    .out_ready(m_axi_awready),
-    .fault_detected(fault_detected_w),
-    .fault_addr(fault_addr_w),
-    .fault_reason(fault_reason_w),
-    .mmio_shadow_idx(4'b0),
-    .mmio_token(0),
-    .mmio_bound(0),
-    .mmio_rwx(3'b0),
-    .mmio_cmd(CEU_CMD_NOP),
-    .mmio_valid(1'b0),
-    .mmio_ready()
-  );
-
-  //-------------------------------------------------------------------
-  // Instantiate CEU on read address path
-  //-------------------------------------------------------------------
-
-  capability_extension_unit #(
-    .AXI_ADDR_WIDTH(AXI_ADDR_WIDTH),
-    .AXI_DATA_WIDTH(1),
-    .AXI_ID_WIDTH(1)
-  ) ceu_read (
-    .clk(clk),
-    .rst_n(rst_n),
-    .secret_key(ceu_secret_key),
-    .key_valid(ceu_key_valid),
-    .axi_addr(s_axi_araddr),
-    .axi_write_data(0),
-    .axi_valid(s_axi_arvalid),
-    .axi_is_write(1'b0),
-    .axi_ready(s_axi_arready),
-    .out_addr(ceu_ar_addr),
-    .out_write_data(),
-    .out_valid(ceu_ar_valid),
-    .out_is_write(),
-    .out_ready(m_axi_arready),
-    .fault_detected(fault_detected_r),
-    .fault_addr(fault_addr_r),
-    .fault_reason(fault_reason_r),
-    .mmio_shadow_idx(4'b0),
-    .mmio_token(0),
-    .mmio_bound(0),
-    .mmio_rwx(3'b0),
-    .mmio_cmd(CEU_CMD_NOP),
-    .mmio_valid(1'b0),
-    .mmio_ready()
-  );
-
-  //-------------------------------------------------------------------
-  // Priority mux for fault signals (write path takes priority)
-  //-------------------------------------------------------------------
-
-  assign fault_detected = fault_detected_w | fault_detected_r;
-  assign fault_addr = fault_detected_w ? fault_addr_w : fault_addr_r;
-  assign fault_reason = fault_detected_w ? fault_reason_w : fault_reason_r;
-
-  //-------------------------------------------------------------------
-  // Write/Read Data Passthrough
-  //-------------------------------------------------------------------
-
-  // Write data channel: pass through directly (CEU only checks addresses)
-  assign m_axi_wdata = s_axi_wdata;
-  assign m_axi_wstrb = s_axi_wstrb;
-  assign m_axi_wvalid = s_axi_wvalid;
-  assign s_axi_wready = m_axi_wready;
-
-  // Read data channel: pass through directly
-  assign s_axi_rdata = m_axi_rdata;
-  assign s_axi_rresp = m_axi_rresp;
-  assign s_axi_rvalid = m_axi_rvalid;
-  assign m_axi_rready = s_axi_rready;
-
-  // Write response channel: pass through
-  assign s_axi_bresp = m_axi_bresp;
-  assign s_axi_bvalid = m_axi_bvalid;
-  assign m_axi_bready = s_axi_bready;
-
-  //-------------------------------------------------------------------
-  // Route CEU outputs to master interface
-  //-------------------------------------------------------------------
-
-  assign m_axi_awaddr = ceu_aw_addr;
-  assign m_axi_awlen = s_axi_awlen;
-  assign m_axi_awsize = s_axi_awsize;
-  assign m_axi_awid = s_axi_awid;
-  assign m_axi_awvalid = ceu_aw_valid;
-
-  assign m_axi_araddr = ceu_ar_addr;
-  assign m_axi_arlen = s_axi_arlen;
-  assign m_axi_arsize = s_axi_arsize;
-  assign m_axi_arid = s_axi_arid;
-  assign m_axi_arvalid = ceu_ar_valid;
-
-  //-------------------------------------------------------------------
-  // Fault Interrupt Generation
-  //-------------------------------------------------------------------
-
+  //--------------------------------------------------------------------------
+  // Write address path
+  //--------------------------------------------------------------------------
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
-      ceu_fault_irq <= 1'b0;
-      ceu_fault_addr <= 0;
+      aw_state        <= INT_IDLE;
+      aw_id_buf       <= '0;
+      aw_addr_buf     <= '0;
+      aw_len_buf      <= '0;
+      aw_region_buf   <= '0;
+      aw_user_buf     <= '0;
+      aw_size_buf     <= '0;
+      aw_burst_buf    <= '0;
+      aw_prot_buf     <= '0;
+      aw_qos_buf      <= '0;
+      aw_cache_buf    <= '0;
+      aw_lock_buf     <= '0;
+      aw_verified_addr <= '0;
+      aw_fault        <= 1'b0;
     end else begin
-      if (fault_detected) begin
-        ceu_fault_irq <= 1'b1;
-        ceu_fault_addr <= fault_addr;
-      end else begin
-        ceu_fault_irq <= 1'b0;
-      end
+      case (aw_state)
+        INT_IDLE: begin
+          aw_fault <= 1'b0;
+          if (ip_awvalid) begin
+            // Buffer the write address and send to CEU
+            aw_id_buf     <= ip_awid;
+            aw_addr_buf   <= ip_awaddr;
+            aw_len_buf    <= ip_awlen;
+            aw_region_buf <= ip_awregion;
+            aw_user_buf   <= ip_awuser;
+            aw_size_buf   <= ip_awsize;
+            aw_burst_buf  <= ip_awburst;
+            aw_prot_buf   <= ip_awprot;
+            aw_qos_buf    <= ip_awqos;
+            aw_cache_buf  <= ip_awcache;
+            aw_lock_buf   <= ip_awlock;
+            aw_state      <= INT_CEU_WAIT;
+          end
+        end
+
+        INT_CEU_WAIT: begin
+          if (ceu_rsp_valid && ceu_arb_wr) begin
+            aw_verified_addr <= ceu_rsp_addr[AXI_ADDR_WIDTH-1:0];
+            aw_fault         <= ceu_rsp_fault;
+            aw_state         <= ceu_rsp_fault ? INT_FAULT_RSP : INT_FORWARD;
+          end
+        end
+
+        INT_FORWARD: begin
+          if (mc_awready) begin
+            aw_state <= INT_IDLE;
+          end
+        end
+
+        INT_FAULT_RSP: begin
+          // Return error response to CXL IP
+          if (ip_bready) begin
+            aw_state <= INT_IDLE;
+          end
+        end
+
+        default: aw_state <= INT_IDLE;
+      endcase
     end
   end
 
-endmodule
+  // Write address channel output mux
+  assign ip_awready  = (aw_state == INT_IDLE);
+  assign mc_awvalid  = (aw_state == INT_FORWARD);
+  assign mc_awid     = aw_id_buf;
+  assign mc_awaddr   = aw_verified_addr;
+  assign mc_awlen    = aw_len_buf;
+  assign mc_awregion = aw_region_buf;
+  assign mc_awuser   = aw_user_buf;
+  assign mc_awsize   = aw_size_buf;
+  assign mc_awburst  = aw_burst_buf;
+  assign mc_awprot   = aw_prot_buf;
+  assign mc_awqos    = aw_qos_buf;
+  assign mc_awcache  = aw_cache_buf;
+  assign mc_awlock   = aw_lock_buf;
 
+  // Write data channel: pass-through (held until write address is verified)
+  assign mc_wvalid = ip_wvalid && (aw_state == INT_FORWARD || aw_state == INT_IDLE);
+  assign mc_wdata  = ip_wdata;
+  assign mc_wstrb  = ip_wstrb;
+  assign mc_wlast  = ip_wlast;
+  assign mc_wuser  = ip_wuser;
+  assign ip_wready = mc_wready && (aw_state == INT_FORWARD || aw_state == INT_IDLE);
+
+  // Write response: normally from mc_top, but on fault generate error response
+  assign ip_bvalid = (aw_state == INT_FAULT_RSP) ? 1'b1     : mc_bvalid;
+  assign ip_bid    = (aw_state == INT_FAULT_RSP) ? aw_id_buf : mc_bid;
+  assign ip_buser  = (aw_state == INT_FAULT_RSP) ? 1'b0     : mc_buser;
+  assign ip_bresp  = (aw_state == INT_FAULT_RSP) ? 2'b10    : mc_bresp; // SLVERR
+  assign mc_bready = (aw_state == INT_FAULT_RSP) ? 1'b0     : ip_bready;
+
+  //--------------------------------------------------------------------------
+  // Read address path
+  //--------------------------------------------------------------------------
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      ar_state        <= INT_IDLE;
+      ar_id_buf       <= '0;
+      ar_addr_buf     <= '0;
+      ar_len_buf      <= '0;
+      ar_region_buf   <= '0;
+      ar_user_buf     <= '0;
+      ar_size_buf     <= '0;
+      ar_burst_buf    <= '0;
+      ar_prot_buf     <= '0;
+      ar_qos_buf      <= '0;
+      ar_cache_buf    <= '0;
+      ar_lock_buf     <= '0;
+      ar_verified_addr <= '0;
+      ar_fault        <= 1'b0;
+    end else begin
+      case (ar_state)
+        INT_IDLE: begin
+          ar_fault <= 1'b0;
+          if (ip_arvalid) begin
+            ar_id_buf     <= ip_arid;
+            ar_addr_buf   <= ip_araddr;
+            ar_len_buf    <= ip_arlen;
+            ar_region_buf <= ip_arregion;
+            ar_user_buf   <= ip_aruser;
+            ar_size_buf   <= ip_arsize;
+            ar_burst_buf  <= ip_arburst;
+            ar_prot_buf   <= ip_arprot;
+            ar_qos_buf    <= ip_arqos;
+            ar_cache_buf  <= ip_arcache;
+            ar_lock_buf   <= ip_arlock;
+            ar_state      <= INT_CEU_WAIT;
+          end
+        end
+
+        INT_CEU_WAIT: begin
+          if (ceu_rsp_valid && !ceu_arb_wr) begin
+            ar_verified_addr <= ceu_rsp_addr[AXI_ADDR_WIDTH-1:0];
+            ar_fault         <= ceu_rsp_fault;
+            ar_state         <= ceu_rsp_fault ? INT_FAULT_RSP : INT_FORWARD;
+          end
+        end
+
+        INT_FORWARD: begin
+          if (mc_arready) begin
+            ar_state <= INT_IDLE;
+          end
+        end
+
+        INT_FAULT_RSP: begin
+          // Return error read response
+          if (ip_rready) begin
+            ar_state <= INT_IDLE;
+          end
+        end
+
+        default: ar_state <= INT_IDLE;
+      endcase
+    end
+  end
+
+  // Read address channel output mux
+  assign ip_arready  = (ar_state == INT_IDLE);
+  assign mc_arvalid  = (ar_state == INT_FORWARD);
+  assign mc_arid     = ar_id_buf;
+  assign mc_araddr   = ar_verified_addr;
+  assign mc_arlen    = ar_len_buf;
+  assign mc_arregion = ar_region_buf;
+  assign mc_aruser   = ar_user_buf;
+  assign mc_arsize   = ar_size_buf;
+  assign mc_arburst  = ar_burst_buf;
+  assign mc_arprot   = ar_prot_buf;
+  assign mc_arqos    = ar_qos_buf;
+  assign mc_arcache  = ar_cache_buf;
+  assign mc_arlock   = ar_lock_buf;
+
+  // Read response: normally from mc_top, but on fault generate error response
+  assign ip_rvalid = (ar_state == INT_FAULT_RSP) ? 1'b1      : mc_rvalid;
+  assign ip_rlast  = (ar_state == INT_FAULT_RSP) ? 1'b1      : mc_rlast;
+  assign ip_rid    = (ar_state == INT_FAULT_RSP) ? ar_id_buf  : mc_rid;
+  assign ip_rdata  = (ar_state == INT_FAULT_RSP) ? '0         : mc_rdata;
+  assign ip_ruser  = (ar_state == INT_FAULT_RSP) ? 1'b0      : mc_ruser;
+  assign ip_rresp  = (ar_state == INT_FAULT_RSP) ? 2'b10     : mc_rresp; // SLVERR
+  assign mc_rready = (ar_state == INT_FAULT_RSP) ? 1'b0      : ip_rready;
+
+  //--------------------------------------------------------------------------
+  // CEU request arbitration
+  //--------------------------------------------------------------------------
+  // Simple priority: writes first, then reads. Only one outstanding CEU check.
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n)
+      ceu_arb_wr <= 1'b0;
+    else if (aw_state == INT_CEU_WAIT && ar_state != INT_CEU_WAIT)
+      ceu_arb_wr <= 1'b1;
+    else if (ar_state == INT_CEU_WAIT && aw_state != INT_CEU_WAIT)
+      ceu_arb_wr <= 1'b0;
+    else if (aw_state == INT_CEU_WAIT && ar_state == INT_CEU_WAIT)
+      ceu_arb_wr <= 1'b1; // Write priority
+  end
+
+  // Drive CEU request
+  always_comb begin
+    ceu_req_valid = 1'b0;
+    ceu_req_addr  = '0;
+    ceu_req_is_cxl = 1'b1;
+    ceu_req_access_type = 3'b000;
+    ceu_rsp_ready = 1'b0;
+
+    if (ceu_arb_wr && aw_state == INT_CEU_WAIT) begin
+      ceu_req_valid       = 1'b1;
+      ceu_req_addr        = {{(PHYS_ADDR_WIDTH-AXI_ADDR_WIDTH){1'b0}}, aw_addr_buf};
+      ceu_req_access_type = 3'b010; // Write
+      ceu_rsp_ready       = 1'b1;
+    end else if (!ceu_arb_wr && ar_state == INT_CEU_WAIT) begin
+      ceu_req_valid       = 1'b1;
+      ceu_req_addr        = {{(PHYS_ADDR_WIDTH-AXI_ADDR_WIDTH){1'b0}}, ar_addr_buf};
+      ceu_req_access_type = 3'b001; // Read
+      ceu_rsp_ready       = 1'b1;
+    end
+  end
+
+  // Fault interrupt
+  assign fault_irq = (aw_fault && aw_state == INT_FAULT_RSP) ||
+                     (ar_fault && ar_state == INT_FAULT_RSP);
+
+endmodule

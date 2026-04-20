@@ -217,6 +217,96 @@ module tb_capability_extension_unit;
     end
 
     //------------------------------------------------------------------
+    // Test 7: Token revocation via bitmap
+    //------------------------------------------------------------------
+    $display("\n--- Test 7: Token revocation bitmap ---");
+    begin
+      logic [63:0] gen_token, gen_lam;
+      logic [PHYS_ADDR_WIDTH-1:0] test_addr;
+
+      // Generate a token
+      mmio_write(MMIO_CEU_CMD[15:0], {60'b0, CEU_CMD_GEN_TOKEN});
+      repeat(3) @(posedge clk);
+      mmio_read(MMIO_CEU_TOKEN_OUT[15:0], gen_token);
+      mmio_read(MMIO_CEU_ADDR_OUT[15:0], gen_lam);
+
+      // Use the generated LAM value - should pass
+      test_addr = 64'h0000_0000_1000_0000;
+      test_addr[LAM_BIT_HI:LAM_BIT_LO] = gen_lam[LAM_TOKEN_WIDTH-1:0];
+      send_request(test_addr, 3'b001, 1'b1);
+      @(posedge clk);
+      while (!rsp_valid) @(posedge clk);
+      check("Pre-revoke token passes", !rsp_fault);
+
+      // Revoke the token
+      mmio_write(MMIO_CEU_TOKEN_IN[15:0], gen_lam); // LAM value to revoke
+      mmio_write(MMIO_CEU_CMD[15:0], {60'b0, CEU_CMD_REVOKE});
+      repeat(3) @(posedge clk);
+
+      // Same request should now fault as REVOKED
+      send_request(test_addr, 3'b001, 1'b1);
+      @(posedge clk);
+      while (!rsp_valid) @(posedge clk);
+      check("Revoked token faults", rsp_fault);
+      check("Revoked status", rsp_status == CEU_STS_REVOKED);
+    end
+
+    //------------------------------------------------------------------
+    // Test 8: Fault capture registers
+    //------------------------------------------------------------------
+    $display("\n--- Test 8: Fault capture registers ---");
+    begin
+      logic [63:0] fault_info;
+      mmio_read(MMIO_FAULT_ADDR[15:0], fault_info);
+      check("Fault addr captured", fault_info != '0);
+      mmio_read(MMIO_FAULT_INFO[15:0], fault_info);
+      check("Fault count > 0", fault_info[35:4] > 0);
+      $display("  Fault count: %0d, reason: %0d", fault_info[35:4], fault_info[3:0]);
+    end
+
+    //------------------------------------------------------------------
+    // Test 9: Revocation bitmap MMIO read
+    //------------------------------------------------------------------
+    $display("\n--- Test 9: Revocation bitmap readback ---");
+    begin
+      logic [63:0] bitmap;
+      mmio_read(MMIO_REVOKE_BITMAP[15:0], bitmap);
+      check("Bitmap has revoked bits", bitmap != '0);
+      $display("  Revocation bitmap: 0x%016h", bitmap);
+    end
+
+    //------------------------------------------------------------------
+    // Test 10: SPDM key auto-provisioning locks manual key set
+    //------------------------------------------------------------------
+    $display("\n--- Test 10: SPDM key provisioning ---");
+    begin
+      // Simulate SPDM key arrival
+      @(posedge clk);
+      spdm_derived_key <= 6'h2A;
+      spdm_key_valid   <= 1'b1;
+      @(posedge clk);
+      spdm_key_valid   <= 1'b0;
+      repeat(3) @(posedge clk);
+
+      // Manual key set should be blocked
+      mmio_write(MMIO_CEU_TOKEN_IN[15:0], 64'h1F);
+      mmio_write(MMIO_CEU_CMD[15:0], {60'b0, CEU_CMD_SET_KEY});
+      repeat(3) @(posedge clk);
+
+      // Verify with SPDM key (0x2A): LAM = 0x2A should verify as valid
+      begin
+        logic [PHYS_ADDR_WIDTH-1:0] test_addr;
+        test_addr = 64'h0000_0000_3000_0000;
+        test_addr[LAM_BIT_HI:LAM_BIT_LO] = 6'h2A;
+        send_request(test_addr, 3'b001, 1'b1);
+        @(posedge clk);
+        while (!rsp_valid) @(posedge clk);
+        // XOR(0x2A, 0x2A) = 0 which is null token -> should fault
+        check("Null token (XOR=0) faults", rsp_fault);
+      end
+    end
+
+    //------------------------------------------------------------------
     // Summary
     //------------------------------------------------------------------
     repeat(10) @(posedge clk);

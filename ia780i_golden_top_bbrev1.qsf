@@ -144,6 +144,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_hdm_interceptor.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_sat_interceptor.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_type2_accelerator.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_type3_device.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_near_mem_distributor.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_g5x8x2_top.sv
 # CXL R-tile IP (real Intel IP)
 set_global_assignment -name QSYS_FILE intel_rtile_cxl_top_cxltyp2_ed.ip
@@ -188,17 +189,17 @@ set_global_assignment -name IP_FILE rtl/mc_top/cdc_fifos/fifo_12b_256w_show_ahea
 # CXL example design include header (needed by mc_emif_avmm.sv)
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/cxl_ed_defines.svh.iv
 
-source chai_nvm.tcl
-set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_clock_in.ip
-set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_reset_in.ip
-
-set_global_assignment -name IP_SEARCH_PATHS ../../qts/ips/*
-set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_intel_pcie_rtile_mcdma_0.ip
-set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_s10_user_rst_clkgate_0.ip
-set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_pcie_bam_interpreter_0.ip
-set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_pcie_bam_interpreter_1.ip
-set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_chai_nvm_0.ip
-set_global_assignment -name QSYS_FILE pcie_g4x8x2.qsys
+# chai_nvm and pcie_g4x8x2 IPs not used in CapCXL CXL design
+# source chai_nvm.tcl
+# set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_clock_in.ip
+# set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_reset_in.ip
+# set_global_assignment -name IP_SEARCH_PATHS ../../qts/ips/*
+# set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_intel_pcie_rtile_mcdma_0.ip
+# set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_s10_user_rst_clkgate_0.ip
+# set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_pcie_bam_interpreter_0.ip
+# set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_pcie_bam_interpreter_1.ip
+# set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_chai_nvm_0.ip
+# set_global_assignment -name QSYS_FILE pcie_g4x8x2.qsys
 
 # CXL synthesis constraints
 source constraints/cxltyp2_quartus_constraints_ed_en.tcl
@@ -225,4 +226,3 @@ set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf0_bar0_mask_hwtcl=
 set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf1_bar0_mask_hwtcl=1048575" -to u_capcxl|u_cxl_ip
 set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf0_subsys_vendor_id_user_hwtcl=32902" -to u_capcxl|u_cxl_ip
 set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf0_subsys_dev_id_user_hwtcl=1" -to u_capcxl|u_cxl_ip
-set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_avmm_bridge.sv

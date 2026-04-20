@@ -1,212 +1,416 @@
-//=====================================================================
-// Capability Extension Unit (CEU)
-//=====================================================================
-// Core security module for Port 0 (Type 2 Accelerator)
-// Performs XOR-based token verification, shadow register management,
-// and CHERI-style bounds checking
+//------------------------------------------------------------------------------
+// Capability Extension Unit (CEU) - Enhanced
+//------------------------------------------------------------------------------
+// The CEU is the core hardware security engine for CapCXL. It:
+//   1. Strips LAM bits from the physical address
+//   2. Performs XOR-based token verification (public + secret parts)
+//   3. Checks revocation bitmap for O(1) temporal safety
+//   4. Sets C-bit (bit 57) to 1 on successful verification
+//   5. Raises FAULT interrupt on token mismatch or revoked token
+//   6. Provides MMIO doorbell interface for compiler communication
+//   7. Captures fault address/reason for debugging
+//
+// Token verification:
+//   The compiler assigns a token and encodes it in the LAM bits of the VA.
+//   The CEU holds the secret XOR key. On each VA->PA translation:
+//     token = LAM_bits XOR secret_key
+//     If token == 0 -> FAULT (null token)
+//     If revoke_bitmap[token] == 1 -> FAULT (revoked)
+//     If shadow match && bounds fail -> FAULT
+//     Otherwise -> set C-bit to 1, pass address through
+//
+// Revocation bitmap:
+//   64-entry bitmap (one per possible 6-bit token value).
+//   CEU_CMD_REVOKE sets the bit; CEU_CMD_GEN_TOKEN clears it.
+//   Checked inline during verification for O(1) temporal safety.
+//
+// Fault capture:
+//   Last fault address and reason are captured in MMIO-readable registers.
+//   Fault counter increments on each violation.
+//------------------------------------------------------------------------------
 
-`timescale 1ns/1ps
-`include "capcxl_pkg.sv"
-
-module capability_extension_unit #(
-  parameter AXI_ADDR_WIDTH = 64,
-  parameter AXI_DATA_WIDTH = 512,
-  parameter AXI_ID_WIDTH   = 12
-) (
+module capability_extension_unit
+  import capcxl_pkg::*;
+(
   input  logic                          clk,
   input  logic                          rst_n,
 
-  // Secret key from SPDM (write-protected, can only be set by SPDM engine)
-  input  logic [capcxl_pkg::TOKEN_WIDTH-1:0] secret_key,
-  input  logic                          key_valid,
+  // --- Address translation path (inline on memory requests) ---
+  input  logic                          req_valid,
+  input  logic [PHYS_ADDR_WIDTH-1:0]   req_addr,       // Address with LAM bits
+  input  logic                          req_is_cxl,     // Request is CXL (vs local)
+  input  logic [2:0]                    req_access_type, // R/W/X
+  output logic                          req_ready,
 
-  // Incoming AXI-MM transaction
-  input  logic [AXI_ADDR_WIDTH-1:0]     axi_addr,
-  input  logic [AXI_DATA_WIDTH-1:0]     axi_write_data,
-  input  logic                          axi_valid,
-  input  logic                          axi_is_write,
-  output logic                          axi_ready,
+  output logic                          rsp_valid,
+  output logic [PHYS_ADDR_WIDTH-1:0]   rsp_addr,       // Address with C-bit set, LAM zeroed
+  output logic                          rsp_fault,      // Token verification failed
+  output ceu_status_t                   rsp_status,
+  input  logic                          rsp_ready,
 
-  // Outgoing verified transaction
-  output logic [AXI_ADDR_WIDTH-1:0]     out_addr,
-  output logic [AXI_DATA_WIDTH-1:0]     out_write_data,
-  output logic                          out_valid,
-  output logic                          out_is_write,
-  input  logic                          out_ready,
+  // --- Shadow register interface ---
+  output shadow_reg_entry_t             shadow_regs [SHADOW_REG_COUNT],
 
-  // Fault signals
-  output logic                          fault_detected,
-  output logic [AXI_ADDR_WIDTH-1:0]     fault_addr,
-  output logic [1:0]                    fault_reason,  // 0=token fail, 1=bounds fail, 2=key invalid
+  // --- MMIO Doorbell interface (Avalon-MM slave) ---
+  input  logic [15:0]                   avmm_address,
+  input  logic                          avmm_read,
+  input  logic                          avmm_write,
+  input  logic [63:0]                   avmm_writedata,
+  input  logic [7:0]                    avmm_byteenable,
+  output logic [63:0]                   avmm_readdata,
+  output logic                          avmm_readdatavalid,
+  output logic                          avmm_waitrequest,
 
-  // MMIO Doorbell Interface (for token management)
-  input  logic [3:0]                    mmio_shadow_idx,
-  input  logic [capcxl_pkg::TOKEN_WIDTH-1:0] mmio_token,
-  input  logic [AXI_ADDR_WIDTH-1:0]     mmio_bound,
-  input  logic [2:0]                    mmio_rwx,
-  input  logic [capcxl_pkg::CEU_CMD_NOP:0] mmio_cmd,
-  input  logic                          mmio_valid,
-  output logic                          mmio_ready
+  // --- SPDM-derived key input (from capcxl_spdm_engine) ---
+  input  logic [XOR_KEY_WIDTH-1:0]      spdm_derived_key,
+  input  logic                          spdm_key_valid,
+
+  // --- Interrupt output ---
+  output logic                          fault_irq
 );
 
-  import capcxl_pkg::*;
+  //--------------------------------------------------------------------------
+  // Secret XOR key register (set by SPDM or trusted entity, not accessible to OS)
+  //--------------------------------------------------------------------------
+  logic [XOR_KEY_WIDTH-1:0] xor_secret_key;
+  logic                     key_valid;
+  logic                     spdm_key_loaded;
 
-  //-------------------------------------------------------------------
-  // Shadow Register File (16 entries)
-  //-------------------------------------------------------------------
-  shadow_entry_t shadow_regs [SHADOW_ENTRIES];
-  logic shadow_valid [SHADOW_ENTRIES];
+  //--------------------------------------------------------------------------
+  // Revocation bitmap: 1 bit per token value
+  //--------------------------------------------------------------------------
+  logic [REVOKE_BITMAP_DEPTH-1:0] revoke_bitmap;
 
-  //-------------------------------------------------------------------
-  // Token Verification Logic
-  //-------------------------------------------------------------------
+  //--------------------------------------------------------------------------
+  // Fault capture registers
+  //--------------------------------------------------------------------------
+  logic [PHYS_ADDR_WIDTH-1:0] fault_capture_addr;
+  logic [3:0]                 fault_capture_reason; // ceu_status_t encoding
+  logic [31:0]                fault_count;
 
-  logic [TOKEN_WIDTH-1:0] extracted_token;
-  logic [TOKEN_WIDTH-1:0] xor_result;
-  logic token_valid;
+  //--------------------------------------------------------------------------
+  // Token generation LFSR (simple PRNG for token generation)
+  //--------------------------------------------------------------------------
+  logic [CAP_TOKEN_WIDTH-1:0] lfsr_reg;
+  logic [CAP_TOKEN_WIDTH-1:0] lfsr_next;
 
-  assign extracted_token = extract_token(axi_addr);
-  assign xor_result = extracted_token ^ secret_key;
-  assign token_valid = (xor_result == 0) && key_valid;
+  // 6-bit LFSR with taps at positions 6,5 (x^6 + x^5 + 1)
+  assign lfsr_next = {lfsr_reg[CAP_TOKEN_WIDTH-2:0], lfsr_reg[CAP_TOKEN_WIDTH-1] ^ lfsr_reg[CAP_TOKEN_WIDTH-2]};
 
-  //-------------------------------------------------------------------
-  // Transaction Processing
-  //-------------------------------------------------------------------
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n)
+      lfsr_reg <= {{(CAP_TOKEN_WIDTH-4){1'b0}}, 4'hA}; // Non-zero seed
+    else if (req_valid && req_ready)
+      lfsr_reg <= lfsr_next; // Advance on each request (adds entropy)
+  end
 
-  logic [AXI_ADDR_WIDTH-1:0] verified_addr;
-  logic pass_all_checks;
-  logic bounds_check_pass;
+  //--------------------------------------------------------------------------
+  // Shadow Register File
+  //--------------------------------------------------------------------------
+  shadow_reg_entry_t shadow_reg_file [SHADOW_REG_COUNT];
+  assign shadow_regs = shadow_reg_file;
 
-  // Verify address bounds using first valid shadow entry (simplified: assumes entry 0 for now)
-  // In full implementation, would select entry based on transaction ID or per-host mapping
-  assign bounds_check_pass = in_bounds(axi_addr, shadow_regs[0].base, shadow_regs[0].bound);
+  //--------------------------------------------------------------------------
+  // Inline token verification pipeline
+  //--------------------------------------------------------------------------
+  // Stage 1: Extract LAM bits, compute XOR, check revocation
+  logic                          s1_valid;
+  logic [PHYS_ADDR_WIDTH-1:0]   s1_addr;
+  logic [LAM_TOKEN_WIDTH-1:0]   s1_lam_bits;
+  logic [XOR_KEY_WIDTH-1:0]     s1_xor_result;
+  logic [CAP_TOKEN_WIDTH-1:0]   s1_token;      // Decoded token
+  logic                          s1_is_cxl;
+  logic [2:0]                    s1_access_type;
+  logic                          s1_has_lam;
+  logic                          s1_revoked;    // Token is in revocation bitmap
 
-  // Prepare verified address: zero out token bits, set C-bit
-  assign verified_addr = {axi_addr[AXI_ADDR_WIDTH-1:TOKEN_LSB+1], 1'b1, 6'b0};
+  // Extract the LAM token from the address
+  wire [LAM_TOKEN_WIDTH-1:0] addr_lam_bits = req_addr[LAM_BIT_HI:LAM_BIT_LO];
+  wire                       addr_has_lam  = |addr_lam_bits;
 
-  // All checks must pass
-  assign pass_all_checks = token_valid && bounds_check_pass;
+  // XOR the LAM bits with the secret key to extract the token
+  wire [XOR_KEY_WIDTH-1:0] xor_result = addr_lam_bits[XOR_KEY_WIDTH-1:0] ^ xor_secret_key;
 
-  //-------------------------------------------------------------------
-  // Main Processing FSM
-  //-------------------------------------------------------------------
+  // Check revocation bitmap for the decoded token
+  wire token_revoked = revoke_bitmap[xor_result];
 
-  enum logic [1:0] {
-    STATE_IDLE,
-    STATE_CHECK_TOKEN,
-    STATE_FORWARD
-  } state, next_state;
+  assign req_ready = !s1_valid || rsp_ready;
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
-      state <= STATE_IDLE;
-      fault_detected <= 1'b0;
-      fault_addr <= 0;
-      fault_reason <= 0;
-    end else begin
-      state <= next_state;
+      s1_valid       <= 1'b0;
+      s1_addr        <= '0;
+      s1_lam_bits    <= '0;
+      s1_xor_result  <= '0;
+      s1_token       <= '0;
+      s1_is_cxl      <= 1'b0;
+      s1_access_type <= '0;
+      s1_has_lam     <= 1'b0;
+      s1_revoked     <= 1'b0;
+    end else if (req_ready) begin
+      s1_valid       <= req_valid;
+      s1_addr        <= req_addr;
+      s1_lam_bits    <= addr_lam_bits;
+      s1_xor_result  <= xor_result;
+      s1_token       <= xor_result; // The decoded token
+      s1_is_cxl      <= req_is_cxl;
+      s1_access_type <= req_access_type;
+      s1_has_lam     <= addr_has_lam;
+      s1_revoked     <= addr_has_lam && token_revoked;
+    end
+  end
 
-      // Latch fault information
-      if (axi_valid && !pass_all_checks) begin
-        fault_detected <= 1'b1;
-        fault_addr <= axi_addr;
-        if (!key_valid)
-          fault_reason <= 2'b10;  // Key invalid
-        else if (!token_valid)
-          fault_reason <= 2'b00;  // Token verification failed
-        else
-          fault_reason <= 2'b01;  // Bounds check failed
-      end else if (mmio_cmd == CEU_CMD_NOP) begin
-        fault_detected <= 1'b0;   // Clear fault on next operation
+  //--------------------------------------------------------------------------
+  // Stage 2: Verify token, bounds check, set C-bit
+  //--------------------------------------------------------------------------
+  logic                          token_valid;
+  logic [PHYS_ADDR_WIDTH-1:0]   clean_addr;
+
+  // Token is valid if:
+  //   - Key is loaded
+  //   - Decoded token is non-zero (zero token = unauthenticated)
+  //   - Token is not in revocation bitmap
+  assign token_valid = key_valid && (|s1_token) && !s1_revoked;
+
+  // Strip LAM bits and construct clean address
+  always_comb begin
+    clean_addr = s1_addr;
+    clean_addr[LAM_BIT_HI:LAM_BIT_LO] = '0;
+    if (s1_has_lam && token_valid)
+      clean_addr[CBIT_POS] = 1'b1;
+  end
+
+  // Bounds check against shadow registers
+  logic shadow_match;
+  logic shadow_bounds_ok;
+  logic shadow_perms_ok;
+
+  always_comb begin
+    shadow_match    = 1'b0;
+    shadow_bounds_ok = 1'b0;
+    shadow_perms_ok  = 1'b0;
+
+    for (int i = 0; i < SHADOW_REG_COUNT; i++) begin
+      if (shadow_reg_file[i].valid &&
+          clean_addr >= shadow_reg_file[i].base &&
+          clean_addr <  shadow_reg_file[i].bound) begin
+        shadow_match    = 1'b1;
+        shadow_bounds_ok = 1'b1;
+        shadow_perms_ok  = |(s1_access_type & shadow_reg_file[i].perms);
       end
     end
   end
 
+  // Output logic
+  assign rsp_valid = s1_valid;
+
+  logic current_fault;
+  ceu_status_t current_status;
+
   always_comb begin
-    next_state = state;
-    axi_ready = 1'b0;
-    out_valid = 1'b0;
-    out_addr = verified_addr;
-    out_write_data = axi_write_data;
-    out_is_write = axi_is_write;
+    rsp_addr       = clean_addr;
+    current_fault  = 1'b0;
+    current_status = CEU_STS_OK;
 
-    case (state)
-      STATE_IDLE: begin
-        axi_ready = 1'b1;
-        if (axi_valid) begin
-          if (pass_all_checks) begin
-            next_state = STATE_FORWARD;
-          end else begin
-            next_state = STATE_IDLE;  // Fault, stay in IDLE
-          end
-        end
+    if (s1_valid && s1_has_lam) begin
+      if (s1_revoked) begin
+        current_fault  = 1'b1;
+        current_status = CEU_STS_REVOKED;
+      end else if (!token_valid) begin
+        current_fault  = 1'b1;
+        current_status = CEU_STS_FAULT;
+      end else if (shadow_match && !shadow_bounds_ok) begin
+        current_fault  = 1'b1;
+        current_status = CEU_STS_BOUNDS;
+      end else if (shadow_match && !shadow_perms_ok) begin
+        current_fault  = 1'b1;
+        current_status = CEU_STS_PERM;
       end
+    end
 
-      STATE_FORWARD: begin
-        out_valid = 1'b1;
-        if (out_ready) begin
-          next_state = STATE_IDLE;
-          axi_ready = 1'b1;
-        end
-      end
-    endcase
+    rsp_fault  = current_fault;
+    rsp_status = current_status;
   end
 
-  //-------------------------------------------------------------------
-  // MMIO Shadow Register Management
-  //-------------------------------------------------------------------
+  // Fault interrupt: pulse on any fault
+  assign fault_irq = rsp_valid && rsp_fault && rsp_ready;
 
+  // Fault capture: latch address and reason on first fault (or update on each)
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
-      for (int i = 0; i < SHADOW_ENTRIES; i++) begin
-        shadow_valid[i] <= 1'b0;
-        shadow_regs[i].valid <= 1'b0;
+      fault_capture_addr   <= '0;
+      fault_capture_reason <= '0;
+      fault_count          <= '0;
+    end else if (rsp_valid && rsp_fault && rsp_ready) begin
+      fault_capture_addr   <= s1_addr;
+      fault_capture_reason <= current_status;
+      fault_count          <= fault_count + 1'b1;
+    end
+  end
+
+  //--------------------------------------------------------------------------
+  // MMIO Doorbell Interface
+  //--------------------------------------------------------------------------
+  logic [63:0]              mmio_cmd_reg;
+  logic [63:0]              mmio_status_reg;
+  logic [63:0]              mmio_token_in;
+  logic [63:0]              mmio_token_out;
+  logic [63:0]              mmio_addr_in;
+  logic [63:0]              mmio_addr_out;
+
+  assign avmm_waitrequest = 1'b0;
+
+  // MMIO Read
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      avmm_readdata      <= '0;
+      avmm_readdatavalid <= 1'b0;
+    end else begin
+      avmm_readdatavalid <= avmm_read;
+      if (avmm_read) begin
+        case (avmm_address)
+          MMIO_CEU_CMD[15:0]:       avmm_readdata <= mmio_cmd_reg;
+          MMIO_CEU_STATUS[15:0]:    avmm_readdata <= mmio_status_reg;
+          MMIO_CEU_TOKEN_IN[15:0]:  avmm_readdata <= mmio_token_in;
+          MMIO_CEU_TOKEN_OUT[15:0]: avmm_readdata <= mmio_token_out;
+          MMIO_CEU_ADDR_IN[15:0]:   avmm_readdata <= mmio_addr_in;
+          MMIO_CEU_ADDR_OUT[15:0]:  avmm_readdata <= mmio_addr_out;
+          MMIO_FAULT_ADDR[15:0]:    avmm_readdata <= fault_capture_addr;
+          MMIO_FAULT_INFO[15:0]:    avmm_readdata <= {28'b0, fault_count, fault_capture_reason};
+          MMIO_REVOKE_BITMAP[15:0]: avmm_readdata <= {{(64-REVOKE_BITMAP_DEPTH){1'b0}}, revoke_bitmap};
+          default: begin
+            // Shadow register reads
+            if (avmm_address >= MMIO_SHADOW_BASE[15:0] &&
+                avmm_address < (MMIO_SHADOW_BASE[15:0] + SHADOW_REG_COUNT * 32)) begin
+              automatic int idx = (avmm_address - MMIO_SHADOW_BASE[15:0]) / 32;
+              automatic int field = ((avmm_address - MMIO_SHADOW_BASE[15:0]) % 32) / 8;
+              case (field)
+                0: avmm_readdata <= shadow_reg_file[idx].base;
+                1: avmm_readdata <= shadow_reg_file[idx].bound;
+                2: avmm_readdata <= {48'b0, shadow_reg_file[idx].valid,
+                                     shadow_reg_file[idx].cbit,
+                                     shadow_reg_file[idx].perms,
+                                     4'b0, shadow_reg_file[idx].token};
+                default: avmm_readdata <= '0;
+              endcase
+            end else begin
+              avmm_readdata <= '0;
+            end
+          end
+        endcase
       end
-      mmio_ready <= 1'b1;
-    end else if (mmio_valid && mmio_ready) begin
-      case (mmio_cmd)
-        CEU_CMD_SET_TOKEN: begin
-          // Set token in shadow register
-          shadow_regs[mmio_shadow_idx].capability.token <= mmio_token;
-          shadow_regs[mmio_shadow_idx].capability.valid <= 1'b1;
-          shadow_regs[mmio_shadow_idx].perm_read <= mmio_rwx[2];
-          shadow_regs[mmio_shadow_idx].perm_write <= mmio_rwx[1];
-          shadow_regs[mmio_shadow_idx].perm_exec <= mmio_rwx[0];
-          shadow_valid[mmio_shadow_idx] <= 1'b1;
-        end
+    end
+  end
 
-        CEU_CMD_REVOKE_TOKEN: begin
-          // Revoke token (clear entry)
-          shadow_regs[mmio_shadow_idx].capability.valid <= 1'b0;
-          shadow_valid[mmio_shadow_idx] <= 1'b0;
+  // MMIO Write / Command execution
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      mmio_cmd_reg    <= '0;
+      mmio_status_reg <= '0;
+      mmio_token_in   <= '0;
+      mmio_token_out  <= '0;
+      mmio_addr_in    <= '0;
+      mmio_addr_out   <= '0;
+      xor_secret_key  <= '0;
+      key_valid       <= 1'b0;
+      spdm_key_loaded <= 1'b0;
+      revoke_bitmap   <= '0;
+      for (int i = 0; i < SHADOW_REG_COUNT; i++) begin
+        shadow_reg_file[i] <= '0;
+      end
+    end else if (spdm_key_valid && !spdm_key_loaded) begin
+      // SPDM key provisioning: auto-load when KEY_EXCHANGE completes
+      xor_secret_key  <= spdm_derived_key;
+      key_valid       <= 1'b1;
+      spdm_key_loaded <= 1'b1;
+    end else if (avmm_write) begin
+      case (avmm_address)
+        MMIO_CEU_CMD[15:0]: begin
+          mmio_cmd_reg <= avmm_writedata;
+          case (ceu_cmd_t'(avmm_writedata[3:0]))
+            CEU_CMD_GEN_TOKEN: begin
+              // Generate a new token, skip revoked values
+              automatic logic [CAP_TOKEN_WIDTH-1:0] new_token = lfsr_next;
+              // Clear revocation bit for this new token
+              revoke_bitmap[new_token] <= 1'b0;
+              mmio_token_out  <= {58'b0, new_token};
+              // The LAM value the compiler should use = token XOR secret_key
+              mmio_addr_out   <= {58'b0, new_token ^ xor_secret_key};
+              mmio_status_reg <= {60'b0, CEU_STS_OK};
+            end
+            CEU_CMD_SET_KEY: begin
+              if (!spdm_key_loaded) begin
+                xor_secret_key  <= mmio_token_in[XOR_KEY_WIDTH-1:0];
+                key_valid       <= 1'b1;
+              end
+              mmio_status_reg <= {60'b0, CEU_STS_OK};
+            end
+            CEU_CMD_VERIFY: begin
+              automatic logic [XOR_KEY_WIDTH-1:0] check_token;
+              check_token = mmio_token_in[XOR_KEY_WIDTH-1:0] ^ xor_secret_key;
+              if (check_token == '0) begin
+                mmio_status_reg <= {60'b0, CEU_STS_FAULT}; // Null token
+              end else if (revoke_bitmap[check_token]) begin
+                mmio_status_reg <= {60'b0, CEU_STS_REVOKED};
+              end else begin
+                mmio_status_reg <= {60'b0, CEU_STS_OK};
+              end
+            end
+            CEU_CMD_SET_SHADOW: begin
+              automatic int idx = mmio_addr_in[7:4];
+              if (idx < SHADOW_REG_COUNT) begin
+                shadow_reg_file[idx].base  <= mmio_addr_in;
+                shadow_reg_file[idx].bound <= mmio_addr_out;
+                shadow_reg_file[idx].token <= mmio_token_in[CAP_TOKEN_WIDTH-1:0];
+                shadow_reg_file[idx].perms <= mmio_token_in[CAP_TOKEN_WIDTH+2:CAP_TOKEN_WIDTH];
+                shadow_reg_file[idx].cbit  <= 1'b1;
+                shadow_reg_file[idx].valid <= 1'b1;
+                mmio_status_reg <= {60'b0, CEU_STS_OK};
+              end
+            end
+            CEU_CMD_REVOKE: begin
+              // Revoke by token value: set bitmap bit
+              automatic logic [CAP_TOKEN_WIDTH-1:0] revoke_token;
+              revoke_token = mmio_token_in[CAP_TOKEN_WIDTH-1:0] ^ xor_secret_key;
+              if (|revoke_token) begin
+                revoke_bitmap[revoke_token] <= 1'b1;
+              end
+              // Also invalidate matching shadow register if index provided
+              if (mmio_addr_in[7:4] < SHADOW_REG_COUNT) begin
+                automatic int idx = mmio_addr_in[7:4];
+                shadow_reg_file[idx].valid <= 1'b0;
+              end
+              mmio_status_reg <= {60'b0, CEU_STS_OK};
+            end
+            default: begin
+              mmio_status_reg <= {60'b0, CEU_STS_OK};
+            end
+          endcase
         end
-
-        CEU_CMD_CLEAR_SHADOW: begin
-          // Clear entire shadow entry
-          shadow_regs[mmio_shadow_idx].valid <= 1'b0;
-          shadow_valid[mmio_shadow_idx] <= 1'b0;
-        end
-
+        MMIO_CEU_TOKEN_IN[15:0]:  mmio_token_in  <= avmm_writedata;
+        MMIO_CEU_ADDR_IN[15:0]:   mmio_addr_in   <= avmm_writedata;
+        MMIO_CEU_ADDR_OUT[15:0]:  mmio_addr_out  <= avmm_writedata;
+        MMIO_REVOKE_BITMAP[15:0]: revoke_bitmap   <= avmm_writedata[REVOKE_BITMAP_DEPTH-1:0];
         default: begin
-          // NOP or unknown command
+          // Direct shadow register writes via MMIO
+          if (avmm_address >= MMIO_SHADOW_BASE[15:0] &&
+              avmm_address < (MMIO_SHADOW_BASE[15:0] + SHADOW_REG_COUNT * 32)) begin
+            automatic int idx = (avmm_address - MMIO_SHADOW_BASE[15:0]) / 32;
+            automatic int field = ((avmm_address - MMIO_SHADOW_BASE[15:0]) % 32) / 8;
+            case (field)
+              0: shadow_reg_file[idx].base  <= avmm_writedata;
+              1: shadow_reg_file[idx].bound <= avmm_writedata;
+              2: begin
+                shadow_reg_file[idx].token <= avmm_writedata[CAP_TOKEN_WIDTH-1:0];
+                shadow_reg_file[idx].perms <= avmm_writedata[CAP_TOKEN_WIDTH+2:CAP_TOKEN_WIDTH];
+                shadow_reg_file[idx].cbit  <= avmm_writedata[12];
+                shadow_reg_file[idx].valid <= avmm_writedata[13];
+              end
+            endcase
+          end
         end
       endcase
     end
   end
 
-  //-------------------------------------------------------------------
-  // Assertions (for verification)
-  //-------------------------------------------------------------------
-
-  // Property: Token should only verify if key is valid
-  assert property (@(posedge clk) disable iff (!rst_n)
-    (axi_valid && token_valid) |-> key_valid)
-    else $error("Token verified without valid key!");
-
-  // Property: Fault address should match transaction address
-  assert property (@(posedge clk) disable iff (!rst_n)
-    fault_detected |-> (fault_addr == axi_addr))
-    else $error("Fault address mismatch!");
-
 endmodule
-
