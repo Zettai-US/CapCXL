@@ -135,6 +135,12 @@ quartus_sta ia780i_golden_top_bbrev1
 quartus_asm ia780i_golden_top_bbrev1
 ```
 
+## Workload and Compiler Bring-Up
+
+The host-side LLVM pass/runtime path for Redis, Memcached, MongoDB, GAPBS, and
+AMX LLM inference is documented in
+[`docs/CAPCXL_WORKLOADS_COMPILER.md`](docs/CAPCXL_WORKLOADS_COMPILER.md).
+
 ## Project Structure
 
 ```

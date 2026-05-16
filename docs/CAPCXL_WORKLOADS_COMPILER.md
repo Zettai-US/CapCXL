@@ -1,0 +1,102 @@
+# CapCXL Workload and Compiler Bring-Up
+
+This adds the missing software path above the existing CEU RTL:
+
+1. A host runtime initializes the CEU, generates a bootstrap key, programs shadow registers, and revokes tokens.
+2. An LLVM pass instruments allocation sites and emits calls into the runtime.
+3. Workload scripts compile Redis, Memcached, MongoDB, GAPBS, and an AMX LLM target with the pass enabled.
+
+## Build the Runtime and Pass
+
+```bash
+make -C sw/runtime
+cmake -S compiler/CapCXLPass -B build/capcxl-pass
+cmake --build build/capcxl-pass -j"$(nproc)"
+```
+
+Smoke test without hardware:
+
+```bash
+clang -O0 \
+  -fpass-plugin="$PWD/build/capcxl-pass/CapCXLPass.so" \
+  -Xclang -disable-O0-optnone \
+  examples/capcxl/sample_alloc.c \
+  build/capcxl-runtime/libcapcxl_runtime.a -pthread \
+  -o build/capcxl-sample
+
+CAPCXL_DEBUG=1 ./build/capcxl-sample
+```
+
+If this local Clang build hits the observed optimizer assertion at `-O1` or
+`-O2`, use `-O0 -Xclang -disable-O0-optnone` for bring-up. The pass still
+emits the CEU calls at `-O0` with that flag.
+
+Run against the CEU BAR:
+
+```bash
+sudo CAPCXL_ENABLE=1 \
+  CAPCXL_ENABLE_LAM=1 \
+  CAPCXL_MMIO=/sys/bus/pci/devices/0000:15:00.0/resource0 \
+  CAPCXL_DEBUG=1 \
+  ./build/capcxl-sample
+```
+
+Inspect runtime/CEU status:
+
+```bash
+CAPCXL_ENABLE=1 CAPCXL_MMIO=/sys/bus/pci/devices/0000:15:00.0/resource0 \
+  build/capcxl-runtime/capcxl_keyctl
+```
+
+## Runtime Bootstrap
+
+On first initialization, `__capcxl_runtime_init()` does this:
+
+1. Optionally enables Intel LAM with `CAPCXL_ENABLE_LAM=1`.
+2. Optionally requests AMX tile state with `CAPCXL_AMX=1`.
+3. Maps the CEU BAR from `CAPCXL_MMIO`.
+4. Generates a nonzero 6-bit bootstrap key, or uses `CAPCXL_KEY=0xNN`.
+5. Writes the key through `CEU_TOKEN_IN` and `CEU_CMD_SET_KEY`.
+6. For each instrumented region, allocates a token, computes `LAM = token XOR key`, writes a CEU shadow slot, and returns a LAM-padded pointer.
+
+This is a bring-up key path. For production, replace the MMIO key write with SPDM/DOE key exchange and have the runtime consume the same derived session key as the CEU.
+
+## LLVM Instrumentation
+
+The pass instruments:
+
+- `malloc`, `calloc`, `aligned_alloc`, `mmap`, and C++ `new` as protected region creation.
+- `free`, `munmap`, and C++ `delete` as revocation.
+- `realloc` through `__capcxl_realloc()` so failed realloc keeps the old capability valid.
+- Common kernel/control calls such as `mprotect`, `madvise`, `read`, and `write` by stripping LAM bits before the call.
+- `main` with an explicit runtime init call.
+
+The default runtime only tags allocations at least `CAPCXL_MIN_REGION=4096` bytes. Set `CAPCXL_MIN_REGION=0` to tag every allocation during focused tests.
+
+## Build Workloads
+
+All scripts expect the source tree path as their only argument:
+
+```bash
+workloads/build_redis.sh /src/redis
+workloads/build_memcached.sh /src/memcached
+workloads/build_gapbs.sh /src/gapbs
+workloads/build_mongodb.sh /src/mongo
+workloads/build_llm_amx.sh /src/llama.cpp
+```
+
+Run a compiled workload through the runtime environment:
+
+```bash
+workloads/run_capcxl_workload.sh /src/redis/src/redis-server /tmp/redis.conf
+workloads/run_capcxl_workload.sh /src/memcached/memcached -m 4096 -t 8
+workloads/run_capcxl_workload.sh /src/gapbs/bfs -g 27 -n 16
+CAPCXL_AMX=1 workloads/run_capcxl_workload.sh /src/llama.cpp/build-capcxl-amx/bin/llama-cli -m model.gguf -p "test"
+```
+
+## Practical Constraints
+
+- The current CEU exposes 16 shadow slots, so the runtime rotates slots for large active workloads.
+- Tokens are 6 bits because the RTL uses LAM bits `[62:57]`.
+- The runtime defaults to untagged pointers unless LAM is enabled or `CAPCXL_FORCE_TAGS=1` is set.
+- Redis and Memcached are straightforward. MongoDB has a large SCons build and may need project-specific allocator flags. AMX LLM inference depends on the backend actually emitting AMX kernels; the script enables AMX compiler flags and runtime tile permission.
