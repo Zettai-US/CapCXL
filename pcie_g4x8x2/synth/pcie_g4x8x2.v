@@ -80,9 +80,24 @@ module pcie_g4x8x2 (
 	wire          pcie_bam_interpreter_1_avmm_bas_conduit_vfenable;                      // pcie_bam_interpreter_1:bas_vfactive_o -> intel_pcie_rtile_mcdma_0:p1_bas_vfactive_i
 	wire   [10:0] pcie_bam_interpreter_1_avmm_bas_conduit_vfnum;                         // pcie_bam_interpreter_1:bas_vfnum_o -> intel_pcie_rtile_mcdma_0:p1_bas_vfnum_i
 	wire    [2:0] pcie_bam_interpreter_1_avmm_bas_conduit_pfnum;                         // pcie_bam_interpreter_1:bas_pfnum_o -> intel_pcie_rtile_mcdma_0:p1_bas_pfnum_i
-	wire          intel_pcie_rtile_mcdma_0_app_nreset_status_reset;                      // intel_pcie_rtile_mcdma_0:app_rst_n -> [chai_nvm_0:core_200m_rst_n, chai_nvm_0:core_250m_rst_n, chai_nvm_0:csr_rst_n, chai_nvm_0:cxl_rst_n, mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_0:pcie_bam_interpreter_0_reset_reset_bridge_in_reset_reset, mm_interconnect_1:intel_pcie_rtile_mcdma_0_p1_bam_master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_1:pcie_bam_interpreter_1_reset_reset_bridge_in_reset_reset, mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAM_Master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_2:pcie_bam_interpreter_1_reset_reset_bridge_in_reset_reset, mm_interconnect_3:pcie_bam_interpreter_0_AVMM_BAM_Master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_3:pcie_bam_interpreter_0_reset_reset_bridge_in_reset_reset, mm_interconnect_4:pcie_bam_interpreter_1_AVMM_BAS_Master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_4:pcie_bam_interpreter_1_reset_reset_bridge_in_reset_reset, mm_interconnect_5:chai_nvm_0_ntcinit_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_5:chai_nvm_0_reset_pcie_reset_bridge_in_reset_reset, pcie_bam_interpreter_0:reset_i, pcie_bam_interpreter_1:reset_i]
-	wire          s10_user_rst_clkgate_0_ninit_done_reset;                               // s10_user_rst_clkgate_0:ninit_done -> intel_pcie_rtile_mcdma_0:ninit_done
-	wire          intel_pcie_rtile_mcdma_0_p0_bam_master_waitrequest;                    // mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_waitrequest -> intel_pcie_rtile_mcdma_0:bam_waitrequest_i
+		wire          intel_pcie_rtile_mcdma_0_app_nreset_status_reset;                      // intel_pcie_rtile_mcdma_0:app_rst_n -> [chai_nvm_0:core_200m_rst_n, chai_nvm_0:core_250m_rst_n, chai_nvm_0:csr_rst_n, chai_nvm_0:cxl_rst_n, mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_0:pcie_bam_interpreter_0_reset_reset_bridge_in_reset_reset, mm_interconnect_1:intel_pcie_rtile_mcdma_0_p1_bam_master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_1:pcie_bam_interpreter_1_reset_reset_bridge_in_reset_reset, mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAM_Master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_2:pcie_bam_interpreter_1_reset_reset_bridge_in_reset_reset, mm_interconnect_3:pcie_bam_interpreter_0_AVMM_BAM_Master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_3:pcie_bam_interpreter_0_reset_reset_bridge_in_reset_reset, mm_interconnect_4:pcie_bam_interpreter_1_AVMM_BAS_Master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_4:pcie_bam_interpreter_1_reset_reset_bridge_in_reset_reset, mm_interconnect_5:chai_nvm_0_ntcinit_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_5:chai_nvm_0_reset_pcie_reset_bridge_in_reset_reset, pcie_bam_interpreter_0:reset_i, pcie_bam_interpreter_1:reset_i]
+		wire          s10_user_rst_clkgate_0_ninit_done_reset;                               // s10_user_rst_clkgate_0:ninit_done -> intel_pcie_rtile_mcdma_0:ninit_done
+		(* keep = "true" *) wire          p0_app_slow_reset_status_n;
+		(* keep = "true" *) wire          p0_link_up;
+		(* keep = "true" *) wire          p0_dl_up;
+		(* keep = "true" *) wire          p0_surprise_down_err;
+		(* keep = "true" *) wire          p0_dl_timer_update;
+		(* keep = "true" *) wire    [5:0] p0_ltssm_state_delay;
+		(* keep = "true" *) wire          p0_ltssm_st_hipfifo_ovrflw;
+		(* keep = "true" *) wire          p1_app_slow_reset_status_n;
+		(* keep = "true" *) wire          p1_link_up;
+		(* keep = "true" *) wire          p1_dl_up;
+		(* keep = "true" *) wire          p1_surprise_down_err;
+		(* keep = "true" *) wire          p1_dl_timer_update;
+		(* keep = "true" *) wire    [5:0] p1_ltssm_state_delay;
+		(* keep = "true" *) wire          p1_ltssm_st_hipfifo_ovrflw;
+		(* keep = "true" *) wire   [31:0] pcie_g5_2x8_probe_bus;
+		wire          intel_pcie_rtile_mcdma_0_p0_bam_master_waitrequest;                    // mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_waitrequest -> intel_pcie_rtile_mcdma_0:bam_waitrequest_i
 	wire  [511:0] intel_pcie_rtile_mcdma_0_p0_bam_master_readdata;                       // mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_readdata -> intel_pcie_rtile_mcdma_0:bam_readdata_i
 	wire   [40:0] intel_pcie_rtile_mcdma_0_p0_bam_master_address;                        // intel_pcie_rtile_mcdma_0:bam_address_o -> mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_address
 	wire   [63:0] intel_pcie_rtile_mcdma_0_p0_bam_master_byteenable;                     // intel_pcie_rtile_mcdma_0:bam_byteenable_o -> mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_byteenable
@@ -316,18 +331,18 @@ module pcie_g4x8x2 (
 	pcie_g4x8x2_intel_pcie_rtile_mcdma_0 intel_pcie_rtile_mcdma_0 (
 		.app_clk                      (intel_pcie_rtile_mcdma_0_app_clk_clk),                                  //  output,    width = 1,                app_clk.clk
 		.app_rst_n                    (intel_pcie_rtile_mcdma_0_app_nreset_status_reset),                      //  output,    width = 1,      app_nreset_status.reset_n
-		.bas_vfactive_i               (),                                                                      //   input,    width = 1,         p0_bas_conduit.vfenable
-		.bas_pfnum_i                  (),                                                                      //   input,    width = 3,                       .pfnum
-		.bas_vfnum_i                  (),                                                                      //   input,   width = 11,                       .vfnum
-		.bas_waitrequest_o            (),                                                                      //  output,    width = 1,           p0_bas_slave.waitrequest
-		.bas_address_i                (),                                                                      //   input,   width = 64,                       .address
-		.bas_byteenable_i             (),                                                                      //   input,   width = 64,                       .byteenable
-		.bas_read_i                   (),                                                                      //   input,    width = 1,                       .read
-		.bas_readdata_o               (),                                                                      //  output,  width = 512,                       .readdata
-		.bas_readdatavalid_o          (),                                                                      //  output,    width = 1,                       .readdatavalid
-		.bas_write_i                  (),                                                                      //   input,    width = 1,                       .write
-		.bas_writedata_i              (),                                                                      //   input,  width = 512,                       .writedata
-		.bas_burstcount_i             (),                                                                      //   input,    width = 5,                       .burstcount
+			.bas_vfactive_i               (1'b0),                                                                  //   input,    width = 1,         p0_bas_conduit.vfenable
+			.bas_pfnum_i                  (3'b000),                                                                //   input,    width = 3,                       .pfnum
+			.bas_vfnum_i                  (11'b00000000000),                                                       //   input,   width = 11,                       .vfnum
+			.bas_waitrequest_o            (),                                                                      //  output,    width = 1,           p0_bas_slave.waitrequest
+			.bas_address_i                (64'h0000000000000000),                                                  //   input,   width = 64,                       .address
+			.bas_byteenable_i             (64'h0000000000000000),                                                  //   input,   width = 64,                       .byteenable
+			.bas_read_i                   (1'b0),                                                                  //   input,    width = 1,                       .read
+			.bas_readdata_o               (),                                                                      //  output,  width = 512,                       .readdata
+			.bas_readdatavalid_o          (),                                                                      //  output,    width = 1,                       .readdatavalid
+			.bas_write_i                  (1'b0),                                                                  //   input,    width = 1,                       .write
+			.bas_writedata_i              (512'h0),                                                                //   input,  width = 512,                       .writedata
+			.bas_burstcount_i             (5'b00000),                                                              //   input,    width = 5,                       .burstcount
 		.bas_response_o               (),                                                                      //  output,    width = 2,                       .response
 		.bam_waitrequest_i            (intel_pcie_rtile_mcdma_0_p0_bam_master_waitrequest),                    //   input,    width = 1,          p0_bam_master.waitrequest
 		.bam_address_o                (intel_pcie_rtile_mcdma_0_p0_bam_master_address),                        //  output,   width = 41,                       .address
@@ -338,14 +353,14 @@ module pcie_g4x8x2 (
 		.bam_write_o                  (intel_pcie_rtile_mcdma_0_p0_bam_master_write),                          //  output,    width = 1,                       .write
 		.bam_writedata_o              (intel_pcie_rtile_mcdma_0_p0_bam_master_writedata),                      //  output,  width = 512,                       .writedata
 		.bam_burstcount_o             (intel_pcie_rtile_mcdma_0_p0_bam_master_burstcount),                     //  output,    width = 5,                       .burstcount
-		.p0_app_slow_reset_status_n   (),                                                                      //  output,    width = 1, p0_slow_reset_status_n.reset_n
-		.p0_link_up_o                 (),                                                                      //  output,    width = 1,          p0_hip_status.link_up
-		.p0_dl_up_o                   (),                                                                      //  output,    width = 1,                       .dl_up
-		.p0_surprise_down_err_o       (),                                                                      //  output,    width = 1,                       .surprise_down_err
-		.p0_dl_timer_update_o         (),                                                                      //  output,    width = 1,                       .dl_timer_update
-		.p0_ltssm_state_delay_o       (),                                                                      //  output,    width = 6,                       .ltssm_state_delay
-		.p0_ltssm_st_hipfifo_ovrflw_o (),                                                                      //  output,    width = 1,                       .ltssm_st_hipfifo_ovrflw
-		.p0_app_xfer_pending_i        (),                                                                      //   input,    width = 1,          p0_power_mgnt.app_xfer_pending
+			.p0_app_slow_reset_status_n   (p0_app_slow_reset_status_n),                                            //  output,    width = 1, p0_slow_reset_status_n.reset_n
+			.p0_link_up_o                 (p0_link_up),                                                            //  output,    width = 1,          p0_hip_status.link_up
+			.p0_dl_up_o                   (p0_dl_up),                                                              //  output,    width = 1,                       .dl_up
+			.p0_surprise_down_err_o       (p0_surprise_down_err),                                                  //  output,    width = 1,                       .surprise_down_err
+			.p0_dl_timer_update_o         (p0_dl_timer_update),                                                    //  output,    width = 1,                       .dl_timer_update
+			.p0_ltssm_state_delay_o       (p0_ltssm_state_delay),                                                  //  output,    width = 6,                       .ltssm_state_delay
+			.p0_ltssm_st_hipfifo_ovrflw_o (p0_ltssm_st_hipfifo_ovrflw),                                            //  output,    width = 1,                       .ltssm_st_hipfifo_ovrflw
+			.p0_app_xfer_pending_i        (1'b0),                                                                  //   input,    width = 1,          p0_power_mgnt.app_xfer_pending
 		.refclk0                      (refclk0_clk),                                                           //   input,    width = 1,                refclk0.clk
 		.refclk1                      (refclk1_clk),                                                           //   input,    width = 1,                refclk1.clk
 		.ninit_done                   (s10_user_rst_clkgate_0_ninit_done_reset),                               //   input,    width = 1,             ninit_done.reset
@@ -415,14 +430,14 @@ module pcie_g4x8x2 (
 		.tx_p_out14                   (hip_serial_tx_p_out14),                                                 //  output,    width = 1,                       .tx_p_out14
 		.tx_p_out15                   (hip_serial_tx_p_out15),                                                 //  output,    width = 1,                       .tx_p_out15
 		.pin_perst_n                  (pin_perst_reset_n),                                                     //   input,    width = 1,              pin_perst.reset_n
-		.p1_app_slow_reset_status_n   (),                                                                      //  output,    width = 1, p1_slow_reset_status_n.reset_n
-		.p1_link_up_o                 (),                                                                      //  output,    width = 1,          p1_hip_status.link_up
-		.p1_dl_up_o                   (),                                                                      //  output,    width = 1,                       .dl_up
-		.p1_surprise_down_err_o       (),                                                                      //  output,    width = 1,                       .surprise_down_err
-		.p1_dl_timer_update_o         (),                                                                      //  output,    width = 1,                       .dl_timer_update
-		.p1_ltssm_state_delay_o       (),                                                                      //  output,    width = 6,                       .ltssm_state_delay
-		.p1_ltssm_st_hipfifo_ovrflw_o (),                                                                      //  output,    width = 1,                       .ltssm_st_hipfifo_ovrflw
-		.p1_app_xfer_pending_i        (),                                                                      //   input,    width = 1,          p1_power_mgnt.app_xfer_pending
+			.p1_app_slow_reset_status_n   (p1_app_slow_reset_status_n),                                            //  output,    width = 1, p1_slow_reset_status_n.reset_n
+			.p1_link_up_o                 (p1_link_up),                                                            //  output,    width = 1,          p1_hip_status.link_up
+			.p1_dl_up_o                   (p1_dl_up),                                                              //  output,    width = 1,                       .dl_up
+			.p1_surprise_down_err_o       (p1_surprise_down_err),                                                  //  output,    width = 1,                       .surprise_down_err
+			.p1_dl_timer_update_o         (p1_dl_timer_update),                                                    //  output,    width = 1,                       .dl_timer_update
+			.p1_ltssm_state_delay_o       (p1_ltssm_state_delay),                                                  //  output,    width = 6,                       .ltssm_state_delay
+			.p1_ltssm_st_hipfifo_ovrflw_o (p1_ltssm_st_hipfifo_ovrflw),                                            //  output,    width = 1,                       .ltssm_st_hipfifo_ovrflw
+			.p1_app_xfer_pending_i        (1'b0),                                                                  //   input,    width = 1,          p1_power_mgnt.app_xfer_pending
 		.p1_bas_vfactive_i            (pcie_bam_interpreter_1_avmm_bas_conduit_vfenable),                      //   input,    width = 1,         p1_bas_conduit.vfenable
 		.p1_bas_pfnum_i               (pcie_bam_interpreter_1_avmm_bas_conduit_pfnum),                         //   input,    width = 3,                       .pfnum
 		.p1_bas_vfnum_i               (pcie_bam_interpreter_1_avmm_bas_conduit_vfnum),                         //   input,   width = 11,                       .vfnum
@@ -445,9 +460,41 @@ module pcie_g4x8x2 (
 		.p1_bam_write_o               (intel_pcie_rtile_mcdma_0_p1_bam_master_write),                          //  output,    width = 1,                       .write
 		.p1_bam_writedata_o           (intel_pcie_rtile_mcdma_0_p1_bam_master_writedata),                      //  output,  width = 512,                       .writedata
 		.p1_bam_burstcount_o          (intel_pcie_rtile_mcdma_0_p1_bam_master_burstcount)                      //  output,    width = 5,                       .burstcount
-	);
+		);
 
-	assign intel_pcie_rtile_mcdma_0_p1_bam_master_address = {8'b0, intel_pcie_rtile_mcdma_0_p1_bam_master_address_lo};
+		assign pcie_g5_2x8_probe_bus = {
+			s10_user_rst_clkgate_0_ninit_done_reset,
+			intel_pcie_rtile_mcdma_0_app_nreset_status_reset,
+			p0_app_slow_reset_status_n,
+			p0_link_up,
+			p0_dl_up,
+			p0_surprise_down_err,
+			p0_dl_timer_update,
+			p0_ltssm_st_hipfifo_ovrflw,
+			p0_ltssm_state_delay,
+			p1_app_slow_reset_status_n,
+			p1_link_up,
+			p1_dl_up,
+			p1_surprise_down_err,
+			p1_dl_timer_update,
+			p1_ltssm_st_hipfifo_ovrflw,
+			p1_ltssm_state_delay,
+			6'b000000
+		};
+
+		altsource_probe #(
+			.sld_auto_instance_index ("YES"),
+			.sld_instance_index      (0),
+			.instance_id             ("P2X8"),
+			.probe_width             (32),
+			.source_width            (0),
+			.source_initial_value    ("0"),
+			.enable_metastability    ("NO")
+		) pcie_g5_2x8_status_issp (
+			.probe (pcie_g5_2x8_probe_bus)
+		);
+
+		assign intel_pcie_rtile_mcdma_0_p1_bam_master_address = {8'b0, intel_pcie_rtile_mcdma_0_p1_bam_master_address_lo};
 
 	pcie_g4x8x2_pcie_bam_interpreter_0 pcie_bam_interpreter_0 (
 		.clk_i               (intel_pcie_rtile_mcdma_0_app_clk_clk),                                  //   input,    width = 1,            clock.clk

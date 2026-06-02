@@ -307,7 +307,7 @@ pcie_g4x8x2 u_pcie_g5_2x8 (
   .hip_serial_tx_p_out15 (PCIE_TX_P[15]),
 
   .pin_perst_reset_n     (PERST_L),
-  .reset_reset           (~PERST_L)
+  .reset_reset           (1'b0)
 );
 
 `else

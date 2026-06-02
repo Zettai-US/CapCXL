@@ -37,7 +37,7 @@ set_global_assignment -name VERILOG_MACRO "CAPCXL_PCIE_G5_2X8=1"
 
 source ia780i_device_bbrev1.tcl
 
-# CapCXL CXL Type 2 Constraints
+# Generic timing/fitter settings from the original CXL example design.
 source constraints/cxltyp2_quartus_constraints_ed_en.tcl
 
 # QSFPDD0
@@ -146,9 +146,6 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_type2_accelerator.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_type3_device.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_near_mem_distributor.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_g5x8x2_top.sv
-# CXL R-tile IP (real Intel IP)
-set_global_assignment -name QSYS_FILE intel_rtile_cxl_top_cxltyp2_ed.ip
-
 # mc_top RTL - packages first
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/ddr_mc_top_common_pkg.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/hdm_axi_if_pkg.sv
@@ -202,25 +199,5 @@ set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_pcie_bam_interpre
 set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_chai_nvm_0.ip
 set_global_assignment -name QSYS_FILE pcie_g4x8x2.qsys
 
-# Search paths for CXL IP and mc_top includes
+# Search paths for mc_top includes
 set_global_assignment -name SEARCH_PATH rtl/mc_top
-set_global_assignment -name SEARCH_PATH intel_rtile_cxl_top_cxltyp2_ed
-set_global_assignment -name SEARCH_PATH intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth
-
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf0_enable_hwtcl=1" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf1_enable_hwtcl=1" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf0_vendor_id_user_hwtcl=32902" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf0_device_id_user_hwtcl=48334" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf1_device_id_user_hwtcl=48335" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf0_class_code_user_hwtcl=1179648" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf1_class_code_user_hwtcl=328208" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf0_bar0_enable_hwtcl=1" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf1_bar0_enable_hwtcl=1" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf0_bar0_type_user_hwtcl=64-bit Memory" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf1_bar0_type_user_hwtcl=64-bit Memory" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf0_bar0_64b_enable_hwtcl=1" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf1_bar0_64b_enable_hwtcl=1" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf0_bar0_mask_hwtcl=1048575" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf1_bar0_mask_hwtcl=1048575" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf0_subsys_vendor_id_user_hwtcl=32902" -to u_capcxl|u_cxl_ip
-set_instance_assignment -name IP_COMPONENT_PARAMETER "cxlio_pf0_subsys_dev_id_user_hwtcl=1" -to u_capcxl|u_cxl_ip
