@@ -225,6 +225,93 @@ module ia780i_golden_top
 // When the Bittware BMC FPGA IP is integrated into the design, comment out the statement below (and connect BMC_IF_PRESENT_L to the IP).
 assign BMC_IF_PRESENT_L = 1'b1;
 
+`ifdef CAPCXL_PCIE_G5_2X8
+//---------------------------------------------------------------------------
+// PCIe Gen5 2x8 Type2/Type3 Subsystem
+//---------------------------------------------------------------------------
+// Uses the R-Tile PCIe Gen5 2x8 Endpoint/Endpoint IP. Port 0 is configured
+// as Type2 SRAM/no DDR, and port 1 is configured as Type3 memory.
+//---------------------------------------------------------------------------
+
+pcie_g4x8x2 u_pcie_g5_2x8 (
+  .clk_clk               (USER_CLK),
+  .refclk0_clk           (PCIE_REFCLK0),
+  .refclk1_clk           (PCIE_REFCLK1),
+
+  .hip_serial_rx_n_in0   (PCIE_RX_N[0]),
+  .hip_serial_rx_n_in1   (PCIE_RX_N[1]),
+  .hip_serial_rx_n_in2   (PCIE_RX_N[2]),
+  .hip_serial_rx_n_in3   (PCIE_RX_N[3]),
+  .hip_serial_rx_n_in4   (PCIE_RX_N[4]),
+  .hip_serial_rx_n_in5   (PCIE_RX_N[5]),
+  .hip_serial_rx_n_in6   (PCIE_RX_N[6]),
+  .hip_serial_rx_n_in7   (PCIE_RX_N[7]),
+  .hip_serial_rx_n_in8   (PCIE_RX_N[8]),
+  .hip_serial_rx_n_in9   (PCIE_RX_N[9]),
+  .hip_serial_rx_n_in10  (PCIE_RX_N[10]),
+  .hip_serial_rx_n_in11  (PCIE_RX_N[11]),
+  .hip_serial_rx_n_in12  (PCIE_RX_N[12]),
+  .hip_serial_rx_n_in13  (PCIE_RX_N[13]),
+  .hip_serial_rx_n_in14  (PCIE_RX_N[14]),
+  .hip_serial_rx_n_in15  (PCIE_RX_N[15]),
+
+  .hip_serial_rx_p_in0   (PCIE_RX_P[0]),
+  .hip_serial_rx_p_in1   (PCIE_RX_P[1]),
+  .hip_serial_rx_p_in2   (PCIE_RX_P[2]),
+  .hip_serial_rx_p_in3   (PCIE_RX_P[3]),
+  .hip_serial_rx_p_in4   (PCIE_RX_P[4]),
+  .hip_serial_rx_p_in5   (PCIE_RX_P[5]),
+  .hip_serial_rx_p_in6   (PCIE_RX_P[6]),
+  .hip_serial_rx_p_in7   (PCIE_RX_P[7]),
+  .hip_serial_rx_p_in8   (PCIE_RX_P[8]),
+  .hip_serial_rx_p_in9   (PCIE_RX_P[9]),
+  .hip_serial_rx_p_in10  (PCIE_RX_P[10]),
+  .hip_serial_rx_p_in11  (PCIE_RX_P[11]),
+  .hip_serial_rx_p_in12  (PCIE_RX_P[12]),
+  .hip_serial_rx_p_in13  (PCIE_RX_P[13]),
+  .hip_serial_rx_p_in14  (PCIE_RX_P[14]),
+  .hip_serial_rx_p_in15  (PCIE_RX_P[15]),
+
+  .hip_serial_tx_n_out0  (PCIE_TX_N[0]),
+  .hip_serial_tx_n_out1  (PCIE_TX_N[1]),
+  .hip_serial_tx_n_out2  (PCIE_TX_N[2]),
+  .hip_serial_tx_n_out3  (PCIE_TX_N[3]),
+  .hip_serial_tx_n_out4  (PCIE_TX_N[4]),
+  .hip_serial_tx_n_out5  (PCIE_TX_N[5]),
+  .hip_serial_tx_n_out6  (PCIE_TX_N[6]),
+  .hip_serial_tx_n_out7  (PCIE_TX_N[7]),
+  .hip_serial_tx_n_out8  (PCIE_TX_N[8]),
+  .hip_serial_tx_n_out9  (PCIE_TX_N[9]),
+  .hip_serial_tx_n_out10 (PCIE_TX_N[10]),
+  .hip_serial_tx_n_out11 (PCIE_TX_N[11]),
+  .hip_serial_tx_n_out12 (PCIE_TX_N[12]),
+  .hip_serial_tx_n_out13 (PCIE_TX_N[13]),
+  .hip_serial_tx_n_out14 (PCIE_TX_N[14]),
+  .hip_serial_tx_n_out15 (PCIE_TX_N[15]),
+
+  .hip_serial_tx_p_out0  (PCIE_TX_P[0]),
+  .hip_serial_tx_p_out1  (PCIE_TX_P[1]),
+  .hip_serial_tx_p_out2  (PCIE_TX_P[2]),
+  .hip_serial_tx_p_out3  (PCIE_TX_P[3]),
+  .hip_serial_tx_p_out4  (PCIE_TX_P[4]),
+  .hip_serial_tx_p_out5  (PCIE_TX_P[5]),
+  .hip_serial_tx_p_out6  (PCIE_TX_P[6]),
+  .hip_serial_tx_p_out7  (PCIE_TX_P[7]),
+  .hip_serial_tx_p_out8  (PCIE_TX_P[8]),
+  .hip_serial_tx_p_out9  (PCIE_TX_P[9]),
+  .hip_serial_tx_p_out10 (PCIE_TX_P[10]),
+  .hip_serial_tx_p_out11 (PCIE_TX_P[11]),
+  .hip_serial_tx_p_out12 (PCIE_TX_P[12]),
+  .hip_serial_tx_p_out13 (PCIE_TX_P[13]),
+  .hip_serial_tx_p_out14 (PCIE_TX_P[14]),
+  .hip_serial_tx_p_out15 (PCIE_TX_P[15]),
+
+  .pin_perst_reset_n     (PERST_L),
+  .reset_reset           (~PERST_L)
+);
+
+`else
+
 //---------------------------------------------------------------------------
 // CapCXL Gen5 x8x2 Subsystem
 //---------------------------------------------------------------------------
@@ -298,5 +385,6 @@ capcxl_g5x8x2_top u_capcxl (
   .spdm_session_active (spdm_session_active)
 );
 
-endmodule // ia780i_golden_top
+`endif
 
+endmodule // ia780i_golden_top

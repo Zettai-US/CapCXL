@@ -75,137 +75,176 @@ module pcie_g4x8x2 (
 		input  wire  reset_reset            //      reset.reset
 	);
 
-	wire          intel_pcie_rtile_mcdma_0_app_clk_clk;                                  // intel_pcie_rtile_mcdma_0:app_clk -> [chai_nvm_0:core_clk_200m, chai_nvm_0:core_clk_250m, chai_nvm_0:csr_clk, chai_nvm_0:cxl_clk, mm_interconnect_0:intel_pcie_rtile_mcdma_0_app_clk_clk, mm_interconnect_1:intel_pcie_rtile_mcdma_0_app_clk_clk, mm_interconnect_2:intel_pcie_rtile_mcdma_0_app_clk_clk, mm_interconnect_3:intel_pcie_rtile_mcdma_0_app_clk_clk, pcie_bam_interpreter_0:clk_i, pcie_bam_interpreter_1:clk_i]
+	wire          intel_pcie_rtile_mcdma_0_app_clk_clk;                                  // intel_pcie_rtile_mcdma_0:app_clk -> [chai_nvm_0:core_clk_200m, chai_nvm_0:core_clk_250m, chai_nvm_0:csr_clk, chai_nvm_0:cxl_clk, mm_interconnect_0:intel_pcie_rtile_mcdma_0_app_clk_clk, mm_interconnect_1:intel_pcie_rtile_mcdma_0_app_clk_clk, mm_interconnect_2:intel_pcie_rtile_mcdma_0_app_clk_clk, mm_interconnect_3:intel_pcie_rtile_mcdma_0_app_clk_clk, mm_interconnect_4:intel_pcie_rtile_mcdma_0_app_clk_clk, mm_interconnect_5:intel_pcie_rtile_mcdma_0_app_clk_clk, pcie_bam_interpreter_0:clk_i, pcie_bam_interpreter_1:clk_i]
 	wire          clock_in_out_clk_clk;                                                  // clock_in:out_clk -> reset_in:clk
 	wire          pcie_bam_interpreter_1_avmm_bas_conduit_vfenable;                      // pcie_bam_interpreter_1:bas_vfactive_o -> intel_pcie_rtile_mcdma_0:p1_bas_vfactive_i
 	wire   [10:0] pcie_bam_interpreter_1_avmm_bas_conduit_vfnum;                         // pcie_bam_interpreter_1:bas_vfnum_o -> intel_pcie_rtile_mcdma_0:p1_bas_vfnum_i
 	wire    [2:0] pcie_bam_interpreter_1_avmm_bas_conduit_pfnum;                         // pcie_bam_interpreter_1:bas_pfnum_o -> intel_pcie_rtile_mcdma_0:p1_bas_pfnum_i
-	wire          intel_pcie_rtile_mcdma_0_app_nreset_status_reset;                      // intel_pcie_rtile_mcdma_0:app_rst_n -> [chai_nvm_0:core_200m_rst_n, chai_nvm_0:core_250m_rst_n, chai_nvm_0:csr_rst_n, chai_nvm_0:cxl_rst_n, mm_interconnect_0:pcie_bam_interpreter_1_AVMM_BAM_Master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_0:pcie_bam_interpreter_1_reset_reset_bridge_in_reset_reset, mm_interconnect_1:pcie_bam_interpreter_0_AVMM_BAM_Master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_1:pcie_bam_interpreter_0_reset_reset_bridge_in_reset_reset, mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAS_Master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_2:pcie_bam_interpreter_1_reset_reset_bridge_in_reset_reset, mm_interconnect_3:chai_nvm_0_ntcinit_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_3:chai_nvm_0_reset_pcie_reset_bridge_in_reset_reset, pcie_bam_interpreter_0:reset_i, pcie_bam_interpreter_1:reset_i]
+	wire          intel_pcie_rtile_mcdma_0_app_nreset_status_reset;                      // intel_pcie_rtile_mcdma_0:app_rst_n -> [chai_nvm_0:core_200m_rst_n, chai_nvm_0:core_250m_rst_n, chai_nvm_0:csr_rst_n, chai_nvm_0:cxl_rst_n, mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_0:pcie_bam_interpreter_0_reset_reset_bridge_in_reset_reset, mm_interconnect_1:intel_pcie_rtile_mcdma_0_p1_bam_master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_1:pcie_bam_interpreter_1_reset_reset_bridge_in_reset_reset, mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAM_Master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_2:pcie_bam_interpreter_1_reset_reset_bridge_in_reset_reset, mm_interconnect_3:pcie_bam_interpreter_0_AVMM_BAM_Master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_3:pcie_bam_interpreter_0_reset_reset_bridge_in_reset_reset, mm_interconnect_4:pcie_bam_interpreter_1_AVMM_BAS_Master_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_4:pcie_bam_interpreter_1_reset_reset_bridge_in_reset_reset, mm_interconnect_5:chai_nvm_0_ntcinit_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_5:chai_nvm_0_reset_pcie_reset_bridge_in_reset_reset, pcie_bam_interpreter_0:reset_i, pcie_bam_interpreter_1:reset_i]
 	wire          s10_user_rst_clkgate_0_ninit_done_reset;                               // s10_user_rst_clkgate_0:ninit_done -> intel_pcie_rtile_mcdma_0:ninit_done
-	wire          pcie_bam_interpreter_1_avmm_bam_master_waitrequest;                    // mm_interconnect_0:pcie_bam_interpreter_1_AVMM_BAM_Master_waitrequest -> pcie_bam_interpreter_1:bam_waitrequest_i
-	wire  [255:0] pcie_bam_interpreter_1_avmm_bam_master_readdata;                       // mm_interconnect_0:pcie_bam_interpreter_1_AVMM_BAM_Master_readdata -> pcie_bam_interpreter_1:bam_readdata_i
-	wire          pcie_bam_interpreter_1_avmm_bam_master_read;                           // pcie_bam_interpreter_1:bam_read_o -> mm_interconnect_0:pcie_bam_interpreter_1_AVMM_BAM_Master_read
-	wire   [33:0] pcie_bam_interpreter_1_avmm_bam_master_address;                        // pcie_bam_interpreter_1:bam_address_o -> mm_interconnect_0:pcie_bam_interpreter_1_AVMM_BAM_Master_address
-	wire   [31:0] pcie_bam_interpreter_1_avmm_bam_master_byteenable;                     // pcie_bam_interpreter_1:bam_byteenable_o -> mm_interconnect_0:pcie_bam_interpreter_1_AVMM_BAM_Master_byteenable
-	wire          pcie_bam_interpreter_1_avmm_bam_master_readdatavalid;                  // mm_interconnect_0:pcie_bam_interpreter_1_AVMM_BAM_Master_readdatavalid -> pcie_bam_interpreter_1:bam_readdatavalid_i
-	wire          pcie_bam_interpreter_1_avmm_bam_master_write;                          // pcie_bam_interpreter_1:bam_write_o -> mm_interconnect_0:pcie_bam_interpreter_1_AVMM_BAM_Master_write
-	wire  [255:0] pcie_bam_interpreter_1_avmm_bam_master_writedata;                      // pcie_bam_interpreter_1:bam_writedata_o -> mm_interconnect_0:pcie_bam_interpreter_1_AVMM_BAM_Master_writedata
-	wire    [3:0] pcie_bam_interpreter_1_avmm_bam_master_burstcount;                     // pcie_bam_interpreter_1:bam_burstcount_o -> mm_interconnect_0:pcie_bam_interpreter_1_AVMM_BAM_Master_burstcount
-	wire   [31:0] mm_interconnect_0_chai_nvm_0_cfg_avmm_readdata;                        // chai_nvm_0:cfg_avmm_readdata -> mm_interconnect_0:chai_nvm_0_cfg_avmm_readdata
-	wire          mm_interconnect_0_chai_nvm_0_cfg_avmm_waitrequest;                     // chai_nvm_0:cfg_avmm_waitrequest -> mm_interconnect_0:chai_nvm_0_cfg_avmm_waitrequest
-	wire   [15:0] mm_interconnect_0_chai_nvm_0_cfg_avmm_address;                         // mm_interconnect_0:chai_nvm_0_cfg_avmm_address -> chai_nvm_0:cfg_avmm_address
-	wire          mm_interconnect_0_chai_nvm_0_cfg_avmm_read;                            // mm_interconnect_0:chai_nvm_0_cfg_avmm_read -> chai_nvm_0:cfg_avmm_read
-	wire    [3:0] mm_interconnect_0_chai_nvm_0_cfg_avmm_byteenable;                      // mm_interconnect_0:chai_nvm_0_cfg_avmm_byteenable -> chai_nvm_0:cfg_avmm_byteenable
-	wire          mm_interconnect_0_chai_nvm_0_cfg_avmm_readdatavalid;                   // chai_nvm_0:cfg_avmm_readdatavalid -> mm_interconnect_0:chai_nvm_0_cfg_avmm_readdatavalid
-	wire          mm_interconnect_0_chai_nvm_0_cfg_avmm_write;                           // mm_interconnect_0:chai_nvm_0_cfg_avmm_write -> chai_nvm_0:cfg_avmm_write
-	wire   [31:0] mm_interconnect_0_chai_nvm_0_cfg_avmm_writedata;                       // mm_interconnect_0:chai_nvm_0_cfg_avmm_writedata -> chai_nvm_0:cfg_avmm_writedata
-	wire   [31:0] mm_interconnect_0_chai_nvm_0_m2b_avmm_readdata;                        // chai_nvm_0:m2b_avmm_readdata -> mm_interconnect_0:chai_nvm_0_m2b_avmm_readdata
-	wire          mm_interconnect_0_chai_nvm_0_m2b_avmm_waitrequest;                     // chai_nvm_0:m2b_avmm_waitrequest -> mm_interconnect_0:chai_nvm_0_m2b_avmm_waitrequest
-	wire   [13:0] mm_interconnect_0_chai_nvm_0_m2b_avmm_address;                         // mm_interconnect_0:chai_nvm_0_m2b_avmm_address -> chai_nvm_0:m2b_avmm_address
-	wire          mm_interconnect_0_chai_nvm_0_m2b_avmm_read;                            // mm_interconnect_0:chai_nvm_0_m2b_avmm_read -> chai_nvm_0:m2b_avmm_read
-	wire    [3:0] mm_interconnect_0_chai_nvm_0_m2b_avmm_byteenable;                      // mm_interconnect_0:chai_nvm_0_m2b_avmm_byteenable -> chai_nvm_0:m2b_avmm_byteenable
-	wire          mm_interconnect_0_chai_nvm_0_m2b_avmm_readdatavalid;                   // chai_nvm_0:m2b_avmm_readdatavalid -> mm_interconnect_0:chai_nvm_0_m2b_avmm_readdatavalid
-	wire          mm_interconnect_0_chai_nvm_0_m2b_avmm_write;                           // mm_interconnect_0:chai_nvm_0_m2b_avmm_write -> chai_nvm_0:m2b_avmm_write
-	wire   [31:0] mm_interconnect_0_chai_nvm_0_m2b_avmm_writedata;                       // mm_interconnect_0:chai_nvm_0_m2b_avmm_writedata -> chai_nvm_0:m2b_avmm_writedata
-	wire  [255:0] mm_interconnect_0_chai_nvm_0_ssdinit_avmm_readdata;                    // chai_nvm_0:ssdinit_avmm_readdata -> mm_interconnect_0:chai_nvm_0_ssdinit_avmm_readdata
-	wire          mm_interconnect_0_chai_nvm_0_ssdinit_avmm_waitrequest;                 // chai_nvm_0:ssdinit_avmm_waitrequest -> mm_interconnect_0:chai_nvm_0_ssdinit_avmm_waitrequest
-	wire   [31:0] mm_interconnect_0_chai_nvm_0_ssdinit_avmm_address;                     // mm_interconnect_0:chai_nvm_0_ssdinit_avmm_address -> chai_nvm_0:ssdinit_avmm_address
-	wire          mm_interconnect_0_chai_nvm_0_ssdinit_avmm_read;                        // mm_interconnect_0:chai_nvm_0_ssdinit_avmm_read -> chai_nvm_0:ssdinit_avmm_read
-	wire   [31:0] mm_interconnect_0_chai_nvm_0_ssdinit_avmm_byteenable;                  // mm_interconnect_0:chai_nvm_0_ssdinit_avmm_byteenable -> chai_nvm_0:ssdinit_avmm_byteenable
-	wire          mm_interconnect_0_chai_nvm_0_ssdinit_avmm_readdatavalid;               // chai_nvm_0:ssdinit_avmm_readdatavalid -> mm_interconnect_0:chai_nvm_0_ssdinit_avmm_readdatavalid
-	wire          mm_interconnect_0_chai_nvm_0_ssdinit_avmm_write;                       // mm_interconnect_0:chai_nvm_0_ssdinit_avmm_write -> chai_nvm_0:ssdinit_avmm_write
-	wire  [255:0] mm_interconnect_0_chai_nvm_0_ssdinit_avmm_writedata;                   // mm_interconnect_0:chai_nvm_0_ssdinit_avmm_writedata -> chai_nvm_0:ssdinit_avmm_writedata
-	wire    [4:0] mm_interconnect_0_chai_nvm_0_ssdinit_avmm_burstcount;                  // mm_interconnect_0:chai_nvm_0_ssdinit_avmm_burstcount -> chai_nvm_0:ssdinit_avmm_burstcount
-	wire          pcie_bam_interpreter_0_avmm_bam_master_waitrequest;                    // mm_interconnect_1:pcie_bam_interpreter_0_AVMM_BAM_Master_waitrequest -> pcie_bam_interpreter_0:bam_waitrequest_i
-	wire  [255:0] pcie_bam_interpreter_0_avmm_bam_master_readdata;                       // mm_interconnect_1:pcie_bam_interpreter_0_AVMM_BAM_Master_readdata -> pcie_bam_interpreter_0:bam_readdata_i
-	wire          pcie_bam_interpreter_0_avmm_bam_master_read;                           // pcie_bam_interpreter_0:bam_read_o -> mm_interconnect_1:pcie_bam_interpreter_0_AVMM_BAM_Master_read
-	wire   [33:0] pcie_bam_interpreter_0_avmm_bam_master_address;                        // pcie_bam_interpreter_0:bam_address_o -> mm_interconnect_1:pcie_bam_interpreter_0_AVMM_BAM_Master_address
-	wire   [31:0] pcie_bam_interpreter_0_avmm_bam_master_byteenable;                     // pcie_bam_interpreter_0:bam_byteenable_o -> mm_interconnect_1:pcie_bam_interpreter_0_AVMM_BAM_Master_byteenable
-	wire          pcie_bam_interpreter_0_avmm_bam_master_readdatavalid;                  // mm_interconnect_1:pcie_bam_interpreter_0_AVMM_BAM_Master_readdatavalid -> pcie_bam_interpreter_0:bam_readdatavalid_i
-	wire          pcie_bam_interpreter_0_avmm_bam_master_write;                          // pcie_bam_interpreter_0:bam_write_o -> mm_interconnect_1:pcie_bam_interpreter_0_AVMM_BAM_Master_write
-	wire  [255:0] pcie_bam_interpreter_0_avmm_bam_master_writedata;                      // pcie_bam_interpreter_0:bam_writedata_o -> mm_interconnect_1:pcie_bam_interpreter_0_AVMM_BAM_Master_writedata
-	wire    [3:0] pcie_bam_interpreter_0_avmm_bam_master_burstcount;                     // pcie_bam_interpreter_0:bam_burstcount_o -> mm_interconnect_1:pcie_bam_interpreter_0_AVMM_BAM_Master_burstcount
-	wire  [511:0] mm_interconnect_1_chai_nvm_0_mcdat_readdata;                           // chai_nvm_0:mcdat_readdata -> mm_interconnect_1:chai_nvm_0_mcdat_readdata
-	wire          mm_interconnect_1_chai_nvm_0_mcdat_waitrequest;                        // chai_nvm_0:mcdat_waitrequest -> mm_interconnect_1:chai_nvm_0_mcdat_waitrequest
-	wire   [25:0] mm_interconnect_1_chai_nvm_0_mcdat_address;                            // mm_interconnect_1:chai_nvm_0_mcdat_address -> chai_nvm_0:mcdat_address
-	wire          mm_interconnect_1_chai_nvm_0_mcdat_read;                               // mm_interconnect_1:chai_nvm_0_mcdat_read -> chai_nvm_0:mcdat_read
-	wire   [63:0] mm_interconnect_1_chai_nvm_0_mcdat_byteenable;                         // mm_interconnect_1:chai_nvm_0_mcdat_byteenable -> chai_nvm_0:mcdat_byteenable
-	wire          mm_interconnect_1_chai_nvm_0_mcdat_readdatavalid;                      // chai_nvm_0:mcdat_readdatavalid -> mm_interconnect_1:chai_nvm_0_mcdat_readdatavalid
-	wire          mm_interconnect_1_chai_nvm_0_mcdat_write;                              // mm_interconnect_1:chai_nvm_0_mcdat_write -> chai_nvm_0:mcdat_write
-	wire  [511:0] mm_interconnect_1_chai_nvm_0_mcdat_writedata;                          // mm_interconnect_1:chai_nvm_0_mcdat_writedata -> chai_nvm_0:mcdat_writedata
-	wire          pcie_bam_interpreter_1_avmm_bas_master_waitrequest;                    // mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAS_Master_waitrequest -> pcie_bam_interpreter_1:bas_waitrequest_i
-	wire  [255:0] pcie_bam_interpreter_1_avmm_bas_master_readdata;                       // mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAS_Master_readdata -> pcie_bam_interpreter_1:bas_readdata_i
-	wire          pcie_bam_interpreter_1_avmm_bas_master_read;                           // pcie_bam_interpreter_1:bas_read_o -> mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAS_Master_read
-	wire   [63:0] pcie_bam_interpreter_1_avmm_bas_master_address;                        // pcie_bam_interpreter_1:bas_address_o -> mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAS_Master_address
-	wire   [31:0] pcie_bam_interpreter_1_avmm_bas_master_byteenable;                     // pcie_bam_interpreter_1:bas_byteenable_o -> mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAS_Master_byteenable
-	wire          pcie_bam_interpreter_1_avmm_bas_master_readdatavalid;                  // mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAS_Master_readdatavalid -> pcie_bam_interpreter_1:bas_readdatavalid_i
-	wire          pcie_bam_interpreter_1_avmm_bas_master_write;                          // pcie_bam_interpreter_1:bas_write_o -> mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAS_Master_write
-	wire  [255:0] pcie_bam_interpreter_1_avmm_bas_master_writedata;                      // pcie_bam_interpreter_1:bas_writedata_o -> mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAS_Master_writedata
-	wire    [3:0] pcie_bam_interpreter_1_avmm_bas_master_burstcount;                     // pcie_bam_interpreter_1:bas_burstcount_o -> mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAS_Master_burstcount
-	wire  [255:0] mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_readdata;      // intel_pcie_rtile_mcdma_0:p1_bas_readdata_o -> mm_interconnect_2:intel_pcie_rtile_mcdma_0_p1_bas_slave_readdata
-	wire          mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_waitrequest;   // intel_pcie_rtile_mcdma_0:p1_bas_waitrequest_o -> mm_interconnect_2:intel_pcie_rtile_mcdma_0_p1_bas_slave_waitrequest
-	wire   [63:0] mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_address;       // mm_interconnect_2:intel_pcie_rtile_mcdma_0_p1_bas_slave_address -> intel_pcie_rtile_mcdma_0:p1_bas_address_i
-	wire          mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_read;          // mm_interconnect_2:intel_pcie_rtile_mcdma_0_p1_bas_slave_read -> intel_pcie_rtile_mcdma_0:p1_bas_read_i
-	wire   [31:0] mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_byteenable;    // mm_interconnect_2:intel_pcie_rtile_mcdma_0_p1_bas_slave_byteenable -> intel_pcie_rtile_mcdma_0:p1_bas_byteenable_i
-	wire          mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_readdatavalid; // intel_pcie_rtile_mcdma_0:p1_bas_readdatavalid_o -> mm_interconnect_2:intel_pcie_rtile_mcdma_0_p1_bas_slave_readdatavalid
-	wire    [1:0] mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_response;      // intel_pcie_rtile_mcdma_0:p1_bas_response_o -> mm_interconnect_2:intel_pcie_rtile_mcdma_0_p1_bas_slave_response
-	wire          mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_write;         // mm_interconnect_2:intel_pcie_rtile_mcdma_0_p1_bas_slave_write -> intel_pcie_rtile_mcdma_0:p1_bas_write_i
-	wire  [255:0] mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_writedata;     // mm_interconnect_2:intel_pcie_rtile_mcdma_0_p1_bas_slave_writedata -> intel_pcie_rtile_mcdma_0:p1_bas_writedata_i
-	wire    [4:0] mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_burstcount;    // mm_interconnect_2:intel_pcie_rtile_mcdma_0_p1_bas_slave_burstcount -> intel_pcie_rtile_mcdma_0:p1_bas_burstcount_i
-	wire          chai_nvm_0_ntcinit_waitrequest;                                        // mm_interconnect_3:chai_nvm_0_ntcinit_waitrequest -> chai_nvm_0:ntcinit_avmm_waitrequest
-	wire   [31:0] chai_nvm_0_ntcinit_readdata;                                           // mm_interconnect_3:chai_nvm_0_ntcinit_readdata -> chai_nvm_0:ntcinit_avmm_readdata
-	wire   [63:0] chai_nvm_0_ntcinit_address;                                            // chai_nvm_0:ntcinit_avmm_address -> mm_interconnect_3:chai_nvm_0_ntcinit_address
-	wire          chai_nvm_0_ntcinit_read;                                               // chai_nvm_0:ntcinit_avmm_read -> mm_interconnect_3:chai_nvm_0_ntcinit_read
-	wire    [3:0] chai_nvm_0_ntcinit_byteenable;                                         // chai_nvm_0:ntcinit_avmm_byteenable -> mm_interconnect_3:chai_nvm_0_ntcinit_byteenable
-	wire          chai_nvm_0_ntcinit_readdatavalid;                                      // mm_interconnect_3:chai_nvm_0_ntcinit_readdatavalid -> chai_nvm_0:ntcinit_avmm_readdatavalid
-	wire          chai_nvm_0_ntcinit_write;                                              // chai_nvm_0:ntcinit_avmm_write -> mm_interconnect_3:chai_nvm_0_ntcinit_write
-	wire   [31:0] chai_nvm_0_ntcinit_writedata;                                          // chai_nvm_0:ntcinit_avmm_writedata -> mm_interconnect_3:chai_nvm_0_ntcinit_writedata
-	wire    [0:0] chai_nvm_0_ntcinit_burstcount;                                         // chai_nvm_0:ntcinit_avmm_burstcount -> mm_interconnect_3:chai_nvm_0_ntcinit_burstcount
-	wire  [255:0] mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_readdata;      // pcie_bam_interpreter_1:bas_readdata_o -> mm_interconnect_3:pcie_bam_interpreter_1_AVMM_BAS_Slave_readdata
-	wire          mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_waitrequest;   // pcie_bam_interpreter_1:bas_waitrequest_o -> mm_interconnect_3:pcie_bam_interpreter_1_AVMM_BAS_Slave_waitrequest
-	wire   [63:0] mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_address;       // mm_interconnect_3:pcie_bam_interpreter_1_AVMM_BAS_Slave_address -> pcie_bam_interpreter_1:bas_address_i
-	wire          mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_read;          // mm_interconnect_3:pcie_bam_interpreter_1_AVMM_BAS_Slave_read -> pcie_bam_interpreter_1:bas_read_i
-	wire   [31:0] mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_byteenable;    // mm_interconnect_3:pcie_bam_interpreter_1_AVMM_BAS_Slave_byteenable -> pcie_bam_interpreter_1:bas_byteenable_i
-	wire          mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_readdatavalid; // pcie_bam_interpreter_1:bas_readdatavalid_o -> mm_interconnect_3:pcie_bam_interpreter_1_AVMM_BAS_Slave_readdatavalid
-	wire    [1:0] mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_response;      // pcie_bam_interpreter_1:bas_response_o -> mm_interconnect_3:pcie_bam_interpreter_1_AVMM_BAS_Slave_response
-	wire          mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_write;         // mm_interconnect_3:pcie_bam_interpreter_1_AVMM_BAS_Slave_write -> pcie_bam_interpreter_1:bas_write_i
-	wire  [255:0] mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_writedata;     // mm_interconnect_3:pcie_bam_interpreter_1_AVMM_BAS_Slave_writedata -> pcie_bam_interpreter_1:bas_writedata_i
-	wire    [3:0] mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_burstcount;    // mm_interconnect_3:pcie_bam_interpreter_1_AVMM_BAS_Slave_burstcount -> pcie_bam_interpreter_1:bas_burstcount_i
+	wire          intel_pcie_rtile_mcdma_0_p0_bam_master_waitrequest;                    // mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_waitrequest -> intel_pcie_rtile_mcdma_0:bam_waitrequest_i
+	wire  [511:0] intel_pcie_rtile_mcdma_0_p0_bam_master_readdata;                       // mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_readdata -> intel_pcie_rtile_mcdma_0:bam_readdata_i
+	wire   [40:0] intel_pcie_rtile_mcdma_0_p0_bam_master_address;                        // intel_pcie_rtile_mcdma_0:bam_address_o -> mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_address
+	wire   [63:0] intel_pcie_rtile_mcdma_0_p0_bam_master_byteenable;                     // intel_pcie_rtile_mcdma_0:bam_byteenable_o -> mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_byteenable
+	wire          intel_pcie_rtile_mcdma_0_p0_bam_master_read;                           // intel_pcie_rtile_mcdma_0:bam_read_o -> mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_read
+	wire          intel_pcie_rtile_mcdma_0_p0_bam_master_readdatavalid;                  // mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_readdatavalid -> intel_pcie_rtile_mcdma_0:bam_readdatavalid_i
+	wire          intel_pcie_rtile_mcdma_0_p0_bam_master_write;                          // intel_pcie_rtile_mcdma_0:bam_write_o -> mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_write
+	wire  [511:0] intel_pcie_rtile_mcdma_0_p0_bam_master_writedata;                      // intel_pcie_rtile_mcdma_0:bam_writedata_o -> mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_writedata
+	wire    [4:0] intel_pcie_rtile_mcdma_0_p0_bam_master_burstcount;                     // intel_pcie_rtile_mcdma_0:bam_burstcount_o -> mm_interconnect_0:intel_pcie_rtile_mcdma_0_p0_bam_master_burstcount
+	wire  [511:0] mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_readdata;      // pcie_bam_interpreter_0:bam_readdata_o -> mm_interconnect_0:pcie_bam_interpreter_0_AVMM_BAM_Slave_readdata
+	wire          mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_waitrequest;   // pcie_bam_interpreter_0:bam_waitrequest_o -> mm_interconnect_0:pcie_bam_interpreter_0_AVMM_BAM_Slave_waitrequest
+	wire   [40:0] mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_address;       // mm_interconnect_0:pcie_bam_interpreter_0_AVMM_BAM_Slave_address -> pcie_bam_interpreter_0:bam_address_i
+	wire          mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_read;          // mm_interconnect_0:pcie_bam_interpreter_0_AVMM_BAM_Slave_read -> pcie_bam_interpreter_0:bam_read_i
+	wire   [63:0] mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_byteenable;    // mm_interconnect_0:pcie_bam_interpreter_0_AVMM_BAM_Slave_byteenable -> pcie_bam_interpreter_0:bam_byteenable_i
+	wire          mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_readdatavalid; // pcie_bam_interpreter_0:bam_readdatavalid_o -> mm_interconnect_0:pcie_bam_interpreter_0_AVMM_BAM_Slave_readdatavalid
+	wire    [1:0] mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_response;      // pcie_bam_interpreter_0:bam_response_o -> mm_interconnect_0:pcie_bam_interpreter_0_AVMM_BAM_Slave_response
+	wire          mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_write;         // mm_interconnect_0:pcie_bam_interpreter_0_AVMM_BAM_Slave_write -> pcie_bam_interpreter_0:bam_write_i
+	wire  [511:0] mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_writedata;     // mm_interconnect_0:pcie_bam_interpreter_0_AVMM_BAM_Slave_writedata -> pcie_bam_interpreter_0:bam_writedata_i
+	wire    [3:0] mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_burstcount;    // mm_interconnect_0:pcie_bam_interpreter_0_AVMM_BAM_Slave_burstcount -> pcie_bam_interpreter_0:bam_burstcount_i
+	wire          intel_pcie_rtile_mcdma_0_p1_bam_master_waitrequest;                    // mm_interconnect_1:intel_pcie_rtile_mcdma_0_p1_bam_master_waitrequest -> intel_pcie_rtile_mcdma_0:p1_bam_waitrequest_i
+	wire  [511:0] intel_pcie_rtile_mcdma_0_p1_bam_master_readdata;                       // mm_interconnect_1:intel_pcie_rtile_mcdma_0_p1_bam_master_readdata -> intel_pcie_rtile_mcdma_0:p1_bam_readdata_i
+	wire   [39:0] intel_pcie_rtile_mcdma_0_p1_bam_master_address;                        // intel_pcie_rtile_mcdma_0:p1_bam_address_o -> mm_interconnect_1:intel_pcie_rtile_mcdma_0_p1_bam_master_address
+	wire   [31:0] intel_pcie_rtile_mcdma_0_p1_bam_master_address_lo;                     // intel_pcie_rtile_mcdma_0:p1_bam_address_o -> explicit zero extension
+	wire   [63:0] intel_pcie_rtile_mcdma_0_p1_bam_master_byteenable;                     // intel_pcie_rtile_mcdma_0:p1_bam_byteenable_o -> mm_interconnect_1:intel_pcie_rtile_mcdma_0_p1_bam_master_byteenable
+	wire          intel_pcie_rtile_mcdma_0_p1_bam_master_read;                           // intel_pcie_rtile_mcdma_0:p1_bam_read_o -> mm_interconnect_1:intel_pcie_rtile_mcdma_0_p1_bam_master_read
+	wire          intel_pcie_rtile_mcdma_0_p1_bam_master_readdatavalid;                  // mm_interconnect_1:intel_pcie_rtile_mcdma_0_p1_bam_master_readdatavalid -> intel_pcie_rtile_mcdma_0:p1_bam_readdatavalid_i
+	wire          intel_pcie_rtile_mcdma_0_p1_bam_master_write;                          // intel_pcie_rtile_mcdma_0:p1_bam_write_o -> mm_interconnect_1:intel_pcie_rtile_mcdma_0_p1_bam_master_write
+	wire  [511:0] intel_pcie_rtile_mcdma_0_p1_bam_master_writedata;                      // intel_pcie_rtile_mcdma_0:p1_bam_writedata_o -> mm_interconnect_1:intel_pcie_rtile_mcdma_0_p1_bam_master_writedata
+	wire    [4:0] intel_pcie_rtile_mcdma_0_p1_bam_master_burstcount;                     // intel_pcie_rtile_mcdma_0:p1_bam_burstcount_o -> mm_interconnect_1:intel_pcie_rtile_mcdma_0_p1_bam_master_burstcount
+	wire  [511:0] mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_readdata;      // pcie_bam_interpreter_1:bam_readdata_o -> mm_interconnect_1:pcie_bam_interpreter_1_AVMM_BAM_Slave_readdata
+	wire          mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_waitrequest;   // pcie_bam_interpreter_1:bam_waitrequest_o -> mm_interconnect_1:pcie_bam_interpreter_1_AVMM_BAM_Slave_waitrequest
+	wire   [39:0] mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_address;       // mm_interconnect_1:pcie_bam_interpreter_1_AVMM_BAM_Slave_address -> pcie_bam_interpreter_1:bam_address_i
+	wire          mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_read;          // mm_interconnect_1:pcie_bam_interpreter_1_AVMM_BAM_Slave_read -> pcie_bam_interpreter_1:bam_read_i
+	wire   [63:0] mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_byteenable;    // mm_interconnect_1:pcie_bam_interpreter_1_AVMM_BAM_Slave_byteenable -> pcie_bam_interpreter_1:bam_byteenable_i
+	wire          mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_readdatavalid; // pcie_bam_interpreter_1:bam_readdatavalid_o -> mm_interconnect_1:pcie_bam_interpreter_1_AVMM_BAM_Slave_readdatavalid
+	wire    [1:0] mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_response;      // pcie_bam_interpreter_1:bam_response_o -> mm_interconnect_1:pcie_bam_interpreter_1_AVMM_BAM_Slave_response
+	wire          mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_write;         // mm_interconnect_1:pcie_bam_interpreter_1_AVMM_BAM_Slave_write -> pcie_bam_interpreter_1:bam_write_i
+	wire  [511:0] mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_writedata;     // mm_interconnect_1:pcie_bam_interpreter_1_AVMM_BAM_Slave_writedata -> pcie_bam_interpreter_1:bam_writedata_i
+	wire    [3:0] mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_burstcount;    // mm_interconnect_1:pcie_bam_interpreter_1_AVMM_BAM_Slave_burstcount -> pcie_bam_interpreter_1:bam_burstcount_i
+	wire          pcie_bam_interpreter_1_avmm_bam_master_waitrequest;                    // mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAM_Master_waitrequest -> pcie_bam_interpreter_1:bam_waitrequest_i
+	wire  [511:0] pcie_bam_interpreter_1_avmm_bam_master_readdata;                       // mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAM_Master_readdata -> pcie_bam_interpreter_1:bam_readdata_i
+	wire          pcie_bam_interpreter_1_avmm_bam_master_read;                           // pcie_bam_interpreter_1:bam_read_o -> mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAM_Master_read
+	wire   [33:0] pcie_bam_interpreter_1_avmm_bam_master_address;                        // pcie_bam_interpreter_1:bam_address_o -> mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAM_Master_address
+	wire   [63:0] pcie_bam_interpreter_1_avmm_bam_master_byteenable;                     // pcie_bam_interpreter_1:bam_byteenable_o -> mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAM_Master_byteenable
+	wire          pcie_bam_interpreter_1_avmm_bam_master_readdatavalid;                  // mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAM_Master_readdatavalid -> pcie_bam_interpreter_1:bam_readdatavalid_i
+	wire          pcie_bam_interpreter_1_avmm_bam_master_write;                          // pcie_bam_interpreter_1:bam_write_o -> mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAM_Master_write
+	wire  [511:0] pcie_bam_interpreter_1_avmm_bam_master_writedata;                      // pcie_bam_interpreter_1:bam_writedata_o -> mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAM_Master_writedata
+	wire    [3:0] pcie_bam_interpreter_1_avmm_bam_master_burstcount;                     // pcie_bam_interpreter_1:bam_burstcount_o -> mm_interconnect_2:pcie_bam_interpreter_1_AVMM_BAM_Master_burstcount
+	wire   [31:0] mm_interconnect_2_chai_nvm_0_cfg_avmm_readdata;                        // chai_nvm_0:cfg_avmm_readdata -> mm_interconnect_2:chai_nvm_0_cfg_avmm_readdata
+	wire          mm_interconnect_2_chai_nvm_0_cfg_avmm_waitrequest;                     // chai_nvm_0:cfg_avmm_waitrequest -> mm_interconnect_2:chai_nvm_0_cfg_avmm_waitrequest
+	wire   [15:0] mm_interconnect_2_chai_nvm_0_cfg_avmm_address;                         // mm_interconnect_2:chai_nvm_0_cfg_avmm_address -> chai_nvm_0:cfg_avmm_address
+	wire          mm_interconnect_2_chai_nvm_0_cfg_avmm_read;                            // mm_interconnect_2:chai_nvm_0_cfg_avmm_read -> chai_nvm_0:cfg_avmm_read
+	wire    [3:0] mm_interconnect_2_chai_nvm_0_cfg_avmm_byteenable;                      // mm_interconnect_2:chai_nvm_0_cfg_avmm_byteenable -> chai_nvm_0:cfg_avmm_byteenable
+	wire          mm_interconnect_2_chai_nvm_0_cfg_avmm_readdatavalid;                   // chai_nvm_0:cfg_avmm_readdatavalid -> mm_interconnect_2:chai_nvm_0_cfg_avmm_readdatavalid
+	wire          mm_interconnect_2_chai_nvm_0_cfg_avmm_write;                           // mm_interconnect_2:chai_nvm_0_cfg_avmm_write -> chai_nvm_0:cfg_avmm_write
+	wire   [31:0] mm_interconnect_2_chai_nvm_0_cfg_avmm_writedata;                       // mm_interconnect_2:chai_nvm_0_cfg_avmm_writedata -> chai_nvm_0:cfg_avmm_writedata
+	wire   [31:0] mm_interconnect_2_chai_nvm_0_m2b_avmm_readdata;                        // chai_nvm_0:m2b_avmm_readdata -> mm_interconnect_2:chai_nvm_0_m2b_avmm_readdata
+	wire          mm_interconnect_2_chai_nvm_0_m2b_avmm_waitrequest;                     // chai_nvm_0:m2b_avmm_waitrequest -> mm_interconnect_2:chai_nvm_0_m2b_avmm_waitrequest
+	wire   [13:0] mm_interconnect_2_chai_nvm_0_m2b_avmm_address;                         // mm_interconnect_2:chai_nvm_0_m2b_avmm_address -> chai_nvm_0:m2b_avmm_address
+	wire          mm_interconnect_2_chai_nvm_0_m2b_avmm_read;                            // mm_interconnect_2:chai_nvm_0_m2b_avmm_read -> chai_nvm_0:m2b_avmm_read
+	wire    [3:0] mm_interconnect_2_chai_nvm_0_m2b_avmm_byteenable;                      // mm_interconnect_2:chai_nvm_0_m2b_avmm_byteenable -> chai_nvm_0:m2b_avmm_byteenable
+	wire          mm_interconnect_2_chai_nvm_0_m2b_avmm_readdatavalid;                   // chai_nvm_0:m2b_avmm_readdatavalid -> mm_interconnect_2:chai_nvm_0_m2b_avmm_readdatavalid
+	wire          mm_interconnect_2_chai_nvm_0_m2b_avmm_write;                           // mm_interconnect_2:chai_nvm_0_m2b_avmm_write -> chai_nvm_0:m2b_avmm_write
+	wire   [31:0] mm_interconnect_2_chai_nvm_0_m2b_avmm_writedata;                       // mm_interconnect_2:chai_nvm_0_m2b_avmm_writedata -> chai_nvm_0:m2b_avmm_writedata
+	wire  [255:0] mm_interconnect_2_chai_nvm_0_ssdinit_avmm_readdata;                    // chai_nvm_0:ssdinit_avmm_readdata -> mm_interconnect_2:chai_nvm_0_ssdinit_avmm_readdata
+	wire          mm_interconnect_2_chai_nvm_0_ssdinit_avmm_waitrequest;                 // chai_nvm_0:ssdinit_avmm_waitrequest -> mm_interconnect_2:chai_nvm_0_ssdinit_avmm_waitrequest
+	wire   [31:0] mm_interconnect_2_chai_nvm_0_ssdinit_avmm_address;                     // mm_interconnect_2:chai_nvm_0_ssdinit_avmm_address -> chai_nvm_0:ssdinit_avmm_address
+	wire          mm_interconnect_2_chai_nvm_0_ssdinit_avmm_read;                        // mm_interconnect_2:chai_nvm_0_ssdinit_avmm_read -> chai_nvm_0:ssdinit_avmm_read
+	wire   [31:0] mm_interconnect_2_chai_nvm_0_ssdinit_avmm_byteenable;                  // mm_interconnect_2:chai_nvm_0_ssdinit_avmm_byteenable -> chai_nvm_0:ssdinit_avmm_byteenable
+	wire          mm_interconnect_2_chai_nvm_0_ssdinit_avmm_readdatavalid;               // chai_nvm_0:ssdinit_avmm_readdatavalid -> mm_interconnect_2:chai_nvm_0_ssdinit_avmm_readdatavalid
+	wire          mm_interconnect_2_chai_nvm_0_ssdinit_avmm_write;                       // mm_interconnect_2:chai_nvm_0_ssdinit_avmm_write -> chai_nvm_0:ssdinit_avmm_write
+	wire  [255:0] mm_interconnect_2_chai_nvm_0_ssdinit_avmm_writedata;                   // mm_interconnect_2:chai_nvm_0_ssdinit_avmm_writedata -> chai_nvm_0:ssdinit_avmm_writedata
+	wire    [4:0] mm_interconnect_2_chai_nvm_0_ssdinit_avmm_burstcount;                  // mm_interconnect_2:chai_nvm_0_ssdinit_avmm_burstcount -> chai_nvm_0:ssdinit_avmm_burstcount
+	wire          pcie_bam_interpreter_0_avmm_bam_master_waitrequest;                    // mm_interconnect_3:pcie_bam_interpreter_0_AVMM_BAM_Master_waitrequest -> pcie_bam_interpreter_0:bam_waitrequest_i
+	wire  [511:0] pcie_bam_interpreter_0_avmm_bam_master_readdata;                       // mm_interconnect_3:pcie_bam_interpreter_0_AVMM_BAM_Master_readdata -> pcie_bam_interpreter_0:bam_readdata_i
+	wire          pcie_bam_interpreter_0_avmm_bam_master_read;                           // pcie_bam_interpreter_0:bam_read_o -> mm_interconnect_3:pcie_bam_interpreter_0_AVMM_BAM_Master_read
+	wire   [33:0] pcie_bam_interpreter_0_avmm_bam_master_address;                        // pcie_bam_interpreter_0:bam_address_o -> mm_interconnect_3:pcie_bam_interpreter_0_AVMM_BAM_Master_address
+	wire   [63:0] pcie_bam_interpreter_0_avmm_bam_master_byteenable;                     // pcie_bam_interpreter_0:bam_byteenable_o -> mm_interconnect_3:pcie_bam_interpreter_0_AVMM_BAM_Master_byteenable
+	wire          pcie_bam_interpreter_0_avmm_bam_master_readdatavalid;                  // mm_interconnect_3:pcie_bam_interpreter_0_AVMM_BAM_Master_readdatavalid -> pcie_bam_interpreter_0:bam_readdatavalid_i
+	wire          pcie_bam_interpreter_0_avmm_bam_master_write;                          // pcie_bam_interpreter_0:bam_write_o -> mm_interconnect_3:pcie_bam_interpreter_0_AVMM_BAM_Master_write
+	wire  [511:0] pcie_bam_interpreter_0_avmm_bam_master_writedata;                      // pcie_bam_interpreter_0:bam_writedata_o -> mm_interconnect_3:pcie_bam_interpreter_0_AVMM_BAM_Master_writedata
+	wire    [3:0] pcie_bam_interpreter_0_avmm_bam_master_burstcount;                     // pcie_bam_interpreter_0:bam_burstcount_o -> mm_interconnect_3:pcie_bam_interpreter_0_AVMM_BAM_Master_burstcount
+	wire  [511:0] mm_interconnect_3_chai_nvm_0_mcdat_readdata;                           // chai_nvm_0:mcdat_readdata -> mm_interconnect_3:chai_nvm_0_mcdat_readdata
+	wire          mm_interconnect_3_chai_nvm_0_mcdat_waitrequest;                        // chai_nvm_0:mcdat_waitrequest -> mm_interconnect_3:chai_nvm_0_mcdat_waitrequest
+	wire   [25:0] mm_interconnect_3_chai_nvm_0_mcdat_address;                            // mm_interconnect_3:chai_nvm_0_mcdat_address -> chai_nvm_0:mcdat_address
+	wire          mm_interconnect_3_chai_nvm_0_mcdat_read;                               // mm_interconnect_3:chai_nvm_0_mcdat_read -> chai_nvm_0:mcdat_read
+	wire   [63:0] mm_interconnect_3_chai_nvm_0_mcdat_byteenable;                         // mm_interconnect_3:chai_nvm_0_mcdat_byteenable -> chai_nvm_0:mcdat_byteenable
+	wire          mm_interconnect_3_chai_nvm_0_mcdat_readdatavalid;                      // chai_nvm_0:mcdat_readdatavalid -> mm_interconnect_3:chai_nvm_0_mcdat_readdatavalid
+	wire          mm_interconnect_3_chai_nvm_0_mcdat_write;                              // mm_interconnect_3:chai_nvm_0_mcdat_write -> chai_nvm_0:mcdat_write
+	wire  [511:0] mm_interconnect_3_chai_nvm_0_mcdat_writedata;                          // mm_interconnect_3:chai_nvm_0_mcdat_writedata -> chai_nvm_0:mcdat_writedata
+	wire          pcie_bam_interpreter_1_avmm_bas_master_waitrequest;                    // mm_interconnect_4:pcie_bam_interpreter_1_AVMM_BAS_Master_waitrequest -> pcie_bam_interpreter_1:bas_waitrequest_i
+	wire  [511:0] pcie_bam_interpreter_1_avmm_bas_master_readdata;                       // mm_interconnect_4:pcie_bam_interpreter_1_AVMM_BAS_Master_readdata -> pcie_bam_interpreter_1:bas_readdata_i
+	wire          pcie_bam_interpreter_1_avmm_bas_master_read;                           // pcie_bam_interpreter_1:bas_read_o -> mm_interconnect_4:pcie_bam_interpreter_1_AVMM_BAS_Master_read
+	wire   [63:0] pcie_bam_interpreter_1_avmm_bas_master_address;                        // pcie_bam_interpreter_1:bas_address_o -> mm_interconnect_4:pcie_bam_interpreter_1_AVMM_BAS_Master_address
+	wire   [63:0] pcie_bam_interpreter_1_avmm_bas_master_byteenable;                     // pcie_bam_interpreter_1:bas_byteenable_o -> mm_interconnect_4:pcie_bam_interpreter_1_AVMM_BAS_Master_byteenable
+	wire          pcie_bam_interpreter_1_avmm_bas_master_readdatavalid;                  // mm_interconnect_4:pcie_bam_interpreter_1_AVMM_BAS_Master_readdatavalid -> pcie_bam_interpreter_1:bas_readdatavalid_i
+	wire          pcie_bam_interpreter_1_avmm_bas_master_write;                          // pcie_bam_interpreter_1:bas_write_o -> mm_interconnect_4:pcie_bam_interpreter_1_AVMM_BAS_Master_write
+	wire  [511:0] pcie_bam_interpreter_1_avmm_bas_master_writedata;                      // pcie_bam_interpreter_1:bas_writedata_o -> mm_interconnect_4:pcie_bam_interpreter_1_AVMM_BAS_Master_writedata
+	wire    [3:0] pcie_bam_interpreter_1_avmm_bas_master_burstcount;                     // pcie_bam_interpreter_1:bas_burstcount_o -> mm_interconnect_4:pcie_bam_interpreter_1_AVMM_BAS_Master_burstcount
+	wire  [511:0] mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_readdata;      // intel_pcie_rtile_mcdma_0:p1_bas_readdata_o -> mm_interconnect_4:intel_pcie_rtile_mcdma_0_p1_bas_slave_readdata
+	wire          mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_waitrequest;   // intel_pcie_rtile_mcdma_0:p1_bas_waitrequest_o -> mm_interconnect_4:intel_pcie_rtile_mcdma_0_p1_bas_slave_waitrequest
+	wire   [63:0] mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_address;       // mm_interconnect_4:intel_pcie_rtile_mcdma_0_p1_bas_slave_address -> intel_pcie_rtile_mcdma_0:p1_bas_address_i
+	wire          mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_read;          // mm_interconnect_4:intel_pcie_rtile_mcdma_0_p1_bas_slave_read -> intel_pcie_rtile_mcdma_0:p1_bas_read_i
+	wire   [63:0] mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_byteenable;    // mm_interconnect_4:intel_pcie_rtile_mcdma_0_p1_bas_slave_byteenable -> intel_pcie_rtile_mcdma_0:p1_bas_byteenable_i
+	wire          mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_readdatavalid; // intel_pcie_rtile_mcdma_0:p1_bas_readdatavalid_o -> mm_interconnect_4:intel_pcie_rtile_mcdma_0_p1_bas_slave_readdatavalid
+	wire    [1:0] mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_response;      // intel_pcie_rtile_mcdma_0:p1_bas_response_o -> mm_interconnect_4:intel_pcie_rtile_mcdma_0_p1_bas_slave_response
+	wire          mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_write;         // mm_interconnect_4:intel_pcie_rtile_mcdma_0_p1_bas_slave_write -> intel_pcie_rtile_mcdma_0:p1_bas_write_i
+	wire  [511:0] mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_writedata;     // mm_interconnect_4:intel_pcie_rtile_mcdma_0_p1_bas_slave_writedata -> intel_pcie_rtile_mcdma_0:p1_bas_writedata_i
+	wire    [4:0] mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_burstcount;    // mm_interconnect_4:intel_pcie_rtile_mcdma_0_p1_bas_slave_burstcount -> intel_pcie_rtile_mcdma_0:p1_bas_burstcount_i
+	wire          chai_nvm_0_ntcinit_waitrequest;                                        // mm_interconnect_5:chai_nvm_0_ntcinit_waitrequest -> chai_nvm_0:ntcinit_avmm_waitrequest
+	wire   [31:0] chai_nvm_0_ntcinit_readdata;                                           // mm_interconnect_5:chai_nvm_0_ntcinit_readdata -> chai_nvm_0:ntcinit_avmm_readdata
+	wire   [63:0] chai_nvm_0_ntcinit_address;                                            // chai_nvm_0:ntcinit_avmm_address -> mm_interconnect_5:chai_nvm_0_ntcinit_address
+	wire          chai_nvm_0_ntcinit_read;                                               // chai_nvm_0:ntcinit_avmm_read -> mm_interconnect_5:chai_nvm_0_ntcinit_read
+	wire    [3:0] chai_nvm_0_ntcinit_byteenable;                                         // chai_nvm_0:ntcinit_avmm_byteenable -> mm_interconnect_5:chai_nvm_0_ntcinit_byteenable
+	wire          chai_nvm_0_ntcinit_readdatavalid;                                      // mm_interconnect_5:chai_nvm_0_ntcinit_readdatavalid -> chai_nvm_0:ntcinit_avmm_readdatavalid
+	wire          chai_nvm_0_ntcinit_write;                                              // chai_nvm_0:ntcinit_avmm_write -> mm_interconnect_5:chai_nvm_0_ntcinit_write
+	wire   [31:0] chai_nvm_0_ntcinit_writedata;                                          // chai_nvm_0:ntcinit_avmm_writedata -> mm_interconnect_5:chai_nvm_0_ntcinit_writedata
+	wire    [0:0] chai_nvm_0_ntcinit_burstcount;                                         // chai_nvm_0:ntcinit_avmm_burstcount -> mm_interconnect_5:chai_nvm_0_ntcinit_burstcount
+	wire  [511:0] mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_readdata;      // pcie_bam_interpreter_1:bas_readdata_o -> mm_interconnect_5:pcie_bam_interpreter_1_AVMM_BAS_Slave_readdata
+	wire          mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_waitrequest;   // pcie_bam_interpreter_1:bas_waitrequest_o -> mm_interconnect_5:pcie_bam_interpreter_1_AVMM_BAS_Slave_waitrequest
+	wire   [63:0] mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_address;       // mm_interconnect_5:pcie_bam_interpreter_1_AVMM_BAS_Slave_address -> pcie_bam_interpreter_1:bas_address_i
+	wire          mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_read;          // mm_interconnect_5:pcie_bam_interpreter_1_AVMM_BAS_Slave_read -> pcie_bam_interpreter_1:bas_read_i
+	wire   [63:0] mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_byteenable;    // mm_interconnect_5:pcie_bam_interpreter_1_AVMM_BAS_Slave_byteenable -> pcie_bam_interpreter_1:bas_byteenable_i
+	wire          mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_readdatavalid; // pcie_bam_interpreter_1:bas_readdatavalid_o -> mm_interconnect_5:pcie_bam_interpreter_1_AVMM_BAS_Slave_readdatavalid
+	wire    [1:0] mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_response;      // pcie_bam_interpreter_1:bas_response_o -> mm_interconnect_5:pcie_bam_interpreter_1_AVMM_BAS_Slave_response
+	wire          mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_write;         // mm_interconnect_5:pcie_bam_interpreter_1_AVMM_BAS_Slave_write -> pcie_bam_interpreter_1:bas_write_i
+	wire  [511:0] mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_writedata;     // mm_interconnect_5:pcie_bam_interpreter_1_AVMM_BAS_Slave_writedata -> pcie_bam_interpreter_1:bas_writedata_i
+	wire    [3:0] mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_burstcount;    // mm_interconnect_5:pcie_bam_interpreter_1_AVMM_BAS_Slave_burstcount -> pcie_bam_interpreter_1:bas_burstcount_i
 
 	pcie_g4x8x2_chai_nvm_0 chai_nvm_0 (
-		.cfg_avmm_address           (mm_interconnect_0_chai_nvm_0_cfg_avmm_address),           //   input,   width = 16,          cfg_avmm.address
-		.cfg_avmm_write             (mm_interconnect_0_chai_nvm_0_cfg_avmm_write),             //   input,    width = 1,                  .write
-		.cfg_avmm_read              (mm_interconnect_0_chai_nvm_0_cfg_avmm_read),              //   input,    width = 1,                  .read
-		.cfg_avmm_writedata         (mm_interconnect_0_chai_nvm_0_cfg_avmm_writedata),         //   input,   width = 32,                  .writedata
-		.cfg_avmm_byteenable        (mm_interconnect_0_chai_nvm_0_cfg_avmm_byteenable),        //   input,    width = 4,                  .byteenable
-		.cfg_avmm_waitrequest       (mm_interconnect_0_chai_nvm_0_cfg_avmm_waitrequest),       //  output,    width = 1,                  .waitrequest
-		.cfg_avmm_readdata          (mm_interconnect_0_chai_nvm_0_cfg_avmm_readdata),          //  output,   width = 32,                  .readdata
-		.cfg_avmm_readdatavalid     (mm_interconnect_0_chai_nvm_0_cfg_avmm_readdatavalid),     //  output,    width = 1,                  .readdatavalid
-		.m2b_avmm_address           (mm_interconnect_0_chai_nvm_0_m2b_avmm_address),           //   input,   width = 14,          m2b_avmm.address
-		.m2b_avmm_write             (mm_interconnect_0_chai_nvm_0_m2b_avmm_write),             //   input,    width = 1,                  .write
-		.m2b_avmm_read              (mm_interconnect_0_chai_nvm_0_m2b_avmm_read),              //   input,    width = 1,                  .read
-		.m2b_avmm_writedata         (mm_interconnect_0_chai_nvm_0_m2b_avmm_writedata),         //   input,   width = 32,                  .writedata
-		.m2b_avmm_byteenable        (mm_interconnect_0_chai_nvm_0_m2b_avmm_byteenable),        //   input,    width = 4,                  .byteenable
-		.m2b_avmm_waitrequest       (mm_interconnect_0_chai_nvm_0_m2b_avmm_waitrequest),       //  output,    width = 1,                  .waitrequest
-		.m2b_avmm_readdata          (mm_interconnect_0_chai_nvm_0_m2b_avmm_readdata),          //  output,   width = 32,                  .readdata
-		.m2b_avmm_readdatavalid     (mm_interconnect_0_chai_nvm_0_m2b_avmm_readdatavalid),     //  output,    width = 1,                  .readdatavalid
-		.ssdinit_avmm_address       (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_address),       //   input,   width = 32,      ssdinit_avmm.address
-		.ssdinit_avmm_write         (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_write),         //   input,    width = 1,                  .write
-		.ssdinit_avmm_read          (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_read),          //   input,    width = 1,                  .read
-		.ssdinit_avmm_writedata     (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_writedata),     //   input,  width = 256,                  .writedata
-		.ssdinit_avmm_byteenable    (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_byteenable),    //   input,   width = 32,                  .byteenable
-		.ssdinit_avmm_burstcount    (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_burstcount),    //   input,    width = 5,                  .burstcount
-		.ssdinit_avmm_waitrequest   (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_waitrequest),   //  output,    width = 1,                  .waitrequest
-		.ssdinit_avmm_readdata      (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_readdata),      //  output,  width = 256,                  .readdata
-		.ssdinit_avmm_readdatavalid (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_readdatavalid), //  output,    width = 1,                  .readdatavalid
-		.mcdat_waitrequest          (mm_interconnect_1_chai_nvm_0_mcdat_waitrequest),          //  output,    width = 1,             mcdat.waitrequest
-		.mcdat_readdata             (mm_interconnect_1_chai_nvm_0_mcdat_readdata),             //  output,  width = 512,                  .readdata
-		.mcdat_readdatavalid        (mm_interconnect_1_chai_nvm_0_mcdat_readdatavalid),        //  output,    width = 1,                  .readdatavalid
-		.mcdat_writedata            (mm_interconnect_1_chai_nvm_0_mcdat_writedata),            //   input,  width = 512,                  .writedata
-		.mcdat_address              (mm_interconnect_1_chai_nvm_0_mcdat_address),              //   input,   width = 26,                  .address
-		.mcdat_byteenable           (mm_interconnect_1_chai_nvm_0_mcdat_byteenable),           //   input,   width = 64,                  .byteenable
-		.mcdat_read                 (mm_interconnect_1_chai_nvm_0_mcdat_read),                 //   input,    width = 1,                  .read
-		.mcdat_write                (mm_interconnect_1_chai_nvm_0_mcdat_write),                //   input,    width = 1,                  .write
+		.cfg_avmm_address           (mm_interconnect_2_chai_nvm_0_cfg_avmm_address),           //   input,   width = 16,          cfg_avmm.address
+		.cfg_avmm_write             (mm_interconnect_2_chai_nvm_0_cfg_avmm_write),             //   input,    width = 1,                  .write
+		.cfg_avmm_read              (mm_interconnect_2_chai_nvm_0_cfg_avmm_read),              //   input,    width = 1,                  .read
+		.cfg_avmm_writedata         (mm_interconnect_2_chai_nvm_0_cfg_avmm_writedata),         //   input,   width = 32,                  .writedata
+		.cfg_avmm_byteenable        (mm_interconnect_2_chai_nvm_0_cfg_avmm_byteenable),        //   input,    width = 4,                  .byteenable
+		.cfg_avmm_waitrequest       (mm_interconnect_2_chai_nvm_0_cfg_avmm_waitrequest),       //  output,    width = 1,                  .waitrequest
+		.cfg_avmm_readdata          (mm_interconnect_2_chai_nvm_0_cfg_avmm_readdata),          //  output,   width = 32,                  .readdata
+		.cfg_avmm_readdatavalid     (mm_interconnect_2_chai_nvm_0_cfg_avmm_readdatavalid),     //  output,    width = 1,                  .readdatavalid
+		.m2b_avmm_address           (mm_interconnect_2_chai_nvm_0_m2b_avmm_address),           //   input,   width = 14,          m2b_avmm.address
+		.m2b_avmm_write             (mm_interconnect_2_chai_nvm_0_m2b_avmm_write),             //   input,    width = 1,                  .write
+		.m2b_avmm_read              (mm_interconnect_2_chai_nvm_0_m2b_avmm_read),              //   input,    width = 1,                  .read
+		.m2b_avmm_writedata         (mm_interconnect_2_chai_nvm_0_m2b_avmm_writedata),         //   input,   width = 32,                  .writedata
+		.m2b_avmm_byteenable        (mm_interconnect_2_chai_nvm_0_m2b_avmm_byteenable),        //   input,    width = 4,                  .byteenable
+		.m2b_avmm_waitrequest       (mm_interconnect_2_chai_nvm_0_m2b_avmm_waitrequest),       //  output,    width = 1,                  .waitrequest
+		.m2b_avmm_readdata          (mm_interconnect_2_chai_nvm_0_m2b_avmm_readdata),          //  output,   width = 32,                  .readdata
+		.m2b_avmm_readdatavalid     (mm_interconnect_2_chai_nvm_0_m2b_avmm_readdatavalid),     //  output,    width = 1,                  .readdatavalid
+		.ssdinit_avmm_address       (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_address),       //   input,   width = 32,      ssdinit_avmm.address
+		.ssdinit_avmm_write         (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_write),         //   input,    width = 1,                  .write
+		.ssdinit_avmm_read          (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_read),          //   input,    width = 1,                  .read
+		.ssdinit_avmm_writedata     (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_writedata),     //   input,  width = 256,                  .writedata
+		.ssdinit_avmm_byteenable    (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_byteenable),    //   input,   width = 32,                  .byteenable
+		.ssdinit_avmm_burstcount    (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_burstcount),    //   input,    width = 5,                  .burstcount
+		.ssdinit_avmm_waitrequest   (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_waitrequest),   //  output,    width = 1,                  .waitrequest
+		.ssdinit_avmm_readdata      (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_readdata),      //  output,  width = 256,                  .readdata
+		.ssdinit_avmm_readdatavalid (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_readdatavalid), //  output,    width = 1,                  .readdatavalid
+		.mcdat_waitrequest          (mm_interconnect_3_chai_nvm_0_mcdat_waitrequest),          //  output,    width = 1,             mcdat.waitrequest
+		.mcdat_readdata             (mm_interconnect_3_chai_nvm_0_mcdat_readdata),             //  output,  width = 512,                  .readdata
+		.mcdat_readdatavalid        (mm_interconnect_3_chai_nvm_0_mcdat_readdatavalid),        //  output,    width = 1,                  .readdatavalid
+		.mcdat_writedata            (mm_interconnect_3_chai_nvm_0_mcdat_writedata),            //   input,  width = 512,                  .writedata
+		.mcdat_address              (mm_interconnect_3_chai_nvm_0_mcdat_address),              //   input,   width = 26,                  .address
+		.mcdat_byteenable           (mm_interconnect_3_chai_nvm_0_mcdat_byteenable),           //   input,   width = 64,                  .byteenable
+		.mcdat_read                 (mm_interconnect_3_chai_nvm_0_mcdat_read),                 //   input,    width = 1,                  .read
+		.mcdat_write                (mm_interconnect_3_chai_nvm_0_mcdat_write),                //   input,    width = 1,                  .write
 		.csr_clk                    (intel_pcie_rtile_mcdma_0_app_clk_clk),                    //   input,    width = 1,         clock_csr.clk
 		.core_clk_250m              (intel_pcie_rtile_mcdma_0_app_clk_clk),                    //   input,    width = 1,        clock_pcie.clk
 		.core_clk_200m              (intel_pcie_rtile_mcdma_0_app_clk_clk),                    //   input,    width = 1,          clock_mc.clk
@@ -282,23 +321,23 @@ module pcie_g4x8x2 (
 		.bas_vfnum_i                  (),                                                                      //   input,   width = 11,                       .vfnum
 		.bas_waitrequest_o            (),                                                                      //  output,    width = 1,           p0_bas_slave.waitrequest
 		.bas_address_i                (),                                                                      //   input,   width = 64,                       .address
-		.bas_byteenable_i             (),                                                                      //   input,   width = 32,                       .byteenable
+		.bas_byteenable_i             (),                                                                      //   input,   width = 64,                       .byteenable
 		.bas_read_i                   (),                                                                      //   input,    width = 1,                       .read
-		.bas_readdata_o               (),                                                                      //  output,  width = 256,                       .readdata
+		.bas_readdata_o               (),                                                                      //  output,  width = 512,                       .readdata
 		.bas_readdatavalid_o          (),                                                                      //  output,    width = 1,                       .readdatavalid
 		.bas_write_i                  (),                                                                      //   input,    width = 1,                       .write
-		.bas_writedata_i              (),                                                                      //   input,  width = 256,                       .writedata
+		.bas_writedata_i              (),                                                                      //   input,  width = 512,                       .writedata
 		.bas_burstcount_i             (),                                                                      //   input,    width = 5,                       .burstcount
 		.bas_response_o               (),                                                                      //  output,    width = 2,                       .response
-		.bam_waitrequest_i            (),                                                                      //   input,    width = 1,          p0_bam_master.waitrequest
-		.bam_address_o                (),                                                                      //  output,   width = 41,                       .address
-		.bam_byteenable_o             (),                                                                      //  output,   width = 32,                       .byteenable
-		.bam_read_o                   (),                                                                      //  output,    width = 1,                       .read
-		.bam_readdata_i               (),                                                                      //   input,  width = 256,                       .readdata
-		.bam_readdatavalid_i          (),                                                                      //   input,    width = 1,                       .readdatavalid
-		.bam_write_o                  (),                                                                      //  output,    width = 1,                       .write
-		.bam_writedata_o              (),                                                                      //  output,  width = 256,                       .writedata
-		.bam_burstcount_o             (),                                                                      //  output,    width = 5,                       .burstcount
+		.bam_waitrequest_i            (intel_pcie_rtile_mcdma_0_p0_bam_master_waitrequest),                    //   input,    width = 1,          p0_bam_master.waitrequest
+		.bam_address_o                (intel_pcie_rtile_mcdma_0_p0_bam_master_address),                        //  output,   width = 41,                       .address
+		.bam_byteenable_o             (intel_pcie_rtile_mcdma_0_p0_bam_master_byteenable),                     //  output,   width = 64,                       .byteenable
+		.bam_read_o                   (intel_pcie_rtile_mcdma_0_p0_bam_master_read),                           //  output,    width = 1,                       .read
+		.bam_readdata_i               (intel_pcie_rtile_mcdma_0_p0_bam_master_readdata),                       //   input,  width = 512,                       .readdata
+		.bam_readdatavalid_i          (intel_pcie_rtile_mcdma_0_p0_bam_master_readdatavalid),                  //   input,    width = 1,                       .readdatavalid
+		.bam_write_o                  (intel_pcie_rtile_mcdma_0_p0_bam_master_write),                          //  output,    width = 1,                       .write
+		.bam_writedata_o              (intel_pcie_rtile_mcdma_0_p0_bam_master_writedata),                      //  output,  width = 512,                       .writedata
+		.bam_burstcount_o             (intel_pcie_rtile_mcdma_0_p0_bam_master_burstcount),                     //  output,    width = 5,                       .burstcount
 		.p0_app_slow_reset_status_n   (),                                                                      //  output,    width = 1, p0_slow_reset_status_n.reset_n
 		.p0_link_up_o                 (),                                                                      //  output,    width = 1,          p0_hip_status.link_up
 		.p0_dl_up_o                   (),                                                                      //  output,    width = 1,                       .dl_up
@@ -387,67 +426,69 @@ module pcie_g4x8x2 (
 		.p1_bas_vfactive_i            (pcie_bam_interpreter_1_avmm_bas_conduit_vfenable),                      //   input,    width = 1,         p1_bas_conduit.vfenable
 		.p1_bas_pfnum_i               (pcie_bam_interpreter_1_avmm_bas_conduit_pfnum),                         //   input,    width = 3,                       .pfnum
 		.p1_bas_vfnum_i               (pcie_bam_interpreter_1_avmm_bas_conduit_vfnum),                         //   input,   width = 11,                       .vfnum
-		.p1_bas_waitrequest_o         (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_waitrequest),   //  output,    width = 1,           p1_bas_slave.waitrequest
-		.p1_bas_address_i             (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_address),       //   input,   width = 64,                       .address
-		.p1_bas_byteenable_i          (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_byteenable),    //   input,   width = 32,                       .byteenable
-		.p1_bas_read_i                (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_read),          //   input,    width = 1,                       .read
-		.p1_bas_readdata_o            (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_readdata),      //  output,  width = 256,                       .readdata
-		.p1_bas_readdatavalid_o       (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_readdatavalid), //  output,    width = 1,                       .readdatavalid
-		.p1_bas_write_i               (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_write),         //   input,    width = 1,                       .write
-		.p1_bas_writedata_i           (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_writedata),     //   input,  width = 256,                       .writedata
-		.p1_bas_burstcount_i          (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_burstcount),    //   input,    width = 5,                       .burstcount
-		.p1_bas_response_o            (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_response),      //  output,    width = 2,                       .response
-		.p1_bam_waitrequest_i         (),                                                                      //   input,    width = 1,          p1_bam_master.waitrequest
-		.p1_bam_address_o             (),                                                                      //  output,   width = 40,                       .address
-		.p1_bam_byteenable_o          (),                                                                      //  output,   width = 32,                       .byteenable
-		.p1_bam_read_o                (),                                                                      //  output,    width = 1,                       .read
-		.p1_bam_readdata_i            (),                                                                      //   input,  width = 256,                       .readdata
-		.p1_bam_readdatavalid_i       (),                                                                      //   input,    width = 1,                       .readdatavalid
-		.p1_bam_write_o               (),                                                                      //  output,    width = 1,                       .write
-		.p1_bam_writedata_o           (),                                                                      //  output,  width = 256,                       .writedata
-		.p1_bam_burstcount_o          ()                                                                       //  output,    width = 5,                       .burstcount
+		.p1_bas_waitrequest_o         (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_waitrequest),   //  output,    width = 1,           p1_bas_slave.waitrequest
+		.p1_bas_address_i             (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_address),       //   input,   width = 64,                       .address
+		.p1_bas_byteenable_i          (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_byteenable),    //   input,   width = 64,                       .byteenable
+		.p1_bas_read_i                (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_read),          //   input,    width = 1,                       .read
+		.p1_bas_readdata_o            (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_readdata),      //  output,  width = 512,                       .readdata
+		.p1_bas_readdatavalid_o       (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_readdatavalid), //  output,    width = 1,                       .readdatavalid
+		.p1_bas_write_i               (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_write),         //   input,    width = 1,                       .write
+		.p1_bas_writedata_i           (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_writedata),     //   input,  width = 512,                       .writedata
+		.p1_bas_burstcount_i          (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_burstcount),    //   input,    width = 5,                       .burstcount
+		.p1_bas_response_o            (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_response),      //  output,    width = 2,                       .response
+		.p1_bam_waitrequest_i         (intel_pcie_rtile_mcdma_0_p1_bam_master_waitrequest),                    //   input,    width = 1,          p1_bam_master.waitrequest
+		.p1_bam_address_o             (intel_pcie_rtile_mcdma_0_p1_bam_master_address_lo),                     //  output,   width = 32,                       .address
+		.p1_bam_byteenable_o          (intel_pcie_rtile_mcdma_0_p1_bam_master_byteenable),                     //  output,   width = 64,                       .byteenable
+		.p1_bam_read_o                (intel_pcie_rtile_mcdma_0_p1_bam_master_read),                           //  output,    width = 1,                       .read
+		.p1_bam_readdata_i            (intel_pcie_rtile_mcdma_0_p1_bam_master_readdata),                       //   input,  width = 512,                       .readdata
+		.p1_bam_readdatavalid_i       (intel_pcie_rtile_mcdma_0_p1_bam_master_readdatavalid),                  //   input,    width = 1,                       .readdatavalid
+		.p1_bam_write_o               (intel_pcie_rtile_mcdma_0_p1_bam_master_write),                          //  output,    width = 1,                       .write
+		.p1_bam_writedata_o           (intel_pcie_rtile_mcdma_0_p1_bam_master_writedata),                      //  output,  width = 512,                       .writedata
+		.p1_bam_burstcount_o          (intel_pcie_rtile_mcdma_0_p1_bam_master_burstcount)                      //  output,    width = 5,                       .burstcount
 	);
 
+	assign intel_pcie_rtile_mcdma_0_p1_bam_master_address = {8'b0, intel_pcie_rtile_mcdma_0_p1_bam_master_address_lo};
+
 	pcie_g4x8x2_pcie_bam_interpreter_0 pcie_bam_interpreter_0 (
-		.clk_i               (intel_pcie_rtile_mcdma_0_app_clk_clk),                 //   input,    width = 1,            clock.clk
-		.reset_i             (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),    //   input,    width = 1,            reset.reset
-		.bam_read_i          (),                                                     //   input,    width = 1,   AVMM_BAM_Slave.read
-		.bam_write_i         (),                                                     //   input,    width = 1,                 .write
-		.bam_address_i       (),                                                     //   input,   width = 41,                 .address
-		.bam_burstcount_i    (),                                                     //   input,    width = 4,                 .burstcount
-		.bam_byteenable_i    (),                                                     //   input,   width = 32,                 .byteenable
-		.bam_writedata_i     (),                                                     //   input,  width = 256,                 .writedata
-		.bam_waitrequest_o   (),                                                     //  output,    width = 1,                 .waitrequest
-		.bam_readdata_o      (),                                                     //  output,  width = 256,                 .readdata
-		.bam_readdatavalid_o (),                                                     //  output,    width = 1,                 .readdatavalid
-		.bam_response_o      (),                                                     //  output,    width = 2,                 .response
-		.bam_vfactive_o      (),                                                     //  output,    width = 1, AVMM_BAM_Conduit.vfenable
-		.bam_pfnum_o         (),                                                     //  output,    width = 1,                 .pfnum
-		.bam_vfnum_o         (),                                                     //  output,    width = 1,                 .vfnum
-		.bam_read_o          (pcie_bam_interpreter_0_avmm_bam_master_read),          //  output,    width = 1,  AVMM_BAM_Master.read
-		.bam_write_o         (pcie_bam_interpreter_0_avmm_bam_master_write),         //  output,    width = 1,                 .write
-		.bam_address_o       (pcie_bam_interpreter_0_avmm_bam_master_address),       //  output,   width = 34,                 .address
-		.bam_burstcount_o    (pcie_bam_interpreter_0_avmm_bam_master_burstcount),    //  output,    width = 4,                 .burstcount
-		.bam_byteenable_o    (pcie_bam_interpreter_0_avmm_bam_master_byteenable),    //  output,   width = 32,                 .byteenable
-		.bam_writedata_o     (pcie_bam_interpreter_0_avmm_bam_master_writedata),     //  output,  width = 256,                 .writedata
-		.bam_waitrequest_i   (pcie_bam_interpreter_0_avmm_bam_master_waitrequest),   //   input,    width = 1,                 .waitrequest
-		.bam_readdata_i      (pcie_bam_interpreter_0_avmm_bam_master_readdata),      //   input,  width = 256,                 .readdata
-		.bam_readdatavalid_i (pcie_bam_interpreter_0_avmm_bam_master_readdatavalid)  //   input,    width = 1,                 .readdatavalid
+		.clk_i               (intel_pcie_rtile_mcdma_0_app_clk_clk),                                  //   input,    width = 1,            clock.clk
+		.reset_i             (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),                     //   input,    width = 1,            reset.reset
+		.bam_read_i          (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_read),          //   input,    width = 1,   AVMM_BAM_Slave.read
+		.bam_write_i         (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_write),         //   input,    width = 1,                 .write
+		.bam_address_i       (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_address),       //   input,   width = 41,                 .address
+		.bam_burstcount_i    (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_burstcount),    //   input,    width = 4,                 .burstcount
+		.bam_byteenable_i    (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_byteenable),    //   input,   width = 64,                 .byteenable
+		.bam_writedata_i     (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_writedata),     //   input,  width = 512,                 .writedata
+		.bam_waitrequest_o   (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_waitrequest),   //  output,    width = 1,                 .waitrequest
+		.bam_readdata_o      (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_readdata),      //  output,  width = 512,                 .readdata
+		.bam_readdatavalid_o (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_readdatavalid), //  output,    width = 1,                 .readdatavalid
+		.bam_response_o      (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_response),      //  output,    width = 2,                 .response
+		.bam_vfactive_o      (),                                                                      //  output,    width = 1, AVMM_BAM_Conduit.vfenable
+		.bam_pfnum_o         (),                                                                      //  output,    width = 1,                 .pfnum
+		.bam_vfnum_o         (),                                                                      //  output,    width = 1,                 .vfnum
+		.bam_read_o          (pcie_bam_interpreter_0_avmm_bam_master_read),                           //  output,    width = 1,  AVMM_BAM_Master.read
+		.bam_write_o         (pcie_bam_interpreter_0_avmm_bam_master_write),                          //  output,    width = 1,                 .write
+		.bam_address_o       (pcie_bam_interpreter_0_avmm_bam_master_address),                        //  output,   width = 34,                 .address
+		.bam_burstcount_o    (pcie_bam_interpreter_0_avmm_bam_master_burstcount),                     //  output,    width = 4,                 .burstcount
+		.bam_byteenable_o    (pcie_bam_interpreter_0_avmm_bam_master_byteenable),                     //  output,   width = 64,                 .byteenable
+		.bam_writedata_o     (pcie_bam_interpreter_0_avmm_bam_master_writedata),                      //  output,  width = 512,                 .writedata
+		.bam_waitrequest_i   (pcie_bam_interpreter_0_avmm_bam_master_waitrequest),                    //   input,    width = 1,                 .waitrequest
+		.bam_readdata_i      (pcie_bam_interpreter_0_avmm_bam_master_readdata),                       //   input,  width = 512,                 .readdata
+		.bam_readdatavalid_i (pcie_bam_interpreter_0_avmm_bam_master_readdatavalid)                   //   input,    width = 1,                 .readdatavalid
 	);
 
 	pcie_g4x8x2_pcie_bam_interpreter_1 pcie_bam_interpreter_1 (
 		.clk_i               (intel_pcie_rtile_mcdma_0_app_clk_clk),                                  //   input,    width = 1,            clock.clk
 		.reset_i             (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),                     //   input,    width = 1,            reset.reset
-		.bam_read_i          (),                                                                      //   input,    width = 1,   AVMM_BAM_Slave.read
-		.bam_write_i         (),                                                                      //   input,    width = 1,                 .write
-		.bam_address_i       (),                                                                      //   input,   width = 40,                 .address
-		.bam_burstcount_i    (),                                                                      //   input,    width = 4,                 .burstcount
-		.bam_byteenable_i    (),                                                                      //   input,   width = 32,                 .byteenable
-		.bam_writedata_i     (),                                                                      //   input,  width = 256,                 .writedata
-		.bam_waitrequest_o   (),                                                                      //  output,    width = 1,                 .waitrequest
-		.bam_readdata_o      (),                                                                      //  output,  width = 256,                 .readdata
-		.bam_readdatavalid_o (),                                                                      //  output,    width = 1,                 .readdatavalid
-		.bam_response_o      (),                                                                      //  output,    width = 2,                 .response
+		.bam_read_i          (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_read),          //   input,    width = 1,   AVMM_BAM_Slave.read
+		.bam_write_i         (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_write),         //   input,    width = 1,                 .write
+		.bam_address_i       (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_address),       //   input,   width = 40,                 .address
+		.bam_burstcount_i    (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_burstcount),    //   input,    width = 4,                 .burstcount
+		.bam_byteenable_i    (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_byteenable),    //   input,   width = 64,                 .byteenable
+		.bam_writedata_i     (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_writedata),     //   input,  width = 512,                 .writedata
+		.bam_waitrequest_o   (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_waitrequest),   //  output,    width = 1,                 .waitrequest
+		.bam_readdata_o      (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_readdata),      //  output,  width = 512,                 .readdata
+		.bam_readdatavalid_o (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_readdatavalid), //  output,    width = 1,                 .readdatavalid
+		.bam_response_o      (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_response),      //  output,    width = 2,                 .response
 		.bam_vfactive_o      (),                                                                      //  output,    width = 1, AVMM_BAM_Conduit.vfenable
 		.bam_pfnum_o         (),                                                                      //  output,    width = 1,                 .pfnum
 		.bam_vfnum_o         (),                                                                      //  output,    width = 1,                 .vfnum
@@ -455,21 +496,21 @@ module pcie_g4x8x2 (
 		.bam_write_o         (pcie_bam_interpreter_1_avmm_bam_master_write),                          //  output,    width = 1,                 .write
 		.bam_address_o       (pcie_bam_interpreter_1_avmm_bam_master_address),                        //  output,   width = 34,                 .address
 		.bam_burstcount_o    (pcie_bam_interpreter_1_avmm_bam_master_burstcount),                     //  output,    width = 4,                 .burstcount
-		.bam_byteenable_o    (pcie_bam_interpreter_1_avmm_bam_master_byteenable),                     //  output,   width = 32,                 .byteenable
-		.bam_writedata_o     (pcie_bam_interpreter_1_avmm_bam_master_writedata),                      //  output,  width = 256,                 .writedata
+		.bam_byteenable_o    (pcie_bam_interpreter_1_avmm_bam_master_byteenable),                     //  output,   width = 64,                 .byteenable
+		.bam_writedata_o     (pcie_bam_interpreter_1_avmm_bam_master_writedata),                      //  output,  width = 512,                 .writedata
 		.bam_waitrequest_i   (pcie_bam_interpreter_1_avmm_bam_master_waitrequest),                    //   input,    width = 1,                 .waitrequest
-		.bam_readdata_i      (pcie_bam_interpreter_1_avmm_bam_master_readdata),                       //   input,  width = 256,                 .readdata
+		.bam_readdata_i      (pcie_bam_interpreter_1_avmm_bam_master_readdata),                       //   input,  width = 512,                 .readdata
 		.bam_readdatavalid_i (pcie_bam_interpreter_1_avmm_bam_master_readdatavalid),                  //   input,    width = 1,                 .readdatavalid
-		.bas_read_i          (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_read),          //   input,    width = 1,   AVMM_BAS_Slave.read
-		.bas_write_i         (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_write),         //   input,    width = 1,                 .write
-		.bas_address_i       (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_address),       //   input,   width = 64,                 .address
-		.bas_burstcount_i    (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_burstcount),    //   input,    width = 4,                 .burstcount
-		.bas_byteenable_i    (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_byteenable),    //   input,   width = 32,                 .byteenable
-		.bas_writedata_i     (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_writedata),     //   input,  width = 256,                 .writedata
-		.bas_waitrequest_o   (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_waitrequest),   //  output,    width = 1,                 .waitrequest
-		.bas_readdata_o      (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_readdata),      //  output,  width = 256,                 .readdata
-		.bas_readdatavalid_o (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_readdatavalid), //  output,    width = 1,                 .readdatavalid
-		.bas_response_o      (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_response),      //  output,    width = 2,                 .response
+		.bas_read_i          (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_read),          //   input,    width = 1,   AVMM_BAS_Slave.read
+		.bas_write_i         (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_write),         //   input,    width = 1,                 .write
+		.bas_address_i       (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_address),       //   input,   width = 64,                 .address
+		.bas_burstcount_i    (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_burstcount),    //   input,    width = 4,                 .burstcount
+		.bas_byteenable_i    (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_byteenable),    //   input,   width = 64,                 .byteenable
+		.bas_writedata_i     (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_writedata),     //   input,  width = 512,                 .writedata
+		.bas_waitrequest_o   (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_waitrequest),   //  output,    width = 1,                 .waitrequest
+		.bas_readdata_o      (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_readdata),      //  output,  width = 512,                 .readdata
+		.bas_readdatavalid_o (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_readdatavalid), //  output,    width = 1,                 .readdatavalid
+		.bas_response_o      (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_response),      //  output,    width = 2,                 .response
 		.bas_vfactive_o      (pcie_bam_interpreter_1_avmm_bas_conduit_vfenable),                      //  output,    width = 1, AVMM_BAS_Conduit.vfenable
 		.bas_pfnum_o         (pcie_bam_interpreter_1_avmm_bas_conduit_pfnum),                         //  output,    width = 3,                 .pfnum
 		.bas_vfnum_o         (pcie_bam_interpreter_1_avmm_bas_conduit_vfnum),                         //  output,   width = 11,                 .vfnum
@@ -477,10 +518,10 @@ module pcie_g4x8x2 (
 		.bas_write_o         (pcie_bam_interpreter_1_avmm_bas_master_write),                          //  output,    width = 1,                 .write
 		.bas_address_o       (pcie_bam_interpreter_1_avmm_bas_master_address),                        //  output,   width = 64,                 .address
 		.bas_burstcount_o    (pcie_bam_interpreter_1_avmm_bas_master_burstcount),                     //  output,    width = 4,                 .burstcount
-		.bas_byteenable_o    (pcie_bam_interpreter_1_avmm_bas_master_byteenable),                     //  output,   width = 32,                 .byteenable
-		.bas_writedata_o     (pcie_bam_interpreter_1_avmm_bas_master_writedata),                      //  output,  width = 256,                 .writedata
+		.bas_byteenable_o    (pcie_bam_interpreter_1_avmm_bas_master_byteenable),                     //  output,   width = 64,                 .byteenable
+		.bas_writedata_o     (pcie_bam_interpreter_1_avmm_bas_master_writedata),                      //  output,  width = 512,                 .writedata
 		.bas_waitrequest_i   (pcie_bam_interpreter_1_avmm_bas_master_waitrequest),                    //   input,    width = 1,                 .waitrequest
-		.bas_readdata_i      (pcie_bam_interpreter_1_avmm_bas_master_readdata),                       //   input,  width = 256,                 .readdata
+		.bas_readdata_i      (pcie_bam_interpreter_1_avmm_bas_master_readdata),                       //   input,  width = 512,                 .readdata
 		.bas_readdatavalid_i (pcie_bam_interpreter_1_avmm_bas_master_readdatavalid)                   //   input,    width = 1,                 .readdatavalid
 	);
 
@@ -494,95 +535,145 @@ module pcie_g4x8x2 (
 		.ninit_done (s10_user_rst_clkgate_0_ninit_done_reset)  //  output,  width = 1, ninit_done.reset
 	);
 
-	pcie_g4x8x2_altera_mm_interconnect_1920_5zccr7y mm_interconnect_0 (
+	pcie_g4x8x2_altera_mm_interconnect_1920_mfzf5va mm_interconnect_0 (
+		.intel_pcie_rtile_mcdma_0_p0_bam_master_address                                      (intel_pcie_rtile_mcdma_0_p0_bam_master_address),                        //   input,   width = 41,                                        intel_pcie_rtile_mcdma_0_p0_bam_master.address
+		.intel_pcie_rtile_mcdma_0_p0_bam_master_waitrequest                                  (intel_pcie_rtile_mcdma_0_p0_bam_master_waitrequest),                    //  output,    width = 1,                                                                              .waitrequest
+		.intel_pcie_rtile_mcdma_0_p0_bam_master_burstcount                                   (intel_pcie_rtile_mcdma_0_p0_bam_master_burstcount),                     //   input,    width = 5,                                                                              .burstcount
+		.intel_pcie_rtile_mcdma_0_p0_bam_master_byteenable                                   (intel_pcie_rtile_mcdma_0_p0_bam_master_byteenable),                     //   input,   width = 64,                                                                              .byteenable
+		.intel_pcie_rtile_mcdma_0_p0_bam_master_read                                         (intel_pcie_rtile_mcdma_0_p0_bam_master_read),                           //   input,    width = 1,                                                                              .read
+		.intel_pcie_rtile_mcdma_0_p0_bam_master_readdata                                     (intel_pcie_rtile_mcdma_0_p0_bam_master_readdata),                       //  output,  width = 512,                                                                              .readdata
+		.intel_pcie_rtile_mcdma_0_p0_bam_master_readdatavalid                                (intel_pcie_rtile_mcdma_0_p0_bam_master_readdatavalid),                  //  output,    width = 1,                                                                              .readdatavalid
+		.intel_pcie_rtile_mcdma_0_p0_bam_master_write                                        (intel_pcie_rtile_mcdma_0_p0_bam_master_write),                          //   input,    width = 1,                                                                              .write
+		.intel_pcie_rtile_mcdma_0_p0_bam_master_writedata                                    (intel_pcie_rtile_mcdma_0_p0_bam_master_writedata),                      //   input,  width = 512,                                                                              .writedata
+		.pcie_bam_interpreter_0_AVMM_BAM_Slave_address                                       (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_address),       //  output,   width = 41,                                         pcie_bam_interpreter_0_AVMM_BAM_Slave.address
+		.pcie_bam_interpreter_0_AVMM_BAM_Slave_write                                         (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_write),         //  output,    width = 1,                                                                              .write
+		.pcie_bam_interpreter_0_AVMM_BAM_Slave_read                                          (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_read),          //  output,    width = 1,                                                                              .read
+		.pcie_bam_interpreter_0_AVMM_BAM_Slave_readdata                                      (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_readdata),      //   input,  width = 512,                                                                              .readdata
+		.pcie_bam_interpreter_0_AVMM_BAM_Slave_writedata                                     (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_writedata),     //  output,  width = 512,                                                                              .writedata
+		.pcie_bam_interpreter_0_AVMM_BAM_Slave_burstcount                                    (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_burstcount),    //  output,    width = 4,                                                                              .burstcount
+		.pcie_bam_interpreter_0_AVMM_BAM_Slave_byteenable                                    (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_byteenable),    //  output,   width = 64,                                                                              .byteenable
+		.pcie_bam_interpreter_0_AVMM_BAM_Slave_readdatavalid                                 (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_readdatavalid), //   input,    width = 1,                                                                              .readdatavalid
+		.pcie_bam_interpreter_0_AVMM_BAM_Slave_waitrequest                                   (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_waitrequest),   //   input,    width = 1,                                                                              .waitrequest
+		.pcie_bam_interpreter_0_AVMM_BAM_Slave_response                                      (mm_interconnect_0_pcie_bam_interpreter_0_avmm_bam_slave_response),      //   input,    width = 2,                                                                              .response
+		.pcie_bam_interpreter_0_reset_reset_bridge_in_reset_reset                            (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),                     //   input,    width = 1,                            pcie_bam_interpreter_0_reset_reset_bridge_in_reset.reset
+		.intel_pcie_rtile_mcdma_0_p0_bam_master_translator_reset_reset_bridge_in_reset_reset (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),                     //   input,    width = 1, intel_pcie_rtile_mcdma_0_p0_bam_master_translator_reset_reset_bridge_in_reset.reset
+		.intel_pcie_rtile_mcdma_0_app_clk_clk                                                (intel_pcie_rtile_mcdma_0_app_clk_clk)                                   //   input,    width = 1,                                              intel_pcie_rtile_mcdma_0_app_clk.clk
+	);
+
+	pcie_g4x8x2_altera_mm_interconnect_1920_amelouy mm_interconnect_1 (
+		.intel_pcie_rtile_mcdma_0_p1_bam_master_address                                      (intel_pcie_rtile_mcdma_0_p1_bam_master_address),                        //   input,   width = 40,                                        intel_pcie_rtile_mcdma_0_p1_bam_master.address
+		.intel_pcie_rtile_mcdma_0_p1_bam_master_waitrequest                                  (intel_pcie_rtile_mcdma_0_p1_bam_master_waitrequest),                    //  output,    width = 1,                                                                              .waitrequest
+		.intel_pcie_rtile_mcdma_0_p1_bam_master_burstcount                                   (intel_pcie_rtile_mcdma_0_p1_bam_master_burstcount),                     //   input,    width = 5,                                                                              .burstcount
+		.intel_pcie_rtile_mcdma_0_p1_bam_master_byteenable                                   (intel_pcie_rtile_mcdma_0_p1_bam_master_byteenable),                     //   input,   width = 64,                                                                              .byteenable
+		.intel_pcie_rtile_mcdma_0_p1_bam_master_read                                         (intel_pcie_rtile_mcdma_0_p1_bam_master_read),                           //   input,    width = 1,                                                                              .read
+		.intel_pcie_rtile_mcdma_0_p1_bam_master_readdata                                     (intel_pcie_rtile_mcdma_0_p1_bam_master_readdata),                       //  output,  width = 512,                                                                              .readdata
+		.intel_pcie_rtile_mcdma_0_p1_bam_master_readdatavalid                                (intel_pcie_rtile_mcdma_0_p1_bam_master_readdatavalid),                  //  output,    width = 1,                                                                              .readdatavalid
+		.intel_pcie_rtile_mcdma_0_p1_bam_master_write                                        (intel_pcie_rtile_mcdma_0_p1_bam_master_write),                          //   input,    width = 1,                                                                              .write
+		.intel_pcie_rtile_mcdma_0_p1_bam_master_writedata                                    (intel_pcie_rtile_mcdma_0_p1_bam_master_writedata),                      //   input,  width = 512,                                                                              .writedata
+		.pcie_bam_interpreter_1_AVMM_BAM_Slave_address                                       (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_address),       //  output,   width = 40,                                         pcie_bam_interpreter_1_AVMM_BAM_Slave.address
+		.pcie_bam_interpreter_1_AVMM_BAM_Slave_write                                         (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_write),         //  output,    width = 1,                                                                              .write
+		.pcie_bam_interpreter_1_AVMM_BAM_Slave_read                                          (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_read),          //  output,    width = 1,                                                                              .read
+		.pcie_bam_interpreter_1_AVMM_BAM_Slave_readdata                                      (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_readdata),      //   input,  width = 512,                                                                              .readdata
+		.pcie_bam_interpreter_1_AVMM_BAM_Slave_writedata                                     (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_writedata),     //  output,  width = 512,                                                                              .writedata
+		.pcie_bam_interpreter_1_AVMM_BAM_Slave_burstcount                                    (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_burstcount),    //  output,    width = 4,                                                                              .burstcount
+		.pcie_bam_interpreter_1_AVMM_BAM_Slave_byteenable                                    (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_byteenable),    //  output,   width = 64,                                                                              .byteenable
+		.pcie_bam_interpreter_1_AVMM_BAM_Slave_readdatavalid                                 (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_readdatavalid), //   input,    width = 1,                                                                              .readdatavalid
+		.pcie_bam_interpreter_1_AVMM_BAM_Slave_waitrequest                                   (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_waitrequest),   //   input,    width = 1,                                                                              .waitrequest
+		.pcie_bam_interpreter_1_AVMM_BAM_Slave_response                                      (mm_interconnect_1_pcie_bam_interpreter_1_avmm_bam_slave_response),      //   input,    width = 2,                                                                              .response
+		.pcie_bam_interpreter_1_reset_reset_bridge_in_reset_reset                            (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),                     //   input,    width = 1,                            pcie_bam_interpreter_1_reset_reset_bridge_in_reset.reset
+		.intel_pcie_rtile_mcdma_0_p1_bam_master_translator_reset_reset_bridge_in_reset_reset (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),                     //   input,    width = 1, intel_pcie_rtile_mcdma_0_p1_bam_master_translator_reset_reset_bridge_in_reset.reset
+		.intel_pcie_rtile_mcdma_0_app_clk_clk                                                (intel_pcie_rtile_mcdma_0_app_clk_clk)                                   //   input,    width = 1,                                              intel_pcie_rtile_mcdma_0_app_clk.clk
+	);
+
+	pcie_g4x8x2_altera_mm_interconnect_1920_alojqha mm_interconnect_2 (
 		.pcie_bam_interpreter_1_AVMM_BAM_Master_address                                      (pcie_bam_interpreter_1_avmm_bam_master_address),          //   input,   width = 34,                                        pcie_bam_interpreter_1_AVMM_BAM_Master.address
 		.pcie_bam_interpreter_1_AVMM_BAM_Master_waitrequest                                  (pcie_bam_interpreter_1_avmm_bam_master_waitrequest),      //  output,    width = 1,                                                                              .waitrequest
 		.pcie_bam_interpreter_1_AVMM_BAM_Master_burstcount                                   (pcie_bam_interpreter_1_avmm_bam_master_burstcount),       //   input,    width = 4,                                                                              .burstcount
-		.pcie_bam_interpreter_1_AVMM_BAM_Master_byteenable                                   (pcie_bam_interpreter_1_avmm_bam_master_byteenable),       //   input,   width = 32,                                                                              .byteenable
+		.pcie_bam_interpreter_1_AVMM_BAM_Master_byteenable                                   (pcie_bam_interpreter_1_avmm_bam_master_byteenable),       //   input,   width = 64,                                                                              .byteenable
 		.pcie_bam_interpreter_1_AVMM_BAM_Master_read                                         (pcie_bam_interpreter_1_avmm_bam_master_read),             //   input,    width = 1,                                                                              .read
-		.pcie_bam_interpreter_1_AVMM_BAM_Master_readdata                                     (pcie_bam_interpreter_1_avmm_bam_master_readdata),         //  output,  width = 256,                                                                              .readdata
+		.pcie_bam_interpreter_1_AVMM_BAM_Master_readdata                                     (pcie_bam_interpreter_1_avmm_bam_master_readdata),         //  output,  width = 512,                                                                              .readdata
 		.pcie_bam_interpreter_1_AVMM_BAM_Master_readdatavalid                                (pcie_bam_interpreter_1_avmm_bam_master_readdatavalid),    //  output,    width = 1,                                                                              .readdatavalid
 		.pcie_bam_interpreter_1_AVMM_BAM_Master_write                                        (pcie_bam_interpreter_1_avmm_bam_master_write),            //   input,    width = 1,                                                                              .write
-		.pcie_bam_interpreter_1_AVMM_BAM_Master_writedata                                    (pcie_bam_interpreter_1_avmm_bam_master_writedata),        //   input,  width = 256,                                                                              .writedata
-		.chai_nvm_0_cfg_avmm_address                                                         (mm_interconnect_0_chai_nvm_0_cfg_avmm_address),           //  output,   width = 16,                                                           chai_nvm_0_cfg_avmm.address
-		.chai_nvm_0_cfg_avmm_write                                                           (mm_interconnect_0_chai_nvm_0_cfg_avmm_write),             //  output,    width = 1,                                                                              .write
-		.chai_nvm_0_cfg_avmm_read                                                            (mm_interconnect_0_chai_nvm_0_cfg_avmm_read),              //  output,    width = 1,                                                                              .read
-		.chai_nvm_0_cfg_avmm_readdata                                                        (mm_interconnect_0_chai_nvm_0_cfg_avmm_readdata),          //   input,   width = 32,                                                                              .readdata
-		.chai_nvm_0_cfg_avmm_writedata                                                       (mm_interconnect_0_chai_nvm_0_cfg_avmm_writedata),         //  output,   width = 32,                                                                              .writedata
-		.chai_nvm_0_cfg_avmm_byteenable                                                      (mm_interconnect_0_chai_nvm_0_cfg_avmm_byteenable),        //  output,    width = 4,                                                                              .byteenable
-		.chai_nvm_0_cfg_avmm_readdatavalid                                                   (mm_interconnect_0_chai_nvm_0_cfg_avmm_readdatavalid),     //   input,    width = 1,                                                                              .readdatavalid
-		.chai_nvm_0_cfg_avmm_waitrequest                                                     (mm_interconnect_0_chai_nvm_0_cfg_avmm_waitrequest),       //   input,    width = 1,                                                                              .waitrequest
-		.chai_nvm_0_m2b_avmm_address                                                         (mm_interconnect_0_chai_nvm_0_m2b_avmm_address),           //  output,   width = 14,                                                           chai_nvm_0_m2b_avmm.address
-		.chai_nvm_0_m2b_avmm_write                                                           (mm_interconnect_0_chai_nvm_0_m2b_avmm_write),             //  output,    width = 1,                                                                              .write
-		.chai_nvm_0_m2b_avmm_read                                                            (mm_interconnect_0_chai_nvm_0_m2b_avmm_read),              //  output,    width = 1,                                                                              .read
-		.chai_nvm_0_m2b_avmm_readdata                                                        (mm_interconnect_0_chai_nvm_0_m2b_avmm_readdata),          //   input,   width = 32,                                                                              .readdata
-		.chai_nvm_0_m2b_avmm_writedata                                                       (mm_interconnect_0_chai_nvm_0_m2b_avmm_writedata),         //  output,   width = 32,                                                                              .writedata
-		.chai_nvm_0_m2b_avmm_byteenable                                                      (mm_interconnect_0_chai_nvm_0_m2b_avmm_byteenable),        //  output,    width = 4,                                                                              .byteenable
-		.chai_nvm_0_m2b_avmm_readdatavalid                                                   (mm_interconnect_0_chai_nvm_0_m2b_avmm_readdatavalid),     //   input,    width = 1,                                                                              .readdatavalid
-		.chai_nvm_0_m2b_avmm_waitrequest                                                     (mm_interconnect_0_chai_nvm_0_m2b_avmm_waitrequest),       //   input,    width = 1,                                                                              .waitrequest
-		.chai_nvm_0_ssdinit_avmm_address                                                     (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_address),       //  output,   width = 32,                                                       chai_nvm_0_ssdinit_avmm.address
-		.chai_nvm_0_ssdinit_avmm_write                                                       (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_write),         //  output,    width = 1,                                                                              .write
-		.chai_nvm_0_ssdinit_avmm_read                                                        (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_read),          //  output,    width = 1,                                                                              .read
-		.chai_nvm_0_ssdinit_avmm_readdata                                                    (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_readdata),      //   input,  width = 256,                                                                              .readdata
-		.chai_nvm_0_ssdinit_avmm_writedata                                                   (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_writedata),     //  output,  width = 256,                                                                              .writedata
-		.chai_nvm_0_ssdinit_avmm_burstcount                                                  (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_burstcount),    //  output,    width = 5,                                                                              .burstcount
-		.chai_nvm_0_ssdinit_avmm_byteenable                                                  (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_byteenable),    //  output,   width = 32,                                                                              .byteenable
-		.chai_nvm_0_ssdinit_avmm_readdatavalid                                               (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_readdatavalid), //   input,    width = 1,                                                                              .readdatavalid
-		.chai_nvm_0_ssdinit_avmm_waitrequest                                                 (mm_interconnect_0_chai_nvm_0_ssdinit_avmm_waitrequest),   //   input,    width = 1,                                                                              .waitrequest
+		.pcie_bam_interpreter_1_AVMM_BAM_Master_writedata                                    (pcie_bam_interpreter_1_avmm_bam_master_writedata),        //   input,  width = 512,                                                                              .writedata
+		.chai_nvm_0_cfg_avmm_address                                                         (mm_interconnect_2_chai_nvm_0_cfg_avmm_address),           //  output,   width = 16,                                                           chai_nvm_0_cfg_avmm.address
+		.chai_nvm_0_cfg_avmm_write                                                           (mm_interconnect_2_chai_nvm_0_cfg_avmm_write),             //  output,    width = 1,                                                                              .write
+		.chai_nvm_0_cfg_avmm_read                                                            (mm_interconnect_2_chai_nvm_0_cfg_avmm_read),              //  output,    width = 1,                                                                              .read
+		.chai_nvm_0_cfg_avmm_readdata                                                        (mm_interconnect_2_chai_nvm_0_cfg_avmm_readdata),          //   input,   width = 32,                                                                              .readdata
+		.chai_nvm_0_cfg_avmm_writedata                                                       (mm_interconnect_2_chai_nvm_0_cfg_avmm_writedata),         //  output,   width = 32,                                                                              .writedata
+		.chai_nvm_0_cfg_avmm_byteenable                                                      (mm_interconnect_2_chai_nvm_0_cfg_avmm_byteenable),        //  output,    width = 4,                                                                              .byteenable
+		.chai_nvm_0_cfg_avmm_readdatavalid                                                   (mm_interconnect_2_chai_nvm_0_cfg_avmm_readdatavalid),     //   input,    width = 1,                                                                              .readdatavalid
+		.chai_nvm_0_cfg_avmm_waitrequest                                                     (mm_interconnect_2_chai_nvm_0_cfg_avmm_waitrequest),       //   input,    width = 1,                                                                              .waitrequest
+		.chai_nvm_0_m2b_avmm_address                                                         (mm_interconnect_2_chai_nvm_0_m2b_avmm_address),           //  output,   width = 14,                                                           chai_nvm_0_m2b_avmm.address
+		.chai_nvm_0_m2b_avmm_write                                                           (mm_interconnect_2_chai_nvm_0_m2b_avmm_write),             //  output,    width = 1,                                                                              .write
+		.chai_nvm_0_m2b_avmm_read                                                            (mm_interconnect_2_chai_nvm_0_m2b_avmm_read),              //  output,    width = 1,                                                                              .read
+		.chai_nvm_0_m2b_avmm_readdata                                                        (mm_interconnect_2_chai_nvm_0_m2b_avmm_readdata),          //   input,   width = 32,                                                                              .readdata
+		.chai_nvm_0_m2b_avmm_writedata                                                       (mm_interconnect_2_chai_nvm_0_m2b_avmm_writedata),         //  output,   width = 32,                                                                              .writedata
+		.chai_nvm_0_m2b_avmm_byteenable                                                      (mm_interconnect_2_chai_nvm_0_m2b_avmm_byteenable),        //  output,    width = 4,                                                                              .byteenable
+		.chai_nvm_0_m2b_avmm_readdatavalid                                                   (mm_interconnect_2_chai_nvm_0_m2b_avmm_readdatavalid),     //   input,    width = 1,                                                                              .readdatavalid
+		.chai_nvm_0_m2b_avmm_waitrequest                                                     (mm_interconnect_2_chai_nvm_0_m2b_avmm_waitrequest),       //   input,    width = 1,                                                                              .waitrequest
+		.chai_nvm_0_ssdinit_avmm_address                                                     (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_address),       //  output,   width = 32,                                                       chai_nvm_0_ssdinit_avmm.address
+		.chai_nvm_0_ssdinit_avmm_write                                                       (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_write),         //  output,    width = 1,                                                                              .write
+		.chai_nvm_0_ssdinit_avmm_read                                                        (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_read),          //  output,    width = 1,                                                                              .read
+		.chai_nvm_0_ssdinit_avmm_readdata                                                    (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_readdata),      //   input,  width = 256,                                                                              .readdata
+		.chai_nvm_0_ssdinit_avmm_writedata                                                   (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_writedata),     //  output,  width = 256,                                                                              .writedata
+		.chai_nvm_0_ssdinit_avmm_burstcount                                                  (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_burstcount),    //  output,    width = 5,                                                                              .burstcount
+		.chai_nvm_0_ssdinit_avmm_byteenable                                                  (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_byteenable),    //  output,   width = 32,                                                                              .byteenable
+		.chai_nvm_0_ssdinit_avmm_readdatavalid                                               (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_readdatavalid), //   input,    width = 1,                                                                              .readdatavalid
+		.chai_nvm_0_ssdinit_avmm_waitrequest                                                 (mm_interconnect_2_chai_nvm_0_ssdinit_avmm_waitrequest),   //   input,    width = 1,                                                                              .waitrequest
 		.pcie_bam_interpreter_1_reset_reset_bridge_in_reset_reset                            (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),       //   input,    width = 1,                            pcie_bam_interpreter_1_reset_reset_bridge_in_reset.reset
 		.pcie_bam_interpreter_1_AVMM_BAM_Master_translator_reset_reset_bridge_in_reset_reset (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),       //   input,    width = 1, pcie_bam_interpreter_1_AVMM_BAM_Master_translator_reset_reset_bridge_in_reset.reset
 		.intel_pcie_rtile_mcdma_0_app_clk_clk                                                (intel_pcie_rtile_mcdma_0_app_clk_clk)                     //   input,    width = 1,                                              intel_pcie_rtile_mcdma_0_app_clk.clk
 	);
 
-	pcie_g4x8x2_altera_mm_interconnect_1920_qxsbkjq mm_interconnect_1 (
+	pcie_g4x8x2_altera_mm_interconnect_1920_zkses5q mm_interconnect_3 (
 		.pcie_bam_interpreter_0_AVMM_BAM_Master_address                                      (pcie_bam_interpreter_0_avmm_bam_master_address),       //   input,   width = 34,                                        pcie_bam_interpreter_0_AVMM_BAM_Master.address
 		.pcie_bam_interpreter_0_AVMM_BAM_Master_waitrequest                                  (pcie_bam_interpreter_0_avmm_bam_master_waitrequest),   //  output,    width = 1,                                                                              .waitrequest
 		.pcie_bam_interpreter_0_AVMM_BAM_Master_burstcount                                   (pcie_bam_interpreter_0_avmm_bam_master_burstcount),    //   input,    width = 4,                                                                              .burstcount
-		.pcie_bam_interpreter_0_AVMM_BAM_Master_byteenable                                   (pcie_bam_interpreter_0_avmm_bam_master_byteenable),    //   input,   width = 32,                                                                              .byteenable
+		.pcie_bam_interpreter_0_AVMM_BAM_Master_byteenable                                   (pcie_bam_interpreter_0_avmm_bam_master_byteenable),    //   input,   width = 64,                                                                              .byteenable
 		.pcie_bam_interpreter_0_AVMM_BAM_Master_read                                         (pcie_bam_interpreter_0_avmm_bam_master_read),          //   input,    width = 1,                                                                              .read
-		.pcie_bam_interpreter_0_AVMM_BAM_Master_readdata                                     (pcie_bam_interpreter_0_avmm_bam_master_readdata),      //  output,  width = 256,                                                                              .readdata
+		.pcie_bam_interpreter_0_AVMM_BAM_Master_readdata                                     (pcie_bam_interpreter_0_avmm_bam_master_readdata),      //  output,  width = 512,                                                                              .readdata
 		.pcie_bam_interpreter_0_AVMM_BAM_Master_readdatavalid                                (pcie_bam_interpreter_0_avmm_bam_master_readdatavalid), //  output,    width = 1,                                                                              .readdatavalid
 		.pcie_bam_interpreter_0_AVMM_BAM_Master_write                                        (pcie_bam_interpreter_0_avmm_bam_master_write),         //   input,    width = 1,                                                                              .write
-		.pcie_bam_interpreter_0_AVMM_BAM_Master_writedata                                    (pcie_bam_interpreter_0_avmm_bam_master_writedata),     //   input,  width = 256,                                                                              .writedata
-		.chai_nvm_0_mcdat_address                                                            (mm_interconnect_1_chai_nvm_0_mcdat_address),           //  output,   width = 26,                                                              chai_nvm_0_mcdat.address
-		.chai_nvm_0_mcdat_write                                                              (mm_interconnect_1_chai_nvm_0_mcdat_write),             //  output,    width = 1,                                                                              .write
-		.chai_nvm_0_mcdat_read                                                               (mm_interconnect_1_chai_nvm_0_mcdat_read),              //  output,    width = 1,                                                                              .read
-		.chai_nvm_0_mcdat_readdata                                                           (mm_interconnect_1_chai_nvm_0_mcdat_readdata),          //   input,  width = 512,                                                                              .readdata
-		.chai_nvm_0_mcdat_writedata                                                          (mm_interconnect_1_chai_nvm_0_mcdat_writedata),         //  output,  width = 512,                                                                              .writedata
-		.chai_nvm_0_mcdat_byteenable                                                         (mm_interconnect_1_chai_nvm_0_mcdat_byteenable),        //  output,   width = 64,                                                                              .byteenable
-		.chai_nvm_0_mcdat_readdatavalid                                                      (mm_interconnect_1_chai_nvm_0_mcdat_readdatavalid),     //   input,    width = 1,                                                                              .readdatavalid
-		.chai_nvm_0_mcdat_waitrequest                                                        (mm_interconnect_1_chai_nvm_0_mcdat_waitrequest),       //   input,    width = 1,                                                                              .waitrequest
+		.pcie_bam_interpreter_0_AVMM_BAM_Master_writedata                                    (pcie_bam_interpreter_0_avmm_bam_master_writedata),     //   input,  width = 512,                                                                              .writedata
+		.chai_nvm_0_mcdat_address                                                            (mm_interconnect_3_chai_nvm_0_mcdat_address),           //  output,   width = 26,                                                              chai_nvm_0_mcdat.address
+		.chai_nvm_0_mcdat_write                                                              (mm_interconnect_3_chai_nvm_0_mcdat_write),             //  output,    width = 1,                                                                              .write
+		.chai_nvm_0_mcdat_read                                                               (mm_interconnect_3_chai_nvm_0_mcdat_read),              //  output,    width = 1,                                                                              .read
+		.chai_nvm_0_mcdat_readdata                                                           (mm_interconnect_3_chai_nvm_0_mcdat_readdata),          //   input,  width = 512,                                                                              .readdata
+		.chai_nvm_0_mcdat_writedata                                                          (mm_interconnect_3_chai_nvm_0_mcdat_writedata),         //  output,  width = 512,                                                                              .writedata
+		.chai_nvm_0_mcdat_byteenable                                                         (mm_interconnect_3_chai_nvm_0_mcdat_byteenable),        //  output,   width = 64,                                                                              .byteenable
+		.chai_nvm_0_mcdat_readdatavalid                                                      (mm_interconnect_3_chai_nvm_0_mcdat_readdatavalid),     //   input,    width = 1,                                                                              .readdatavalid
+		.chai_nvm_0_mcdat_waitrequest                                                        (mm_interconnect_3_chai_nvm_0_mcdat_waitrequest),       //   input,    width = 1,                                                                              .waitrequest
 		.pcie_bam_interpreter_0_reset_reset_bridge_in_reset_reset                            (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),    //   input,    width = 1,                            pcie_bam_interpreter_0_reset_reset_bridge_in_reset.reset
 		.pcie_bam_interpreter_0_AVMM_BAM_Master_translator_reset_reset_bridge_in_reset_reset (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),    //   input,    width = 1, pcie_bam_interpreter_0_AVMM_BAM_Master_translator_reset_reset_bridge_in_reset.reset
 		.intel_pcie_rtile_mcdma_0_app_clk_clk                                                (intel_pcie_rtile_mcdma_0_app_clk_clk)                  //   input,    width = 1,                                              intel_pcie_rtile_mcdma_0_app_clk.clk
 	);
 
-	pcie_g4x8x2_altera_mm_interconnect_1920_bzwkatq mm_interconnect_2 (
+	pcie_g4x8x2_altera_mm_interconnect_1920_p4eqbly mm_interconnect_4 (
 		.pcie_bam_interpreter_1_AVMM_BAS_Master_address                                      (pcie_bam_interpreter_1_avmm_bas_master_address),                        //   input,   width = 64,                                        pcie_bam_interpreter_1_AVMM_BAS_Master.address
 		.pcie_bam_interpreter_1_AVMM_BAS_Master_waitrequest                                  (pcie_bam_interpreter_1_avmm_bas_master_waitrequest),                    //  output,    width = 1,                                                                              .waitrequest
 		.pcie_bam_interpreter_1_AVMM_BAS_Master_burstcount                                   (pcie_bam_interpreter_1_avmm_bas_master_burstcount),                     //   input,    width = 4,                                                                              .burstcount
-		.pcie_bam_interpreter_1_AVMM_BAS_Master_byteenable                                   (pcie_bam_interpreter_1_avmm_bas_master_byteenable),                     //   input,   width = 32,                                                                              .byteenable
+		.pcie_bam_interpreter_1_AVMM_BAS_Master_byteenable                                   (pcie_bam_interpreter_1_avmm_bas_master_byteenable),                     //   input,   width = 64,                                                                              .byteenable
 		.pcie_bam_interpreter_1_AVMM_BAS_Master_read                                         (pcie_bam_interpreter_1_avmm_bas_master_read),                           //   input,    width = 1,                                                                              .read
-		.pcie_bam_interpreter_1_AVMM_BAS_Master_readdata                                     (pcie_bam_interpreter_1_avmm_bas_master_readdata),                       //  output,  width = 256,                                                                              .readdata
+		.pcie_bam_interpreter_1_AVMM_BAS_Master_readdata                                     (pcie_bam_interpreter_1_avmm_bas_master_readdata),                       //  output,  width = 512,                                                                              .readdata
 		.pcie_bam_interpreter_1_AVMM_BAS_Master_readdatavalid                                (pcie_bam_interpreter_1_avmm_bas_master_readdatavalid),                  //  output,    width = 1,                                                                              .readdatavalid
 		.pcie_bam_interpreter_1_AVMM_BAS_Master_write                                        (pcie_bam_interpreter_1_avmm_bas_master_write),                          //   input,    width = 1,                                                                              .write
-		.pcie_bam_interpreter_1_AVMM_BAS_Master_writedata                                    (pcie_bam_interpreter_1_avmm_bas_master_writedata),                      //   input,  width = 256,                                                                              .writedata
-		.intel_pcie_rtile_mcdma_0_p1_bas_slave_address                                       (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_address),       //  output,   width = 64,                                         intel_pcie_rtile_mcdma_0_p1_bas_slave.address
-		.intel_pcie_rtile_mcdma_0_p1_bas_slave_write                                         (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_write),         //  output,    width = 1,                                                                              .write
-		.intel_pcie_rtile_mcdma_0_p1_bas_slave_read                                          (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_read),          //  output,    width = 1,                                                                              .read
-		.intel_pcie_rtile_mcdma_0_p1_bas_slave_readdata                                      (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_readdata),      //   input,  width = 256,                                                                              .readdata
-		.intel_pcie_rtile_mcdma_0_p1_bas_slave_writedata                                     (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_writedata),     //  output,  width = 256,                                                                              .writedata
-		.intel_pcie_rtile_mcdma_0_p1_bas_slave_burstcount                                    (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_burstcount),    //  output,    width = 5,                                                                              .burstcount
-		.intel_pcie_rtile_mcdma_0_p1_bas_slave_byteenable                                    (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_byteenable),    //  output,   width = 32,                                                                              .byteenable
-		.intel_pcie_rtile_mcdma_0_p1_bas_slave_readdatavalid                                 (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_readdatavalid), //   input,    width = 1,                                                                              .readdatavalid
-		.intel_pcie_rtile_mcdma_0_p1_bas_slave_waitrequest                                   (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_waitrequest),   //   input,    width = 1,                                                                              .waitrequest
-		.intel_pcie_rtile_mcdma_0_p1_bas_slave_response                                      (mm_interconnect_2_intel_pcie_rtile_mcdma_0_p1_bas_slave_response),      //   input,    width = 2,                                                                              .response
+		.pcie_bam_interpreter_1_AVMM_BAS_Master_writedata                                    (pcie_bam_interpreter_1_avmm_bas_master_writedata),                      //   input,  width = 512,                                                                              .writedata
+		.intel_pcie_rtile_mcdma_0_p1_bas_slave_address                                       (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_address),       //  output,   width = 64,                                         intel_pcie_rtile_mcdma_0_p1_bas_slave.address
+		.intel_pcie_rtile_mcdma_0_p1_bas_slave_write                                         (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_write),         //  output,    width = 1,                                                                              .write
+		.intel_pcie_rtile_mcdma_0_p1_bas_slave_read                                          (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_read),          //  output,    width = 1,                                                                              .read
+		.intel_pcie_rtile_mcdma_0_p1_bas_slave_readdata                                      (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_readdata),      //   input,  width = 512,                                                                              .readdata
+		.intel_pcie_rtile_mcdma_0_p1_bas_slave_writedata                                     (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_writedata),     //  output,  width = 512,                                                                              .writedata
+		.intel_pcie_rtile_mcdma_0_p1_bas_slave_burstcount                                    (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_burstcount),    //  output,    width = 5,                                                                              .burstcount
+		.intel_pcie_rtile_mcdma_0_p1_bas_slave_byteenable                                    (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_byteenable),    //  output,   width = 64,                                                                              .byteenable
+		.intel_pcie_rtile_mcdma_0_p1_bas_slave_readdatavalid                                 (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_readdatavalid), //   input,    width = 1,                                                                              .readdatavalid
+		.intel_pcie_rtile_mcdma_0_p1_bas_slave_waitrequest                                   (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_waitrequest),   //   input,    width = 1,                                                                              .waitrequest
+		.intel_pcie_rtile_mcdma_0_p1_bas_slave_response                                      (mm_interconnect_4_intel_pcie_rtile_mcdma_0_p1_bas_slave_response),      //   input,    width = 2,                                                                              .response
 		.pcie_bam_interpreter_1_reset_reset_bridge_in_reset_reset                            (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),                     //   input,    width = 1,                            pcie_bam_interpreter_1_reset_reset_bridge_in_reset.reset
 		.pcie_bam_interpreter_1_AVMM_BAS_Master_translator_reset_reset_bridge_in_reset_reset (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),                     //   input,    width = 1, pcie_bam_interpreter_1_AVMM_BAS_Master_translator_reset_reset_bridge_in_reset.reset
 		.intel_pcie_rtile_mcdma_0_app_clk_clk                                                (intel_pcie_rtile_mcdma_0_app_clk_clk)                                   //   input,    width = 1,                                              intel_pcie_rtile_mcdma_0_app_clk.clk
 	);
 
-	pcie_g4x8x2_altera_mm_interconnect_1920_ismc4xq mm_interconnect_3 (
+	pcie_g4x8x2_altera_mm_interconnect_1920_nwil5xi mm_interconnect_5 (
 		.chai_nvm_0_ntcinit_address                                      (chai_nvm_0_ntcinit_address),                                            //   input,   width = 64,                                        chai_nvm_0_ntcinit.address
 		.chai_nvm_0_ntcinit_waitrequest                                  (chai_nvm_0_ntcinit_waitrequest),                                        //  output,    width = 1,                                                          .waitrequest
 		.chai_nvm_0_ntcinit_burstcount                                   (chai_nvm_0_ntcinit_burstcount),                                         //   input,    width = 1,                                                          .burstcount
@@ -592,16 +683,16 @@ module pcie_g4x8x2 (
 		.chai_nvm_0_ntcinit_readdatavalid                                (chai_nvm_0_ntcinit_readdatavalid),                                      //  output,    width = 1,                                                          .readdatavalid
 		.chai_nvm_0_ntcinit_write                                        (chai_nvm_0_ntcinit_write),                                              //   input,    width = 1,                                                          .write
 		.chai_nvm_0_ntcinit_writedata                                    (chai_nvm_0_ntcinit_writedata),                                          //   input,   width = 32,                                                          .writedata
-		.pcie_bam_interpreter_1_AVMM_BAS_Slave_address                   (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_address),       //  output,   width = 64,                     pcie_bam_interpreter_1_AVMM_BAS_Slave.address
-		.pcie_bam_interpreter_1_AVMM_BAS_Slave_write                     (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_write),         //  output,    width = 1,                                                          .write
-		.pcie_bam_interpreter_1_AVMM_BAS_Slave_read                      (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_read),          //  output,    width = 1,                                                          .read
-		.pcie_bam_interpreter_1_AVMM_BAS_Slave_readdata                  (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_readdata),      //   input,  width = 256,                                                          .readdata
-		.pcie_bam_interpreter_1_AVMM_BAS_Slave_writedata                 (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_writedata),     //  output,  width = 256,                                                          .writedata
-		.pcie_bam_interpreter_1_AVMM_BAS_Slave_burstcount                (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_burstcount),    //  output,    width = 4,                                                          .burstcount
-		.pcie_bam_interpreter_1_AVMM_BAS_Slave_byteenable                (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_byteenable),    //  output,   width = 32,                                                          .byteenable
-		.pcie_bam_interpreter_1_AVMM_BAS_Slave_readdatavalid             (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_readdatavalid), //   input,    width = 1,                                                          .readdatavalid
-		.pcie_bam_interpreter_1_AVMM_BAS_Slave_waitrequest               (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_waitrequest),   //   input,    width = 1,                                                          .waitrequest
-		.pcie_bam_interpreter_1_AVMM_BAS_Slave_response                  (mm_interconnect_3_pcie_bam_interpreter_1_avmm_bas_slave_response),      //   input,    width = 2,                                                          .response
+		.pcie_bam_interpreter_1_AVMM_BAS_Slave_address                   (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_address),       //  output,   width = 64,                     pcie_bam_interpreter_1_AVMM_BAS_Slave.address
+		.pcie_bam_interpreter_1_AVMM_BAS_Slave_write                     (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_write),         //  output,    width = 1,                                                          .write
+		.pcie_bam_interpreter_1_AVMM_BAS_Slave_read                      (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_read),          //  output,    width = 1,                                                          .read
+		.pcie_bam_interpreter_1_AVMM_BAS_Slave_readdata                  (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_readdata),      //   input,  width = 512,                                                          .readdata
+		.pcie_bam_interpreter_1_AVMM_BAS_Slave_writedata                 (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_writedata),     //  output,  width = 512,                                                          .writedata
+		.pcie_bam_interpreter_1_AVMM_BAS_Slave_burstcount                (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_burstcount),    //  output,    width = 4,                                                          .burstcount
+		.pcie_bam_interpreter_1_AVMM_BAS_Slave_byteenable                (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_byteenable),    //  output,   width = 64,                                                          .byteenable
+		.pcie_bam_interpreter_1_AVMM_BAS_Slave_readdatavalid             (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_readdatavalid), //   input,    width = 1,                                                          .readdatavalid
+		.pcie_bam_interpreter_1_AVMM_BAS_Slave_waitrequest               (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_waitrequest),   //   input,    width = 1,                                                          .waitrequest
+		.pcie_bam_interpreter_1_AVMM_BAS_Slave_response                  (mm_interconnect_5_pcie_bam_interpreter_1_avmm_bas_slave_response),      //   input,    width = 2,                                                          .response
 		.chai_nvm_0_reset_pcie_reset_bridge_in_reset_reset               (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),                     //   input,    width = 1,               chai_nvm_0_reset_pcie_reset_bridge_in_reset.reset
 		.chai_nvm_0_ntcinit_translator_reset_reset_bridge_in_reset_reset (~intel_pcie_rtile_mcdma_0_app_nreset_status_reset),                     //   input,    width = 1, chai_nvm_0_ntcinit_translator_reset_reset_bridge_in_reset.reset
 		.intel_pcie_rtile_mcdma_0_app_clk_clk                            (intel_pcie_rtile_mcdma_0_app_clk_clk)                                   //   input,    width = 1,                          intel_pcie_rtile_mcdma_0_app_clk.clk

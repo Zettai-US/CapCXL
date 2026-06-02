@@ -7,7 +7,7 @@
 // sub-module / package dependencies) has been removed.
 //
 // All AXI-MM slave ports accept and discard transactions.
-// All Avalon-MM slave ports complete immediately with zero data.
+// Avalon-MM slave ports are backed by small on-chip SRAM windows.
 // All master ports remain idle.
 //------------------------------------------------------------------------------
 
@@ -128,6 +128,78 @@ module chai_nvm
   input logic                   mcdat_write
 );
 
+  localparam int CFG_SRAM_AW       = 10;  // 4 KiB @ 32-bit
+  localparam int M2B_SRAM_AW       = 10;  // 4 KiB @ 32-bit
+  localparam int TYPE2_WIDE_AW     = 10;  // 32 KiB @ 256-bit
+  localparam int TYPE3_MEM_AW      = 10;  // 64 KiB @ 512-bit
+
+  localparam int CFG_SRAM_DEPTH    = 1 << CFG_SRAM_AW;
+  localparam int M2B_SRAM_DEPTH    = 1 << M2B_SRAM_AW;
+  localparam int TYPE2_WIDE_DEPTH  = 1 << TYPE2_WIDE_AW;
+  localparam int TYPE3_MEM_DEPTH   = 1 << TYPE3_MEM_AW;
+
+  localparam logic [31:0] CFG_MAGIC        = 32'h5432_5352; // T2SR
+  localparam logic [31:0] M2B_MAGIC        = 32'h5432_4d32; // T2M2
+  localparam logic [31:0] TYPE2_VERSION    = 32'h0001_0000;
+  localparam logic [31:0] CFG_SRAM_BYTES   = 32'd1 << (CFG_SRAM_AW + 2);
+  localparam logic [31:0] M2B_SRAM_BYTES   = 32'd1 << (M2B_SRAM_AW + 2);
+  localparam logic [31:0] TYPE2_WIDE_BYTES = 32'd1 << (TYPE2_WIDE_AW + 5);
+
+  logic [31:0]         cfg_sram       [0:CFG_SRAM_DEPTH-1];
+  logic [31:0]         m2b_sram       [0:M2B_SRAM_DEPTH-1];
+  logic [NTC_DMA_DW-1:0] type2_wide_sram [0:TYPE2_WIDE_DEPTH-1];
+  logic [511:0]        type3_mem      [0:TYPE3_MEM_DEPTH-1];
+
+  wire [CFG_SRAM_AW-1:0]   cfg_sram_idx   = cfg_avmm_address[2 +: CFG_SRAM_AW];
+  wire [M2B_SRAM_AW-1:0]   m2b_sram_idx   = m2b_avmm_address[2 +: M2B_SRAM_AW];
+  wire [TYPE2_WIDE_AW-1:0] type2_wide_idx = ssdinit_avmm_address[5 +: TYPE2_WIDE_AW];
+  wire [TYPE3_MEM_AW-1:0]  type3_mem_idx  = mcdat_address[6 +: TYPE3_MEM_AW];
+
+  function automatic [31:0] apply_be32;
+    input [31:0] current;
+    input [31:0] data;
+    input [3:0]  byteenable;
+    integer i;
+    begin
+      apply_be32 = current;
+      for (i = 0; i < 4; i = i + 1) begin
+        if (byteenable[i]) begin
+          apply_be32[i*8 +: 8] = data[i*8 +: 8];
+        end
+      end
+    end
+  endfunction
+
+  function automatic [NTC_DMA_DW-1:0] apply_be_ntc;
+    input [NTC_DMA_DW-1:0] current;
+    input [NTC_DMA_DW-1:0] data;
+    input [NTC_DMA_BW-1:0] byteenable;
+    integer i;
+    begin
+      apply_be_ntc = current;
+      for (i = 0; i < NTC_DMA_BW; i = i + 1) begin
+        if (byteenable[i]) begin
+          apply_be_ntc[i*8 +: 8] = data[i*8 +: 8];
+        end
+      end
+    end
+  endfunction
+
+  function automatic [511:0] apply_be512;
+    input [511:0] current;
+    input [511:0] data;
+    input [63:0]  byteenable;
+    integer i;
+    begin
+      apply_be512 = current;
+      for (i = 0; i < 64; i = i + 1) begin
+        if (byteenable[i]) begin
+          apply_be512[i*8 +: 8] = data[i*8 +: 8];
+        end
+      end
+    end
+  endfunction
+
   //--------------------------------------------------------------------------
   // AXI-MM: accept and discard all transactions
   //--------------------------------------------------------------------------
@@ -150,19 +222,79 @@ module chai_nvm
   assign aximm_rresp   = 2'b00;
 
   //--------------------------------------------------------------------------
-  // Avalon-MM slaves: no wait, no read data
+  // Type2 SRAM/control windows: p1 BAM BAR reaches these through interpreter_1.
   //--------------------------------------------------------------------------
   assign cfg_avmm_waitrequest    = 1'b0;
-  assign cfg_avmm_readdata       = 32'd0;
-  assign cfg_avmm_readdatavalid  = 1'b0;
-
   assign m2b_avmm_waitrequest    = 1'b0;
-  assign m2b_avmm_readdata       = 32'd0;
-  assign m2b_avmm_readdatavalid  = 1'b0;
-
   assign ssdinit_avmm_waitrequest   = 1'b0;
-  assign ssdinit_avmm_readdata      = {NTC_DMA_DW{1'b0}};
-  assign ssdinit_avmm_readdatavalid = 1'b0;
+
+  always_ff @(posedge csr_clk or negedge csr_rst_n) begin
+    if (!csr_rst_n) begin
+      cfg_avmm_readdata      <= 32'd0;
+      cfg_avmm_readdatavalid <= 1'b0;
+    end else begin
+      cfg_avmm_readdatavalid <= cfg_avmm_read;
+
+      if (cfg_avmm_write) begin
+        cfg_sram[cfg_sram_idx] <= apply_be32(
+          cfg_sram[cfg_sram_idx],
+          cfg_avmm_writedata,
+          cfg_avmm_byteenable
+        );
+      end
+
+      case (cfg_avmm_address[15:2])
+        14'h0000: cfg_avmm_readdata <= CFG_MAGIC;
+        14'h0001: cfg_avmm_readdata <= TYPE2_VERSION;
+        14'h0002: cfg_avmm_readdata <= CFG_SRAM_BYTES;
+        14'h0003: cfg_avmm_readdata <= TYPE2_WIDE_BYTES;
+        default:  cfg_avmm_readdata <= cfg_sram[cfg_sram_idx];
+      endcase
+    end
+  end
+
+  always_ff @(posedge csr_clk or negedge csr_rst_n) begin
+    if (!csr_rst_n) begin
+      m2b_avmm_readdata      <= 32'd0;
+      m2b_avmm_readdatavalid <= 1'b0;
+    end else begin
+      m2b_avmm_readdatavalid <= m2b_avmm_read;
+
+      if (m2b_avmm_write) begin
+        m2b_sram[m2b_sram_idx] <= apply_be32(
+          m2b_sram[m2b_sram_idx],
+          m2b_avmm_writedata,
+          m2b_avmm_byteenable
+        );
+      end
+
+      case (m2b_avmm_address[13:2])
+        12'h000: m2b_avmm_readdata <= M2B_MAGIC;
+        12'h001: m2b_avmm_readdata <= TYPE2_VERSION;
+        12'h002: m2b_avmm_readdata <= M2B_SRAM_BYTES;
+        default: m2b_avmm_readdata <= m2b_sram[m2b_sram_idx];
+      endcase
+    end
+  end
+
+  always_ff @(posedge core_clk_250m or negedge core_250m_rst_n) begin
+    if (!core_250m_rst_n) begin
+      ssdinit_avmm_readdata      <= {NTC_DMA_DW{1'b0}};
+      ssdinit_avmm_readdatavalid <= 1'b0;
+    end else begin
+      ssdinit_avmm_readdatavalid <= ssdinit_avmm_read;
+
+      if (ssdinit_avmm_write) begin
+        type2_wide_sram[type2_wide_idx] <= apply_be_ntc(
+          type2_wide_sram[type2_wide_idx],
+          ssdinit_avmm_writedata,
+          ssdinit_avmm_byteenable
+        );
+      end
+
+      ssdinit_avmm_readdata <= type2_wide_sram[type2_wide_idx];
+    end
+  end
 
   //--------------------------------------------------------------------------
   // Avalon-MM master: idle
@@ -175,10 +307,27 @@ module chai_nvm
   assign ntcinit_avmm_burstcount = {NTC_MMIO_CW{1'b0}};
 
   //--------------------------------------------------------------------------
-  // MC data AVMM: no wait, no read data
+  // Type3 memory window: p0 BAM BAR reaches this through interpreter_0.
   //--------------------------------------------------------------------------
   assign mcdat_waitrequest   = 1'b0;
-  assign mcdat_readdata      = 512'd0;
-  assign mcdat_readdatavalid = 1'b0;
+
+  always_ff @(posedge core_clk_200m or negedge core_200m_rst_n) begin
+    if (!core_200m_rst_n) begin
+      mcdat_readdata      <= 512'd0;
+      mcdat_readdatavalid <= 1'b0;
+    end else begin
+      mcdat_readdatavalid <= mcdat_read;
+
+      if (mcdat_write) begin
+        type3_mem[type3_mem_idx] <= apply_be512(
+          type3_mem[type3_mem_idx],
+          mcdat_writedata,
+          mcdat_byteenable
+        );
+      end
+
+      mcdat_readdata <= type3_mem[type3_mem_idx];
+    end
+  end
 
 endmodule

@@ -128,20 +128,7 @@ module intel_pcie_bam_interpreter_hw #(
    input  logic                        bas_readdatavalid_i,
    input  logic [1:0]                  bas_response_i
    );
-`ifdef DBG_ENABLE
-  wire [63:0]  bam_bus_trg;
-  assign bam_bus_trg[0]      = bam_write_i;
-  assign bam_bus_trg[1]      = bam_read_i;
-  assign bam_bus_trg[2]      = bam_waitrequest_o;
-  assign bam_bus_trg[3]      = bam_readdatavalid_o;
-  assign bam_bus_trg[63:8]   = bam_address_i;
 
-  av_mm_256 cfg_bus_mon (
-    .acq_clk        (clk_i),
-    .acq_trigger_in (bam_bus_trg),
-    .acq_data_in    ({bam_address, bam_bus_trg})
-  );
-`endif
    generate if (BAM_ENABLE) begin : bam_design
 
       logic                         bam_vfactive;

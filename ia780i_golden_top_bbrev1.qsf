@@ -30,9 +30,10 @@
 # -- None
 # ------------------------------------------------------------------------------ #
 
-set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 Pro Edition"
+set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 SP0.36 Pro Edition"
 set_global_assignment -name TOP_LEVEL_ENTITY ia780i_golden_top
 set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name VERILOG_MACRO "CAPCXL_PCIE_G5_2X8=1"
 
 source ia780i_device_bbrev1.tcl
 
@@ -133,7 +134,6 @@ set_instance_assignment -name HSSI_PARAMETER "vsr_mode=VSR_MODE_HIGH_LOSS" -to Q
 # Uncomment/comment for your preferred top level.
 #set_global_assignment -name VHDL_FILE ia780i_golden_top.vhd
 set_global_assignment -name VERILOG_FILE ia780i_golden_top.v
-set_global_assignment -name SDC_FILE ia780i_golden_top.sdc
 
 # CapCXL RTL (package first, then modules, then top)
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_pkg.sv
@@ -189,20 +189,18 @@ set_global_assignment -name IP_FILE rtl/mc_top/cdc_fifos/fifo_12b_256w_show_ahea
 # CXL example design include header (needed by mc_emif_avmm.sv)
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/cxl_ed_defines.svh.iv
 
-# chai_nvm and pcie_g4x8x2 IPs not used in CapCXL CXL design
-# source chai_nvm.tcl
-# set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_clock_in.ip
-# set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_reset_in.ip
-# set_global_assignment -name IP_SEARCH_PATHS ../../qts/ips/*
-# set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_intel_pcie_rtile_mcdma_0.ip
-# set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_s10_user_rst_clkgate_0.ip
-# set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_pcie_bam_interpreter_0.ip
-# set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_pcie_bam_interpreter_1.ip
-# set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_chai_nvm_0.ip
-# set_global_assignment -name QSYS_FILE pcie_g4x8x2.qsys
-
-# CXL synthesis constraints
-source constraints/cxltyp2_quartus_constraints_ed_en.tcl
+# PCIe Gen5 2x8 path: port 0 Type2 SRAM/no DDR, port 1 Type3 memory
+source chai_nvm.tcl
+set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_clock_in.ip
+set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_reset_in.ip
+set_global_assignment -name IP_SEARCH_PATHS bam_interpreter
+set_global_assignment -name IP_SEARCH_PATHS ../../qts/ips/*
+set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_intel_pcie_rtile_mcdma_0.ip
+set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_s10_user_rst_clkgate_0.ip
+set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_pcie_bam_interpreter_0.ip
+set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_pcie_bam_interpreter_1.ip
+set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_chai_nvm_0.ip
+set_global_assignment -name QSYS_FILE pcie_g4x8x2.qsys
 
 # Search paths for CXL IP and mc_top includes
 set_global_assignment -name SEARCH_PATH rtl/mc_top

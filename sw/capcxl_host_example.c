@@ -20,6 +20,8 @@
  *------------------------------------------------------------------------------
  */
 
+#define _DEFAULT_SOURCE
+
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -63,8 +65,9 @@
 #define LAM_BIT_LO          57
 #define LAM_TOKEN_WIDTH     (LAM_BIT_HI - LAM_BIT_LO + 1)  /* 6 bits */
 #define CBIT_POS            57
-#define CAP_TOKEN_WIDTH     7
-#define XOR_KEY_WIDTH       7
+#define CAP_TOKEN_WIDTH     LAM_TOKEN_WIDTH
+#define XOR_KEY_WIDTH       LAM_TOKEN_WIDTH
+#define CAP_TOKEN_MASK      ((1ULL << CAP_TOKEN_WIDTH) - 1)
 
 /*--------------------------------------------------------------------------
  * MMIO access helpers
@@ -166,7 +169,7 @@ int capcxl_spdm_key_exchange(capcxl_dev_t *dev)
      */
 
     /* For this example, manually set a key via MMIO (bypasses SPDM) */
-    uint64_t secret_key = 0x3F; /* 7-bit key: 0111111 */
+    uint64_t secret_key = 0x3F; /* 6-bit key: 111111 */
     mmio_write64(dev, MMIO_CEU_TOKEN_IN, secret_key);
     mmio_write64(dev, MMIO_CEU_CMD, CEU_CMD_SET_KEY);
     usleep(100);
@@ -178,7 +181,7 @@ int capcxl_spdm_key_exchange(capcxl_dev_t *dev)
     }
 
     printf("[SPDM] Key exchange complete. CEU secret key provisioned.\n");
-    printf("[SPDM] Secret key: 0x%02lx (7-bit)\n", secret_key);
+    printf("[SPDM] Secret key: 0x%02lx (6-bit)\n", secret_key);
     return 0;
 }
 
@@ -202,8 +205,8 @@ int capcxl_generate_token(capcxl_dev_t *dev, capcxl_token_t *tok)
         return -1;
     }
 
-    tok->token     = mmio_read64(dev, MMIO_CEU_TOKEN_OUT) & 0x7F;
-    tok->lam_value = mmio_read64(dev, MMIO_CEU_ADDR_OUT) & 0x7F;
+    tok->token     = mmio_read64(dev, MMIO_CEU_TOKEN_OUT) & CAP_TOKEN_MASK;
+    tok->lam_value = mmio_read64(dev, MMIO_CEU_ADDR_OUT) & CAP_TOKEN_MASK;
 
     printf("[CEU] Generated token: 0x%02lx, LAM value: 0x%02lx\n",
            tok->token, tok->lam_value);
@@ -270,11 +273,16 @@ int capcxl_set_shadow_register(capcxl_dev_t *dev, int index,
         return -1;
     }
 
-    /* Write base, bound, and token+perms via MMIO doorbell */
-    mmio_write64(dev, MMIO_CEU_ADDR_IN,  base | ((uint64_t)(index & 0xF) << 4));
+    uint64_t meta = ((uint64_t)(token & CAP_TOKEN_MASK)) |
+                    ((uint64_t)(perms & 0x7) << CAP_TOKEN_WIDTH) |
+                    (1ULL << 12) |  /* cbit */
+                    (1ULL << 13) |  /* valid */
+                    ((uint64_t)(index & 0xF) << 16);
+
+    /* Write base, bound, and token+perms+index via MMIO doorbell. */
+    mmio_write64(dev, MMIO_CEU_ADDR_IN,  base);
     mmio_write64(dev, MMIO_CEU_ADDR_OUT, bound);
-    mmio_write64(dev, MMIO_CEU_TOKEN_IN, (uint64_t)token |
-                                          ((uint64_t)(perms & 0x7) << CAP_TOKEN_WIDTH));
+    mmio_write64(dev, MMIO_CEU_TOKEN_IN, meta);
     mmio_write64(dev, MMIO_CEU_CMD, CEU_CMD_SET_SHADOW);
     usleep(10);
 
@@ -359,7 +367,7 @@ int main(int argc, char *argv[])
     capcxl_set_shadow_register(&dev, 0,
                                 alloc_base,
                                 alloc_base + alloc_size,
-                                tok.token & 0x7F,
+                                tok.token & CAP_TOKEN_MASK,
                                 0x03 /* RW */);
 
     /* Step 5: Set up SAT entry for Port 1 multi-host access */
@@ -400,7 +408,7 @@ int main(int argc, char *argv[])
 
     printf("  Original address:    0x%016lx\n", (uint64_t)example_addr);
     printf("  LAM-padded address:  0x%016lx\n", (uint64_t)cap_addr);
-    printf("  LAM bits [62:57]:    0x%02lx\n",
+    printf("  LAM bits [62:57]:    0x%02llx\n",
            ((uint64_t)cap_addr >> LAM_BIT_LO) & ((1ULL << LAM_TOKEN_WIDTH) - 1));
     printf("  Stripped address:    0x%016lx\n", (uint64_t)stripped);
 
@@ -414,13 +422,18 @@ int main(int argc, char *argv[])
            (verify_status & 0xF) == CEU_STS_OK ? "PASS" : "FAIL",
            verify_status & 0xF);
 
-    /* Try with a forged token */
-    mmio_write64(&dev, MMIO_CEU_TOKEN_IN, 0x15); /* wrong */
+    /*
+     * CEU_CMD_VERIFY only checks token decode/revocation. Full forged-access
+     * blocking happens on the inline path where token, shadow bounds, and
+     * permissions are checked together. This null-token probe should fail.
+     */
+    uint64_t null_lam = (tok.token ^ tok.lam_value) & CAP_TOKEN_MASK;
+    mmio_write64(&dev, MMIO_CEU_TOKEN_IN, null_lam);
     mmio_write64(&dev, MMIO_CEU_CMD, CEU_CMD_VERIFY);
     usleep(10);
     verify_status = mmio_read64(&dev, MMIO_CEU_STATUS);
-    printf("  Forged token verify:  %s (status=0x%lx)\n",
-           (verify_status & 0xF) == CEU_STS_OK ? "PASS" : "FAIL",
+    printf("  Null token verify:    %s (status=0x%lx)\n",
+           (verify_status & 0xF) != CEU_STS_OK ? "BLOCKED" : "PASSED",
            verify_status & 0xF);
 
     /* Cleanup */

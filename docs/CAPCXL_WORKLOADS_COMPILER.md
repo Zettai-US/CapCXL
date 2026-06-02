@@ -61,6 +61,27 @@ On first initialization, `__capcxl_runtime_init()` does this:
 
 This is a bring-up key path. For production, replace the MMIO key write with SPDM/DOE key exchange and have the runtime consume the same derived session key as the CEU.
 
+## CEU Shadow ABI
+
+The CEU inline path now binds the decoded token to a shadow register before allowing access:
+
+- LAM bits `[62:57]` decode as `token = LAM XOR key`.
+- CXL requests without LAM bits fault; local non-CXL untagged requests pass through.
+- A tagged request must match a valid shadow entry with the same token, then pass base/bound and RWX permission checks.
+- Bounds compare uses the real address with LAM stripped and C-bit clear. The response address gets C-bit `57` set only after token, bounds, and permission checks pass.
+
+`CEU_CMD_SET_SHADOW` uses this metadata layout in `MMIO_CEU_TOKEN_IN`:
+
+```text
+bits [5:0]   token
+bits [8:6]   RWX permissions
+bit  [12]    cbit enable
+bit  [13]    valid
+bits [19:16] shadow index
+```
+
+`MMIO_CEU_ADDR_IN` carries the real base address and `MMIO_CEU_ADDR_OUT` carries the exclusive bound. Do not encode the index into base-address low bits.
+
 ## LLVM Instrumentation
 
 The pass instruments:
@@ -99,4 +120,5 @@ CAPCXL_AMX=1 workloads/run_capcxl_workload.sh /src/llama.cpp/build-capcxl-amx/bi
 - The current CEU exposes 16 shadow slots, so the runtime rotates slots for large active workloads.
 - Tokens are 6 bits because the RTL uses LAM bits `[62:57]`.
 - The runtime defaults to untagged pointers unless LAM is enabled or `CAPCXL_FORCE_TAGS=1` is set.
+- The hardware enforcement path requires LAM for CXL requests; use `CAPCXL_ENABLE_LAM=1` for real CXL runs.
 - Redis and Memcached are straightforward. MongoDB has a large SCons build and may need project-specific allocator flags. AMX LLM inference depends on the backend actually emitting AMX kernels; the script enables AMX compiler flags and runtime tile permission.

@@ -10,10 +10,10 @@ module pcie_g4x8x2_pcie_bam_interpreter_0 (
 		input  wire         bam_write_i,         //                 .write
 		input  wire [40:0]  bam_address_i,       //                 .address
 		input  wire [3:0]   bam_burstcount_i,    //                 .burstcount
-		input  wire [31:0]  bam_byteenable_i,    //                 .byteenable
-		input  wire [255:0] bam_writedata_i,     //                 .writedata
+		input  wire [63:0]  bam_byteenable_i,    //                 .byteenable
+		input  wire [511:0] bam_writedata_i,     //                 .writedata
 		output wire         bam_waitrequest_o,   //                 .waitrequest
-		output wire [255:0] bam_readdata_o,      //                 .readdata
+		output wire [511:0] bam_readdata_o,      //                 .readdata
 		output wire         bam_readdatavalid_o, //                 .readdatavalid
 		output wire [1:0]   bam_response_o,      //                 .response
 		output wire         bam_vfactive_o,      // AVMM_BAM_Conduit.vfenable
@@ -21,12 +21,12 @@ module pcie_g4x8x2_pcie_bam_interpreter_0 (
 		output wire         bam_vfnum_o,         //                 .vfnum
 		output wire         bam_read_o,          //  AVMM_BAM_Master.read
 		output wire         bam_write_o,         //                 .write
-		output wire [33:0]  bam_address_o,       //                 .address
+		output wire [37:0]  bam_address_o,       //                 .address
 		output wire [3:0]   bam_burstcount_o,    //                 .burstcount
-		output wire [31:0]  bam_byteenable_o,    //                 .byteenable
-		output wire [255:0] bam_writedata_o,     //                 .writedata
+		output wire [63:0]  bam_byteenable_o,    //                 .byteenable
+		output wire [511:0] bam_writedata_o,     //                 .writedata
 		input  wire         bam_waitrequest_i,   //                 .waitrequest
-		input  wire [255:0] bam_readdata_i,      //                 .readdata
+		input  wire [511:0] bam_readdata_i,      //                 .readdata
 		input  wire         bam_readdatavalid_i  //                 .readdatavalid
 	);
 
@@ -39,7 +39,7 @@ module pcie_g4x8x2_pcie_bam_interpreter_0 (
 		.MAP_PF        (0),
 		.MAP_VF        (0),
 		.ADDR_WIDTH    (35),
-		.DATA_WIDTH    (256),
+		.DATA_WIDTH    (512),
 		.BURST_WIDTH   (4),
 		.BAS_ENABLE    (0)
 	) pcie_bam_interpreter_0 (
@@ -49,10 +49,10 @@ module pcie_g4x8x2_pcie_bam_interpreter_0 (
 		.bam_write_i         (bam_write_i),         //   input,    width = 1,                 .write
 		.bam_address_i       (bam_address_i),       //   input,   width = 41,                 .address
 		.bam_burstcount_i    (bam_burstcount_i),    //   input,    width = 4,                 .burstcount
-		.bam_byteenable_i    (bam_byteenable_i),    //   input,   width = 32,                 .byteenable
-		.bam_writedata_i     (bam_writedata_i),     //   input,  width = 256,                 .writedata
+		.bam_byteenable_i    (bam_byteenable_i),    //   input,   width = 64,                 .byteenable
+		.bam_writedata_i     (bam_writedata_i),     //   input,  width = 512,                 .writedata
 		.bam_waitrequest_o   (bam_waitrequest_o),   //  output,    width = 1,                 .waitrequest
-		.bam_readdata_o      (bam_readdata_o),      //  output,  width = 256,                 .readdata
+		.bam_readdata_o      (bam_readdata_o),      //  output,  width = 512,                 .readdata
 		.bam_readdatavalid_o (bam_readdatavalid_o), //  output,    width = 1,                 .readdatavalid
 		.bam_response_o      (bam_response_o),      //  output,    width = 2,                 .response
 		.bam_vfactive_o      (bam_vfactive_o),      //  output,    width = 1, AVMM_BAM_Conduit.vfenable
@@ -60,12 +60,12 @@ module pcie_g4x8x2_pcie_bam_interpreter_0 (
 		.bam_vfnum_o         (bam_vfnum_o),         //  output,    width = 1,                 .vfnum
 		.bam_read_o          (bam_read_o),          //  output,    width = 1,  AVMM_BAM_Master.read
 		.bam_write_o         (bam_write_o),         //  output,    width = 1,                 .write
-		.bam_address_o       (bam_address_o),       //  output,   width = 34,                 .address
+		.bam_address_o       (bam_address_o),       //  output,   width = 38,                 .address
 		.bam_burstcount_o    (bam_burstcount_o),    //  output,    width = 4,                 .burstcount
-		.bam_byteenable_o    (bam_byteenable_o),    //  output,   width = 32,                 .byteenable
-		.bam_writedata_o     (bam_writedata_o),     //  output,  width = 256,                 .writedata
+		.bam_byteenable_o    (bam_byteenable_o),    //  output,   width = 64,                 .byteenable
+		.bam_writedata_o     (bam_writedata_o),     //  output,  width = 512,                 .writedata
 		.bam_waitrequest_i   (bam_waitrequest_i),   //   input,    width = 1,                 .waitrequest
-		.bam_readdata_i      (bam_readdata_i),      //   input,  width = 256,                 .readdata
+		.bam_readdata_i      (bam_readdata_i),      //   input,  width = 512,                 .readdata
 		.bam_readdatavalid_i (bam_readdatavalid_i)  //   input,    width = 1,                 .readdatavalid
 	);
 

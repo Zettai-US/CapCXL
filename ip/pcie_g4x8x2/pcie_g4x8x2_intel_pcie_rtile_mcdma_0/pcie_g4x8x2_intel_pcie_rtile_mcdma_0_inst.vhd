@@ -7,23 +7,23 @@
 			bas_vfnum_i                  : in  std_logic_vector(10 downto 0)  := (others => 'X'); -- vfnum
 			bas_waitrequest_o            : out std_logic;                                         -- waitrequest
 			bas_address_i                : in  std_logic_vector(63 downto 0)  := (others => 'X'); -- address
-			bas_byteenable_i             : in  std_logic_vector(31 downto 0)  := (others => 'X'); -- byteenable
+			bas_byteenable_i             : in  std_logic_vector(63 downto 0)  := (others => 'X'); -- byteenable
 			bas_read_i                   : in  std_logic                      := 'X';             -- read
-			bas_readdata_o               : out std_logic_vector(255 downto 0);                    -- readdata
+			bas_readdata_o               : out std_logic_vector(511 downto 0);                    -- readdata
 			bas_readdatavalid_o          : out std_logic;                                         -- readdatavalid
 			bas_write_i                  : in  std_logic                      := 'X';             -- write
-			bas_writedata_i              : in  std_logic_vector(255 downto 0) := (others => 'X'); -- writedata
-			bas_burstcount_i             : in  std_logic_vector(4 downto 0)   := (others => 'X'); -- burstcount
+			bas_writedata_i              : in  std_logic_vector(511 downto 0) := (others => 'X'); -- writedata
+			bas_burstcount_i             : in  std_logic_vector(3 downto 0)   := (others => 'X'); -- burstcount
 			bas_response_o               : out std_logic_vector(1 downto 0);                      -- response
 			bam_waitrequest_i            : in  std_logic                      := 'X';             -- waitrequest
 			bam_address_o                : out std_logic_vector(40 downto 0);                     -- address
-			bam_byteenable_o             : out std_logic_vector(31 downto 0);                     -- byteenable
+			bam_byteenable_o             : out std_logic_vector(63 downto 0);                     -- byteenable
 			bam_read_o                   : out std_logic;                                         -- read
-			bam_readdata_i               : in  std_logic_vector(255 downto 0) := (others => 'X'); -- readdata
+			bam_readdata_i               : in  std_logic_vector(511 downto 0) := (others => 'X'); -- readdata
 			bam_readdatavalid_i          : in  std_logic                      := 'X';             -- readdatavalid
 			bam_write_o                  : out std_logic;                                         -- write
-			bam_writedata_o              : out std_logic_vector(255 downto 0);                    -- writedata
-			bam_burstcount_o             : out std_logic_vector(4 downto 0);                      -- burstcount
+			bam_writedata_o              : out std_logic_vector(511 downto 0);                    -- writedata
+			bam_burstcount_o             : out std_logic_vector(3 downto 0);                      -- burstcount
 			p0_app_slow_reset_status_n   : out std_logic;                                         -- reset_n
 			p0_link_up_o                 : out std_logic;                                         -- link_up
 			p0_dl_up_o                   : out std_logic;                                         -- dl_up
@@ -114,23 +114,23 @@
 			p1_bas_vfnum_i               : in  std_logic_vector(10 downto 0)  := (others => 'X'); -- vfnum
 			p1_bas_waitrequest_o         : out std_logic;                                         -- waitrequest
 			p1_bas_address_i             : in  std_logic_vector(63 downto 0)  := (others => 'X'); -- address
-			p1_bas_byteenable_i          : in  std_logic_vector(31 downto 0)  := (others => 'X'); -- byteenable
+			p1_bas_byteenable_i          : in  std_logic_vector(63 downto 0)  := (others => 'X'); -- byteenable
 			p1_bas_read_i                : in  std_logic                      := 'X';             -- read
-			p1_bas_readdata_o            : out std_logic_vector(255 downto 0);                    -- readdata
+			p1_bas_readdata_o            : out std_logic_vector(511 downto 0);                    -- readdata
 			p1_bas_readdatavalid_o       : out std_logic;                                         -- readdatavalid
 			p1_bas_write_i               : in  std_logic                      := 'X';             -- write
-			p1_bas_writedata_i           : in  std_logic_vector(255 downto 0) := (others => 'X'); -- writedata
-			p1_bas_burstcount_i          : in  std_logic_vector(4 downto 0)   := (others => 'X'); -- burstcount
+			p1_bas_writedata_i           : in  std_logic_vector(511 downto 0) := (others => 'X'); -- writedata
+			p1_bas_burstcount_i          : in  std_logic_vector(3 downto 0)   := (others => 'X'); -- burstcount
 			p1_bas_response_o            : out std_logic_vector(1 downto 0);                      -- response
 			p1_bam_waitrequest_i         : in  std_logic                      := 'X';             -- waitrequest
-			p1_bam_address_o             : out std_logic_vector(39 downto 0);                     -- address
-			p1_bam_byteenable_o          : out std_logic_vector(31 downto 0);                     -- byteenable
+			p1_bam_address_o             : out std_logic_vector(31 downto 0);                     -- address
+			p1_bam_byteenable_o          : out std_logic_vector(63 downto 0);                     -- byteenable
 			p1_bam_read_o                : out std_logic;                                         -- read
-			p1_bam_readdata_i            : in  std_logic_vector(255 downto 0) := (others => 'X'); -- readdata
+			p1_bam_readdata_i            : in  std_logic_vector(511 downto 0) := (others => 'X'); -- readdata
 			p1_bam_readdatavalid_i       : in  std_logic                      := 'X';             -- readdatavalid
 			p1_bam_write_o               : out std_logic;                                         -- write
-			p1_bam_writedata_o           : out std_logic_vector(255 downto 0);                    -- writedata
-			p1_bam_burstcount_o          : out std_logic_vector(4 downto 0)                       -- burstcount
+			p1_bam_writedata_o           : out std_logic_vector(511 downto 0);                    -- writedata
+			p1_bam_burstcount_o          : out std_logic_vector(3 downto 0)                       -- burstcount
 		);
 	end component pcie_g4x8x2_intel_pcie_rtile_mcdma_0;
 

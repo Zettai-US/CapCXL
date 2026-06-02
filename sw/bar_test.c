@@ -1,4 +1,6 @@
 /* Quick BAR MMIO test for CapCXL PF0 (CEU) and PF1 (SAT) */
+#define _DEFAULT_SOURCE
+
 #include <stdio.h>
 #include <stdint.h>
 #include <fcntl.h>
@@ -17,6 +19,7 @@
 #define CEU_ADDR_IN   0x0020
 #define CEU_ADDR_OUT  0x0028
 #define CEU_KEY       0x0030
+#define CAP_TOKEN_MASK 0x3FULL
 
 /* SAT MMIO offsets */
 #define SAT_BASE      0x1000
@@ -87,8 +90,8 @@ int main(void)
     wr64(pf0, CEU_CMD, 0x1);  /* CEU_CMD_GEN_TOKEN */
     usleep(100);
     sts = rd64(pf0, CEU_STATUS);
-    uint64_t tok = rd64(pf0, CEU_TOKEN_OUT) & 0x7F;
-    uint64_t lam = rd64(pf0, CEU_ADDR_OUT) & 0x7F;
+    uint64_t tok = rd64(pf0, CEU_TOKEN_OUT) & CAP_TOKEN_MASK;
+    uint64_t lam = rd64(pf0, CEU_ADDR_OUT) & CAP_TOKEN_MASK;
     printf("  Gen token -> status=0x%lx token=0x%02lx lam=0x%02lx\n",
            sts & 0xF, tok, lam);
 
@@ -101,13 +104,14 @@ int main(void)
     printf("  Valid token (0x%02lx):  status=0x%lx %s\n",
            lam, sts & 0xF, (sts & 0xF) == 0 ? "PASS" : "FAIL");
 
-    /* Verify forged token */
-    wr64(pf0, CEU_TOKEN_IN, 0x15);  /* wrong token */
+    /* Verify null-token rejection. Inline requests enforce shadow matching. */
+    uint64_t null_lam = (tok ^ lam) & CAP_TOKEN_MASK;
+    wr64(pf0, CEU_TOKEN_IN, null_lam);
     wr64(pf0, CEU_CMD, 0x3);
     usleep(100);
     sts = rd64(pf0, CEU_STATUS);
-    printf("  Forged token (0x15): status=0x%lx %s\n",
-           sts & 0xF, (sts & 0xF) != 0 ? "BLOCKED (correct)" : "PASSED (bug!)");
+    printf("  Null token (0x%02lx): status=0x%lx %s\n",
+           null_lam, sts & 0xF, (sts & 0xF) != 0 ? "BLOCKED (correct)" : "PASSED (bug!)");
 
     /* --- Test PF1: SAT Registers --- */
     printf("\n--- PF1: SAT Register Dump ---\n");

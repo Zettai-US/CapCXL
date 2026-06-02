@@ -16,7 +16,8 @@
 //     token = LAM_bits XOR secret_key
 //     If token == 0 -> FAULT (null token)
 //     If revoke_bitmap[token] == 1 -> FAULT (revoked)
-//     If shadow match && bounds fail -> FAULT
+//     If no shadow register carries this token -> FAULT
+//     If the token's shadow register bounds fail -> FAULT
 //     Otherwise -> set C-bit to 1, pass address through
 //
 // Revocation bitmap:
@@ -93,14 +94,18 @@ module capability_extension_unit
   //--------------------------------------------------------------------------
   logic [CAP_TOKEN_WIDTH-1:0] lfsr_reg;
   logic [CAP_TOKEN_WIDTH-1:0] lfsr_next;
+  logic                       gen_token_cmd;
 
   // 6-bit LFSR with taps at positions 6,5 (x^6 + x^5 + 1)
   assign lfsr_next = {lfsr_reg[CAP_TOKEN_WIDTH-2:0], lfsr_reg[CAP_TOKEN_WIDTH-1] ^ lfsr_reg[CAP_TOKEN_WIDTH-2]};
+  assign gen_token_cmd = avmm_write &&
+                         avmm_address == MMIO_CEU_CMD[15:0] &&
+                         avmm_writedata[3:0] == CEU_CMD_GEN_TOKEN;
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n)
       lfsr_reg <= {{(CAP_TOKEN_WIDTH-4){1'b0}}, 4'hA}; // Non-zero seed
-    else if (req_valid && req_ready)
+    else if ((req_valid && req_ready) || gen_token_cmd)
       lfsr_reg <= lfsr_next; // Advance on each request (adds entropy)
   end
 
@@ -113,9 +118,17 @@ module capability_extension_unit
   //--------------------------------------------------------------------------
   // Inline token verification pipeline
   //--------------------------------------------------------------------------
+  function automatic logic [PHYS_ADDR_WIDTH-1:0] strip_lam_bits(
+    input logic [PHYS_ADDR_WIDTH-1:0] addr
+  );
+    strip_lam_bits = addr;
+    strip_lam_bits[LAM_BIT_HI:LAM_BIT_LO] = '0;
+  endfunction
+
   // Stage 1: Extract LAM bits, compute XOR, check revocation
   logic                          s1_valid;
   logic [PHYS_ADDR_WIDTH-1:0]   s1_addr;
+  logic [PHYS_ADDR_WIDTH-1:0]   s1_real_addr;
   logic [LAM_TOKEN_WIDTH-1:0]   s1_lam_bits;
   logic [XOR_KEY_WIDTH-1:0]     s1_xor_result;
   logic [CAP_TOKEN_WIDTH-1:0]   s1_token;      // Decoded token
@@ -140,6 +153,7 @@ module capability_extension_unit
     if (!rst_n) begin
       s1_valid       <= 1'b0;
       s1_addr        <= '0;
+      s1_real_addr   <= '0;
       s1_lam_bits    <= '0;
       s1_xor_result  <= '0;
       s1_token       <= '0;
@@ -150,6 +164,7 @@ module capability_extension_unit
     end else if (req_ready) begin
       s1_valid       <= req_valid;
       s1_addr        <= req_addr;
+      s1_real_addr   <= strip_lam_bits(req_addr);
       s1_lam_bits    <= addr_lam_bits;
       s1_xor_result  <= xor_result;
       s1_token       <= xor_result; // The decoded token
@@ -164,7 +179,7 @@ module capability_extension_unit
   // Stage 2: Verify token, bounds check, set C-bit
   //--------------------------------------------------------------------------
   logic                          token_valid;
-  logic [PHYS_ADDR_WIDTH-1:0]   clean_addr;
+  logic [PHYS_ADDR_WIDTH-1:0]   checked_addr;
 
   // Token is valid if:
   //   - Key is loaded
@@ -172,31 +187,30 @@ module capability_extension_unit
   //   - Token is not in revocation bitmap
   assign token_valid = key_valid && (|s1_token) && !s1_revoked;
 
-  // Strip LAM bits and construct clean address
-  always_comb begin
-    clean_addr = s1_addr;
-    clean_addr[LAM_BIT_HI:LAM_BIT_LO] = '0;
-    if (s1_has_lam && token_valid)
-      clean_addr[CBIT_POS] = 1'b1;
-  end
-
-  // Bounds check against shadow registers
-  logic shadow_match;
+  // Bounds check against token-matched shadow registers. The comparison uses
+  // the real address with LAM bits stripped and C-bit clear; C-bit is only set
+  // on the outgoing address after token+bounds+permission checks pass.
+  logic shadow_token_match;
   logic shadow_bounds_ok;
   logic shadow_perms_ok;
 
   always_comb begin
-    shadow_match    = 1'b0;
-    shadow_bounds_ok = 1'b0;
-    shadow_perms_ok  = 1'b0;
+    shadow_token_match = 1'b0;
+    shadow_bounds_ok   = 1'b0;
+    shadow_perms_ok    = 1'b0;
 
     for (int i = 0; i < SHADOW_REG_COUNT; i++) begin
       if (shadow_reg_file[i].valid &&
-          clean_addr >= shadow_reg_file[i].base &&
-          clean_addr <  shadow_reg_file[i].bound) begin
-        shadow_match    = 1'b1;
-        shadow_bounds_ok = 1'b1;
-        shadow_perms_ok  = |(s1_access_type & shadow_reg_file[i].perms);
+          shadow_reg_file[i].cbit &&
+          shadow_reg_file[i].token == s1_token) begin
+        shadow_token_match = 1'b1;
+
+        if (s1_real_addr >= shadow_reg_file[i].base &&
+            s1_real_addr <  shadow_reg_file[i].bound) begin
+          shadow_bounds_ok = 1'b1;
+          if (|(s1_access_type & shadow_reg_file[i].perms))
+            shadow_perms_ok = 1'b1;
+        end
       end
     end
   end
@@ -208,23 +222,32 @@ module capability_extension_unit
   ceu_status_t current_status;
 
   always_comb begin
-    rsp_addr       = clean_addr;
+    checked_addr   = s1_has_lam ? s1_real_addr : s1_addr;
+    rsp_addr       = checked_addr;
     current_fault  = 1'b0;
     current_status = CEU_STS_OK;
 
-    if (s1_valid && s1_has_lam) begin
+    if (s1_valid && s1_is_cxl && !s1_has_lam) begin
+      current_fault  = 1'b1;
+      current_status = CEU_STS_FAULT;
+    end else if (s1_valid && s1_has_lam) begin
       if (s1_revoked) begin
         current_fault  = 1'b1;
         current_status = CEU_STS_REVOKED;
       end else if (!token_valid) begin
         current_fault  = 1'b1;
         current_status = CEU_STS_FAULT;
-      end else if (shadow_match && !shadow_bounds_ok) begin
+      end else if (!shadow_token_match) begin
+        current_fault  = 1'b1;
+        current_status = CEU_STS_FAULT;
+      end else if (!shadow_bounds_ok) begin
         current_fault  = 1'b1;
         current_status = CEU_STS_BOUNDS;
-      end else if (shadow_match && !shadow_perms_ok) begin
+      end else if (!shadow_perms_ok) begin
         current_fault  = 1'b1;
         current_status = CEU_STS_PERM;
+      end else begin
+        rsp_addr[CBIT_POS] = 1'b1;
       end
     end
 
@@ -287,10 +310,11 @@ module capability_extension_unit
               case (field)
                 0: avmm_readdata <= shadow_reg_file[idx].base;
                 1: avmm_readdata <= shadow_reg_file[idx].bound;
-                2: avmm_readdata <= {48'b0, shadow_reg_file[idx].valid,
+                2: avmm_readdata <= {50'b0, shadow_reg_file[idx].valid,
                                      shadow_reg_file[idx].cbit,
+                                     3'b0,
                                      shadow_reg_file[idx].perms,
-                                     4'b0, shadow_reg_file[idx].token};
+                                     shadow_reg_file[idx].token};
                 default: avmm_readdata <= '0;
               endcase
             end else begin
@@ -331,6 +355,14 @@ module capability_extension_unit
             CEU_CMD_GEN_TOKEN: begin
               // Generate a new token, skip revoked values
               automatic logic [CAP_TOKEN_WIDTH-1:0] new_token = lfsr_next;
+              if (new_token == '0 || new_token == xor_secret_key) begin
+                new_token = lfsr_next ^ {{(CAP_TOKEN_WIDTH-2){1'b0}}, 2'b11};
+              end
+              if (new_token == '0 || new_token == xor_secret_key) begin
+                new_token = (xor_secret_key == {{(CAP_TOKEN_WIDTH-1){1'b0}}, 1'b1}) ?
+                            {{(CAP_TOKEN_WIDTH-2){1'b0}}, 2'b10} :
+                            {{(CAP_TOKEN_WIDTH-1){1'b0}}, 1'b1};
+              end
               // Clear revocation bit for this new token
               revoke_bitmap[new_token] <= 1'b0;
               mmio_token_out  <= {58'b0, new_token};
@@ -357,14 +389,14 @@ module capability_extension_unit
               end
             end
             CEU_CMD_SET_SHADOW: begin
-              automatic int idx = mmio_addr_in[7:4];
+              automatic int idx = mmio_token_in[19:16];
               if (idx < SHADOW_REG_COUNT) begin
                 shadow_reg_file[idx].base  <= mmio_addr_in;
                 shadow_reg_file[idx].bound <= mmio_addr_out;
                 shadow_reg_file[idx].token <= mmio_token_in[CAP_TOKEN_WIDTH-1:0];
                 shadow_reg_file[idx].perms <= mmio_token_in[CAP_TOKEN_WIDTH+2:CAP_TOKEN_WIDTH];
-                shadow_reg_file[idx].cbit  <= 1'b1;
-                shadow_reg_file[idx].valid <= 1'b1;
+                shadow_reg_file[idx].cbit  <= mmio_token_in[12];
+                shadow_reg_file[idx].valid <= mmio_token_in[13];
                 mmio_status_reg <= {60'b0, CEU_STS_OK};
               end
             end

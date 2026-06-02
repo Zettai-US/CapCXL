@@ -6,23 +6,23 @@ module pcie_g4x8x2_intel_pcie_rtile_mcdma_0 (
 		input  wire [10:0]  bas_vfnum_i,                  //                       .vfnum,                   Check User Guide for details
 		output wire         bas_waitrequest_o,            //           p0_bas_slave.waitrequest,             Check User Guide for details
 		input  wire [63:0]  bas_address_i,                //                       .address,                 Check User Guide for details
-		input  wire [31:0]  bas_byteenable_i,             //                       .byteenable,              Check User Guide for details
+		input  wire [63:0]  bas_byteenable_i,             //                       .byteenable,              Check User Guide for details
 		input  wire         bas_read_i,                   //                       .read,                    Check User Guide for details
-		output wire [255:0] bas_readdata_o,               //                       .readdata,                Check User Guide for details
+		output wire [511:0] bas_readdata_o,               //                       .readdata,                Check User Guide for details
 		output wire         bas_readdatavalid_o,          //                       .readdatavalid,           Check User Guide for details
 		input  wire         bas_write_i,                  //                       .write,                   Check User Guide for details
-		input  wire [255:0] bas_writedata_i,              //                       .writedata,               Check User Guide for details
-		input  wire [4:0]   bas_burstcount_i,             //                       .burstcount,              Check User Guide for details
+		input  wire [511:0] bas_writedata_i,              //                       .writedata,               Check User Guide for details
+		input  wire [3:0]   bas_burstcount_i,             //                       .burstcount,              Check User Guide for details
 		output wire [1:0]   bas_response_o,               //                       .response,                Check User Guide for details
 		input  wire         bam_waitrequest_i,            //          p0_bam_master.waitrequest,             Check User Guide for details
 		output wire [40:0]  bam_address_o,                //                       .address,                 Check User Guide for details
-		output wire [31:0]  bam_byteenable_o,             //                       .byteenable,              Check User Guide for details
+		output wire [63:0]  bam_byteenable_o,             //                       .byteenable,              Check User Guide for details
 		output wire         bam_read_o,                   //                       .read,                    Check User Guide for details
-		input  wire [255:0] bam_readdata_i,               //                       .readdata,                Check User Guide for details
+		input  wire [511:0] bam_readdata_i,               //                       .readdata,                Check User Guide for details
 		input  wire         bam_readdatavalid_i,          //                       .readdatavalid,           Check User Guide for details
 		output wire         bam_write_o,                  //                       .write,                   Check User Guide for details
-		output wire [255:0] bam_writedata_o,              //                       .writedata,               Check User Guide for details
-		output wire [4:0]   bam_burstcount_o,             //                       .burstcount,              Check User Guide for details
+		output wire [511:0] bam_writedata_o,              //                       .writedata,               Check User Guide for details
+		output wire [3:0]   bam_burstcount_o,             //                       .burstcount,              Check User Guide for details
 		output wire         p0_app_slow_reset_status_n,   // p0_slow_reset_status_n.reset_n,                 Check User Guide for details
 		output wire         p0_link_up_o,                 //          p0_hip_status.link_up,                 Check User Guide for details
 		output wire         p0_dl_up_o,                   //                       .dl_up,                   Check User Guide for details
@@ -113,23 +113,23 @@ module pcie_g4x8x2_intel_pcie_rtile_mcdma_0 (
 		input  wire [10:0]  p1_bas_vfnum_i,               //                       .vfnum,                   Check User Guide for details
 		output wire         p1_bas_waitrequest_o,         //           p1_bas_slave.waitrequest,             Check User Guide for details
 		input  wire [63:0]  p1_bas_address_i,             //                       .address,                 Check User Guide for details
-		input  wire [31:0]  p1_bas_byteenable_i,          //                       .byteenable,              Check User Guide for details
+		input  wire [63:0]  p1_bas_byteenable_i,          //                       .byteenable,              Check User Guide for details
 		input  wire         p1_bas_read_i,                //                       .read,                    Check User Guide for details
-		output wire [255:0] p1_bas_readdata_o,            //                       .readdata,                Check User Guide for details
+		output wire [511:0] p1_bas_readdata_o,            //                       .readdata,                Check User Guide for details
 		output wire         p1_bas_readdatavalid_o,       //                       .readdatavalid,           Check User Guide for details
 		input  wire         p1_bas_write_i,               //                       .write,                   Check User Guide for details
-		input  wire [255:0] p1_bas_writedata_i,           //                       .writedata,               Check User Guide for details
-		input  wire [4:0]   p1_bas_burstcount_i,          //                       .burstcount,              Check User Guide for details
+		input  wire [511:0] p1_bas_writedata_i,           //                       .writedata,               Check User Guide for details
+		input  wire [3:0]   p1_bas_burstcount_i,          //                       .burstcount,              Check User Guide for details
 		output wire [1:0]   p1_bas_response_o,            //                       .response,                Check User Guide for details
 		input  wire         p1_bam_waitrequest_i,         //          p1_bam_master.waitrequest,             Check User Guide for details
-		output wire [39:0]  p1_bam_address_o,             //                       .address,                 Check User Guide for details
-		output wire [31:0]  p1_bam_byteenable_o,          //                       .byteenable,              Check User Guide for details
+		output wire [31:0]  p1_bam_address_o,             //                       .address,                 Check User Guide for details
+		output wire [63:0]  p1_bam_byteenable_o,          //                       .byteenable,              Check User Guide for details
 		output wire         p1_bam_read_o,                //                       .read,                    Check User Guide for details
-		input  wire [255:0] p1_bam_readdata_i,            //                       .readdata,                Check User Guide for details
+		input  wire [511:0] p1_bam_readdata_i,            //                       .readdata,                Check User Guide for details
 		input  wire         p1_bam_readdatavalid_i,       //                       .readdatavalid,           Check User Guide for details
 		output wire         p1_bam_write_o,               //                       .write,                   Check User Guide for details
-		output wire [255:0] p1_bam_writedata_o,           //                       .writedata,               Check User Guide for details
-		output wire [4:0]   p1_bam_burstcount_o           //                       .burstcount,              Check User Guide for details
+		output wire [511:0] p1_bam_writedata_o,           //                       .writedata,               Check User Guide for details
+		output wire [3:0]   p1_bam_burstcount_o           //                       .burstcount,              Check User Guide for details
 	);
 endmodule
 
