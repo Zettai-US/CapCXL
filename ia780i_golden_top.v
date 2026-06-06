@@ -233,78 +233,130 @@ assign BMC_IF_PRESENT_L = 1'b1;
 // as Type2 SRAM/no DDR, and port 1 is configured as Type3 memory.
 //---------------------------------------------------------------------------
 
+wire        pcie_hip_refclk0;
+wire        pcie_hip_refclk1;
+wire [15:0] pcie_hip_rx_p;
+wire [15:0] pcie_hip_rx_n;
+wire [15:0] pcie_hip_tx_p;
+wire [15:0] pcie_hip_tx_n;
+
+`ifdef CAPCXL_PCIE_SWAP_REFCLK
+assign pcie_hip_refclk0 = PCIE_REFCLK1;
+assign pcie_hip_refclk1 = PCIE_REFCLK0;
+`else
+assign pcie_hip_refclk0 = PCIE_REFCLK0;
+assign pcie_hip_refclk1 = PCIE_REFCLK1;
+`endif
+
+`ifdef CAPCXL_PCIE_SWAP_OCTETS
+assign pcie_hip_rx_p = {PCIE_RX_P[7:0], PCIE_RX_P[15:8]};
+assign pcie_hip_rx_n = {PCIE_RX_N[7:0], PCIE_RX_N[15:8]};
+assign PCIE_TX_P     = {pcie_hip_tx_p[7:0], pcie_hip_tx_p[15:8]};
+assign PCIE_TX_N     = {pcie_hip_tx_n[7:0], pcie_hip_tx_n[15:8]};
+`elsif CAPCXL_PCIE_REVERSE_EACH_X8
+assign pcie_hip_rx_p = {
+  PCIE_RX_P[8],  PCIE_RX_P[9],  PCIE_RX_P[10], PCIE_RX_P[11],
+  PCIE_RX_P[12], PCIE_RX_P[13], PCIE_RX_P[14], PCIE_RX_P[15],
+  PCIE_RX_P[0],  PCIE_RX_P[1],  PCIE_RX_P[2],  PCIE_RX_P[3],
+  PCIE_RX_P[4],  PCIE_RX_P[5],  PCIE_RX_P[6],  PCIE_RX_P[7]
+};
+assign pcie_hip_rx_n = {
+  PCIE_RX_N[8],  PCIE_RX_N[9],  PCIE_RX_N[10], PCIE_RX_N[11],
+  PCIE_RX_N[12], PCIE_RX_N[13], PCIE_RX_N[14], PCIE_RX_N[15],
+  PCIE_RX_N[0],  PCIE_RX_N[1],  PCIE_RX_N[2],  PCIE_RX_N[3],
+  PCIE_RX_N[4],  PCIE_RX_N[5],  PCIE_RX_N[6],  PCIE_RX_N[7]
+};
+assign PCIE_TX_P = {
+  pcie_hip_tx_p[8],  pcie_hip_tx_p[9],  pcie_hip_tx_p[10], pcie_hip_tx_p[11],
+  pcie_hip_tx_p[12], pcie_hip_tx_p[13], pcie_hip_tx_p[14], pcie_hip_tx_p[15],
+  pcie_hip_tx_p[0],  pcie_hip_tx_p[1],  pcie_hip_tx_p[2],  pcie_hip_tx_p[3],
+  pcie_hip_tx_p[4],  pcie_hip_tx_p[5],  pcie_hip_tx_p[6],  pcie_hip_tx_p[7]
+};
+assign PCIE_TX_N = {
+  pcie_hip_tx_n[8],  pcie_hip_tx_n[9],  pcie_hip_tx_n[10], pcie_hip_tx_n[11],
+  pcie_hip_tx_n[12], pcie_hip_tx_n[13], pcie_hip_tx_n[14], pcie_hip_tx_n[15],
+  pcie_hip_tx_n[0],  pcie_hip_tx_n[1],  pcie_hip_tx_n[2],  pcie_hip_tx_n[3],
+  pcie_hip_tx_n[4],  pcie_hip_tx_n[5],  pcie_hip_tx_n[6],  pcie_hip_tx_n[7]
+};
+`else
+assign pcie_hip_rx_p = PCIE_RX_P;
+assign pcie_hip_rx_n = PCIE_RX_N;
+assign PCIE_TX_P     = pcie_hip_tx_p;
+assign PCIE_TX_N     = pcie_hip_tx_n;
+`endif
+
 pcie_g4x8x2 u_pcie_g5_2x8 (
   .clk_clk               (USER_CLK),
-  .refclk0_clk           (PCIE_REFCLK0),
-  .refclk1_clk           (PCIE_REFCLK1),
+  .refclk0_clk           (pcie_hip_refclk0),
+  .refclk1_clk           (pcie_hip_refclk1),
 
-  .hip_serial_rx_n_in0   (PCIE_RX_N[0]),
-  .hip_serial_rx_n_in1   (PCIE_RX_N[1]),
-  .hip_serial_rx_n_in2   (PCIE_RX_N[2]),
-  .hip_serial_rx_n_in3   (PCIE_RX_N[3]),
-  .hip_serial_rx_n_in4   (PCIE_RX_N[4]),
-  .hip_serial_rx_n_in5   (PCIE_RX_N[5]),
-  .hip_serial_rx_n_in6   (PCIE_RX_N[6]),
-  .hip_serial_rx_n_in7   (PCIE_RX_N[7]),
-  .hip_serial_rx_n_in8   (PCIE_RX_N[8]),
-  .hip_serial_rx_n_in9   (PCIE_RX_N[9]),
-  .hip_serial_rx_n_in10  (PCIE_RX_N[10]),
-  .hip_serial_rx_n_in11  (PCIE_RX_N[11]),
-  .hip_serial_rx_n_in12  (PCIE_RX_N[12]),
-  .hip_serial_rx_n_in13  (PCIE_RX_N[13]),
-  .hip_serial_rx_n_in14  (PCIE_RX_N[14]),
-  .hip_serial_rx_n_in15  (PCIE_RX_N[15]),
+  .hip_serial_rx_n_in0   (pcie_hip_rx_n[0]),
+  .hip_serial_rx_n_in1   (pcie_hip_rx_n[1]),
+  .hip_serial_rx_n_in2   (pcie_hip_rx_n[2]),
+  .hip_serial_rx_n_in3   (pcie_hip_rx_n[3]),
+  .hip_serial_rx_n_in4   (pcie_hip_rx_n[4]),
+  .hip_serial_rx_n_in5   (pcie_hip_rx_n[5]),
+  .hip_serial_rx_n_in6   (pcie_hip_rx_n[6]),
+  .hip_serial_rx_n_in7   (pcie_hip_rx_n[7]),
+  .hip_serial_rx_n_in8   (pcie_hip_rx_n[8]),
+  .hip_serial_rx_n_in9   (pcie_hip_rx_n[9]),
+  .hip_serial_rx_n_in10  (pcie_hip_rx_n[10]),
+  .hip_serial_rx_n_in11  (pcie_hip_rx_n[11]),
+  .hip_serial_rx_n_in12  (pcie_hip_rx_n[12]),
+  .hip_serial_rx_n_in13  (pcie_hip_rx_n[13]),
+  .hip_serial_rx_n_in14  (pcie_hip_rx_n[14]),
+  .hip_serial_rx_n_in15  (pcie_hip_rx_n[15]),
 
-  .hip_serial_rx_p_in0   (PCIE_RX_P[0]),
-  .hip_serial_rx_p_in1   (PCIE_RX_P[1]),
-  .hip_serial_rx_p_in2   (PCIE_RX_P[2]),
-  .hip_serial_rx_p_in3   (PCIE_RX_P[3]),
-  .hip_serial_rx_p_in4   (PCIE_RX_P[4]),
-  .hip_serial_rx_p_in5   (PCIE_RX_P[5]),
-  .hip_serial_rx_p_in6   (PCIE_RX_P[6]),
-  .hip_serial_rx_p_in7   (PCIE_RX_P[7]),
-  .hip_serial_rx_p_in8   (PCIE_RX_P[8]),
-  .hip_serial_rx_p_in9   (PCIE_RX_P[9]),
-  .hip_serial_rx_p_in10  (PCIE_RX_P[10]),
-  .hip_serial_rx_p_in11  (PCIE_RX_P[11]),
-  .hip_serial_rx_p_in12  (PCIE_RX_P[12]),
-  .hip_serial_rx_p_in13  (PCIE_RX_P[13]),
-  .hip_serial_rx_p_in14  (PCIE_RX_P[14]),
-  .hip_serial_rx_p_in15  (PCIE_RX_P[15]),
+  .hip_serial_rx_p_in0   (pcie_hip_rx_p[0]),
+  .hip_serial_rx_p_in1   (pcie_hip_rx_p[1]),
+  .hip_serial_rx_p_in2   (pcie_hip_rx_p[2]),
+  .hip_serial_rx_p_in3   (pcie_hip_rx_p[3]),
+  .hip_serial_rx_p_in4   (pcie_hip_rx_p[4]),
+  .hip_serial_rx_p_in5   (pcie_hip_rx_p[5]),
+  .hip_serial_rx_p_in6   (pcie_hip_rx_p[6]),
+  .hip_serial_rx_p_in7   (pcie_hip_rx_p[7]),
+  .hip_serial_rx_p_in8   (pcie_hip_rx_p[8]),
+  .hip_serial_rx_p_in9   (pcie_hip_rx_p[9]),
+  .hip_serial_rx_p_in10  (pcie_hip_rx_p[10]),
+  .hip_serial_rx_p_in11  (pcie_hip_rx_p[11]),
+  .hip_serial_rx_p_in12  (pcie_hip_rx_p[12]),
+  .hip_serial_rx_p_in13  (pcie_hip_rx_p[13]),
+  .hip_serial_rx_p_in14  (pcie_hip_rx_p[14]),
+  .hip_serial_rx_p_in15  (pcie_hip_rx_p[15]),
 
-  .hip_serial_tx_n_out0  (PCIE_TX_N[0]),
-  .hip_serial_tx_n_out1  (PCIE_TX_N[1]),
-  .hip_serial_tx_n_out2  (PCIE_TX_N[2]),
-  .hip_serial_tx_n_out3  (PCIE_TX_N[3]),
-  .hip_serial_tx_n_out4  (PCIE_TX_N[4]),
-  .hip_serial_tx_n_out5  (PCIE_TX_N[5]),
-  .hip_serial_tx_n_out6  (PCIE_TX_N[6]),
-  .hip_serial_tx_n_out7  (PCIE_TX_N[7]),
-  .hip_serial_tx_n_out8  (PCIE_TX_N[8]),
-  .hip_serial_tx_n_out9  (PCIE_TX_N[9]),
-  .hip_serial_tx_n_out10 (PCIE_TX_N[10]),
-  .hip_serial_tx_n_out11 (PCIE_TX_N[11]),
-  .hip_serial_tx_n_out12 (PCIE_TX_N[12]),
-  .hip_serial_tx_n_out13 (PCIE_TX_N[13]),
-  .hip_serial_tx_n_out14 (PCIE_TX_N[14]),
-  .hip_serial_tx_n_out15 (PCIE_TX_N[15]),
+  .hip_serial_tx_n_out0  (pcie_hip_tx_n[0]),
+  .hip_serial_tx_n_out1  (pcie_hip_tx_n[1]),
+  .hip_serial_tx_n_out2  (pcie_hip_tx_n[2]),
+  .hip_serial_tx_n_out3  (pcie_hip_tx_n[3]),
+  .hip_serial_tx_n_out4  (pcie_hip_tx_n[4]),
+  .hip_serial_tx_n_out5  (pcie_hip_tx_n[5]),
+  .hip_serial_tx_n_out6  (pcie_hip_tx_n[6]),
+  .hip_serial_tx_n_out7  (pcie_hip_tx_n[7]),
+  .hip_serial_tx_n_out8  (pcie_hip_tx_n[8]),
+  .hip_serial_tx_n_out9  (pcie_hip_tx_n[9]),
+  .hip_serial_tx_n_out10 (pcie_hip_tx_n[10]),
+  .hip_serial_tx_n_out11 (pcie_hip_tx_n[11]),
+  .hip_serial_tx_n_out12 (pcie_hip_tx_n[12]),
+  .hip_serial_tx_n_out13 (pcie_hip_tx_n[13]),
+  .hip_serial_tx_n_out14 (pcie_hip_tx_n[14]),
+  .hip_serial_tx_n_out15 (pcie_hip_tx_n[15]),
 
-  .hip_serial_tx_p_out0  (PCIE_TX_P[0]),
-  .hip_serial_tx_p_out1  (PCIE_TX_P[1]),
-  .hip_serial_tx_p_out2  (PCIE_TX_P[2]),
-  .hip_serial_tx_p_out3  (PCIE_TX_P[3]),
-  .hip_serial_tx_p_out4  (PCIE_TX_P[4]),
-  .hip_serial_tx_p_out5  (PCIE_TX_P[5]),
-  .hip_serial_tx_p_out6  (PCIE_TX_P[6]),
-  .hip_serial_tx_p_out7  (PCIE_TX_P[7]),
-  .hip_serial_tx_p_out8  (PCIE_TX_P[8]),
-  .hip_serial_tx_p_out9  (PCIE_TX_P[9]),
-  .hip_serial_tx_p_out10 (PCIE_TX_P[10]),
-  .hip_serial_tx_p_out11 (PCIE_TX_P[11]),
-  .hip_serial_tx_p_out12 (PCIE_TX_P[12]),
-  .hip_serial_tx_p_out13 (PCIE_TX_P[13]),
-  .hip_serial_tx_p_out14 (PCIE_TX_P[14]),
-  .hip_serial_tx_p_out15 (PCIE_TX_P[15]),
+  .hip_serial_tx_p_out0  (pcie_hip_tx_p[0]),
+  .hip_serial_tx_p_out1  (pcie_hip_tx_p[1]),
+  .hip_serial_tx_p_out2  (pcie_hip_tx_p[2]),
+  .hip_serial_tx_p_out3  (pcie_hip_tx_p[3]),
+  .hip_serial_tx_p_out4  (pcie_hip_tx_p[4]),
+  .hip_serial_tx_p_out5  (pcie_hip_tx_p[5]),
+  .hip_serial_tx_p_out6  (pcie_hip_tx_p[6]),
+  .hip_serial_tx_p_out7  (pcie_hip_tx_p[7]),
+  .hip_serial_tx_p_out8  (pcie_hip_tx_p[8]),
+  .hip_serial_tx_p_out9  (pcie_hip_tx_p[9]),
+  .hip_serial_tx_p_out10 (pcie_hip_tx_p[10]),
+  .hip_serial_tx_p_out11 (pcie_hip_tx_p[11]),
+  .hip_serial_tx_p_out12 (pcie_hip_tx_p[12]),
+  .hip_serial_tx_p_out13 (pcie_hip_tx_p[13]),
+  .hip_serial_tx_p_out14 (pcie_hip_tx_p[14]),
+  .hip_serial_tx_p_out15 (pcie_hip_tx_p[15]),
 
   .pin_perst_reset_n     (PERST_L),
   .reset_reset           (1'b0)
