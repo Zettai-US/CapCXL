@@ -10,7 +10,10 @@
 //     |   (Port 0: Type 2 accelerator, capability token verification)
 //     |
 //     +-- ip2hdm_aximm1 --> [SAT Interceptor] --> mc_top ch1 --> DDR ch1
-//     |   (Port 1: Type 3 memory expander, host access control)
+//     |   (Port 1: Type 3 DDR memory expander, host access control)
+//     |   NOTE: the recovered Intel IP in this checkout exposes only HDM0.
+//     |   HDM1 is structurally wired below and tied off until the CXL IP is
+//     |   regenerated for the 2x8 Type 2 + Type 3 target.
 //     |
 //     +-- ip2csr_avmm   --> [SPDM Engine] (DOE mailbox for key exchange)
 //     |
@@ -161,7 +164,10 @@ module capcxl_g5x8x2_top
   logic [1:0]           hdm2ip0_rresp;
   logic                 ip2hdm0_rready;
 
-  // HDM AXI-MM Channel 1 - not present in CXLx16 IP, tie off for SAT interceptor/mc_top
+  // HDM AXI-MM Channel 1 - target Type 3 DDR expander path.
+  // The recovered Intel CXL IP does not expose this port yet, so the source
+  // side is tied off until the IP is regenerated for the 2x8 Type 2 + Type 3
+  // configuration.
   logic                 ip2hdm1_awvalid; assign ip2hdm1_awvalid = 1'b0;
   logic [7:0]           ip2hdm1_awid;    assign ip2hdm1_awid    = '0;
   logic [51:0]          ip2hdm1_awaddr;  assign ip2hdm1_awaddr  = '0;
@@ -349,7 +355,7 @@ module capcxl_g5x8x2_top
 
   // Status outputs
   assign p0_link_up           = pll_lock & cxl_warm_rst_n;
-  assign p1_link_up           = pll_lock & cxl_warm_rst_n;
+  assign p1_link_up           = 1'b0; // Requires regenerated CXL IP with HDM1.
   assign spdm_state_out       = spdm_state;
   assign spdm_session_active  = spdm_session_established;
 
@@ -1678,144 +1684,14 @@ module capcxl_g5x8x2_top
   );
 
   //==========================================================================
-  // Near Memory Distributor (Port 0)
-  //==========================================================================
-  // Distributes CEU-verified requests across both DDR channels using
-  // address-based interleaving (bit 7 = 128B interleave).
-  // This doubles memory bandwidth for the Type 2 accelerator path.
-  //==========================================================================
-
-  // Distributor output signals (to mc_top channels)
-  logic                 nmd0_awvalid, nmd0_wvalid, nmd0_bready, nmd0_arvalid, nmd0_rready;
-  logic [7:0]           nmd0_awid, nmd0_arid;
-  logic [51:0]          nmd0_awaddr, nmd0_araddr;
-  logic [9:0]           nmd0_awlen, nmd0_arlen;
-  logic [3:0]           nmd0_awregion, nmd0_arregion;
-  logic                 nmd0_awuser, nmd0_aruser;
-  logic [2:0]           nmd0_awsize, nmd0_arsize;
-  logic [1:0]           nmd0_awburst, nmd0_arburst;
-  logic [2:0]           nmd0_awprot, nmd0_arprot;
-  logic [3:0]           nmd0_awqos, nmd0_arqos;
-  logic [3:0]           nmd0_awcache, nmd0_arcache;
-  logic [1:0]           nmd0_awlock, nmd0_arlock;
-  logic                 nmd0_awready, nmd0_arready;
-  logic [511:0]         nmd0_wdata;
-  logic [63:0]          nmd0_wstrb;
-  logic                 nmd0_wlast, nmd0_wuser, nmd0_wready;
-  logic                 nmd0_bvalid;
-  logic [7:0]           nmd0_bid;
-  logic                 nmd0_buser;
-  logic [1:0]           nmd0_bresp;
-  logic                 nmd0_rvalid, nmd0_rlast;
-  logic [7:0]           nmd0_rid;
-  logic [511:0]         nmd0_rdata;
-  logic                 nmd0_ruser;
-  logic [1:0]           nmd0_rresp;
-
-  logic                 nmd1_awvalid, nmd1_wvalid, nmd1_bready, nmd1_arvalid, nmd1_rready;
-  logic [7:0]           nmd1_awid, nmd1_arid;
-  logic [51:0]          nmd1_awaddr, nmd1_araddr;
-  logic [9:0]           nmd1_awlen, nmd1_arlen;
-  logic [3:0]           nmd1_awregion, nmd1_arregion;
-  logic                 nmd1_awuser, nmd1_aruser;
-  logic [2:0]           nmd1_awsize, nmd1_arsize;
-  logic [1:0]           nmd1_awburst, nmd1_arburst;
-  logic [2:0]           nmd1_awprot, nmd1_arprot;
-  logic [3:0]           nmd1_awqos, nmd1_arqos;
-  logic [3:0]           nmd1_awcache, nmd1_arcache;
-  logic [1:0]           nmd1_awlock, nmd1_arlock;
-  logic                 nmd1_awready, nmd1_arready;
-  logic [511:0]         nmd1_wdata;
-  logic [63:0]          nmd1_wstrb;
-  logic                 nmd1_wlast, nmd1_wuser, nmd1_wready;
-  logic                 nmd1_bvalid;
-  logic [7:0]           nmd1_bid;
-  logic                 nmd1_buser;
-  logic [1:0]           nmd1_bresp;
-  logic                 nmd1_rvalid, nmd1_rlast;
-  logic [7:0]           nmd1_rid;
-  logic [511:0]         nmd1_rdata;
-  logic                 nmd1_ruser;
-  logic [1:0]           nmd1_rresp;
-
-  capcxl_near_mem_distributor #(
-    .AXI_ADDR_WIDTH  (52),
-    .AXI_ID_WIDTH    (8),
-    .AXI_LEN_WIDTH   (10),
-    .AXI_DATA_WIDTH  (512),
-    .AXI_STRB_WIDTH  (64),
-    .INTERLEAVE_BIT  (NMD_INTERLEAVE_BIT)
-  ) u_nmd (
-    .clk             (ip2hdm_clk),
-    .rst_n           (ip2hdm_reset_n),
-
-    // Upstream: from CEU interceptor
-    .up_awvalid(mc0_awvalid), .up_awid(mc0_awid), .up_awaddr(mc0_awaddr),
-    .up_awlen(mc0_awlen), .up_awregion(mc0_awregion), .up_awuser(mc0_awuser),
-    .up_awsize(mc0_awsize), .up_awburst(mc0_awburst), .up_awprot(mc0_awprot),
-    .up_awqos(mc0_awqos), .up_awcache(mc0_awcache), .up_awlock(mc0_awlock),
-    .up_awready(mc0_awready),
-    .up_wvalid(mc0_wvalid), .up_wdata(mc0_wdata), .up_wstrb(mc0_wstrb),
-    .up_wlast(mc0_wlast), .up_wuser(mc0_wuser), .up_wready(mc0_wready),
-    .up_bvalid(mc0_bvalid), .up_bid(mc0_bid), .up_buser(mc0_buser),
-    .up_bresp(mc0_bresp), .up_bready(mc0_bready),
-    .up_arvalid(mc0_arvalid), .up_arid(mc0_arid), .up_araddr(mc0_araddr),
-    .up_arlen(mc0_arlen), .up_arregion(mc0_arregion), .up_aruser(mc0_aruser),
-    .up_arsize(mc0_arsize), .up_arburst(mc0_arburst), .up_arprot(mc0_arprot),
-    .up_arqos(mc0_arqos), .up_arcache(mc0_arcache), .up_arlock(mc0_arlock),
-    .up_arready(mc0_arready),
-    .up_rvalid(mc0_rvalid), .up_rlast(mc0_rlast), .up_rid(mc0_rid),
-    .up_rdata(mc0_rdata), .up_ruser(mc0_ruser), .up_rresp(mc0_rresp),
-    .up_rready(mc0_rready),
-
-    // Downstream ch0: to mc_top channel 0
-    .dn0_awvalid(nmd0_awvalid), .dn0_awid(nmd0_awid), .dn0_awaddr(nmd0_awaddr),
-    .dn0_awlen(nmd0_awlen), .dn0_awregion(nmd0_awregion), .dn0_awuser(nmd0_awuser),
-    .dn0_awsize(nmd0_awsize), .dn0_awburst(nmd0_awburst), .dn0_awprot(nmd0_awprot),
-    .dn0_awqos(nmd0_awqos), .dn0_awcache(nmd0_awcache), .dn0_awlock(nmd0_awlock),
-    .dn0_awready(nmd0_awready),
-    .dn0_wvalid(nmd0_wvalid), .dn0_wdata(nmd0_wdata), .dn0_wstrb(nmd0_wstrb),
-    .dn0_wlast(nmd0_wlast), .dn0_wuser(nmd0_wuser), .dn0_wready(nmd0_wready),
-    .dn0_bvalid(nmd0_bvalid), .dn0_bid(nmd0_bid), .dn0_buser(nmd0_buser),
-    .dn0_bresp(nmd0_bresp), .dn0_bready(nmd0_bready),
-    .dn0_arvalid(nmd0_arvalid), .dn0_arid(nmd0_arid), .dn0_araddr(nmd0_araddr),
-    .dn0_arlen(nmd0_arlen), .dn0_arregion(nmd0_arregion), .dn0_aruser(nmd0_aruser),
-    .dn0_arsize(nmd0_arsize), .dn0_arburst(nmd0_arburst), .dn0_arprot(nmd0_arprot),
-    .dn0_arqos(nmd0_arqos), .dn0_arcache(nmd0_arcache), .dn0_arlock(nmd0_arlock),
-    .dn0_arready(nmd0_arready),
-    .dn0_rvalid(nmd0_rvalid), .dn0_rlast(nmd0_rlast), .dn0_rid(nmd0_rid),
-    .dn0_rdata(nmd0_rdata), .dn0_ruser(nmd0_ruser), .dn0_rresp(nmd0_rresp),
-    .dn0_rready(nmd0_rready),
-
-    // Downstream ch1: to mc_top channel 1
-    .dn1_awvalid(nmd1_awvalid), .dn1_awid(nmd1_awid), .dn1_awaddr(nmd1_awaddr),
-    .dn1_awlen(nmd1_awlen), .dn1_awregion(nmd1_awregion), .dn1_awuser(nmd1_awuser),
-    .dn1_awsize(nmd1_awsize), .dn1_awburst(nmd1_awburst), .dn1_awprot(nmd1_awprot),
-    .dn1_awqos(nmd1_awqos), .dn1_awcache(nmd1_awcache), .dn1_awlock(nmd1_awlock),
-    .dn1_awready(nmd1_awready),
-    .dn1_wvalid(nmd1_wvalid), .dn1_wdata(nmd1_wdata), .dn1_wstrb(nmd1_wstrb),
-    .dn1_wlast(nmd1_wlast), .dn1_wuser(nmd1_wuser), .dn1_wready(nmd1_wready),
-    .dn1_bvalid(nmd1_bvalid), .dn1_bid(nmd1_bid), .dn1_buser(nmd1_buser),
-    .dn1_bresp(nmd1_bresp), .dn1_bready(nmd1_bready),
-    .dn1_arvalid(nmd1_arvalid), .dn1_arid(nmd1_arid), .dn1_araddr(nmd1_araddr),
-    .dn1_arlen(nmd1_arlen), .dn1_arregion(nmd1_arregion), .dn1_aruser(nmd1_aruser),
-    .dn1_arsize(nmd1_arsize), .dn1_arburst(nmd1_arburst), .dn1_arprot(nmd1_arprot),
-    .dn1_arqos(nmd1_arqos), .dn1_arcache(nmd1_arcache), .dn1_arlock(nmd1_arlock),
-    .dn1_arready(nmd1_arready),
-    .dn1_rvalid(nmd1_rvalid), .dn1_rlast(nmd1_rlast), .dn1_rid(nmd1_rid),
-    .dn1_rdata(nmd1_rdata), .dn1_ruser(nmd1_ruser), .dn1_rresp(nmd1_rresp),
-    .dn1_rready(nmd1_rready)
-  );
-
-  //==========================================================================
   // DDR Memory Controller (mc_top)
   //==========================================================================
   // mc_top handles 2 channels of DDR4 via EMIF.
-  // Channel 0: NMD-interleaved even addresses (post-CEU verification)
-  // Channel 1: NMD-interleaved odd addresses (post-CEU verification)
+  // Channel 0: Port 0 Type 2 path after CEU shadow/C-bit verification.
+  // Channel 1: Port 1 Type 3 path after SAT access-control verification.
   //
   // mc_top uses packed arrays indexed by [MCTOP_MC_CHANNEL-1:0].
-  // We connect the NMD outputs into the packed array format.
+  // The packed order below is {channel 1, channel 0}.
   //==========================================================================
 
   // EMIF signals (from DDR4 EMIF IP)
@@ -1856,59 +1732,59 @@ module capcxl_g5x8x2_top
     .mc_sr_status_ipclk                 ({mc2ip_1_sr_status, mc2ip_0_sr_status}),
     .mc_err_cnt_ipclk                   (),
 
-    // Channel 0/1 write address (from near memory distributor)
-    .ip2hdm_aximm_awvalid               ({nmd1_awvalid,  nmd0_awvalid}),
-    .ip2hdm_aximm_awid                  ({nmd1_awid,     nmd0_awid}),
-    .ip2hdm_aximm_awaddr                ({nmd1_awaddr,   nmd0_awaddr}),
-    .ip2hdm_aximm_awlen                 ({nmd1_awlen,    nmd0_awlen}),
-    .ip2hdm_aximm_awregion              ({nmd1_awregion, nmd0_awregion}),
-    .ip2hdm_aximm_awuser                ({nmd1_awuser,   nmd0_awuser}),
-    .ip2hdm_aximm_awsize                ({nmd1_awsize,   nmd0_awsize}),
-    .ip2hdm_aximm_awburst               ({nmd1_awburst,  nmd0_awburst}),
-    .ip2hdm_aximm_awprot                ({nmd1_awprot,   nmd0_awprot}),
-    .ip2hdm_aximm_awqos                 ({nmd1_awqos,    nmd0_awqos}),
-    .ip2hdm_aximm_awcache               ({nmd1_awcache,  nmd0_awcache}),
-    .ip2hdm_aximm_awlock                ({nmd1_awlock,   nmd0_awlock}),
-    .hdm2ip_aximm_awready               ({nmd1_awready,  nmd0_awready}),
+    // Channel 0/1 write address (channel 0 = Type 2, channel 1 = Type 3)
+    .ip2hdm_aximm_awvalid               ({mc1_awvalid,  mc0_awvalid}),
+    .ip2hdm_aximm_awid                  ({mc1_awid,     mc0_awid}),
+    .ip2hdm_aximm_awaddr                ({mc1_awaddr,   mc0_awaddr}),
+    .ip2hdm_aximm_awlen                 ({mc1_awlen,    mc0_awlen}),
+    .ip2hdm_aximm_awregion              ({mc1_awregion, mc0_awregion}),
+    .ip2hdm_aximm_awuser                ({mc1_awuser,   mc0_awuser}),
+    .ip2hdm_aximm_awsize                ({mc1_awsize,   mc0_awsize}),
+    .ip2hdm_aximm_awburst               ({mc1_awburst,  mc0_awburst}),
+    .ip2hdm_aximm_awprot                ({mc1_awprot,   mc0_awprot}),
+    .ip2hdm_aximm_awqos                 ({mc1_awqos,    mc0_awqos}),
+    .ip2hdm_aximm_awcache               ({mc1_awcache,  mc0_awcache}),
+    .ip2hdm_aximm_awlock                ({mc1_awlock,   mc0_awlock}),
+    .hdm2ip_aximm_awready               ({mc1_awready,  mc0_awready}),
 
     // Channel write data
-    .ip2hdm_aximm_wvalid                ({nmd1_wvalid,   nmd0_wvalid}),
-    .ip2hdm_aximm_wdata                 ({nmd1_wdata,    nmd0_wdata}),
-    .ip2hdm_aximm_wstrb                 ({nmd1_wstrb,    nmd0_wstrb}),
-    .ip2hdm_aximm_wlast                 ({nmd1_wlast,    nmd0_wlast}),
-    .ip2hdm_aximm_wuser                 ({nmd1_wuser,    nmd0_wuser}),
-    .hdm2ip_aximm_wready                ({nmd1_wready,   nmd0_wready}),
+    .ip2hdm_aximm_wvalid                ({mc1_wvalid,   mc0_wvalid}),
+    .ip2hdm_aximm_wdata                 ({mc1_wdata,    mc0_wdata}),
+    .ip2hdm_aximm_wstrb                 ({mc1_wstrb,    mc0_wstrb}),
+    .ip2hdm_aximm_wlast                 ({mc1_wlast,    mc0_wlast}),
+    .ip2hdm_aximm_wuser                 ({mc1_wuser,    mc0_wuser}),
+    .hdm2ip_aximm_wready                ({mc1_wready,   mc0_wready}),
 
     // Channel write response
-    .hdm2ip_aximm_bvalid                ({nmd1_bvalid,   nmd0_bvalid}),
-    .hdm2ip_aximm_bid                   ({nmd1_bid,      nmd0_bid}),
-    .hdm2ip_aximm_buser                 ({nmd1_buser,    nmd0_buser}),
-    .hdm2ip_aximm_bresp                 ({nmd1_bresp,    nmd0_bresp}),
-    .ip2hdm_aximm_bready                ({nmd1_bready,   nmd0_bready}),
+    .hdm2ip_aximm_bvalid                ({mc1_bvalid,   mc0_bvalid}),
+    .hdm2ip_aximm_bid                   ({mc1_bid,      mc0_bid}),
+    .hdm2ip_aximm_buser                 ({mc1_buser,    mc0_buser}),
+    .hdm2ip_aximm_bresp                 ({mc1_bresp,    mc0_bresp}),
+    .ip2hdm_aximm_bready                ({mc1_bready,   mc0_bready}),
 
     // Channel read address
-    .ip2hdm_aximm_arvalid               ({nmd1_arvalid,  nmd0_arvalid}),
-    .ip2hdm_aximm_arid                  ({nmd1_arid,     nmd0_arid}),
-    .ip2hdm_aximm_araddr                ({nmd1_araddr,   nmd0_araddr}),
-    .ip2hdm_aximm_arlen                 ({nmd1_arlen,    nmd0_arlen}),
-    .ip2hdm_aximm_arregion              ({nmd1_arregion, nmd0_arregion}),
-    .ip2hdm_aximm_aruser                ({nmd1_aruser,   nmd0_aruser}),
-    .ip2hdm_aximm_arsize                ({nmd1_arsize,   nmd0_arsize}),
-    .ip2hdm_aximm_arburst               ({nmd1_arburst,  nmd0_arburst}),
-    .ip2hdm_aximm_arprot                ({nmd1_arprot,   nmd0_arprot}),
-    .ip2hdm_aximm_arqos                 ({nmd1_arqos,    nmd0_arqos}),
-    .ip2hdm_aximm_arcache               ({nmd1_arcache,  nmd0_arcache}),
-    .ip2hdm_aximm_arlock                ({nmd1_arlock,   nmd0_arlock}),
-    .hdm2ip_aximm_arready               ({nmd1_arready,  nmd0_arready}),
+    .ip2hdm_aximm_arvalid               ({mc1_arvalid,  mc0_arvalid}),
+    .ip2hdm_aximm_arid                  ({mc1_arid,     mc0_arid}),
+    .ip2hdm_aximm_araddr                ({mc1_araddr,   mc0_araddr}),
+    .ip2hdm_aximm_arlen                 ({mc1_arlen,    mc0_arlen}),
+    .ip2hdm_aximm_arregion              ({mc1_arregion, mc0_arregion}),
+    .ip2hdm_aximm_aruser                ({mc1_aruser,   mc0_aruser}),
+    .ip2hdm_aximm_arsize                ({mc1_arsize,   mc0_arsize}),
+    .ip2hdm_aximm_arburst               ({mc1_arburst,  mc0_arburst}),
+    .ip2hdm_aximm_arprot                ({mc1_arprot,   mc0_arprot}),
+    .ip2hdm_aximm_arqos                 ({mc1_arqos,    mc0_arqos}),
+    .ip2hdm_aximm_arcache               ({mc1_arcache,  mc0_arcache}),
+    .ip2hdm_aximm_arlock                ({mc1_arlock,   mc0_arlock}),
+    .hdm2ip_aximm_arready               ({mc1_arready,  mc0_arready}),
 
     // Channel read response
-    .hdm2ip_aximm_rvalid                ({nmd1_rvalid,   nmd0_rvalid}),
-    .hdm2ip_aximm_rlast                 ({nmd1_rlast,    nmd0_rlast}),
-    .hdm2ip_aximm_rid                   ({nmd1_rid,      nmd0_rid}),
-    .hdm2ip_aximm_rdata                 ({nmd1_rdata,    nmd0_rdata}),
-    .hdm2ip_aximm_ruser                 ({nmd1_ruser,    nmd0_ruser}),
-    .hdm2ip_aximm_rresp                 ({nmd1_rresp,    nmd0_rresp}),
-    .ip2hdm_aximm_rready                ({nmd1_rready,   nmd0_rready}),
+    .hdm2ip_aximm_rvalid                ({mc1_rvalid,   mc0_rvalid}),
+    .hdm2ip_aximm_rlast                 ({mc1_rlast,    mc0_rlast}),
+    .hdm2ip_aximm_rid                   ({mc1_rid,      mc0_rid}),
+    .hdm2ip_aximm_rdata                 ({mc1_rdata,    mc0_rdata}),
+    .hdm2ip_aximm_ruser                 ({mc1_ruser,    mc0_ruser}),
+    .hdm2ip_aximm_rresp                 ({mc1_rresp,    mc0_rresp}),
+    .ip2hdm_aximm_rready                ({mc1_rready,   mc0_rready}),
 
     // EMIF interface (from DDR4 EMIF IP)
     .emifclk                            (emifclk),

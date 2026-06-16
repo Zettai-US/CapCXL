@@ -66,57 +66,11 @@ module ia780i_golden_top
   //---------------------------------------------------------------------------
   // General Clocks
   //---------------------------------------------------------------------------
-  input              USER_CLK
-`ifdef not_yet
-  ,
-  input              U1PPS,
-  input              CLKA,
+  input              USER_CLK,
   //---------------------------------------------------------------------------
-  // F-Tile Clocking, used for the QSFPDDs
+  // Board Management Controller (BMC)
   //---------------------------------------------------------------------------
-  input              FTILE_REFCLK_CH2, // Refclk #2
-  input              FTILE_REFCLK_CH3, // Refclk #3
-  input              FTILE_REFCLK_CH4, // Refclk #4
-  input              FTILE_REFCLK_CH5, // Refclk #5
-  // Recovered Clocks (output from F-Tile)
-  output             RECV0_CLK,        // Refclk #9
-  output             RECV1_CLK,        // Refclk #8
-  //---------------------------------------------------------------------------
-  // Board Management Controller (BMC) Interface
-  //---------------------------------------------------------------------------
-  // BMC interface present in FPGA design
   output             BMC_IF_PRESENT_L,
-  // BMC interface FPGA Ingress SPI and IRQ
-  input              FPGA_IG_SPI_SCK,
-  input              FPGA_IG_SPI_PCS0,
-  input              FPGA_IG_SPI_MOSI,
-  output             FPGA_IG_SPI_MISO,
-  output             FPGA_TO_BMC_IRQ,
-  // BMC interface FPGA Egress SPI and IRQ
-  output             FPGA_EG_SPI_SCK,
-  output             FPGA_EG_SPI_PCS0,
-  output             FPGA_EG_SPI_MOSI,
-  input              FPGA_EG_SPI_MISO,
-  input              BMC_TO_FPGA_IRQ,
-  // BMC GPIO - RESERVED for future use
-  output             BMC_GPIO0,
-  input              BMC_GPIO1,
-  //---------------------------------------------------------------------------
-  // Board Management Controller (BMC) reset
-  //---------------------------------------------------------------------------
-  input              BMC_RST_L,
-  //---------------------------------------------------------------------------
-  // LEDs, GPIO, Other
-  //---------------------------------------------------------------------------
-  // LEDs
-  output             LED_G_L,
-  output             LED_R_L,
-  // External GPIO
-  inout        [3:0] EXT_GPIO,
-  output       [3:0] EXT_GPIO_DIR,
-  output             EXT_GPIO_EN_L,
-  // Test Point
-  inout              DEBUG_TP,
   //---------------------------------------------------------------------------
   // DDR4 SDRAM - Port 0
   //---------------------------------------------------------------------------
@@ -158,7 +112,55 @@ module ia780i_golden_top
   inout        [7:0] P1_DDR4_DQS_P,
   inout        [7:0] P1_DDR4_DQS_N,
   inout       [63:0] P1_DDR4_DQ,
-  input              P1_RZQ,
+  input              P1_RZQ
+`ifdef not_yet
+  ,
+  input              U1PPS,
+  input              CLKA,
+  //---------------------------------------------------------------------------
+  // F-Tile Clocking, used for the QSFPDDs
+  //---------------------------------------------------------------------------
+  input              FTILE_REFCLK_CH2, // Refclk #2
+  input              FTILE_REFCLK_CH3, // Refclk #3
+  input              FTILE_REFCLK_CH4, // Refclk #4
+  input              FTILE_REFCLK_CH5, // Refclk #5
+  // Recovered Clocks (output from F-Tile)
+  output             RECV0_CLK,        // Refclk #9
+  output             RECV1_CLK,        // Refclk #8
+  //---------------------------------------------------------------------------
+  // Board Management Controller (BMC) Interface
+  //---------------------------------------------------------------------------
+  // BMC interface FPGA Ingress SPI and IRQ
+  input              FPGA_IG_SPI_SCK,
+  input              FPGA_IG_SPI_PCS0,
+  input              FPGA_IG_SPI_MOSI,
+  output             FPGA_IG_SPI_MISO,
+  output             FPGA_TO_BMC_IRQ,
+  // BMC interface FPGA Egress SPI and IRQ
+  output             FPGA_EG_SPI_SCK,
+  output             FPGA_EG_SPI_PCS0,
+  output             FPGA_EG_SPI_MOSI,
+  input              FPGA_EG_SPI_MISO,
+  input              BMC_TO_FPGA_IRQ,
+  // BMC GPIO - RESERVED for future use
+  output             BMC_GPIO0,
+  input              BMC_GPIO1,
+  //---------------------------------------------------------------------------
+  // Board Management Controller (BMC) reset
+  //---------------------------------------------------------------------------
+  input              BMC_RST_L,
+  //---------------------------------------------------------------------------
+  // LEDs, GPIO, Other
+  //---------------------------------------------------------------------------
+  // LEDs
+  output             LED_G_L,
+  output             LED_R_L,
+  // External GPIO
+  inout        [3:0] EXT_GPIO,
+  output       [3:0] EXT_GPIO_DIR,
+  output             EXT_GPIO_EN_L,
+  // Test Point
+  inout              DEBUG_TP,
   //---------------------------------------------------------------------------
   // HPS DDR4 SDRAM
   //---------------------------------------------------------------------------
@@ -225,145 +227,6 @@ module ia780i_golden_top
 // When the Bittware BMC FPGA IP is integrated into the design, comment out the statement below (and connect BMC_IF_PRESENT_L to the IP).
 assign BMC_IF_PRESENT_L = 1'b1;
 
-`ifdef CAPCXL_PCIE_G5_2X8
-//---------------------------------------------------------------------------
-// PCIe Gen5 2x8 Type2/Type3 Subsystem
-//---------------------------------------------------------------------------
-// Uses the R-Tile PCIe Gen5 2x8 Endpoint/Endpoint IP. Port 0 is configured
-// as Type2 SRAM/no DDR, and port 1 is configured as Type3 memory.
-//---------------------------------------------------------------------------
-
-wire        pcie_hip_refclk0;
-wire        pcie_hip_refclk1;
-wire [15:0] pcie_hip_rx_p;
-wire [15:0] pcie_hip_rx_n;
-wire [15:0] pcie_hip_tx_p;
-wire [15:0] pcie_hip_tx_n;
-
-`ifdef CAPCXL_PCIE_SWAP_REFCLK
-assign pcie_hip_refclk0 = PCIE_REFCLK1;
-assign pcie_hip_refclk1 = PCIE_REFCLK0;
-`else
-assign pcie_hip_refclk0 = PCIE_REFCLK0;
-assign pcie_hip_refclk1 = PCIE_REFCLK1;
-`endif
-
-`ifdef CAPCXL_PCIE_SWAP_OCTETS
-assign pcie_hip_rx_p = {PCIE_RX_P[7:0], PCIE_RX_P[15:8]};
-assign pcie_hip_rx_n = {PCIE_RX_N[7:0], PCIE_RX_N[15:8]};
-assign PCIE_TX_P     = {pcie_hip_tx_p[7:0], pcie_hip_tx_p[15:8]};
-assign PCIE_TX_N     = {pcie_hip_tx_n[7:0], pcie_hip_tx_n[15:8]};
-`elsif CAPCXL_PCIE_REVERSE_EACH_X8
-assign pcie_hip_rx_p = {
-  PCIE_RX_P[8],  PCIE_RX_P[9],  PCIE_RX_P[10], PCIE_RX_P[11],
-  PCIE_RX_P[12], PCIE_RX_P[13], PCIE_RX_P[14], PCIE_RX_P[15],
-  PCIE_RX_P[0],  PCIE_RX_P[1],  PCIE_RX_P[2],  PCIE_RX_P[3],
-  PCIE_RX_P[4],  PCIE_RX_P[5],  PCIE_RX_P[6],  PCIE_RX_P[7]
-};
-assign pcie_hip_rx_n = {
-  PCIE_RX_N[8],  PCIE_RX_N[9],  PCIE_RX_N[10], PCIE_RX_N[11],
-  PCIE_RX_N[12], PCIE_RX_N[13], PCIE_RX_N[14], PCIE_RX_N[15],
-  PCIE_RX_N[0],  PCIE_RX_N[1],  PCIE_RX_N[2],  PCIE_RX_N[3],
-  PCIE_RX_N[4],  PCIE_RX_N[5],  PCIE_RX_N[6],  PCIE_RX_N[7]
-};
-assign PCIE_TX_P = {
-  pcie_hip_tx_p[8],  pcie_hip_tx_p[9],  pcie_hip_tx_p[10], pcie_hip_tx_p[11],
-  pcie_hip_tx_p[12], pcie_hip_tx_p[13], pcie_hip_tx_p[14], pcie_hip_tx_p[15],
-  pcie_hip_tx_p[0],  pcie_hip_tx_p[1],  pcie_hip_tx_p[2],  pcie_hip_tx_p[3],
-  pcie_hip_tx_p[4],  pcie_hip_tx_p[5],  pcie_hip_tx_p[6],  pcie_hip_tx_p[7]
-};
-assign PCIE_TX_N = {
-  pcie_hip_tx_n[8],  pcie_hip_tx_n[9],  pcie_hip_tx_n[10], pcie_hip_tx_n[11],
-  pcie_hip_tx_n[12], pcie_hip_tx_n[13], pcie_hip_tx_n[14], pcie_hip_tx_n[15],
-  pcie_hip_tx_n[0],  pcie_hip_tx_n[1],  pcie_hip_tx_n[2],  pcie_hip_tx_n[3],
-  pcie_hip_tx_n[4],  pcie_hip_tx_n[5],  pcie_hip_tx_n[6],  pcie_hip_tx_n[7]
-};
-`else
-assign pcie_hip_rx_p = PCIE_RX_P;
-assign pcie_hip_rx_n = PCIE_RX_N;
-assign PCIE_TX_P     = pcie_hip_tx_p;
-assign PCIE_TX_N     = pcie_hip_tx_n;
-`endif
-
-pcie_g4x8x2 u_pcie_g5_2x8 (
-  .clk_clk               (USER_CLK),
-  .refclk0_clk           (pcie_hip_refclk0),
-  .refclk1_clk           (pcie_hip_refclk1),
-
-  .hip_serial_rx_n_in0   (pcie_hip_rx_n[0]),
-  .hip_serial_rx_n_in1   (pcie_hip_rx_n[1]),
-  .hip_serial_rx_n_in2   (pcie_hip_rx_n[2]),
-  .hip_serial_rx_n_in3   (pcie_hip_rx_n[3]),
-  .hip_serial_rx_n_in4   (pcie_hip_rx_n[4]),
-  .hip_serial_rx_n_in5   (pcie_hip_rx_n[5]),
-  .hip_serial_rx_n_in6   (pcie_hip_rx_n[6]),
-  .hip_serial_rx_n_in7   (pcie_hip_rx_n[7]),
-  .hip_serial_rx_n_in8   (pcie_hip_rx_n[8]),
-  .hip_serial_rx_n_in9   (pcie_hip_rx_n[9]),
-  .hip_serial_rx_n_in10  (pcie_hip_rx_n[10]),
-  .hip_serial_rx_n_in11  (pcie_hip_rx_n[11]),
-  .hip_serial_rx_n_in12  (pcie_hip_rx_n[12]),
-  .hip_serial_rx_n_in13  (pcie_hip_rx_n[13]),
-  .hip_serial_rx_n_in14  (pcie_hip_rx_n[14]),
-  .hip_serial_rx_n_in15  (pcie_hip_rx_n[15]),
-
-  .hip_serial_rx_p_in0   (pcie_hip_rx_p[0]),
-  .hip_serial_rx_p_in1   (pcie_hip_rx_p[1]),
-  .hip_serial_rx_p_in2   (pcie_hip_rx_p[2]),
-  .hip_serial_rx_p_in3   (pcie_hip_rx_p[3]),
-  .hip_serial_rx_p_in4   (pcie_hip_rx_p[4]),
-  .hip_serial_rx_p_in5   (pcie_hip_rx_p[5]),
-  .hip_serial_rx_p_in6   (pcie_hip_rx_p[6]),
-  .hip_serial_rx_p_in7   (pcie_hip_rx_p[7]),
-  .hip_serial_rx_p_in8   (pcie_hip_rx_p[8]),
-  .hip_serial_rx_p_in9   (pcie_hip_rx_p[9]),
-  .hip_serial_rx_p_in10  (pcie_hip_rx_p[10]),
-  .hip_serial_rx_p_in11  (pcie_hip_rx_p[11]),
-  .hip_serial_rx_p_in12  (pcie_hip_rx_p[12]),
-  .hip_serial_rx_p_in13  (pcie_hip_rx_p[13]),
-  .hip_serial_rx_p_in14  (pcie_hip_rx_p[14]),
-  .hip_serial_rx_p_in15  (pcie_hip_rx_p[15]),
-
-  .hip_serial_tx_n_out0  (pcie_hip_tx_n[0]),
-  .hip_serial_tx_n_out1  (pcie_hip_tx_n[1]),
-  .hip_serial_tx_n_out2  (pcie_hip_tx_n[2]),
-  .hip_serial_tx_n_out3  (pcie_hip_tx_n[3]),
-  .hip_serial_tx_n_out4  (pcie_hip_tx_n[4]),
-  .hip_serial_tx_n_out5  (pcie_hip_tx_n[5]),
-  .hip_serial_tx_n_out6  (pcie_hip_tx_n[6]),
-  .hip_serial_tx_n_out7  (pcie_hip_tx_n[7]),
-  .hip_serial_tx_n_out8  (pcie_hip_tx_n[8]),
-  .hip_serial_tx_n_out9  (pcie_hip_tx_n[9]),
-  .hip_serial_tx_n_out10 (pcie_hip_tx_n[10]),
-  .hip_serial_tx_n_out11 (pcie_hip_tx_n[11]),
-  .hip_serial_tx_n_out12 (pcie_hip_tx_n[12]),
-  .hip_serial_tx_n_out13 (pcie_hip_tx_n[13]),
-  .hip_serial_tx_n_out14 (pcie_hip_tx_n[14]),
-  .hip_serial_tx_n_out15 (pcie_hip_tx_n[15]),
-
-  .hip_serial_tx_p_out0  (pcie_hip_tx_p[0]),
-  .hip_serial_tx_p_out1  (pcie_hip_tx_p[1]),
-  .hip_serial_tx_p_out2  (pcie_hip_tx_p[2]),
-  .hip_serial_tx_p_out3  (pcie_hip_tx_p[3]),
-  .hip_serial_tx_p_out4  (pcie_hip_tx_p[4]),
-  .hip_serial_tx_p_out5  (pcie_hip_tx_p[5]),
-  .hip_serial_tx_p_out6  (pcie_hip_tx_p[6]),
-  .hip_serial_tx_p_out7  (pcie_hip_tx_p[7]),
-  .hip_serial_tx_p_out8  (pcie_hip_tx_p[8]),
-  .hip_serial_tx_p_out9  (pcie_hip_tx_p[9]),
-  .hip_serial_tx_p_out10 (pcie_hip_tx_p[10]),
-  .hip_serial_tx_p_out11 (pcie_hip_tx_p[11]),
-  .hip_serial_tx_p_out12 (pcie_hip_tx_p[12]),
-  .hip_serial_tx_p_out13 (pcie_hip_tx_p[13]),
-  .hip_serial_tx_p_out14 (pcie_hip_tx_p[14]),
-  .hip_serial_tx_p_out15 (pcie_hip_tx_p[15]),
-
-  .pin_perst_reset_n     (PERST_L),
-  .reset_reset           (1'b0)
-);
-
-`else
-
 //---------------------------------------------------------------------------
 // CapCXL Gen5 x8x2 Subsystem
 //---------------------------------------------------------------------------
@@ -385,6 +248,20 @@ wire         p1_link_up;
 wire [3:0]   spdm_state_out;
 wire         spdm_session_active;
 
+// The IA-780i SODIMM pinout exposes two CK/CKE/CS/ODT pins per port, while
+// the current CapCXL EMIF interface uses one active rank/control set.
+assign P0_DDR4_CLK_P[1] = 1'b0;
+assign P0_DDR4_CLK_N[1] = 1'b1;
+assign P0_DDR4_CKE[1]   = 1'b0;
+assign P0_DDR4_CS_L[1]  = 1'b1;
+assign P0_DDR4_ODT[1]   = 1'b0;
+
+assign P1_DDR4_CLK_P[1] = 1'b0;
+assign P1_DDR4_CLK_N[1] = 1'b1;
+assign P1_DDR4_CKE[1]   = 1'b0;
+assign P1_DDR4_CS_L[1]  = 1'b1;
+assign P1_DDR4_ODT[1]   = 1'b0;
+
 capcxl_g5x8x2_top u_capcxl (
   .clk              (USER_CLK),
   .rst_n            (1'b1),
@@ -394,7 +271,10 @@ capcxl_g5x8x2_top u_capcxl (
   .refclk1          (PCIE_REFCLK1),
   .refclk4          (USER_CLK),        // Fabric PLL refclk (use USER_CLK for now)
   .pin_perst_n      (PERST_L),
-  .nInit_done       (1'b0),            // Active-low init done
+  // TODO: replace this constant with the board Reset Release IP ninit_done
+  // output. Holding it low keeps the R-tile CXL/PCIe HIP from leaving
+  // initialization, which prevents PCIe enumeration.
+  .nInit_done       (1'b1),
 
   // CXL serial (x16 bifurcated)
   .cxl_rx_p         (PCIE_RX_P),
@@ -402,26 +282,25 @@ capcxl_g5x8x2_top u_capcxl (
   .cxl_tx_p         (PCIE_TX_P),
   .cxl_tx_n         (PCIE_TX_N),
 
-  // DDR4 (packed [1:0] for 2 channels, matching mc_emif_avmm)
-  // TODO: Connect to P0/P1_DDR4_* board pins when DDR is enabled
-  .mem_refclk       (2'b0),
-  .mem_ck           (),
-  .mem_ck_n         (),
-  .mem_a            (),
-  .mem_act_n        (),
-  .mem_ba           (),
-  .mem_bg           (),
-  .mem_cke          (),
-  .mem_cs_n         (),
-  .mem_odt          (),
-  .mem_reset_n      (),
-  .mem_par          (),
-  .mem_alert_n      (2'b11),
-  .mem_oct_rzqin    (2'b0),
-  .mem_dq           (),
-  .mem_dqs          (),
-  .mem_dqs_n        (),
-  .mem_dbi_n        (),
+  // DDR4 (packed [1:0] channels: channel 0 = P0 SODIMM, channel 1 = P1 SODIMM)
+  .mem_refclk       ({P1_DDR4_REFCLK, P0_DDR4_REFCLK}),
+  .mem_ck           ({P1_DDR4_CLK_P[0], P0_DDR4_CLK_P[0]}),
+  .mem_ck_n         ({P1_DDR4_CLK_N[0], P0_DDR4_CLK_N[0]}),
+  .mem_a            ({P1_DDR4_A, P0_DDR4_A}),
+  .mem_act_n        ({P1_DDR4_ACT_L[0], P0_DDR4_ACT_L[0]}),
+  .mem_ba           ({P1_DDR4_BA, P0_DDR4_BA}),
+  .mem_bg           ({P1_DDR4_BG, P0_DDR4_BG}),
+  .mem_cke          ({P1_DDR4_CKE[0], P0_DDR4_CKE[0]}),
+  .mem_cs_n         ({P1_DDR4_CS_L[0], P0_DDR4_CS_L[0]}),
+  .mem_odt          ({P1_DDR4_ODT[0], P0_DDR4_ODT[0]}),
+  .mem_reset_n      ({P1_DDR4_RESET_L[0], P0_DDR4_RESET_L[0]}),
+  .mem_par          ({P1_DDR4_PARITY[0], P0_DDR4_PARITY[0]}),
+  .mem_alert_n      ({P1_DDR4_ALERT_L[0], P0_DDR4_ALERT_L[0]}),
+  .mem_oct_rzqin    ({P1_RZQ, P0_RZQ}),
+  .mem_dq           ({P1_DDR4_DQ, P0_DDR4_DQ}),
+  .mem_dqs          ({P1_DDR4_DQS_P, P0_DDR4_DQS_P}),
+  .mem_dqs_n        ({P1_DDR4_DQS_N, P0_DDR4_DQS_N}),
+  .mem_dbi_n        ({P1_DDR4_DM, P0_DDR4_DM}),
 
   // PIPE mode ports left unconnected at board level (synthesis uses serial)
   // In simulation, connect these to PIPE BFM via `define CXL_SIM
@@ -437,6 +316,5 @@ capcxl_g5x8x2_top u_capcxl (
   .spdm_session_active (spdm_session_active)
 );
 
-`endif
 
 endmodule // ia780i_golden_top

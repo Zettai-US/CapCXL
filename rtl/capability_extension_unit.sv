@@ -1,6 +1,9 @@
 //------------------------------------------------------------------------------
 // Capability Extension Unit (CEU) - Enhanced
 //------------------------------------------------------------------------------
+
+`timescale 1ns/1ps
+
 // The CEU is the core hardware security engine for CapCXL. It:
 //   1. Strips LAM bits from the physical address
 //   2. Performs XOR-based token verification (public + secret parts)
@@ -303,10 +306,10 @@ module capability_extension_unit
           MMIO_REVOKE_BITMAP[15:0]: avmm_readdata <= {{(64-REVOKE_BITMAP_DEPTH){1'b0}}, revoke_bitmap};
           default: begin
             // Shadow register reads
-            if (avmm_address >= MMIO_SHADOW_BASE[15:0] &&
-                avmm_address < (MMIO_SHADOW_BASE[15:0] + SHADOW_REG_COUNT * 32)) begin
-              automatic int idx = (avmm_address - MMIO_SHADOW_BASE[15:0]) / 32;
-              automatic int field = ((avmm_address - MMIO_SHADOW_BASE[15:0]) % 32) / 8;
+            if (int'(avmm_address) >= MMIO_SHADOW_BASE &&
+                int'(avmm_address) < (MMIO_SHADOW_BASE + SHADOW_REG_COUNT * 32)) begin
+              automatic int idx = (int'(avmm_address) - MMIO_SHADOW_BASE) / 32;
+              automatic int field = ((int'(avmm_address) - MMIO_SHADOW_BASE) % 32) / 8;
               case (field)
                 0: avmm_readdata <= shadow_reg_file[idx].base;
                 1: avmm_readdata <= shadow_reg_file[idx].bound;
@@ -389,7 +392,7 @@ module capability_extension_unit
               end
             end
             CEU_CMD_SET_SHADOW: begin
-              automatic int idx = mmio_token_in[19:16];
+              automatic int idx = int'(mmio_token_in[19:16]);
               if (idx < SHADOW_REG_COUNT) begin
                 shadow_reg_file[idx].base  <= mmio_addr_in;
                 shadow_reg_file[idx].bound <= mmio_addr_out;
@@ -408,8 +411,8 @@ module capability_extension_unit
                 revoke_bitmap[revoke_token] <= 1'b1;
               end
               // Also invalidate matching shadow register if index provided
-              if (mmio_addr_in[7:4] < SHADOW_REG_COUNT) begin
-                automatic int idx = mmio_addr_in[7:4];
+              if (int'(mmio_addr_in[7:4]) < SHADOW_REG_COUNT) begin
+                automatic int idx = int'(mmio_addr_in[7:4]);
                 shadow_reg_file[idx].valid <= 1'b0;
               end
               mmio_status_reg <= {60'b0, CEU_STS_OK};
@@ -425,10 +428,10 @@ module capability_extension_unit
         MMIO_REVOKE_BITMAP[15:0]: revoke_bitmap   <= avmm_writedata[REVOKE_BITMAP_DEPTH-1:0];
         default: begin
           // Direct shadow register writes via MMIO
-          if (avmm_address >= MMIO_SHADOW_BASE[15:0] &&
-              avmm_address < (MMIO_SHADOW_BASE[15:0] + SHADOW_REG_COUNT * 32)) begin
-            automatic int idx = (avmm_address - MMIO_SHADOW_BASE[15:0]) / 32;
-            automatic int field = ((avmm_address - MMIO_SHADOW_BASE[15:0]) % 32) / 8;
+          if (int'(avmm_address) >= MMIO_SHADOW_BASE &&
+              int'(avmm_address) < (MMIO_SHADOW_BASE + SHADOW_REG_COUNT * 32)) begin
+            automatic int idx = (int'(avmm_address) - MMIO_SHADOW_BASE) / 32;
+            automatic int field = ((int'(avmm_address) - MMIO_SHADOW_BASE) % 32) / 8;
             case (field)
               0: shadow_reg_file[idx].base  <= avmm_writedata;
               1: shadow_reg_file[idx].bound <= avmm_writedata;

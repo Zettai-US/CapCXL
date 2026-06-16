@@ -30,10 +30,14 @@
 # -- None
 # ------------------------------------------------------------------------------ #
 
-set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 SP0.36 Pro Edition"
+set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 Pro Edition"
 set_global_assignment -name TOP_LEVEL_ENTITY ia780i_golden_top
 set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
-set_global_assignment -name VERILOG_MACRO "CAPCXL_PCIE_G5_2X8=1"
+set_global_assignment -name VERILOG_MACRO "CAPCXL_LINK_2X8_GEN5=1"
+set_global_assignment -name VERILOG_MACRO "CAPCXL_AXI_DATA_WIDTH_512=1"
+set_global_assignment -name VERILOG_MACRO "CAPCXL_TYPE2_SHADOW_CBIT=1"
+set_global_assignment -name VERILOG_MACRO "CAPCXL_TYPE3_DDR_EXPANDER=1"
+set_global_assignment -name VERILOG_MACRO "IA780I=1"
 
 source ia780i_device_bbrev1.tcl
 
@@ -144,7 +148,6 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_hdm_interceptor.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_sat_interceptor.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_type2_accelerator.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_type3_device.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_near_mem_distributor.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_g5x8x2_top.sv
 # mc_top RTL - packages first
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/ddr_mc_top_common_pkg.sv
@@ -177,6 +180,9 @@ set_global_assignment -name IP_FILE rtl/mc_top/altecc_enc_dec_ip/altecc_dec_late
 # EMIF IPs deferred - require board-specific DDR4 configuration
 #set_global_assignment -name IP_FILE rtl/mc_top/emif_ip/emif_cal_two_ch.ip
 #set_global_assignment -name IP_FILE rtl/mc_top/emif_ip/emif.ip
+# mc_top still instantiates this synchronizer directly; keep the module even
+# while the board-specific EMIF IP is deferred.
+set_global_assignment -name VERILOG_FILE rtl/mc_top/emif_ip/emif/altera_emif_arch_fm_191/synth/altera_std_synchronizer_nocut.v
 set_global_assignment -name IP_FILE rtl/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo.ip
 set_global_assignment -name IP_FILE rtl/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w.ip
 set_global_assignment -name IP_FILE rtl/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w.ip
@@ -186,12 +192,10 @@ set_global_assignment -name IP_FILE rtl/mc_top/cdc_fifos/fifo_12b_256w_show_ahea
 # CXL example design include header (needed by mc_emif_avmm.sv)
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/cxl_ed_defines.svh.iv
 
-# PCIe Gen5 2x8 path: port 0 Type2 SRAM/no DDR, port 1 Type3 memory.
-# Bring-up uses a minimal wrapper so enumeration does not depend on BAM/BAS
-# backend logic.
-set_global_assignment -name VERILOG_FILE pcie_g4x8x2/synth/pcie_g4x8x2.v
-set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_intel_pcie_rtile_mcdma_0.ip
-set_global_assignment -name IP_FILE ip/pcie_g4x8x2/pcie_g4x8x2_s10_user_rst_clkgate_0.ip
+# CXL Gen5 2x8 path: port 0 Type 2 CEU/shadow/C-bit path, port 1 Type 3 DDR expander path.
+set_global_assignment -name IP_FILE intel_rtile_cxl_top_cxltyp2_ed.ip
 
 # Search paths for mc_top includes
 set_global_assignment -name SEARCH_PATH rtl/mc_top
+set_global_assignment -name FAMILY "Agilex 7"
+set_global_assignment -name DEVICE AGIB023R18A1E1V

@@ -180,7 +180,7 @@ module tb_capability_extension_unit;
     // Test 1: Set secret key via MMIO
     //------------------------------------------------------------------
     $display("\n--- Test 1: Set XOR secret key ---");
-    mmio_write(MMIO_CEU_TOKEN_IN[15:0], secret_key);
+    mmio_write(MMIO_CEU_TOKEN_IN[15:0], {58'b0, secret_key});
     mmio_write(MMIO_CEU_CMD[15:0], {60'b0, CEU_CMD_SET_KEY});
     repeat(3) @(posedge clk);
 

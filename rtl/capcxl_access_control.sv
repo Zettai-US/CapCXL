@@ -147,10 +147,10 @@ module capcxl_access_control
     end else begin
       cfg_readdatavalid <= cfg_read;
       if (cfg_read) begin
-        if (cfg_address >= MMIO_SAT_BASE[15:0] &&
-            cfg_address < (MMIO_SAT_BASE[15:0] + SAT_TABLE_DEPTH * 32)) begin
-          automatic int idx = (cfg_address - MMIO_SAT_BASE[15:0]) / 32;
-          automatic int field = ((cfg_address - MMIO_SAT_BASE[15:0]) % 32) / 8;
+        if (int'(cfg_address) >= MMIO_SAT_BASE &&
+            int'(cfg_address) < (MMIO_SAT_BASE + SAT_TABLE_DEPTH * 32)) begin
+          automatic int idx = (int'(cfg_address) - MMIO_SAT_BASE) / 32;
+          automatic int field = ((int'(cfg_address) - MMIO_SAT_BASE) % 32) / 8;
           case (field)
             0: cfg_readdata <= {sat_table[idx].host_id, sat_table[idx].group_id,
                                sat_table[idx].permissions, sat_table[idx].valid, 28'b0};
@@ -173,10 +173,10 @@ module capcxl_access_control
       for (int i = 0; i < 256; i++)
         group_membership[i] <= '0;
     end else if (cfg_write) begin
-      if (cfg_address >= MMIO_SAT_BASE[15:0] &&
-          cfg_address < (MMIO_SAT_BASE[15:0] + SAT_TABLE_DEPTH * 32)) begin
-        automatic int idx = (cfg_address - MMIO_SAT_BASE[15:0]) / 32;
-        automatic int field = ((cfg_address - MMIO_SAT_BASE[15:0]) % 32) / 8;
+      if (int'(cfg_address) >= MMIO_SAT_BASE &&
+          int'(cfg_address) < (MMIO_SAT_BASE + SAT_TABLE_DEPTH * 32)) begin
+        automatic int idx = (int'(cfg_address) - MMIO_SAT_BASE) / 32;
+        automatic int field = ((int'(cfg_address) - MMIO_SAT_BASE) % 32) / 8;
         case (field)
           0: begin
             sat_table[idx].host_id     <= cfg_writedata[63:48];
@@ -186,6 +186,7 @@ module capcxl_access_control
           end
           1: sat_table[idx].dcd_region_base <= cfg_writedata;
           2: sat_table[idx].dcd_region_size <= cfg_writedata;
+          default: begin end
         endcase
       end
     end

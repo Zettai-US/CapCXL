@@ -109,10 +109,12 @@ module capcxl_spdm_engine
   logic [63:0] doe_wr_fifo [16];  // Write FIFO (host -> device)
   logic [63:0] doe_rd_fifo [16];  // Read FIFO (device -> host)
   logic [3:0]  doe_wr_ptr, doe_wr_count;
-  logic [3:0]  doe_rd_ptr, doe_rd_count;
+  logic [3:0]  doe_rd_count;
   logic        doe_go;            // Host sets GO bit to trigger processing
   logic        doe_busy;
   logic        doe_data_ready;    // Response ready for host to read
+  integer      doe_rd_fifo_idx;
+  integer      doe_wr_fifo_idx;
 
   //--------------------------------------------------------------------------
   // Lightweight HMAC-like key derivation
@@ -169,6 +171,9 @@ module capcxl_spdm_engine
       doe_busy               <= 1'b0;
       doe_data_ready         <= 1'b0;
       doe_rd_count           <= '0;
+      for (doe_rd_fifo_idx = 0; doe_rd_fifo_idx < 16; doe_rd_fifo_idx = doe_rd_fifo_idx + 1) begin
+        doe_rd_fifo[doe_rd_fifo_idx] <= '0;
+      end
       device_secret          <= 256'hA5A5_3C3C_6969_F0F0_DEAD_BEEF_CAFE_BABE_1111_2222_3333_4444_5555_6666_7777_8888;
       host_nonce             <= '0;
       device_nonce           <= '0;
@@ -185,7 +190,7 @@ module capcxl_spdm_engine
         SPDM_WAIT_VERSION: begin
           if (rx_msg_code == SPDM_GET_VERSION) begin
             // Respond with VERSION (SPDM 1.2)
-            doe_rd_fifo[0] <= {48'b0, SPDM_VERSION, 8'h05, 8'h12}; // ver=1.2
+            doe_rd_fifo[0] <= {40'b0, SPDM_VERSION, 8'h05, 8'h12}; // ver=1.2
             doe_rd_count   <= 4'd1;
             doe_data_ready <= 1'b1;
             doe_busy       <= 1'b0;
@@ -302,6 +307,9 @@ module capcxl_spdm_engine
       doe_wr_ptr   <= '0;
       doe_wr_count <= '0;
       doe_go       <= 1'b0;
+      for (doe_wr_fifo_idx = 0; doe_wr_fifo_idx < 16; doe_wr_fifo_idx = doe_wr_fifo_idx + 1) begin
+        doe_wr_fifo[doe_wr_fifo_idx] <= '0;
+      end
     end else begin
       doe_go <= 1'b0; // Pulse
       if (doe_avmm_write && !doe_busy) begin
@@ -336,6 +344,9 @@ module capcxl_spdm_engine
       doe_rd_ptr_r           <= '0;
     end else begin
       doe_avmm_readdatavalid <= doe_avmm_read;
+      if (doe_avmm_write && !doe_busy && doe_avmm_address == DOE_CTRL && doe_avmm_writedata[0]) begin
+        doe_rd_ptr_r <= '0;
+      end
       if (doe_avmm_read) begin
         case (doe_avmm_address)
           DOE_CAP:     doe_avmm_readdata <= 64'h0001_0001; // DOE supported, SPDM

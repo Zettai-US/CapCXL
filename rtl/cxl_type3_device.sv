@@ -44,7 +44,7 @@ module cxl_type3_device
   input  logic                          ddr_readdatavalid,
   input  logic                          ddr_waitrequest,
 
-  // --- Configuration MMIO (Avalon-MM slave, from BAM) ---
+  // --- Configuration MMIO (Avalon-MM slave, from CAFU AVMM) ---
   input  logic [15:0]                   cfg_avmm_address,
   input  logic                          cfg_avmm_read,
   input  logic                          cfg_avmm_write,

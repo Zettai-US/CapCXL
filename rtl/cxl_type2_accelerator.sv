@@ -57,7 +57,7 @@ module cxl_type2_accelerator
   input  logic                          local_mem_readdatavalid,
   input  logic                          local_mem_waitrequest,
 
-  // --- MMIO CEU doorbell interface (from BAM) ---
+  // --- MMIO CEU doorbell interface (from CAFU AVMM) ---
   input  logic [15:0]                   ceu_avmm_address,
   input  logic                          ceu_avmm_read,
   input  logic                          ceu_avmm_write,
@@ -213,6 +213,10 @@ module cxl_type2_accelerator
             mem_rsp_status <= 2'b00; // OK
             mem_state      <= MEM_IDLE;
           end
+        end
+
+        default: begin
+          mem_state <= MEM_IDLE;
         end
       endcase
     end

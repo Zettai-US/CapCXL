@@ -1,23 +1,26 @@
 //------------------------------------------------------------------------------
 // CapCXL Package - Common types and parameters for the CapCXL architecture
 //------------------------------------------------------------------------------
+
+`timescale 1ns/1ps
+
 package capcxl_pkg;
 
   // CapCXL address parameters
-  parameter int PHYS_ADDR_WIDTH   = 64;
-  parameter int LAM_BIT_HI        = 62;  // Upper LAM bit position
-  parameter int LAM_BIT_LO        = 57;  // Lower LAM bit position (6 bits for token)
-  parameter int LAM_TOKEN_WIDTH   = LAM_BIT_HI - LAM_BIT_LO + 1; // 6 bits
-  parameter int CBIT_POS          = 57;  // C-bit position (bit 57, after LAM strip)
-  parameter int CAP_TOKEN_WIDTH   = LAM_TOKEN_WIDTH; // Must match LAM bit range
-  parameter int REAL_VA_WIDTH     = 57;  // Real VA is untouched below LAM
+  localparam int PHYS_ADDR_WIDTH   = 64;
+  localparam int LAM_BIT_HI        = 62;  // Upper LAM bit position
+  localparam int LAM_BIT_LO        = 57;  // Lower LAM bit position (6 bits for token)
+  localparam int LAM_TOKEN_WIDTH   = LAM_BIT_HI - LAM_BIT_LO + 1; // 6 bits
+  localparam int CBIT_POS          = 57;  // C-bit position (bit 57, after LAM strip)
+  localparam int CAP_TOKEN_WIDTH   = LAM_TOKEN_WIDTH; // Must match LAM bit range
+  localparam int REAL_VA_WIDTH     = 57;  // Real VA is untouched below LAM
 
   // Shadow register parameters
-  parameter int SHADOW_REG_COUNT  = 16;  // Number of shadow register pairs
-  parameter int SHADOW_REG_WIDTH  = 64;
+  localparam int SHADOW_REG_COUNT  = 16;  // Number of shadow register pairs
+  localparam int SHADOW_REG_WIDTH  = 64;
 
   // CEU XOR key width
-  parameter int XOR_KEY_WIDTH     = CAP_TOKEN_WIDTH;
+  localparam int XOR_KEY_WIDTH     = CAP_TOKEN_WIDTH;
 
   // CXL device type definitions
   typedef enum logic [1:0] {
@@ -77,28 +80,24 @@ package capcxl_pkg;
     logic        valid;
   } sat_entry_t;
 
-  parameter int SAT_TABLE_DEPTH  = 256;
-  parameter int SAT_ADDR_WIDTH   = $clog2(SAT_TABLE_DEPTH);
+  localparam int SAT_TABLE_DEPTH  = 256;
+  localparam int SAT_ADDR_WIDTH   = $clog2(SAT_TABLE_DEPTH);
 
   // Revocation bitmap: 1 bit per token value (2^TOKEN_WIDTH entries)
-  parameter int REVOKE_BITMAP_DEPTH = 1 << CAP_TOKEN_WIDTH; // 64 entries for 6-bit tokens
-
-  // Near memory distributor
-  parameter int NMD_INTERLEAVE_BIT  = 7;  // addr bit for channel select (128B interleave)
-  parameter int NMD_NUM_CHANNELS    = 2;
+  localparam int REVOKE_BITMAP_DEPTH = 1 << CAP_TOKEN_WIDTH; // 64 entries for 6-bit tokens
 
   // MMIO doorbell register map offsets
-  parameter int MMIO_CEU_CMD       = 16'h0000;
-  parameter int MMIO_CEU_STATUS    = 16'h0008;
-  parameter int MMIO_CEU_TOKEN_IN  = 16'h0010;
-  parameter int MMIO_CEU_TOKEN_OUT = 16'h0018;
-  parameter int MMIO_CEU_ADDR_IN   = 16'h0020;
-  parameter int MMIO_CEU_ADDR_OUT  = 16'h0028;
-  parameter int MMIO_CEU_KEY       = 16'h0030;
-  parameter int MMIO_FAULT_ADDR    = 16'h0038;  // Last fault address capture
-  parameter int MMIO_FAULT_INFO    = 16'h0040;  // Last fault reason + count
-  parameter int MMIO_REVOKE_BITMAP = 16'h0080;  // Revocation bitmap base (8 bytes = 64 bits)
-  parameter int MMIO_SHADOW_BASE   = 16'h0100;  // Shadow regs start here
-  parameter int MMIO_SAT_BASE      = 16'h1000;  // SAT table starts here
+  localparam int MMIO_CEU_CMD       = 32'h0000_0000;
+  localparam int MMIO_CEU_STATUS    = 32'h0000_0008;
+  localparam int MMIO_CEU_TOKEN_IN  = 32'h0000_0010;
+  localparam int MMIO_CEU_TOKEN_OUT = 32'h0000_0018;
+  localparam int MMIO_CEU_ADDR_IN   = 32'h0000_0020;
+  localparam int MMIO_CEU_ADDR_OUT  = 32'h0000_0028;
+  localparam int MMIO_CEU_KEY       = 32'h0000_0030;
+  localparam int MMIO_FAULT_ADDR    = 32'h0000_0038;  // Last fault address capture
+  localparam int MMIO_FAULT_INFO    = 32'h0000_0040;  // Last fault reason + count
+  localparam int MMIO_REVOKE_BITMAP = 32'h0000_0080;  // Revocation bitmap base (8 bytes = 64 bits)
+  localparam int MMIO_SHADOW_BASE   = 32'h0000_0100;  // Shadow regs start here
+  localparam int MMIO_SAT_BASE      = 32'h0000_1000;  // SAT table starts here
 
 endpackage
