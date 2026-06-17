@@ -76,6 +76,13 @@ module capcxl_axi_sram #(
 
   (* ramstyle = "M20K" *) logic [AXI_DATA_WIDTH-1:0] sram [0:SRAM_DEPTH-1];
 
+  logic                         mem_wr_en;
+  logic [SRAM_ADDR_BITS-1:0]    mem_wr_idx;
+  logic                         mem_rd_en;
+  logic [SRAM_ADDR_BITS-1:0]    mem_rd_idx;
+  logic [AXI_DATA_WIDTH-1:0]    rd_data_q;
+  logic                         rd_issue_last;
+
   logic                         wr_active;
   logic [AXI_ID_WIDTH-1:0]      wr_id;
   logic [AXI_ADDR_WIDTH-1:0]    wr_addr;
@@ -100,12 +107,27 @@ module capcxl_axi_sram #(
 
   assign awready = !wr_active && !bvalid;
   assign wready  = wr_active;
-  assign arready = !rd_active && !rvalid;
+  assign arready = !rd_active && !rvalid && !mem_rd_en;
 
   assign buser = 1'b0;
   assign bresp = 2'b00;
   assign ruser = 1'b0;
   assign rresp = 2'b00;
+  assign rdata = rd_data_q;
+  assign mem_wr_en = wvalid && wready;
+  assign mem_wr_idx = sram_index(wr_addr);
+
+  always_ff @(posedge clk) begin
+    if (mem_wr_en) begin
+      for (int byte_idx = 0; byte_idx < AXI_STRB_WIDTH; byte_idx++) begin
+        if (wstrb[byte_idx])
+          sram[mem_wr_idx][byte_idx*8 +: 8] <= wdata[byte_idx*8 +: 8];
+      end
+    end
+
+    if (mem_rd_en)
+      rd_data_q <= sram[mem_rd_idx];
+  end
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -126,12 +148,7 @@ module capcxl_axi_sram #(
         wr_beats_left <= awlen;
       end
 
-      if (wvalid && wready) begin
-        for (int byte_idx = 0; byte_idx < AXI_STRB_WIDTH; byte_idx++) begin
-          if (wstrb[byte_idx])
-            sram[sram_index(wr_addr)][byte_idx*8 +: 8] <= wdata[byte_idx*8 +: 8];
-        end
-
+      if (mem_wr_en) begin
         if (wlast || (wr_beats_left == '0)) begin
           wr_active <= 1'b0;
           bvalid    <= 1'b1;
@@ -153,17 +170,26 @@ module capcxl_axi_sram #(
       rvalid        <= 1'b0;
       rlast         <= 1'b0;
       rid           <= '0;
-      rdata         <= '0;
+      mem_rd_en     <= 1'b0;
+      mem_rd_idx    <= '0;
+      rd_issue_last <= 1'b0;
     end else begin
+      mem_rd_en <= 1'b0;
+
+      if (mem_rd_en) begin
+        rvalid <= 1'b1;
+        rlast  <= rd_issue_last;
+        rid    <= rd_id;
+      end
+
       if (arvalid && arready) begin
         rd_active     <= 1'b1;
         rd_id         <= arid;
-        rd_addr       <= araddr;
+        rd_addr       <= next_word_addr(araddr);
         rd_beats_left <= arlen;
-        rvalid        <= 1'b1;
-        rlast         <= (arlen == '0);
-        rid           <= arid;
-        rdata         <= sram[sram_index(araddr)];
+        mem_rd_en     <= 1'b1;
+        mem_rd_idx    <= sram_index(araddr);
+        rd_issue_last <= (arlen == '0);
       end else if (rvalid && rready) begin
         if (rlast) begin
           rd_active <= 1'b0;
@@ -172,9 +198,10 @@ module capcxl_axi_sram #(
         end else begin
           rd_addr       <= next_word_addr(rd_addr);
           rd_beats_left <= rd_beats_left - 1'b1;
-          rid           <= rd_id;
-          rdata         <= sram[sram_index(next_word_addr(rd_addr))];
-          rlast         <= (rd_beats_left == AXI_LEN_WIDTH'(1));
+          rvalid        <= 1'b0;
+          mem_rd_en     <= 1'b1;
+          mem_rd_idx    <= sram_index(rd_addr);
+          rd_issue_last <= (rd_beats_left == AXI_LEN_WIDTH'(1));
         end
       end
     end

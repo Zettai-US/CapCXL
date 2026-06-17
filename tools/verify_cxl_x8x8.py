@@ -479,6 +479,39 @@ def check_type2_sram_backend(repo):
     return Result(PASS, "Type2 SRAM/no-DDR backend", "Port 0 Type2 HDM0 terminates in SRAM and mc_top channel0 is inactive.", evidence)
 
 
+def check_type2_sram_resource_guard(repo):
+    sram = os.path.join(repo, "rtl", "capcxl_axi_sram.sv")
+    syn_rpt = os.path.join(repo, "output_files", "ia780i_golden_top_bbrev1.syn.rpt")
+    sram_text = read_text(sram) or ""
+    rpt_text = read_text(syn_rpt) or ""
+    evidence = []
+    evidence.extend(line_matches(sram, r"rd_data_q|mem_rd_en|rdata\s*=|sram\[", 10))
+    evidence.extend(line_matches(syn_rpt, r"u_p0_sram|uninferred due to asynchronous read logic|Logic utilization estimate", 8))
+
+    direct_output_read = re.search(r"\brdata\s*<=\s*sram\s*\[", sram_text) is not None
+    has_registered_read = text_has_all(sram_text, ["rd_data_q", "mem_rd_en", "assign rdata = rd_data_q"])
+    report_uninferred = "uninferred due to asynchronous read logic" in rpt_text and "u_capcxl|u_p0_sram|sram" in rpt_text
+
+    p0_alms = None
+    p0_match = re.search(r"\|u_p0_sram\|\s*;?\s*(\d+)\s*\(", rpt_text)
+    if p0_match:
+        p0_alms = int(p0_match.group(1))
+
+    problems = []
+    if direct_output_read:
+        problems.append("SRAM read data is assigned directly from sram[] instead of a dedicated synchronous read register")
+    if not has_registered_read:
+        problems.append("SRAM module does not expose the expected rd_data_q/mem_rd_en synchronous read structure")
+    if report_uninferred:
+        problems.append("latest synthesis report still shows u_p0_sram uninferred due to asynchronous read logic")
+    if p0_alms is not None and p0_alms > 100000:
+        problems.append("latest synthesis report shows u_p0_sram at %d ALMs" % p0_alms)
+
+    if problems:
+        return Result(FAIL, "Type2 SRAM resource guard", "; ".join(problems), evidence)
+    return Result(PASS, "Type2 SRAM resource guard", "Type2 SRAM uses a synchronous read structure and the latest report does not show the SRAM resource explosion.", evidence)
+
+
 def check_vip_example(repo, vip, vip_example):
     if not vip_example:
         vip_example = first_existing([
@@ -865,6 +898,7 @@ def main(argv):
         check_hdm_ports(repo),
         check_top_wrapper(repo),
         check_type2_sram_backend(repo),
+        check_type2_sram_resource_guard(repo),
     ]
     if args.hack_candidates:
         results.extend(check_hack_candidates(repo, args.hack_root))
