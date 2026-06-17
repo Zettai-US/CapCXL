@@ -2,8 +2,10 @@
 # Quick CapCXL enumeration and BAR test
 set -e
 
-PF0="0000:15:00.0"
-PF1="0000:16:00.0"
+PF0="${CAPCXL_PF0_BDF:-0000:15:00.0}"
+PF1="${CAPCXL_PF1_BDF:-${PF0%.*}.1}"
+PF0_RESOURCE="${CAPCXL_PF0_RESOURCE:-0}"
+PF1_RESOURCE="${CAPCXL_PF1_RESOURCE:-0}"
 PF0_SYS="/sys/bus/pci/devices/$PF0"
 PF1_SYS="/sys/bus/pci/devices/$PF1"
 
@@ -41,24 +43,24 @@ done
 
 echo ""
 echo "--- BAR MMIO Read Test (PF0 CEU) ---"
-if [ -f "$PF0_SYS/resource0" ]; then
+if [ -f "$PF0_SYS/resource$PF0_RESOURCE" ]; then
     # Enable device first
     echo 1 > $PF0_SYS/enable 2>/dev/null || true
-    # Try to read first 64 bytes of BAR0
-    echo "Reading first 64 bytes of PF0 BAR0:"
-    xxd -l 64 $PF0_SYS/resource0 2>/dev/null || echo "(resource0 not readable - need mmap)"
+    # Try to read first 64 bytes of BAR
+    echo "Reading first 64 bytes of PF0 resource$PF0_RESOURCE:"
+    xxd -l 64 "$PF0_SYS/resource$PF0_RESOURCE" 2>/dev/null || echo "(resource$PF0_RESOURCE not readable - need mmap)"
 else
-    echo "resource0 not found at $PF0_SYS/"
+    echo "resource$PF0_RESOURCE not found at $PF0_SYS/"
 fi
 
 echo ""
 echo "--- BAR MMIO Read Test (PF1 SAT) ---"
-if [ -f "$PF1_SYS/resource0" ]; then
+if [ -f "$PF1_SYS/resource$PF1_RESOURCE" ]; then
     echo 1 > $PF1_SYS/enable 2>/dev/null || true
-    echo "Reading first 64 bytes of PF1 BAR0:"
-    xxd -l 64 $PF1_SYS/resource0 2>/dev/null || echo "(resource0 not readable - need mmap)"
+    echo "Reading first 64 bytes of PF1 resource$PF1_RESOURCE:"
+    xxd -l 64 "$PF1_SYS/resource$PF1_RESOURCE" 2>/dev/null || echo "(resource$PF1_RESOURCE not readable - need mmap)"
 else
-    echo "resource0 not found at $PF1_SYS/"
+    echo "resource$PF1_RESOURCE not found at $PF1_SYS/"
 fi
 
 echo ""

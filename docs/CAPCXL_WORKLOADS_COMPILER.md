@@ -36,7 +36,7 @@ Run against the CEU BAR:
 ```bash
 sudo CAPCXL_ENABLE=1 \
   CAPCXL_ENABLE_LAM=1 \
-  CAPCXL_MMIO=/sys/bus/pci/devices/0000:15:00.0/resource0 \
+  CAPCXL_PF0_BDF=0000:15:00.0 \
   CAPCXL_DEBUG=1 \
   ./build/capcxl-sample
 ```
@@ -44,7 +44,7 @@ sudo CAPCXL_ENABLE=1 \
 Inspect runtime/CEU status:
 
 ```bash
-CAPCXL_ENABLE=1 CAPCXL_MMIO=/sys/bus/pci/devices/0000:15:00.0/resource0 \
+CAPCXL_ENABLE=1 CAPCXL_PF0_BDF=0000:15:00.0 \
   build/capcxl-runtime/capcxl_keyctl
 ```
 
@@ -54,7 +54,8 @@ On first initialization, `__capcxl_runtime_init()` does this:
 
 1. Optionally enables Intel LAM with `CAPCXL_ENABLE_LAM=1`.
 2. Optionally requests AMX tile state with `CAPCXL_AMX=1`.
-3. Maps the CEU BAR from `CAPCXL_MMIO`.
+3. Maps the CEU BAR from `CAPCXL_MMIO`, or from
+   `CAPCXL_PF0_BDF`/`CAPCXL_PF0_RESOURCE` when `CAPCXL_MMIO` is not set.
 4. Generates a nonzero 6-bit bootstrap key, or uses `CAPCXL_KEY=0xNN`.
 5. Writes the key through `CEU_TOKEN_IN` and `CEU_CMD_SET_KEY`.
 6. For each instrumented region, allocates a token, computes `LAM = token XOR key`, writes a CEU shadow slot, and returns a LAM-padded pointer.

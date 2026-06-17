@@ -41,7 +41,8 @@
 #define ARCH_XCOMP_TILEDATA 18
 #endif
 
-#define CAPCXL_DEFAULT_MMIO_PATH "/sys/bus/pci/devices/0000:15:00.0/resource0"
+#define CAPCXL_DEFAULT_PF0_BDF   "0000:15:00.0"
+#define CAPCXL_DEFAULT_MMIO_PATH "/sys/bus/pci/devices/" CAPCXL_DEFAULT_PF0_BDF "/resource0"
 #define CAPCXL_DEFAULT_BAR_SIZE  (64u * 1024u)
 #define CAPCXL_MAX_SHADOW        16u
 #define CAPCXL_MAX_REGIONS       4096u
@@ -129,6 +130,18 @@ static uint64_t env_u64(const char *name, uint64_t def)
     if (errno || end == v)
         return def;
     return out;
+}
+
+static void capcxl_make_mmio_path(char *out, size_t out_sz)
+{
+    const char *bdf = getenv("CAPCXL_PF0_BDF");
+    uint64_t resource = env_u64("CAPCXL_PF0_RESOURCE", 0);
+
+    if (!bdf || !*bdf)
+        bdf = CAPCXL_DEFAULT_PF0_BDF;
+
+    snprintf(out, out_sz, "/sys/bus/pci/devices/%s/resource%" PRIu64,
+             bdf, resource);
 }
 
 static void capcxl_log(const char *fmt, ...)
@@ -236,6 +249,7 @@ int __capcxl_runtime_enable_amx(void)
 static int open_ceu_mmio_locked(void)
 {
     const char *path = getenv("CAPCXL_MMIO");
+    char default_path[256];
     int wants_hw = env_truthy("CAPCXL_ENABLE") || (path && *path);
 
     if (!wants_hw) {
@@ -243,8 +257,10 @@ static int open_ceu_mmio_locked(void)
         return 0;
     }
 
-    if (!path || !*path)
-        path = CAPCXL_DEFAULT_MMIO_PATH;
+    if (!path || !*path) {
+        capcxl_make_mmio_path(default_path, sizeof(default_path));
+        path = default_path;
+    }
 
     g_capcxl.bar_size = (size_t)env_u64("CAPCXL_BAR_SIZE", CAPCXL_DEFAULT_BAR_SIZE);
     g_capcxl.fd = open(path, O_RDWR | O_SYNC);

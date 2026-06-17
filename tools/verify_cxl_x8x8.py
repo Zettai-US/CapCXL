@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Static CXL x8+x8 and Synopsys VIP topology verifier.
+"""Static CXL x8+x8 / two-PF CXL topology verifier.
 
 This checks that the repo and VIP example are configured for two Gen5 x8 links,
 512-bit HDM data, Type 2 shadow C-bit control, and Type 3 DDR expansion.
 It is intentionally static: use the reported VIP log hook to confirm negotiated
 link width after the DUT is connected to a two-link VIP simulation.
+
+When CAPCXL_USE_CXL_T3_2PF_HACK=1 is set, the target is different: one CXLx16
+cxl_t3_2slice endpoint with two host-visible PF/functions.
 """
 
 import argparse
@@ -113,6 +116,20 @@ def find_define_value(text, name):
     return None
 
 
+def find_parameter_value(text, name):
+    if not text:
+        return None
+    patterns = [
+        r'<ipxact:parameter[^>]*parameterId="%s"[^>]*>.*?<ipxact:value>(.*?)</ipxact:value>' % re.escape(name),
+        r'<parameter\s+name="%s"[^>]*>.*?<value>(.*?)</value>' % re.escape(name),
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, text, re.DOTALL)
+        if match:
+            return match.group(1).strip()
+    return None
+
+
 def interface_has_port_mapping(ip_text, interface_name):
     if not ip_text:
         return False
@@ -133,6 +150,20 @@ def first_existing(paths):
         if path and os.path.exists(path):
             return path
     return None
+
+
+def uniq(paths):
+    seen = set()
+    out = []
+    for path in paths:
+        if not path:
+            continue
+        norm = os.path.abspath(path)
+        if norm in seen:
+            continue
+        seen.add(norm)
+        out.append(norm)
+    return out
 
 
 def text_has_all(text, needles):
@@ -179,13 +210,65 @@ def check_qsf(repo):
     ]
     if text is None:
         return Result(FAIL, "Quartus target macros", "Missing %s" % qsf)
-    evidence = line_matches(qsf, r"CAPCXL_LINK_2X8_GEN5|CAPCXL_AXI_DATA_WIDTH_512|CAPCXL_TYPE2_SHADOW_CBIT|CAPCXL_TYPE3_DDR_EXPANDER", 8)
+    evidence = line_matches(qsf, r"CAPCXL_LINK_2X8_GEN5|CAPCXL_AXI_DATA_WIDTH_512|CAPCXL_TYPE2_SHADOW_CBIT|CAPCXL_TYPE3_DDR_EXPANDER|CAPCXL_USE_CXL_T3_2PF_HACK", 10)
     if missing:
         return Result(FAIL, "Quartus target macros", "Missing or wrong macros: %s" % ", ".join(missing), evidence)
-    return Result(PASS, "Quartus target macros", "Requested 2x8 Gen5, 512-bit, Type2 shadow C-bit, and Type3 DDR expander macros are set.", evidence)
+    if macros.get("CAPCXL_USE_CXL_T3_2PF_HACK") == "1":
+        detail = "Requested 512-bit, Type2 shadow C-bit, Type3 DDR expander, and cxl_t3_2slice two-PF hack macros are set."
+    else:
+        detail = "Requested 2x8 Gen5, 512-bit, Type2 shadow C-bit, and Type3 DDR expander macros are set."
+    return Result(PASS, "Quartus target macros", detail, evidence)
+
+
+def qsf_two_pf_hack(repo):
+    qsf = os.path.join(repo, "ia780i_golden_top_bbrev1.qsf")
+    text = read_text(qsf)
+    macros = parse_qsf_macros(text)
+    return macros.get("CAPCXL_USE_CXL_T3_2PF_HACK") == "1"
+
+
+def qsf_cxl_t3_qip(repo):
+    qsf = os.path.join(repo, "ia780i_golden_top_bbrev1.qsf")
+    text = read_text(qsf)
+    if not text:
+        return None
+    match = re.search(r"set_global_assignment\s+-name\s+QIP_FILE\s+(.*/cxl_t3_2slice(?:_noipmeta)?\.qip)", text)
+    if match:
+        return match.group(1).strip()
+    return None
 
 
 def check_ip_topology(repo):
+    if qsf_two_pf_hack(repo):
+        qip = qsf_cxl_t3_qip(repo)
+        if not qip:
+            return Result(FAIL, "Intel CXL IP topology", "Two-PF hack is enabled, but QSF does not include cxl_t3_2slice*.qip.")
+        ip_dir = os.path.dirname(qip)
+        synth = os.path.join(ip_dir, "synth", "cxl_t3_2slice.v")
+        xml = os.path.join(ip_dir, "cxl_t3_2slice.xml")
+        synth_text = read_text(synth)
+        evidence = []
+        evidence.extend(line_matches(os.path.join(repo, "ia780i_golden_top_bbrev1.qsf"), r"CAPCXL_USE_CXL_T3_2PF_HACK|cxl_t3_2slice.*qip", 4))
+        evidence.extend(line_matches(xml, r"CXL_LANE_WIDTH|hssi_ctr_topology|hssi_ctr_independent_pcie_x8x8", 10))
+        evidence.extend(line_matches(synth, r"PF[01]_CCRID_(RID|PI|SUBCC|BCC)", 12))
+        if not synth_text:
+            return Result(FAIL, "Intel CXL IP topology", "Missing cxl_t3_2slice synthesized wrapper %s" % synth, evidence)
+        pf0_type2 = text_has_all(synth_text, [
+            ".PF0_CCRID_RID               (8'b00000010)",
+            ".PF0_CCRID_PI                (8'b00000000)",
+            ".PF0_CCRID_SUBCC             (8'b00000000)",
+            ".PF0_CCRID_BCC               (8'b00010010)",
+        ])
+        pf1_type3 = text_has_all(synth_text, [
+            ".PF1_CCRID_RID               (8'b00000001)",
+            ".PF1_CCRID_PI                (8'b00010000)",
+            ".PF1_CCRID_SUBCC             (8'b00000010)",
+            ".PF1_CCRID_BCC               (8'b00000101)",
+        ])
+        if pf0_type2 and pf1_type3:
+            return Result(PASS, "Intel CXL IP topology", "Two-PF hack uses cxl_t3_2slice: PF0 is Type2-like and PF1 is Type3 on one CXLx16 endpoint.", evidence)
+        return Result(FAIL, "Intel CXL IP topology", "Two-PF hack is enabled, but PF0/PF1 class-code patch is incomplete.", evidence)
+
     paths = [
         os.path.join(repo, "intel_rtile_cxl_top_cxltyp2_ed.ip"),
         os.path.join(repo, "intel_rtile_cxl_top_cxltyp2_ed", "intel_rtile_cxl_top_cxltyp2_ed.xml"),
@@ -199,22 +282,131 @@ def check_ip_topology(repo):
     if not texts:
         return Result(FAIL, "Intel CXL IP topology", "No Intel R-tile CXL IP metadata files were found.")
     evidence = []
-    cxlx16 = False
-    x8_hints = False
+    single_x16 = False
+    independent_disabled = False
+    pipe_direct_cxl_x8 = False
+    two_cxl_x8_hint = False
     for path, text in texts:
         if "CXLx16" in text:
-            cxlx16 = True
-            evidence.extend(line_matches(path, r"CXL_LANE_WIDTH|top_topology_hwtcl|CXLx16", 4))
-        if re.search(r"CXLx8|2x8|x8x8", text, re.IGNORECASE):
-            x8_hints = True
-    if cxlx16:
-        return Result(FAIL, "Intel CXL IP topology", "Generated IP is configured as CXLx16, not two independent x8 links.", evidence[:8])
-    if x8_hints:
-        return Result(PASS, "Intel CXL IP topology", "IP metadata contains x8/x8x8 topology hints and no CXLx16 marker.")
-    return Result(WARN, "Intel CXL IP topology", "No CXLx16 marker found, but no clear x8+x8 topology marker was found either.")
+            single_x16 = True
+        if "cxl_x16_up" in text:
+            single_x16 = True
+        if re.search(r"hssi_ctr_independent_pcie_x8x8[^<>\n]*[>\"]disable", text):
+            independent_disabled = True
+        if "PIPE Directx8 + CXLx8" in text:
+            pipe_direct_cxl_x8 = True
+        if re.search(r"CXLx8\s*\+\s*CXLx8|CXLx8x2|two\s+CXL\s+x8", text, re.IGNORECASE):
+            two_cxl_x8_hint = True
+        evidence.extend(line_matches(
+            path,
+            r"CXL_LANE_WIDTH|top_topology_hwtcl|hssi_ctr_topology|hssi_ctr_independent_pcie_x8x8|CXLx16|PIPE Directx8",
+            8,
+        ))
+    if single_x16 or independent_disabled:
+        reasons = []
+        if single_x16:
+            reasons.append("single CXL x16 topology")
+        if independent_disabled:
+            reasons.append("independent x8x8 disabled")
+        return Result(
+            FAIL,
+            "Intel CXL IP topology",
+            "Generated IP is %s, not two independent CXL x8 endpoints." % " and ".join(reasons),
+            evidence[:14],
+        )
+    if pipe_direct_cxl_x8:
+        return Result(
+            FAIL,
+            "Intel CXL IP topology",
+            "Generated IP references PIPE Directx8 + CXLx8; that is one PIPE link plus one CXL link, not two CXL endpoints.",
+            evidence[:14],
+        )
+    if two_cxl_x8_hint:
+        return Result(PASS, "Intel CXL IP topology", "IP metadata contains two-CXL-x8 topology hints and no x16 blocker.", evidence[:14])
+    return Result(WARN, "Intel CXL IP topology", "No x16 blocker found, but no clear two-CXL-x8 endpoint marker was found either.", evidence[:14])
+
+
+def quartus_base_candidates():
+    roots = []
+    for var in ("QUARTUS_ROOTDIR", "QUARTUS_HOME"):
+        value = os.environ.get(var)
+        if not value:
+            continue
+        root = os.path.abspath(value)
+        if os.path.basename(root) == "quartus":
+            root = os.path.dirname(root)
+        roots.append(root)
+    roots.extend([
+        "/opt/altera_pro/25.1",
+        "/opt/intelFPGA_pro/25.1",
+        "/opt/intelFPGA/25.1",
+    ])
+    return uniq(roots)
+
+
+def check_quartus_cxl_generator():
+    top_tcl = None
+    common_tcl = None
+    for root in quartus_base_candidates():
+        top = os.path.join(root, "ip", "altera", "intel_rtile_cxl_top", "top", "intel_rtile_cxl_top_hw.tcl")
+        common = os.path.join(root, "ip", "altera", "intel_rtile", "cxl", "io", "common", "tcl", "intel_rtile_cxl_common_parameters.tcl")
+        if top_tcl is None and os.path.exists(top):
+            top_tcl = top
+        if common_tcl is None and os.path.exists(common):
+            common_tcl = common
+    if top_tcl is None and common_tcl is None:
+        return Result(
+            WARN,
+            "Quartus CXL generator options",
+            "Could not find installed Intel R-tile CXL generator Tcl; set QUARTUS_ROOTDIR to check available hard-IP topologies.",
+        )
+
+    texts = []
+    if top_tcl:
+        texts.append((top_tcl, read_text(top_tcl) or ""))
+    if common_tcl:
+        texts.append((common_tcl, read_text(common_tcl) or ""))
+
+    joined = "\n".join(text for _, text in texts)
+    evidence = []
+    for path, _ in texts:
+        evidence.extend(line_matches(path, r"CXL_LANE_WIDTH|top_topology_hwtcl|ALLOWED_RANGES|PIPE Directx8|CXLx16", 10))
+
+    capcxl_patched = any(
+        path and os.path.exists(path + ".capcxl.bak")
+        for path in (top_tcl, common_tcl)
+    )
+    two_cxl_x8 = re.search(r"CXLx8\s*\+\s*CXLx8|CXLx8x2|two\s+CXL\s+x8", joined, re.IGNORECASE)
+    pipe_direct = "PIPE Directx8 + CXLx8" in joined
+    top_level_x16_only = re.search(r'CXL_LANE_WIDTH[^\n]*"CXLx16"', joined) and not two_cxl_x8
+
+    if two_cxl_x8:
+        if capcxl_patched:
+            return Result(
+                WARN,
+                "Quartus CXL generator options",
+                "Installed CXL generator currently advertises a CapCXL-injected fake CXLx8 + CXLx8 option; this is not vendor-supported evidence.",
+                evidence[:16],
+            )
+        return Result(PASS, "Quartus CXL generator options", "Installed CXL generator advertises a two-CXL-x8 topology option.", evidence[:16])
+    if top_level_x16_only or pipe_direct:
+        detail = "Installed CXL generator does not advertise two independent CXL x8 endpoints."
+        if pipe_direct:
+            detail += " The only split option found is PIPE Directx8 + CXLx8."
+        return Result(FAIL, "Quartus CXL generator options", detail, evidence[:16])
+    return Result(WARN, "Quartus CXL generator options", "Could not prove whether installed CXL generator supports two independent CXL x8 endpoints.", evidence[:16])
 
 
 def check_hdm_ports(repo):
+    if qsf_two_pf_hack(repo):
+        qip = qsf_cxl_t3_qip(repo)
+        synth = os.path.join(os.path.dirname(qip), "synth", "cxl_t3_2slice.v") if qip else None
+        synth_text = read_text(synth) if synth else None
+        evidence = line_matches(synth, r"ip2hdm_aximm[01]_awvalid|ip2hdm_aximm[01]_wdata|ip2hdm_aximm[01]_arvalid", 8) if synth else []
+        if synth_text and sv_port_declared(synth_text, "ip2hdm_aximm0_") and sv_port_declared(synth_text, "ip2hdm_aximm1_"):
+            return Result(PASS, "HDM AXI-MM interfaces", "cxl_t3_2slice exposes both HDM0 and HDM1 AXI-MM channels.", evidence)
+        return Result(FAIL, "HDM AXI-MM interfaces", "Two-PF hack enabled, but cxl_t3_2slice HDM0/HDM1 ports were not found.", evidence)
+
     synth = os.path.join(repo, "intel_rtile_cxl_top_cxltyp2_ed", "synth", "intel_rtile_cxl_top_cxltyp2_ed.v")
     ip = os.path.join(repo, "intel_rtile_cxl_top_cxltyp2_ed.ip")
     synth_text = read_text(synth)
@@ -399,7 +591,211 @@ def check_vip_sim_log(sim_log):
     return results
 
 
+def find_hack_ip_files(root):
+    if not root or not os.path.isdir(root):
+        return []
+    found = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [
+            name for name in dirnames
+            if name not in (".git", "output_files", "db", "incremental_db")
+        ]
+        for filename in filenames:
+            if not filename.endswith(".ip"):
+                continue
+            if not filename.startswith("intel_rtile_cxl_top_cxltyp"):
+                continue
+            if "_x8" not in filename:
+                continue
+            found.append(os.path.join(dirpath, filename))
+    return sorted(found)
+
+
+def generated_sopcinfo_for_ip(ip_path):
+    variant = os.path.splitext(os.path.basename(ip_path))[0]
+    candidates = [
+        os.path.join(os.path.dirname(ip_path), variant, "%s.sopcinfo" % variant),
+        os.path.join(os.path.dirname(ip_path), "%s.sopcinfo" % variant),
+    ]
+    for candidate in candidates:
+        if os.path.exists(candidate):
+            return candidate
+    for dirpath, dirnames, filenames in os.walk(os.path.dirname(ip_path)):
+        dirnames[:] = [name for name in dirnames if name not in ("output_files", "db", "incremental_db")]
+        name = "%s.sopcinfo" % variant
+        if name in filenames:
+            return os.path.join(dirpath, name)
+    return None
+
+
+def generated_wrapper_for_ip(ip_path):
+    variant = os.path.splitext(os.path.basename(ip_path))[0]
+    candidates = [
+        os.path.join(os.path.dirname(ip_path), variant, "synth", "%s.v" % variant),
+        os.path.join(os.path.dirname(ip_path), "synth", "%s.v" % variant),
+    ]
+    for candidate in candidates:
+        if os.path.exists(candidate):
+            return candidate
+    for dirpath, dirnames, filenames in os.walk(os.path.dirname(ip_path)):
+        dirnames[:] = [name for name in dirnames if name not in ("output_files", "db", "incremental_db")]
+        name = "%s.v" % variant
+        if name in filenames:
+            return os.path.join(dirpath, name)
+    return None
+
+
+def qsys_generate_log_for_ip(ip_path):
+    candidates = [
+        os.path.join(os.path.dirname(ip_path), "qsys_generate_synth.log"),
+    ]
+    for candidate in candidates:
+        if os.path.exists(candidate):
+            return candidate
+    for dirpath, dirnames, filenames in os.walk(os.path.dirname(ip_path)):
+        dirnames[:] = [name for name in dirnames if name not in ("output_files", "db", "incremental_db")]
+        if "qsys_generate_synth.log" in filenames:
+            return os.path.join(dirpath, "qsys_generate_synth.log")
+    return None
+
+
+def check_one_hack_candidate(repo, ip_path):
+    ip_text = read_text(ip_path)
+    sopcinfo = generated_sopcinfo_for_ip(ip_path)
+    wrapper = generated_wrapper_for_ip(ip_path)
+    qsys_log = qsys_generate_log_for_ip(ip_path)
+    sopc_text = read_text(sopcinfo) if sopcinfo else None
+    wrapper_text = read_text(wrapper) if wrapper else None
+    qsys_log_text = read_text(qsys_log) if qsys_log else None
+
+    variant = os.path.splitext(os.path.basename(ip_path))[0]
+    design_type = find_parameter_value(ip_text, "DESIGN_TYPE")
+    lane_width = find_parameter_value(ip_text, "CXL_LANE_WIDTH")
+    hssi_topology = find_parameter_value(sopc_text, "hssi_ctr_topology")
+    hssi_topology_hwtcl = find_parameter_value(sopc_text, "hssi_ctr_topology_hwtcl")
+    independent_x8x8 = find_parameter_value(sopc_text, "hssi_ctr_independent_pcie_x8x8")
+    true_independent = find_parameter_value(sopc_text, "hssi_ctr_true_independent_support_mode")
+    rx_width = sv_port_width(wrapper_text, "cxl_rx_p")
+    tx_width = sv_port_width(wrapper_text, "cxl_tx_p")
+
+    evidence = []
+    evidence.extend(line_matches(ip_path, r"DESIGN_TYPE|CXL_LANE_WIDTH|CXLIPUNIQID", 8))
+    if sopcinfo:
+        evidence.extend(line_matches(
+            sopcinfo,
+            r"CXL_LANE_WIDTH|hssi_ctr_topology|hssi_ctr_topology_hwtcl|hssi_ctr_independent_pcie_x8x8|hssi_ctr_true_independent_support_mode|pipe_direct",
+            12,
+        ))
+    if wrapper:
+        evidence.extend(line_matches(wrapper, r"\bcxl_rx_p\b|\bcxl_tx_p\b", 4))
+    if qsys_log:
+        evidence.extend(line_matches(
+            qsys_log,
+            r"Error:|Generation failed|failed in satisfying rule|pcie_x8x8|full_tlp_bypass|virtual_num_of_pf|virtual_functional_mode|CVP BAR",
+            12,
+        ))
+
+    if qsys_log_text and re.search(r"Generation failed|failed in satisfying rule|^\S.*Error:", qsys_log_text, re.MULTILINE):
+        return Result(
+            FAIL,
+            "Hack candidate %s" % variant,
+            "qsys-generate failed for this candidate; residual sopcinfo/wrapper files are not usable generated IP.",
+            evidence,
+        )
+
+    missing = []
+    if design_type not in ("IP-cxltyp2", "IP-cxltyp3ddr"):
+        missing.append("unexpected DESIGN_TYPE=%s" % design_type)
+    if lane_width not in ("PIPE Directx8 + CXLx8", "CXLx8 + CXLx8"):
+        missing.append("unexpected CXL_LANE_WIDTH=%s" % lane_width)
+    if not sopcinfo:
+        missing.append("missing generated sopcinfo")
+    if not wrapper:
+        missing.append("missing generated synth wrapper")
+    if rx_width != 16 or tx_width != 16:
+        missing.append("wrapper rx/tx width is %s/%s, expected 16/16" % (rx_width, tx_width))
+    if missing:
+        return Result(FAIL, "Hack candidate %s" % variant, "; ".join(missing), evidence)
+
+    if lane_width == "PIPE Directx8 + CXLx8":
+        return Result(
+            FAIL,
+            "Hack candidate %s" % variant,
+            "Generated as %s, but lower HSSI is %s/%s with independent x8x8=%s. This is one CXL x8 plus PIPE direct, not a second CXL endpoint." % (
+                lane_width,
+                hssi_topology,
+                hssi_topology_hwtcl,
+                independent_x8x8,
+            ),
+            evidence,
+        )
+
+    if hssi_topology_hwtcl == "pcie_x8x8" or hssi_topology == "pcie_x8x8":
+        return Result(
+            WARN,
+            "Hack candidate %s" % variant,
+            "Forged CXLx8 + CXLx8 reached lower HSSI topology %s/%s. This is the closest static candidate, but it is still unsupported until a dual-instance Quartus fit and enumeration pass." % (
+                hssi_topology,
+                hssi_topology_hwtcl,
+            ),
+            evidence,
+        )
+
+    return Result(
+        FAIL,
+        "Hack candidate %s" % variant,
+        "Forged CXLx8 + CXLx8 did not stick; lower HSSI is %s/%s, independent x8x8=%s, true independent=%s." % (
+            hssi_topology,
+            hssi_topology_hwtcl,
+            independent_x8x8,
+            true_independent,
+        ),
+        evidence,
+    )
+
+
+def check_hack_candidates(repo, hack_root):
+    root = hack_root if os.path.isabs(hack_root) else os.path.join(repo, hack_root)
+    ip_files = find_hack_ip_files(root)
+    if not ip_files:
+        return [Result(FAIL, "Hack CXL candidates", "No generated hack IP files found under %s." % root)]
+
+    results = [check_one_hack_candidate(repo, path) for path in ip_files]
+    type2 = any(find_parameter_value(read_text(path), "DESIGN_TYPE") == "IP-cxltyp2" for path in ip_files)
+    type3 = any(find_parameter_value(read_text(path), "DESIGN_TYPE") == "IP-cxltyp3ddr" for path in ip_files)
+    lane_values = sorted(set(
+        value for value in (find_parameter_value(read_text(path), "CXL_LANE_WIDTH") for path in ip_files)
+        if value
+    ))
+    if type2 and type3:
+        results.insert(0, Result(
+            PASS,
+            "Hack CXL candidate pair",
+            "Found generated Type2 and Type3 candidate IPs under %s with lane request(s): %s." % (rel(root, repo), ", ".join(lane_values)),
+        ))
+    else:
+        results.insert(0, Result(
+            FAIL,
+            "Hack CXL candidate pair",
+            "Expected both Type2 and Type3 candidates under %s; found Type2=%s Type3=%s." % (rel(root, repo), type2, type3),
+        ))
+    return results
+
+
 def check_lane_count(repo):
+    if qsf_two_pf_hack(repo):
+        qip = qsf_cxl_t3_qip(repo)
+        synth = os.path.join(os.path.dirname(qip), "synth", "cxl_t3_2slice.v") if qip else None
+        text = read_text(synth) if synth else None
+        if text is None:
+            return Result(WARN, "Physical lane port width", "Missing cxl_t3_2slice wrapper for lane width check.")
+        rx_width = sv_port_width(text, "cxl_rx_p")
+        tx_width = sv_port_width(text, "cxl_tx_p")
+        evidence = line_matches(synth, r"\bcxl_rx_p\b|\bcxl_tx_p\b", 4)
+        if rx_width == 16 and tx_width == 16:
+            return Result(INFO, "Physical lane port width", "cxl_t3_2slice has one 16-lane CXL endpoint for the two-PF hack.", evidence)
+        return Result(WARN, "Physical lane port width", "Expected one x16 CXL endpoint for two-PF hack; found rx=%s tx=%s." % (rx_width, tx_width), evidence)
+
     synth = os.path.join(repo, "intel_rtile_cxl_top_cxltyp2_ed", "synth", "intel_rtile_cxl_top_cxltyp2_ed.v")
     text = read_text(synth)
     if text is None:
@@ -441,26 +837,41 @@ def print_results(results, repo):
 
 
 def main(argv):
-    parser = argparse.ArgumentParser(description="Verify CapCXL x8+x8 Gen5 plus Synopsys CXL VIP topology.")
+    parser = argparse.ArgumentParser(description="Verify CapCXL CXL topology and host-facing integration.")
     parser.add_argument("--repo", default=os.getcwd(), help="CapCXL repo root")
     parser.add_argument("--vip", default=os.environ.get("DESIGNWARE_HOME"), help="Synopsys CXL subsystem VIP root")
     parser.add_argument("--vip-example", default=None, help="Installed VIP example directory from dw_vip_setup")
     parser.add_argument("--vip-sim-log", default=None, help="Optional VCS simulation log to inspect for x8+x8 topology evidence")
+    parser.add_argument("--hack-candidates", action="store_true", help="Also inspect generated unsupported IP candidates under --hack-root")
+    parser.add_argument("--hack-root", default="ip_hack", help="Directory containing generated hack candidates, relative to repo by default")
     args = parser.parse_args(argv)
 
     repo = os.path.abspath(args.repo)
     vip = os.path.abspath(args.vip) if args.vip else None
     vip_example = os.path.abspath(args.vip_example) if args.vip_example else None
 
+    two_pf_hack = qsf_two_pf_hack(repo)
+    generator_result = (
+        Result(INFO, "Quartus CXL generator options", "Two-PF hack uses imported cxl_t3_2slice collateral; vendor two-x8 generation support is not required for this target.")
+        if two_pf_hack else
+        check_quartus_cxl_generator()
+    )
+
     results = [
         check_qsf(repo),
         check_ip_topology(repo),
+        generator_result,
         check_lane_count(repo),
         check_hdm_ports(repo),
         check_top_wrapper(repo),
         check_type2_sram_backend(repo),
     ]
-    results.extend(check_vip_example(repo, vip, vip_example))
+    if args.hack_candidates:
+        results.extend(check_hack_candidates(repo, args.hack_root))
+    if two_pf_hack and not vip_example and not args.vip_sim_log:
+        results.append(Result(INFO, "Synopsys VIP example", "Skipped x8+x8 VIP checks because the active target is one CXLx16 endpoint with two PF/functions."))
+    else:
+        results.extend(check_vip_example(repo, vip, vip_example))
     results.extend(check_vip_sim_log(os.path.abspath(args.vip_sim_log) if args.vip_sim_log else None))
 
     failures = print_results(results, repo)

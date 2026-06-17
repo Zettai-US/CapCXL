@@ -1,23 +1,23 @@
 //------------------------------------------------------------------------------
-// CapCXL Gen5 x8x2 Top-Level Integration
+// CapCXL Gen5 CXLx16 Two-PF Top-Level Integration
 //------------------------------------------------------------------------------
-// Integrates the Intel CXL R-tile IP (intel_rtile_cxl_top_cxltyp2_ed) with
-// the CapCXL security architecture:
+// Integrates the imported cxl_t3_2slice Intel CXL R-tile IP with the CapCXL
+// security architecture:
 //
-//   CXL IP (x16 bifurcated x8+x8)
+//   Current generated CXL IP (one x16 endpoint)
 //     |
 //     +-- ip2hdm_aximm0 --> [CEU Interceptor] --> SRAM
 //     |   (Port 0: Type 2 accelerator, no external DDR)
 //     |
 //     +-- ip2hdm_aximm1 --> [SAT Interceptor] --> mc_top ch1 --> DDR ch1
 //     |   (Port 1: Type 3 DDR memory expander, host access control)
-//     |   NOTE: the recovered Intel IP in this checkout exposes only HDM0.
-//     |   HDM1 is structurally wired below and tied off until the CXL IP is
-//     |   regenerated for the 2x8 Type 2 + Type 3 target.
 //     |
 //     +-- ip2csr_avmm   --> [SPDM Engine] (DOE mailbox for key exchange)
 //     |
 //     +-- ip2cafu_avmm  --> [CEU MMIO Doorbell] (compiler communication)
+//
+// NOTE: this RTL exposes two host-visible functions on one CXLx16 endpoint.
+// It is not a physical x8+x8 bifurcation.
 //
 // The CEU sits on the HDM AXI-MM path between CXL IP and DDR controller.
 // It verifies LAM-based capability tokens on every host memory request.
@@ -38,7 +38,7 @@ module capcxl_g5x8x2_top
   input  logic                          pin_perst_n,
   input  logic                          nInit_done,
 
-  // CXL serial (x16, bifurcated as x8+x8)
+  // CXL serial (x16)
   input  logic [15:0]                   cxl_rx_p,
   input  logic [15:0]                   cxl_rx_n,
   output logic [15:0]                   cxl_tx_p,
@@ -287,15 +287,9 @@ module capcxl_g5x8x2_top
   logic                 cafu2ip_avmm_readdatavalid;
   logic                 cafu2ip_avmm_waitrequest;
 
-  // CAFU AXI-MM (device-to-host coherent access, Port 0)
-  // Directly tie off for now - accelerator AFU not yet implemented
-  logic [11:0]          cafu2ip_aximm0_awid;
-  logic [63:0]          cafu2ip_aximm0_awaddr;
-  // ... (many signals, tied off below)
-
   // Configuration interface
   logic [95:0]          cafu2ip_csr0_cfg_if;
-  logic [5:0]           ip2cafu_csr0_cfg_if;
+  logic [6:0]           ip2cafu_csr0_cfg_if;
 
   // PF status
   logic [2:0]           pf0_max_payload_size, pf1_max_payload_size;
@@ -350,7 +344,8 @@ module capcxl_g5x8x2_top
   assign cafu2ip_quiesce_ack  = ip2cafu_quiesce_req; // Immediate ack
   assign cafu2ip_csr0_cfg_if  = '0;
 
-  // Status outputs
+  // Current hard IP exposes one x16 CXL link status. Keep both exported status
+  // bits tied to it until real dual-endpoint IP provides per-link status.
   assign p0_link_up           = pll_lock & cxl_warm_rst_n;
   assign p1_link_up           = pll_lock & cxl_warm_rst_n;
   assign spdm_state_out       = spdm_state;
@@ -359,13 +354,14 @@ module capcxl_g5x8x2_top
   //==========================================================================
   // Intel CXL R-tile IP Instantiation
   //==========================================================================
-  intel_rtile_cxl_top_cxltyp2_ed u_cxl_ip (
+  cxl_t3_2slice u_cxl_ip (
     // Clocks and resets
     .refclk0                           (refclk0),
     .refclk1                           (refclk1),
     .refclk4                           (refclk4),
     .resetn                            (pin_perst_n),
     .nInit_done                        (nInit_done),
+    .sip_warm_rstn_o                   (),
     .pll_lock_o                        (pll_lock),
     .usr2ip_qos_devload                (2'b00),
 
@@ -389,100 +385,6 @@ module capcxl_g5x8x2_top
     // Quiesce
     .ip2cafu_quiesce_req               (ip2cafu_quiesce_req),
     .cafu2ip_quiesce_ack               (cafu2ip_quiesce_ack),
-
-    // --- CAFU AXI-MM (device-to-host, tied off for now) ---
-    .cafu2ip_aximm0_awid               (12'b0),
-    .cafu2ip_aximm0_awaddr             (64'b0),
-    .cafu2ip_aximm0_awlen              (10'b0),
-    .cafu2ip_aximm0_awsize             (3'b0),
-    .cafu2ip_aximm0_awburst            (2'b0),
-    .cafu2ip_aximm0_awprot             (3'b0),
-    .cafu2ip_aximm0_awqos              (4'b0),
-    .cafu2ip_aximm0_awuser             (7'b0),
-    .cafu2ip_aximm0_awvalid            (1'b0),
-    .cafu2ip_aximm0_awcache            (4'b0),
-    .cafu2ip_aximm0_awlock             (2'b0),
-    .cafu2ip_aximm0_awregion           (4'b0),
-    .cafu2ip_aximm0_awatop             (6'b0),
-    .ip2cafu_aximm0_awready            (),
-    .cafu2ip_aximm0_wdata              (512'b0),
-    .cafu2ip_aximm0_wstrb              (64'b0),
-    .cafu2ip_aximm0_wlast              (1'b0),
-    .cafu2ip_aximm0_wuser              (1'b0),
-    .cafu2ip_aximm0_wvalid             (1'b0),
-    .ip2cafu_aximm0_wready             (),
-    .ip2cafu_aximm0_bid                (),
-    .ip2cafu_aximm0_bresp              (),
-    .ip2cafu_aximm0_buser              (),
-    .ip2cafu_aximm0_bvalid             (),
-    .cafu2ip_aximm0_bready             (1'b1),
-    .cafu2ip_aximm0_arid               (12'b0),
-    .cafu2ip_aximm0_araddr             (64'b0),
-    .cafu2ip_aximm0_arlen              (10'b0),
-    .cafu2ip_aximm0_arsize             (3'b0),
-    .cafu2ip_aximm0_arburst            (2'b0),
-    .cafu2ip_aximm0_arprot             (3'b0),
-    .cafu2ip_aximm0_arqos              (4'b0),
-    .cafu2ip_aximm0_aruser             (6'b0),
-    .cafu2ip_aximm0_arvalid            (1'b0),
-    .cafu2ip_aximm0_arcache            (4'b0),
-    .cafu2ip_aximm0_arlock             (2'b0),
-    .cafu2ip_aximm0_arregion           (4'b0),
-    .ip2cafu_aximm0_arready            (),
-    .ip2cafu_aximm0_rid                (),
-    .ip2cafu_aximm0_rdata              (),
-    .ip2cafu_aximm0_rresp              (),
-    .ip2cafu_aximm0_rlast              (),
-    .ip2cafu_aximm0_ruser              (),
-    .ip2cafu_aximm0_rvalid             (),
-    .cafu2ip_aximm0_rready             (1'b1),
-
-    // CAFU AXI-MM ch1 (tied off)
-    .cafu2ip_aximm1_awid               (12'b0),
-    .cafu2ip_aximm1_awaddr             (64'b0),
-    .cafu2ip_aximm1_awlen              (10'b0),
-    .cafu2ip_aximm1_awsize             (3'b0),
-    .cafu2ip_aximm1_awburst            (2'b0),
-    .cafu2ip_aximm1_awprot             (3'b0),
-    .cafu2ip_aximm1_awqos              (4'b0),
-    .cafu2ip_aximm1_awuser             (7'b0),
-    .cafu2ip_aximm1_awvalid            (1'b0),
-    .cafu2ip_aximm1_awcache            (4'b0),
-    .cafu2ip_aximm1_awlock             (2'b0),
-    .cafu2ip_aximm1_awregion           (4'b0),
-    .cafu2ip_aximm1_awatop             (6'b0),
-    .ip2cafu_aximm1_awready            (),
-    .cafu2ip_aximm1_wdata              (512'b0),
-    .cafu2ip_aximm1_wstrb              (64'b0),
-    .cafu2ip_aximm1_wlast              (1'b0),
-    .cafu2ip_aximm1_wuser              (1'b0),
-    .cafu2ip_aximm1_wvalid             (1'b0),
-    .ip2cafu_aximm1_wready             (),
-    .ip2cafu_aximm1_bid                (),
-    .ip2cafu_aximm1_bresp              (),
-    .ip2cafu_aximm1_buser              (),
-    .ip2cafu_aximm1_bvalid             (),
-    .cafu2ip_aximm1_bready             (1'b1),
-    .cafu2ip_aximm1_arid               (12'b0),
-    .cafu2ip_aximm1_araddr             (64'b0),
-    .cafu2ip_aximm1_arlen              (10'b0),
-    .cafu2ip_aximm1_arsize             (3'b0),
-    .cafu2ip_aximm1_arburst            (2'b0),
-    .cafu2ip_aximm1_arprot             (3'b0),
-    .cafu2ip_aximm1_arqos              (4'b0),
-    .cafu2ip_aximm1_aruser             (6'b0),
-    .cafu2ip_aximm1_arvalid            (1'b0),
-    .cafu2ip_aximm1_arcache            (4'b0),
-    .cafu2ip_aximm1_arlock             (2'b0),
-    .cafu2ip_aximm1_arregion           (4'b0),
-    .ip2cafu_aximm1_arready            (),
-    .ip2cafu_aximm1_rid                (),
-    .ip2cafu_aximm1_rdata              (),
-    .ip2cafu_aximm1_rresp              (),
-    .ip2cafu_aximm1_rlast              (),
-    .ip2cafu_aximm1_ruser              (),
-    .ip2cafu_aximm1_rvalid             (),
-    .cafu2ip_aximm1_rready             (1'b1),
 
     // --- CSR0 configuration interface ---
     .cafu2ip_csr0_cfg_if               (cafu2ip_csr0_cfg_if),
@@ -686,44 +588,6 @@ module capcxl_g5x8x2_top
     .ip2uio_bus_number                 (),
     .ip2uio_device_number              (),
 
-    // AXI-ST (tied off)
-    .ip2cafu_axistd0_tvalid            (),
-    .ip2cafu_axistd0_tdata             (),
-    .ip2cafu_axistd0_tstrb             (),
-    .ip2cafu_axistd0_tdest             (),
-    .ip2cafu_axistd0_tkeep             (),
-    .ip2cafu_axistd0_tlast             (),
-    .ip2cafu_axistd0_tid               (),
-    .ip2cafu_axistd0_tuser             (),
-    .cafu2ip_axistd0_tready            (1'b1),
-    .ip2cafu_axisth0_tvalid            (),
-    .ip2cafu_axisth0_tdata             (),
-    .ip2cafu_axisth0_tstrb             (),
-    .ip2cafu_axisth0_tdest             (),
-    .ip2cafu_axisth0_tkeep             (),
-    .ip2cafu_axisth0_tlast             (),
-    .ip2cafu_axisth0_tid               (),
-    .ip2cafu_axisth0_tuser             (),
-    .cafu2ip_axisth0_tready            (1'b1),
-    .ip2cafu_axistd1_tvalid            (),
-    .ip2cafu_axistd1_tdata             (),
-    .ip2cafu_axistd1_tstrb             (),
-    .ip2cafu_axistd1_tdest             (),
-    .ip2cafu_axistd1_tkeep             (),
-    .ip2cafu_axistd1_tlast             (),
-    .ip2cafu_axistd1_tid               (),
-    .ip2cafu_axistd1_tuser             (),
-    .cafu2ip_axistd1_tready            (1'b1),
-    .ip2cafu_axisth1_tvalid            (),
-    .ip2cafu_axisth1_tdata             (),
-    .ip2cafu_axisth1_tstrb             (),
-    .ip2cafu_axisth1_tdest             (),
-    .ip2cafu_axisth1_tkeep             (),
-    .ip2cafu_axisth1_tlast             (),
-    .ip2cafu_axisth1_tid               (),
-    .ip2cafu_axisth1_tuser             (),
-    .cafu2ip_axisth1_tready            (1'b1),
-
     // CXL reset
     .usr2ip_cxlreset_initiate          (1'b0),
     .ip2usr_cxlreset_req               (),
@@ -883,11 +747,8 @@ module capcxl_g5x8x2_top
     .ip2hdm_aximm1_rready              (ip2hdm1_rready),
 
     // GPF Phase 2
-    .ip2usr_gpf_ph2_req_o              (),
-    .usr2ip_gpf_ph2_ack_i              (1'b0),
-
-    // Cache eviction policy
-    .usr2ip_cache_evict_policy         (2'b00),
+    .ip2usr_gpf_ph2_req                (),
+    .usr2ip_gpf_ph2_ack                (1'b0),
 
     // --- PIPE mode PHY interface (16 lanes) ---
     // In simulation (CXL_SIM), these connect to the PIPE BFM.
