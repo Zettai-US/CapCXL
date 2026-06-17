@@ -2,7 +2,7 @@
 
 CapCXL is scoped to one CXL Gen5 2x8 design on the BittWare IA-780i:
 
-- Port 0, lanes 0-7: CXL Type 2 device with a 512-bit HDM AXI path, CEU token verification, CHERI-style shadow registers, and C-bit enforcement.
+- Port 0, lanes 0-7: CXL Type 2 device with a 512-bit HDM AXI path, CEU token verification, CHERI-style shadow registers, C-bit enforcement, and an on-chip SRAM backend. It does not use DDR.
 - Port 1, lanes 8-15: CXL Type 3 DDR memory-expander path with a 512-bit HDM AXI path, SAT access control, and IA-780i DDR4 SODIMM wiring.
 - Shared control: SPDM/DOE key provisioning for the CEU and CAFU AVMM MMIO for CEU/SAT control.
 
@@ -19,14 +19,14 @@ Host
   v
 Intel R-tile CXL IP
   |
-  +-- HDM0, 512-bit AXI -> CEU -> mc_top channel 0 -> DDR4 P0
+  +-- HDM0, 512-bit AXI -> CEU -> SRAM
   |      Type 2 target: shadow registers, bounds/perms, C-bit, faults
   |
   +-- HDM1, 512-bit AXI -> SAT -> mc_top channel 1 -> DDR4 P1
          Type 3 target: DDR memory expander with host/region permissions
 ```
 
-Important limitation: the recovered `intel_rtile_cxl_top_cxltyp2_ed` IP currently exposes only `ip2hdm_aximm0`. The Type 3/HDM1 path is wired in the CapCXL RTL and tied off at the CXL IP boundary until the Intel R-tile IP is regenerated for the 2x8 Type 2 + Type 3 configuration.
+Important limitation: the recovered `intel_rtile_cxl_top_cxltyp2_ed` wrapper now exposes both `ip2hdm_aximm0` and `ip2hdm_aximm1`, and the CapCXL RTL connects HDM1 into the Type 3/SAT path. The generated Intel IP metadata is still one `CXLx16` Type 2 instance, not two independent x8 endpoints. Enumeration as two BDFs still requires regenerating the Intel R-tile CXL IP topology as two endpoint instances, with port 0 as Type 2 SRAM/no-DDR and port 1 as Type 3 memory.
 
 The IA-780i DDR pins are now connected at the board top. The build still uses `rtl/mc_emif_avmm_shim.sv` because the real IA-780i EMIF wrapper references generated `dram0_ddr2666_32gb` and `dram1_ddr2666_32gb` modules that are not present in this checkout.
 
@@ -38,6 +38,7 @@ Core RTL:
 - `rtl/capability_extension_unit.sv`: token decode, shadow-register checks, C-bit setting, revocation, MMIO.
 - `rtl/capcxl_hdm_interceptor.sv`: Type 2 HDM AXI interception for CEU checks.
 - `rtl/capcxl_sat_interceptor.sv`: Type 3 HDM AXI interception for SAT checks.
+- `rtl/capcxl_axi_sram.sv`: Type 2 SRAM backend after CEU verification.
 - `rtl/capcxl_access_control.sv`: SAT table and permission lookup.
 - `rtl/capcxl_spdm_engine.sv`: DOE/SPDM key provisioning model.
 - `rtl/capcxl_g5x8x2_top.sv`: CXL IP, Type 2, Type 3, SPDM, and DDR controller integration.
@@ -76,7 +77,7 @@ quartus_asm ia780i_golden_top_bbrev1
 
 ## Next Required Hardware Work
 
-1. Regenerate the R-tile CXL IP for the actual 2x8 target with Port 0 as Type 2 and Port 1 as Type 3, exposing the second HDM AXI channel.
-2. Regenerate or restore the IA-780i DDR4 EMIF modules for the two 64-bit SODIMM ports, then replace `rtl/mc_emif_avmm_shim.sv` with `rtl/mc_top/mc_emif_avmm.sv`.
+1. Regenerate the R-tile CXL IP for the actual two-endpoint 2x8 target with Port 0 as Type 2 SRAM/no-DDR and Port 1 as Type 3 memory.
+2. Regenerate or restore the IA-780i DDR4 EMIF module for the Type 3 64-bit SODIMM port, then replace `rtl/mc_emif_avmm_shim.sv` with `rtl/mc_top/mc_emif_avmm.sv`.
 3. Re-run synthesis/fitter/timing after the real CXL and DDR IP are present.
 4. Add top-level simulation around CEU, SAT, SPDM, and the two HDM channels.

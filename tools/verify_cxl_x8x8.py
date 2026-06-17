@@ -256,6 +256,37 @@ def check_top_wrapper(repo):
     return Result(WARN, "CapCXL x8+x8 wrapper", "Could not confirm expected 16 total physical lanes; rx/tx widths are %s/%s." % (rx_width, tx_width), evidence)
 
 
+def check_type2_sram_backend(repo):
+    top = os.path.join(repo, "rtl", "capcxl_g5x8x2_top.sv")
+    sram = os.path.join(repo, "rtl", "capcxl_axi_sram.sv")
+    qsf = os.path.join(repo, "ia780i_golden_top_bbrev1.qsf")
+    top_text = read_text(top)
+    sram_text = read_text(sram)
+    qsf_text = read_text(qsf)
+    evidence = []
+    evidence.extend(line_matches(top, r"capcxl_axi_sram|mc2ip_0_sr_status|ip2hdm_aximm_awvalid|Port 0 Type 2", 10))
+    evidence.extend(line_matches(qsf, r"capcxl_axi_sram", 2))
+    evidence.extend(line_matches(sram, r"module capcxl_axi_sram|ramstyle|SRAM_ADDR_BITS", 4))
+
+    missing = []
+    if sram_text is None:
+        missing.append("missing rtl/capcxl_axi_sram.sv")
+    elif "module capcxl_axi_sram" not in sram_text:
+        missing.append("capcxl_axi_sram module not declared")
+    if not text_has_all(top_text, ["capcxl_axi_sram u_p0_sram", "assign mc2ip_0_sr_status"]):
+        missing.append("top does not instantiate Type2 SRAM/status path")
+    if top_text and re.search(r"\.ip2hdm_aximm_awvalid\s*\(\{mc1_awvalid,\s*mc0_awvalid\}\)", top_text):
+        missing.append("mc_top channel0 still receives Type2 write address traffic")
+    if top_text and re.search(r"\.ip2hdm_aximm_arvalid\s*\(\{mc1_arvalid,\s*mc0_arvalid\}\)", top_text):
+        missing.append("mc_top channel0 still receives Type2 read address traffic")
+    if qsf_text is None or "rtl/capcxl_axi_sram.sv" not in qsf_text:
+        missing.append("Quartus project does not include capcxl_axi_sram.sv")
+
+    if missing:
+        return Result(FAIL, "Type2 SRAM/no-DDR backend", "; ".join(missing), evidence)
+    return Result(PASS, "Type2 SRAM/no-DDR backend", "Port 0 Type2 HDM0 terminates in SRAM and mc_top channel0 is inactive.", evidence)
+
+
 def check_vip_example(repo, vip, vip_example):
     if not vip_example:
         vip_example = first_existing([
@@ -427,6 +458,7 @@ def main(argv):
         check_lane_count(repo),
         check_hdm_ports(repo),
         check_top_wrapper(repo),
+        check_type2_sram_backend(repo),
     ]
     results.extend(check_vip_example(repo, vip, vip_example))
     results.extend(check_vip_sim_log(os.path.abspath(args.vip_sim_log) if args.vip_sim_log else None))

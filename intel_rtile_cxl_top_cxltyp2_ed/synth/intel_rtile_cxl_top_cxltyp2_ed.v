@@ -21,6 +21,7 @@ module intel_rtile_cxl_top_cxltyp2_ed (
 		output wire [15:0]  cxl_tx_n,                          //              cxl_tx.cxl_tx_n
 		output wire [15:0]  cxl_tx_p,                          //                    .cxl_tx_p
 		input  wire [4:0]   mc2ip_0_sr_status,                 //             mc2ip_0.mc_sr_status
+		input  wire [4:0]   mc2ip_1_sr_status,                 //             mc2ip_1.mc_sr_status
 		output wire         ip2cafu_quiesce_req,               //             quiesce.quiesce_req
 		input  wire         cafu2ip_quiesce_ack,               //                    .quiesce_ack
 		input  wire [11:0]  cafu2ip_aximm0_awid,               // axi2ccip_wraddr_ch0.awid
@@ -309,6 +310,24 @@ module intel_rtile_cxl_top_cxltyp2_ed (
 		output wire [7:0]   ip2cafu_axisth0_tid,               //                    .th0_tid
 		output wire [7:0]   ip2cafu_axisth0_tuser,             //                    .th0_tuser
 		input  wire         cafu2ip_axisth0_tready,            //                    .th0_tready
+		output wire         ip2cafu_axistd1_tvalid,            //     ip2cafu_axistd1.td1_tvalid
+		output wire [71:0]  ip2cafu_axistd1_tdata,             //                    .td1_tdata
+		output wire [8:0]   ip2cafu_axistd1_tstrb,             //                    .td1_tstrb
+		output wire [2:0]   ip2cafu_axistd1_tdest,             //                    .td1_tdest
+		output wire [8:0]   ip2cafu_axistd1_tkeep,             //                    .td1_tkeep
+		output wire         ip2cafu_axistd1_tlast,             //                    .td1_tlast
+		output wire [7:0]   ip2cafu_axistd1_tid,               //                    .td1_tid
+		output wire [7:0]   ip2cafu_axistd1_tuser,             //                    .td1_tuser
+		input  wire         cafu2ip_axistd1_tready,            //                    .td1_tready
+		output wire         ip2cafu_axisth1_tvalid,            //                    .th1_tvalid
+		output wire [71:0]  ip2cafu_axisth1_tdata,             //                    .th1_tdata
+		output wire [8:0]   ip2cafu_axisth1_tstrb,             //                    .th1_tstrb
+		output wire [2:0]   ip2cafu_axisth1_tdest,             //                    .th1_tdest
+		output wire [8:0]   ip2cafu_axisth1_tkeep,             //                    .th1_tkeep
+		output wire         ip2cafu_axisth1_tlast,             //                    .th1_tlast
+		output wire [7:0]   ip2cafu_axisth1_tid,               //                    .th1_tid
+		output wire [7:0]   ip2cafu_axisth1_tuser,             //                    .th1_tuser
+		input  wire         cafu2ip_axisth1_tready,            //                    .th1_tready
 		input  wire         usr2ip_cxlreset_initiate,          //       cxl_reset_inf.cxlreset_initiate
 		output wire         ip2usr_cxlreset_req,               //                    .cxlreset_req
 		input  wire         usr2ip_cxlreset_ack,               //                    .cxlreset_ack
@@ -413,6 +432,50 @@ module intel_rtile_cxl_top_cxltyp2_ed (
 		input  wire         hdm2ip_aximm0_ruser,               //                    .ruser
 		input  wire [1:0]   hdm2ip_aximm0_rresp,               //                    .rresp
 		output wire         ip2hdm_aximm0_rready,              //                    .rready
+		output wire         ip2hdm_aximm1_awvalid,             //       ip2hdm_aximm1.awvalid
+		output wire [7:0]   ip2hdm_aximm1_awid,                //                    .awid
+		output wire [51:0]  ip2hdm_aximm1_awaddr,              //                    .awaddr
+		output wire [9:0]   ip2hdm_aximm1_awlen,               //                    .awlen
+		output wire [3:0]   ip2hdm_aximm1_awregion,            //                    .awregion
+		output wire         ip2hdm_aximm1_awuser,              //                    .awuser
+		output wire [2:0]   ip2hdm_aximm1_awsize,              //                    .awsize
+		output wire [1:0]   ip2hdm_aximm1_awburst,             //                    .awburst
+		output wire [2:0]   ip2hdm_aximm1_awprot,              //                    .awport
+		output wire [3:0]   ip2hdm_aximm1_awqos,               //                    .awqos
+		output wire [3:0]   ip2hdm_aximm1_awcache,             //                    .awcache
+		output wire [1:0]   ip2hdm_aximm1_awlock,              //                    .awlock
+		input  wire         hdm2ip_aximm1_awready,             //                    .awready
+		output wire         ip2hdm_aximm1_wvalid,              //                    .wvalid
+		output wire [511:0] ip2hdm_aximm1_wdata,               //                    .wdata
+		output wire [63:0]  ip2hdm_aximm1_wstrb,               //                    .wstrb
+		output wire         ip2hdm_aximm1_wlast,               //                    .wlast
+		output wire         ip2hdm_aximm1_wuser,               //                    .wuser
+		input  wire         hdm2ip_aximm1_wready,              //                    .wready
+		input  wire         hdm2ip_aximm1_bvalid,              //                    .bvlaid
+		input  wire [7:0]   hdm2ip_aximm1_bid,                 //                    .bid
+		input  wire         hdm2ip_aximm1_buser,               //                    .buser
+		input  wire [1:0]   hdm2ip_aximm1_bresp,               //                    .brsp
+		output wire         ip2hdm_aximm1_bready,              //                    .bready
+		output wire         ip2hdm_aximm1_arvalid,             //                    .arvalid
+		output wire [7:0]   ip2hdm_aximm1_arid,                //                    .arid
+		output wire [51:0]  ip2hdm_aximm1_araddr,              //                    .araddr
+		output wire [9:0]   ip2hdm_aximm1_arlen,               //                    .arlen
+		output wire [3:0]   ip2hdm_aximm1_arregion,            //                    .arregion
+		output wire         ip2hdm_aximm1_aruser,              //                    .aruser
+		output wire [2:0]   ip2hdm_aximm1_arsize,              //                    .arsize
+		output wire [1:0]   ip2hdm_aximm1_arburst,             //                    .arburst
+		output wire [2:0]   ip2hdm_aximm1_arprot,              //                    .arport
+		output wire [3:0]   ip2hdm_aximm1_arqos,               //                    .arqos
+		output wire [3:0]   ip2hdm_aximm1_arcache,             //                    .arcache
+		output wire [1:0]   ip2hdm_aximm1_arlock,              //                    .arlock
+		input  wire         hdm2ip_aximm1_arready,             //                    .arready
+		input  wire         hdm2ip_aximm1_rvalid,              //                    .rvalid
+		input  wire         hdm2ip_aximm1_rlast,               //                    .rlast
+		input  wire [7:0]   hdm2ip_aximm1_rid,                 //                    .rid
+		input  wire [511:0] hdm2ip_aximm1_rdata,               //                    .rdata
+		input  wire         hdm2ip_aximm1_ruser,               //                    .ruser
+		input  wire [1:0]   hdm2ip_aximm1_rresp,               //                    .rresp
+		output wire         ip2hdm_aximm1_rready,              //                    .rready
 		output wire         ip2usr_gpf_ph2_req_o,              //             gpf_ph2.gpf_req
 		input  wire         usr2ip_gpf_ph2_ack_i,              //                    .gpf_ack
 		input  wire [1:0]   usr2ip_cache_evict_policy,         //         cache_evict.cache_evict_policy
@@ -898,7 +961,7 @@ module intel_rtile_cxl_top_cxltyp2_ed (
 		input  wire         i_phy_15_pipe_RxBitSlip_Ack        //                    .if_i_phy_15_pipe_RxBitSlip_Ack
 	);
 
-	intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_top_1160_h2idn6y #(
+	intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_top_1160_rsjc3dy #(
 		.CXL2P0_COMPLIANCE           (1),
 		.ADME_ENABLE                 (1),
 		.T1IP_ENABLE                 (0),
@@ -932,15 +995,15 @@ module intel_rtile_cxl_top_cxltyp2_ed (
 		.CXL_MEM_DEV_REGBLOCK_OFFSET (32'b00000000000110000000000000000000),
 		.PF1_BAR01_SIZE              (2),
 		.CXL_FREQ_ENC_VAL            (4'b0100),
-		.NUM_DCOH_SLICES_ENC_VAL     (0),
-		.PF0_CCRID_RID               (8'b00000000),
+		.NUM_DCOH_SLICES_ENC_VAL     (1),
+		.PF0_CCRID_RID               (8'b00000010),
 		.PF0_CCRID_PI                (8'b00000000),
 		.PF0_CCRID_SUBCC             (8'b00000000),
-		.PF0_CCRID_BCC               (8'b00000000),
-		.PF1_CCRID_RID               (8'b00000000),
+		.PF0_CCRID_BCC               (8'b00010010),
+		.PF1_CCRID_RID               (8'b00000010),
 		.PF1_CCRID_PI                (8'b00000000),
 		.PF1_CCRID_SUBCC             (8'b00000000),
-		.PF1_CCRID_BCC               (8'b00000000),
+		.PF1_CCRID_BCC               (8'b00010010),
 		.HDMDECHDR_EN                (1),
 		.HDMDECHDR_CAPVER            (4'b0001)
 	) intel_rtile_cxl_top_0 (
@@ -961,6 +1024,7 @@ module intel_rtile_cxl_top_cxltyp2_ed (
 		.cxl_tx_n                          (cxl_tx_n),                          //  output,   width = 16,              cxl_tx.cxl_tx_n
 		.cxl_tx_p                          (cxl_tx_p),                          //  output,   width = 16,                    .cxl_tx_p
 		.mc2ip_0_sr_status                 (mc2ip_0_sr_status),                 //   input,    width = 5,             mc2ip_0.mc_sr_status
+		.mc2ip_1_sr_status                 (mc2ip_1_sr_status),                 //   input,    width = 5,             mc2ip_1.mc_sr_status
 		.ip2cafu_quiesce_req               (ip2cafu_quiesce_req),               //  output,    width = 1,             quiesce.quiesce_req
 		.cafu2ip_quiesce_ack               (cafu2ip_quiesce_ack),               //   input,    width = 1,                    .quiesce_ack
 		.cafu2ip_aximm0_awid               (cafu2ip_aximm0_awid),               //   input,   width = 12, axi2ccip_wraddr_ch0.awid
@@ -1249,6 +1313,24 @@ module intel_rtile_cxl_top_cxltyp2_ed (
 		.ip2cafu_axisth0_tid               (ip2cafu_axisth0_tid),               //  output,    width = 8,                    .th0_tid
 		.ip2cafu_axisth0_tuser             (ip2cafu_axisth0_tuser),             //  output,    width = 8,                    .th0_tuser
 		.cafu2ip_axisth0_tready            (cafu2ip_axisth0_tready),            //   input,    width = 1,                    .th0_tready
+		.ip2cafu_axistd1_tvalid            (ip2cafu_axistd1_tvalid),            //  output,    width = 1,     ip2cafu_axistd1.td1_tvalid
+		.ip2cafu_axistd1_tdata             (ip2cafu_axistd1_tdata),             //  output,   width = 72,                    .td1_tdata
+		.ip2cafu_axistd1_tstrb             (ip2cafu_axistd1_tstrb),             //  output,    width = 9,                    .td1_tstrb
+		.ip2cafu_axistd1_tdest             (ip2cafu_axistd1_tdest),             //  output,    width = 3,                    .td1_tdest
+		.ip2cafu_axistd1_tkeep             (ip2cafu_axistd1_tkeep),             //  output,    width = 9,                    .td1_tkeep
+		.ip2cafu_axistd1_tlast             (ip2cafu_axistd1_tlast),             //  output,    width = 1,                    .td1_tlast
+		.ip2cafu_axistd1_tid               (ip2cafu_axistd1_tid),               //  output,    width = 8,                    .td1_tid
+		.ip2cafu_axistd1_tuser             (ip2cafu_axistd1_tuser),             //  output,    width = 8,                    .td1_tuser
+		.cafu2ip_axistd1_tready            (cafu2ip_axistd1_tready),            //   input,    width = 1,                    .td1_tready
+		.ip2cafu_axisth1_tvalid            (ip2cafu_axisth1_tvalid),            //  output,    width = 1,                    .th1_tvalid
+		.ip2cafu_axisth1_tdata             (ip2cafu_axisth1_tdata),             //  output,   width = 72,                    .th1_tdata
+		.ip2cafu_axisth1_tstrb             (ip2cafu_axisth1_tstrb),             //  output,    width = 9,                    .th1_tstrb
+		.ip2cafu_axisth1_tdest             (ip2cafu_axisth1_tdest),             //  output,    width = 3,                    .th1_tdest
+		.ip2cafu_axisth1_tkeep             (ip2cafu_axisth1_tkeep),             //  output,    width = 9,                    .th1_tkeep
+		.ip2cafu_axisth1_tlast             (ip2cafu_axisth1_tlast),             //  output,    width = 1,                    .th1_tlast
+		.ip2cafu_axisth1_tid               (ip2cafu_axisth1_tid),               //  output,    width = 8,                    .th1_tid
+		.ip2cafu_axisth1_tuser             (ip2cafu_axisth1_tuser),             //  output,    width = 8,                    .th1_tuser
+		.cafu2ip_axisth1_tready            (cafu2ip_axisth1_tready),            //   input,    width = 1,                    .th1_tready
 		.usr2ip_cxlreset_initiate          (usr2ip_cxlreset_initiate),          //   input,    width = 1,       cxl_reset_inf.cxlreset_initiate
 		.ip2usr_cxlreset_req               (ip2usr_cxlreset_req),               //  output,    width = 1,                    .cxlreset_req
 		.usr2ip_cxlreset_ack               (usr2ip_cxlreset_ack),               //   input,    width = 1,                    .cxlreset_ack
@@ -1353,6 +1435,50 @@ module intel_rtile_cxl_top_cxltyp2_ed (
 		.hdm2ip_aximm0_ruser               (hdm2ip_aximm0_ruser),               //   input,    width = 1,                    .ruser
 		.hdm2ip_aximm0_rresp               (hdm2ip_aximm0_rresp),               //   input,    width = 2,                    .rresp
 		.ip2hdm_aximm0_rready              (ip2hdm_aximm0_rready),              //  output,    width = 1,                    .rready
+		.ip2hdm_aximm1_awvalid             (ip2hdm_aximm1_awvalid),             //  output,    width = 1,       ip2hdm_aximm1.awvalid
+		.ip2hdm_aximm1_awid                (ip2hdm_aximm1_awid),                //  output,    width = 8,                    .awid
+		.ip2hdm_aximm1_awaddr              (ip2hdm_aximm1_awaddr),              //  output,   width = 52,                    .awaddr
+		.ip2hdm_aximm1_awlen               (ip2hdm_aximm1_awlen),               //  output,   width = 10,                    .awlen
+		.ip2hdm_aximm1_awregion            (ip2hdm_aximm1_awregion),            //  output,    width = 4,                    .awregion
+		.ip2hdm_aximm1_awuser              (ip2hdm_aximm1_awuser),              //  output,    width = 1,                    .awuser
+		.ip2hdm_aximm1_awsize              (ip2hdm_aximm1_awsize),              //  output,    width = 3,                    .awsize
+		.ip2hdm_aximm1_awburst             (ip2hdm_aximm1_awburst),             //  output,    width = 2,                    .awburst
+		.ip2hdm_aximm1_awprot              (ip2hdm_aximm1_awprot),              //  output,    width = 3,                    .awport
+		.ip2hdm_aximm1_awqos               (ip2hdm_aximm1_awqos),               //  output,    width = 4,                    .awqos
+		.ip2hdm_aximm1_awcache             (ip2hdm_aximm1_awcache),             //  output,    width = 4,                    .awcache
+		.ip2hdm_aximm1_awlock              (ip2hdm_aximm1_awlock),              //  output,    width = 2,                    .awlock
+		.hdm2ip_aximm1_awready             (hdm2ip_aximm1_awready),             //   input,    width = 1,                    .awready
+		.ip2hdm_aximm1_wvalid              (ip2hdm_aximm1_wvalid),              //  output,    width = 1,                    .wvalid
+		.ip2hdm_aximm1_wdata               (ip2hdm_aximm1_wdata),               //  output,  width = 512,                    .wdata
+		.ip2hdm_aximm1_wstrb               (ip2hdm_aximm1_wstrb),               //  output,   width = 64,                    .wstrb
+		.ip2hdm_aximm1_wlast               (ip2hdm_aximm1_wlast),               //  output,    width = 1,                    .wlast
+		.ip2hdm_aximm1_wuser               (ip2hdm_aximm1_wuser),               //  output,    width = 1,                    .wuser
+		.hdm2ip_aximm1_wready              (hdm2ip_aximm1_wready),              //   input,    width = 1,                    .wready
+		.hdm2ip_aximm1_bvalid              (hdm2ip_aximm1_bvalid),              //   input,    width = 1,                    .bvlaid
+		.hdm2ip_aximm1_bid                 (hdm2ip_aximm1_bid),                 //   input,    width = 8,                    .bid
+		.hdm2ip_aximm1_buser               (hdm2ip_aximm1_buser),               //   input,    width = 1,                    .buser
+		.hdm2ip_aximm1_bresp               (hdm2ip_aximm1_bresp),               //   input,    width = 2,                    .brsp
+		.ip2hdm_aximm1_bready              (ip2hdm_aximm1_bready),              //  output,    width = 1,                    .bready
+		.ip2hdm_aximm1_arvalid             (ip2hdm_aximm1_arvalid),             //  output,    width = 1,                    .arvalid
+		.ip2hdm_aximm1_arid                (ip2hdm_aximm1_arid),                //  output,    width = 8,                    .arid
+		.ip2hdm_aximm1_araddr              (ip2hdm_aximm1_araddr),              //  output,   width = 52,                    .araddr
+		.ip2hdm_aximm1_arlen               (ip2hdm_aximm1_arlen),               //  output,   width = 10,                    .arlen
+		.ip2hdm_aximm1_arregion            (ip2hdm_aximm1_arregion),            //  output,    width = 4,                    .arregion
+		.ip2hdm_aximm1_aruser              (ip2hdm_aximm1_aruser),              //  output,    width = 1,                    .aruser
+		.ip2hdm_aximm1_arsize              (ip2hdm_aximm1_arsize),              //  output,    width = 3,                    .arsize
+		.ip2hdm_aximm1_arburst             (ip2hdm_aximm1_arburst),             //  output,    width = 2,                    .arburst
+		.ip2hdm_aximm1_arprot              (ip2hdm_aximm1_arprot),              //  output,    width = 3,                    .arport
+		.ip2hdm_aximm1_arqos               (ip2hdm_aximm1_arqos),               //  output,    width = 4,                    .arqos
+		.ip2hdm_aximm1_arcache             (ip2hdm_aximm1_arcache),             //  output,    width = 4,                    .arcache
+		.ip2hdm_aximm1_arlock              (ip2hdm_aximm1_arlock),              //  output,    width = 2,                    .arlock
+		.hdm2ip_aximm1_arready             (hdm2ip_aximm1_arready),             //   input,    width = 1,                    .arready
+		.hdm2ip_aximm1_rvalid              (hdm2ip_aximm1_rvalid),              //   input,    width = 1,                    .rvalid
+		.hdm2ip_aximm1_rlast               (hdm2ip_aximm1_rlast),               //   input,    width = 1,                    .rlast
+		.hdm2ip_aximm1_rid                 (hdm2ip_aximm1_rid),                 //   input,    width = 8,                    .rid
+		.hdm2ip_aximm1_rdata               (hdm2ip_aximm1_rdata),               //   input,  width = 512,                    .rdata
+		.hdm2ip_aximm1_ruser               (hdm2ip_aximm1_ruser),               //   input,    width = 1,                    .ruser
+		.hdm2ip_aximm1_rresp               (hdm2ip_aximm1_rresp),               //   input,    width = 2,                    .rresp
+		.ip2hdm_aximm1_rready              (ip2hdm_aximm1_rready),              //  output,    width = 1,                    .rready
 		.ip2usr_gpf_ph2_req_o              (ip2usr_gpf_ph2_req_o),              //  output,    width = 1,             gpf_ph2.gpf_req
 		.usr2ip_gpf_ph2_ack_i              (usr2ip_gpf_ph2_ack_i),              //   input,    width = 1,                    .gpf_ack
 		.usr2ip_cache_evict_policy         (usr2ip_cache_evict_policy),         //   input,    width = 2,         cache_evict.cache_evict_policy
