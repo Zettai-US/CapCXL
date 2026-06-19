@@ -79,6 +79,30 @@ def parse_qsf_macros(qsf_text):
     return macros
 
 
+def find_qsf_assignment(qsf_text, name):
+    if not qsf_text:
+        return None
+    pattern = re.compile(r"set_global_assignment\s+-name\s+%s\s+(.+)" % re.escape(name))
+    match = pattern.search(qsf_text)
+    if not match:
+        return None
+    return match.group(1).strip().strip('"{}')
+
+
+def find_qsf_assignments(qsf_text, name):
+    if not qsf_text:
+        return []
+    pattern = re.compile(r"^\s*set_global_assignment\s+-name\s+%s\s+(.+)$" % re.escape(name))
+    values = []
+    for line in qsf_text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        match = pattern.search(line)
+        if match:
+            values.append(match.group(1).strip().strip('"{}'))
+    return values
+
+
 def sv_port_declared(text, signal_prefix):
     if not text:
         return False
@@ -122,6 +146,7 @@ def find_parameter_value(text, name):
     patterns = [
         r'<ipxact:parameter[^>]*parameterId="%s"[^>]*>.*?<ipxact:value>(.*?)</ipxact:value>' % re.escape(name),
         r'<parameter\s+name="%s"[^>]*>.*?<value>(.*?)</value>' % re.escape(name),
+        r'<parameter\s+name="%s"[^>]*\svalue="([^"]+)"' % re.escape(name),
     ]
     for pattern in patterns:
         match = re.search(pattern, text, re.DOTALL)
@@ -245,29 +270,36 @@ def check_ip_topology(repo):
             return Result(FAIL, "Intel CXL IP topology", "Two-PF hack is enabled, but QSF does not include cxl_t3_2slice*.qip.")
         ip_dir = os.path.dirname(qip)
         synth = os.path.join(ip_dir, "synth", "cxl_t3_2slice.v")
+        sim = os.path.join(ip_dir, "sim", "cxl_t3_2slice.v")
         xml = os.path.join(ip_dir, "cxl_t3_2slice.xml")
         synth_text = read_text(synth)
+        sim_text = read_text(sim)
         evidence = []
         evidence.extend(line_matches(os.path.join(repo, "ia780i_golden_top_bbrev1.qsf"), r"CAPCXL_USE_CXL_T3_2PF_HACK|cxl_t3_2slice.*qip", 4))
         evidence.extend(line_matches(xml, r"CXL_LANE_WIDTH|hssi_ctr_topology|hssi_ctr_independent_pcie_x8x8", 10))
         evidence.extend(line_matches(synth, r"PF[01]_CCRID_(RID|PI|SUBCC|BCC)", 12))
+        evidence.extend(line_matches(sim, r"PF[01]_CCRID_(RID|PI|SUBCC|BCC)", 12))
         if not synth_text:
             return Result(FAIL, "Intel CXL IP topology", "Missing cxl_t3_2slice synthesized wrapper %s" % synth, evidence)
-        pf0_type2 = text_has_all(synth_text, [
+        if not sim_text:
+            return Result(FAIL, "Intel CXL IP topology", "Missing cxl_t3_2slice simulation wrapper %s" % sim, evidence)
+        pf0_type2_needles = [
             ".PF0_CCRID_RID               (8'b00000010)",
             ".PF0_CCRID_PI                (8'b00000000)",
             ".PF0_CCRID_SUBCC             (8'b00000000)",
             ".PF0_CCRID_BCC               (8'b00010010)",
-        ])
-        pf1_type3 = text_has_all(synth_text, [
+        ]
+        pf1_type3_needles = [
             ".PF1_CCRID_RID               (8'b00000001)",
             ".PF1_CCRID_PI                (8'b00010000)",
             ".PF1_CCRID_SUBCC             (8'b00000010)",
             ".PF1_CCRID_BCC               (8'b00000101)",
-        ])
+        ]
+        pf0_type2 = text_has_all(synth_text, pf0_type2_needles) and text_has_all(sim_text, pf0_type2_needles)
+        pf1_type3 = text_has_all(synth_text, pf1_type3_needles) and text_has_all(sim_text, pf1_type3_needles)
         if pf0_type2 and pf1_type3:
-            return Result(PASS, "Intel CXL IP topology", "Two-PF hack uses cxl_t3_2slice: PF0 is Type2-like and PF1 is Type3 on one CXLx16 endpoint.", evidence)
-        return Result(FAIL, "Intel CXL IP topology", "Two-PF hack is enabled, but PF0/PF1 class-code patch is incomplete.", evidence)
+            return Result(PASS, "Intel CXL IP topology", "Two-PF hack uses cxl_t3_2slice: PF0 is Type2-like and PF1 is Type3 on one CXLx16 endpoint in synth and sim wrappers.", evidence)
+        return Result(FAIL, "Intel CXL IP topology", "Two-PF hack is enabled, but PF0/PF1 class-code patch is incomplete or differs between synth and sim wrappers.", evidence)
 
     paths = [
         os.path.join(repo, "intel_rtile_cxl_top_cxltyp2_ed.ip"),
@@ -324,6 +356,84 @@ def check_ip_topology(repo):
     if two_cxl_x8_hint:
         return Result(PASS, "Intel CXL IP topology", "IP metadata contains two-CXL-x8 topology hints and no x16 blocker.", evidence[:14])
     return Result(WARN, "Intel CXL IP topology", "No x16 blocker found, but no clear two-CXL-x8 endpoint marker was found either.", evidence[:14])
+
+
+def check_imported_ip_device_target(repo):
+    if not qsf_two_pf_hack(repo):
+        return Result(INFO, "Imported CXL IP device target", "Skipped because the active QSF is not using imported cxl_t3_2slice two-PF collateral.")
+
+    qsf = os.path.join(repo, "ia780i_golden_top_bbrev1.qsf")
+    qsf_text = read_text(qsf)
+    qsf_device = find_qsf_assignment(qsf_text, "DEVICE")
+    qip = qsf_cxl_t3_qip(repo)
+    if not qip:
+        return Result(WARN, "Imported CXL IP device target", "Could not locate imported cxl_t3_2slice QIP in the active QSF.")
+
+    ip_dir = os.path.dirname(qip)
+    xml = os.path.join(ip_dir, "cxl_t3_2slice.xml")
+    xml_text = read_text(xml)
+    ip_device = (
+        find_parameter_value(xml_text, "device")
+        or find_parameter_value(xml_text, "part_trait_device")
+        or find_parameter_value(xml_text, "gui_device_component")
+        or find_parameter_value(xml_text, "system_info_device_component")
+    )
+    evidence = []
+    evidence.extend(line_matches(qsf, r"set_global_assignment\s+-name\s+DEVICE", 2))
+    evidence.extend(line_matches(xml, r'part_trait_device|<parameter name="device"|gui_device_component|system_info_device_component', 8))
+
+    if not qsf_device or not ip_device:
+        return Result(WARN, "Imported CXL IP device target", "Could not compare QSF target device (%s) with imported IP target device (%s)." % (qsf_device, ip_device), evidence)
+    if qsf_device == ip_device:
+        return Result(PASS, "Imported CXL IP device target", "Imported CXL IP device matches active QSF target %s." % qsf_device, evidence)
+    return Result(
+        WARN,
+        "Imported CXL IP device target",
+        "Active QSF targets %s, but imported cxl_t3_2slice metadata targets %s. This can fit accidentally but is a high-risk R-tile/link-training mismatch." % (qsf_device, ip_device),
+        evidence,
+    )
+
+
+def check_ia780i_active_device(repo):
+    expected = "AGIB023R18A1E2VR0"
+    qsf = os.path.join(repo, "ia780i_golden_top_bbrev1.qsf")
+    device_tcl = os.path.join(repo, "ia780i_device_bbrev1.tcl")
+    qsf_device = find_qsf_assignment(read_text(qsf), "DEVICE")
+    tcl_device = find_qsf_assignment(read_text(device_tcl), "DEVICE")
+    evidence = []
+    evidence.extend(line_matches(qsf, r"set_global_assignment\s+-name\s+DEVICE", 4))
+    evidence.extend(line_matches(device_tcl, r"set_global_assignment\s+-name\s+DEVICE|populated part", 4))
+
+    if qsf_device == expected and tcl_device == expected:
+        return Result(PASS, "IA780I active device", "Active QSF and board pinout Tcl target populated IA-780I part %s." % expected, evidence)
+    return Result(
+        FAIL,
+        "IA780I active device",
+        "Expected IA-780I populated part %s; active QSF has %s and board Tcl has %s." % (expected, qsf_device, tcl_device),
+        evidence,
+    )
+
+
+def check_ia780i_ddr_single_rank_pins(repo):
+    top = os.path.join(repo, "ia780i_golden_top.v")
+    pinout = os.path.join(repo, "ia780i_device_bbrev1.tcl")
+    top_text = read_text(top) or ""
+    pinout_text = read_text(pinout) or ""
+    evidence = []
+    evidence.extend(line_matches(top, r"P[01]_DDR4_(CLK_[PN]|CKE|CS_L|ODT)", 12))
+    evidence.extend(line_matches(pinout, r"P[01]_DDR4_(CLK_[PN]|CKE|CS_L|ODT)\[1\]", 12))
+
+    rank1_top = re.findall(r"P[01]_DDR4_(?:CLK_[PN]|CKE|CS_L|ODT)\[1\]", top_text)
+    rank1_pins = re.findall(r"P[01]_DDR4_(?:CLK_[PN]|CKE|CS_L|ODT)\[1\]", pinout_text)
+    wide_ports = re.findall(r"output\s+\[1:0\]\s+P[01]_DDR4_(?:CLK_[PN]|CKE|CS_L|ODT)", top_text)
+    if rank1_top or rank1_pins or wide_ports:
+        return Result(
+            FAIL,
+            "IA780I DDR single-rank pins",
+            "IA780I EMIF exposes one CK/CKE/CS/ODT bit per channel; remove unused rank1 GPIO pins to avoid IO_LANE placement conflicts.",
+            evidence,
+        )
+    return Result(PASS, "IA780I DDR single-rank pins", "Top-level DDR CK/CKE/CS/ODT ports and pin assignments are single-rank for IA780I.", evidence)
 
 
 def quartus_base_candidates():
@@ -510,6 +620,61 @@ def check_type2_sram_resource_guard(repo):
     if problems:
         return Result(FAIL, "Type2 SRAM resource guard", "; ".join(problems), evidence)
     return Result(PASS, "Type2 SRAM resource guard", "Type2 SRAM uses a synchronous read structure and the latest report does not show the SRAM resource explosion.", evidence)
+
+
+def check_ia780i_ddr_emif_backend(repo):
+    qsf = os.path.join(repo, "ia780i_golden_top_bbrev1.qsf")
+    pkg = os.path.join(repo, "rtl", "mc_top", "ddr_mc_top_common_pkg.sv")
+    qsf_text = read_text(qsf)
+    pkg_text = read_text(pkg)
+    macros = parse_qsf_macros(qsf_text)
+    sv_files = find_qsf_assignments(qsf_text, "SYSTEMVERILOG_FILE")
+    qip_files = find_qsf_assignments(qsf_text, "QIP_FILE")
+    ip_files = find_qsf_assignments(qsf_text, "IP_FILE")
+    evidence = []
+    evidence.extend(line_matches(qsf, r"mc_emif_avmm|emif_cal_two_ch|emif_ddr4|ENABLE_1_SLICE|IA780I", 12))
+    evidence.extend(line_matches(pkg, r"ENABLE_1_SLICE|`ifdef IA780I|MCTOP_EMIF_AMM_(ADDR|DATA|BE)_WIDTH", 12))
+
+    missing = []
+    if qsf_text is None:
+        missing.append("missing active QSF")
+    if pkg_text is None:
+        missing.append("missing rtl/mc_top/ddr_mc_top_common_pkg.sv")
+
+    has_real_emif = any(value.endswith("rtl/mc_top/mc_emif_avmm.sv") for value in sv_files)
+    has_old_shim = any("rtl/mc_emif_avmm_shim.sv" in value for value in sv_files)
+    has_emif_qip = any(value.endswith("rtl/mc_top/emif_ddr4_gen/emif_ddr4/emif_ddr4.qip") for value in qip_files)
+    has_cal_ip = any(value.endswith("rtl/mc_top/emif_ip/emif_cal_two_ch.ip") for value in ip_files)
+    has_ia780i_macro = macros.get("IA780I") == "1"
+    has_one_slice_macro = "ENABLE_1_SLICE" in macros
+    has_ia780i_512 = text_has_all(
+        pkg_text,
+        [
+            "`ifdef IA780I",
+            "localparam MCTOP_EMIF_AMM_ADDR_WIDTH      = 26;",
+            "localparam MCTOP_EMIF_AMM_DATA_WIDTH      = 512;",
+            "localparam MCTOP_EMIF_AMM_BE_WIDTH        = (MCTOP_EMIF_AMM_DATA_WIDTH/8);",
+        ],
+    )
+
+    if not has_real_emif:
+        missing.append("QSF does not include rtl/mc_top/mc_emif_avmm.sv")
+    if has_old_shim:
+        missing.append("QSF still includes old rtl/mc_emif_avmm_shim.sv")
+    if not has_emif_qip:
+        missing.append("QSF does not include real emif_ddr4.qip")
+    if not has_cal_ip:
+        missing.append("QSF does not include emif_cal_two_ch.ip")
+    if not has_ia780i_macro:
+        missing.append("QSF does not define IA780I=1")
+    if has_one_slice_macro:
+        missing.append("QSF defines ENABLE_1_SLICE, which breaks the two-channel HDM1 memory path")
+    if not has_ia780i_512:
+        missing.append("ddr_mc_top_common_pkg.sv does not expose the expected IA780I 512-bit EMIF AVMM width")
+
+    if missing:
+        return Result(FAIL, "IA780I DDR EMIF backend", "; ".join(missing), evidence)
+    return Result(PASS, "IA780I DDR EMIF backend", "Active project uses real two-channel IA780I EMIF collateral with 512-bit AVMM and no one-slice macro.", evidence)
 
 
 def check_vip_example(repo, vip, vip_example):
@@ -892,13 +1057,17 @@ def main(argv):
 
     results = [
         check_qsf(repo),
+        check_ia780i_active_device(repo),
+        check_ia780i_ddr_single_rank_pins(repo),
         check_ip_topology(repo),
+        check_imported_ip_device_target(repo),
         generator_result,
         check_lane_count(repo),
         check_hdm_ports(repo),
         check_top_wrapper(repo),
         check_type2_sram_backend(repo),
         check_type2_sram_resource_guard(repo),
+        check_ia780i_ddr_emif_backend(repo),
     ]
     if args.hack_candidates:
         results.extend(check_hack_candidates(repo, args.hack_root))

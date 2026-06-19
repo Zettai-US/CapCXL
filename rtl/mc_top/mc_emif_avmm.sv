@@ -95,96 +95,57 @@ logic calbus_clk;   // emif_cal_0:calbus_clk -> [emif_fm_0:calbus_clk, emif_fm_1
 // ================================================================================================
 `ifdef IA780I
 
-        dram0_ddr2666_32gb emif_inst_0
+  generate for( genvar chanCount = 0; chanCount < ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL; chanCount=chanCount+1 )
+  begin : GEN_CHAN_COUNT_EMIF_IA780I
+
+        emif_ddr4 emif_inst
         (
-           .oct_rzqin            (mem_oct_rzqin          [0] ), //   input,     width = 1,                oct.oct_rzqin
-           .mem_ck               (mem_ck                 [0] ), //  output,     width = 1,                mem.mem_ck
-           .mem_ck_n             (mem_ck_n               [0] ), //  output,     width = 1,                   .mem_ck_n
-           .mem_a                (mem_a                  [0] ), //  output,    width = 17,                   .mem_a
-           .mem_act_n            (mem_act_n              [0] ), //  output,     width = 1,                   .mem_act_n
-           .mem_ba               (mem_ba                 [0] ), //  output,     width = 2,                   .mem_ba
-           .mem_bg               (mem_bg                 [0] ), //  output,     width = 2,                   .mem_bg
-           .mem_cke              (mem_cke                [0] ), //  output,     width = 2,                   .mem_cke
-           .mem_cs_n             (mem_cs_n               [0] ), //  output,     width = 2,                   .mem_cs_n
-           .mem_odt              (mem_odt                [0] ), //  output,     width = 2,                   .mem_odt
-           .mem_reset_n          (mem_reset_n            [0] ), //  output,     width = 1,                   .mem_reset_n
-           .mem_par              (mem_par                [0] ), //  output,     width = 1,                   .mem_par
-           .mem_alert_n          (mem_alert_n            [0] ), //   input,     width = 1,                   .mem_alert_n
-           .mem_dqs              (mem_dqs                [0][7:0] ), //   inout,     width = 9,                   .mem_dqs
-           .mem_dqs_n            (mem_dqs_n              [0][7:0] ), //   inout,     width = 9,                   .mem_dqs_n
-           .mem_dq               (mem_dq                 [0][63:0]), //   inout,    width = 72,                   .mem_dq
-           .mem_dbi_n            (mem_dbi_n              [0][7:0] ), //   inout,     width = 9,                   .mem_dbi_n
-           .pll_ref_clk          (mem_refclk             [0] ), //   input,     width = 1,        pll_ref_clk.clk
-           //.pll_ref_clk_out      (pll_ref_clk_out        [0] ), //  output,     width = 1,    pll_ref_clk_out.clk
-           .pll_locked           (pll_locked             [0] ), //  output,     width = 1,         pll_locked.pll_locked
-           .local_reset_done     (local_reset_done       [0] ), //  output,     width = 1, local_reset_status.local_reset_done
-           .local_cal_success    (local_cal_success      [0] ), //  output,     width = 1,             status.local_cal_success
-           .local_cal_fail       (local_cal_fail         [0] ), //  output,     width = 1,                   .local_cal_fail
-           .emif_usr_reset_n     (emif_usr_reset_n       [0] ), //  output,     width = 1,   emif_usr_reset_n.reset_n
-           .emif_usr_clk         (emif_usr_clk           [0] ), //  output,     width = 1,       emif_usr_clk.clk
-           .amm_address_0        (emif_amm_address       [0] ),
-           .amm_read_0           (emif_amm_read          [0] ), //   input,     width = 1,                   .read
-           .amm_write_0          (emif_amm_write         [0] ), //   input,     width = 1,                   .write
-           .amm_writedata_0      (emif_amm_writedata     [0] ), //   input,   width = 576,                   .writedata
-           .amm_burstcount_0     (emif_amm_burstcount    [0] ), //   input,     width = 7,                   .burstcount
-           .amm_byteenable_0     (emif_amm_byteenable    [0] ), //   input,    width = 72,                   .byteenable
-           .amm_ready_0          (emif_amm_ready         [0] ), //  output,     width = 1,         ctrl_amm_0.waitrequest_n
-           .amm_readdata_0       (emif_amm_readdata      [0] ), //  output,   width = 576,                   .readdata
-           .amm_readdatavalid_0  (emif_amm_readdatavalid [0] ), //  output,     width = 1,                   .readdatavalid
-           .calbus_read          (calbus_read            [0] ), //   input,     width = 1,        emif_calbus.calbus_read
-           .calbus_write         (calbus_write           [0] ), //   input,     width = 1,                   .calbus_write
-           .calbus_address       (calbus_address         [0] ), //   input,    width = 20,                   .calbus_address
-           .calbus_wdata         (calbus_wdata           [0] ), //   input,    width = 32,                   .calbus_wdata
-           .calbus_rdata         (calbus_rdata           [0] ), //  output,    width = 32,                   .calbus_rdata
-           .calbus_seq_param_tbl (calbus_seq_param_tbl   [0] ), //  output,  width = 4096,                   .calbus_seq_param_tbl
-           .local_reset_req      (1'b0                       ), //   input,     width = 1,    local_reset_req.local_reset_req
-           .calbus_clk           (calbus_clk                 )  //   input,     width = 1,    emif_calbus_clk.clk
+           .oct_rzqin            (mem_oct_rzqin[chanCount] ), //   input,     width = 1,                oct.oct_rzqin
+           .mem_ck               (mem_ck[chanCount]        ), //  output,     width = 1,                mem.mem_ck
+           .mem_ck_n             (mem_ck_n[chanCount]      ), //  output,     width = 1,                   .mem_ck_n
+           .mem_a                (mem_a[chanCount]         ), //  output,    width = 17,                   .mem_a
+           .mem_act_n            (mem_act_n[chanCount]     ), //  output,     width = 1,                   .mem_act_n
+           .mem_ba               (mem_ba[chanCount]        ), //  output,     width = 2,                   .mem_ba
+           .mem_bg               (mem_bg[chanCount]        ), //  output,     width = 2,                   .mem_bg
+           .mem_cke              (mem_cke[chanCount]       ), //  output,     width = 1,                   .mem_cke
+           .mem_cs_n             (mem_cs_n[chanCount]      ), //  output,     width = 1,                   .mem_cs_n
+           .mem_odt              (mem_odt[chanCount]       ), //  output,     width = 1,                   .mem_odt
+           .mem_reset_n          (mem_reset_n[chanCount]   ), //  output,     width = 1,                   .mem_reset_n
+           .mem_par              (mem_par[chanCount]       ), //  output,     width = 1,                   .mem_par
+           .mem_alert_n          (mem_alert_n[chanCount]   ), //   input,     width = 1,                   .mem_alert_n
+           .mem_dqs              (mem_dqs[chanCount]       ), //   inout,     width = 8,                   .mem_dqs
+           .mem_dqs_n            (mem_dqs_n[chanCount]     ), //   inout,     width = 8,                   .mem_dqs_n
+           .mem_dq               (mem_dq[chanCount]        ), //   inout,    width = 64,                   .mem_dq
+           .mem_dbi_n            (mem_dbi_n[chanCount]     ), //   inout,     width = 8,                   .mem_dbi_n
+           .pll_ref_clk          (mem_refclk[chanCount]    ), //   input,     width = 1,        pll_ref_clk.clk
+           .local_reset_done     (local_reset_done[chanCount]  ), //  output, width = 1, local_reset_status.local_reset_done
+           .local_cal_success    (local_cal_success[chanCount] ), //  output, width = 1,             status.local_cal_success
+           .local_cal_fail       (local_cal_fail[chanCount]    ), //  output, width = 1,                   .local_cal_fail
+           .emif_usr_reset_n     (emif_usr_reset_n[chanCount]  ), //  output, width = 1,   emif_usr_reset_n.reset_n
+           .emif_usr_clk         (emif_usr_clk[chanCount]      ), //  output, width = 1,       emif_usr_clk.clk
+           .amm_address_0        (emif_amm_address[chanCount] ),
+           .amm_read_0           (emif_amm_read[chanCount]          ), //   input,  width = 1,   .read
+           .amm_write_0          (emif_amm_write[chanCount]         ), //   input,  width = 1,   .write
+           .amm_writedata_0      (emif_amm_writedata[chanCount]     ), //   input,  width = 512, .writedata
+           .amm_burstcount_0     (emif_amm_burstcount[chanCount]    ), //   input,  width = 7,   .burstcount
+           .amm_byteenable_0     (emif_amm_byteenable[chanCount]    ), //   input,  width = 64,  .byteenable
+           .amm_ready_0          (emif_amm_ready[chanCount]         ), //  output,  width = 1,   ctrl_amm_0.waitrequest_n
+           .amm_readdata_0       (emif_amm_readdata[chanCount]      ), //  output,  width = 512, .readdata
+           .amm_readdatavalid_0  (emif_amm_readdatavalid[chanCount] ), //  output,  width = 1,   .readdatavalid
+           .calbus_read          (calbus_read[chanCount]          ), //   input,     width = 1,  emif_calbus.calbus_read
+           .calbus_write         (calbus_write[chanCount]         ), //   input,     width = 1,  .calbus_write
+           .calbus_address       (calbus_address[chanCount]       ), //   input,    width = 20,  .calbus_address
+           .calbus_wdata         (calbus_wdata[chanCount]         ), //   input,    width = 32,  .calbus_wdata
+           .calbus_rdata         (calbus_rdata[chanCount]         ), //  output,    width = 32,  .calbus_rdata
+           .calbus_seq_param_tbl (calbus_seq_param_tbl[chanCount] ), //  output,  width = 4096,  .calbus_seq_param_tbl
+           .local_reset_req      (1'b0),                            //   input,     width = 1,   local_reset_req.local_reset_req
+           .calbus_clk           (calbus_clk)                       //   input,     width = 1,   emif_calbus_clk.clk
         );
-        dram1_ddr2666_32gb emif_inst_1
-        (
-           .oct_rzqin            (mem_oct_rzqin          [1] ), //   input,     width = 1,                oct.oct_rzqin
-           .mem_ck               (mem_ck                 [1] ), //  output,     width = 1,                mem.mem_ck
-           .mem_ck_n             (mem_ck_n               [1] ), //  output,     width = 1,                   .mem_ck_n
-           .mem_a                (mem_a                  [1] ), //  output,    width = 17,                   .mem_a
-           .mem_act_n            (mem_act_n              [1] ), //  output,     width = 1,                   .mem_act_n
-           .mem_ba               (mem_ba                 [1] ), //  output,     width = 2,                   .mem_ba
-           .mem_bg               (mem_bg                 [1] ), //  output,     width = 2,                   .mem_bg
-           .mem_cke              (mem_cke                [1] ), //  output,     width = 2,                   .mem_cke
-           .mem_cs_n             (mem_cs_n               [1] ), //  output,     width = 2,                   .mem_cs_n
-           .mem_odt              (mem_odt                [1] ), //  output,     width = 2,                   .mem_odt
-           .mem_reset_n          (mem_reset_n            [1] ), //  output,     width = 1,                   .mem_reset_n
-           .mem_par              (mem_par                [1] ), //  output,     width = 1,                   .mem_par
-           .mem_alert_n          (mem_alert_n            [1] ), //   input,     width = 1,                   .mem_alert_n
-           .mem_dqs              (mem_dqs                [1][7:0] ), //   inout,     width = 9,                   .mem_dqs
-           .mem_dqs_n            (mem_dqs_n              [1][7:0] ), //   inout,     width = 9,                   .mem_dqs_n
-           .mem_dq               (mem_dq                 [1][63:0]), //   inout,    width = 72,                   .mem_dq
-           .mem_dbi_n            (mem_dbi_n              [1][7:0] ), //   inout,     width = 9,                   .mem_dbi_n
-           .pll_ref_clk          (mem_refclk             [1] ), //   input,     width = 1,        pll_ref_clk.clk
-           //.pll_ref_clk_out      (pll_ref_clk_out        [1] ), //  output,     width = 1,    pll_ref_clk_out.clk
-           .pll_locked           (pll_locked             [1] ), //  output,     width = 1,         pll_locked.pll_locked
-           .local_reset_done     (local_reset_done       [1] ), //  output,     width = 1, local_reset_status.local_reset_done
-           .local_cal_success    (local_cal_success      [1] ), //  output,     width = 1,             status.local_cal_success
-           .local_cal_fail       (local_cal_fail         [1] ), //  output,     width = 1,                   .local_cal_fail
-           .emif_usr_reset_n     (emif_usr_reset_n       [1] ), //  output,     width = 1,   emif_usr_reset_n.reset_n
-           .emif_usr_clk         (emif_usr_clk           [1] ), //  output,     width = 1,       emif_usr_clk.clk
-           .amm_address_0        (emif_amm_address       [1] ),
-           .amm_read_0           (emif_amm_read          [1] ), //   input,     width = 1,                   .read
-           .amm_write_0          (emif_amm_write         [1] ), //   input,     width = 1,                   .write
-           .amm_writedata_0      (emif_amm_writedata     [1] ), //   input,   width = 576,                   .writedata
-           .amm_burstcount_0     (emif_amm_burstcount    [1] ), //   input,     width = 7,                   .burstcount
-           .amm_byteenable_0     (emif_amm_byteenable    [1] ), //   input,    width = 72,                   .byteenable
-           .amm_ready_0          (emif_amm_ready         [1] ), //  output,     width = 1,         ctrl_amm_0.waitrequest_n
-           .amm_readdata_0       (emif_amm_readdata      [1] ), //  output,   width = 576,                   .readdata
-           .amm_readdatavalid_0  (emif_amm_readdatavalid [1] ), //  output,     width = 1,                   .readdatavalid
-           .calbus_read          (calbus_read            [1] ), //   input,     width = 1,        emif_calbus.calbus_read
-           .calbus_write         (calbus_write           [1] ), //   input,     width = 1,                   .calbus_write
-           .calbus_address       (calbus_address         [1] ), //   input,    width = 20,                   .calbus_address
-           .calbus_wdata         (calbus_wdata           [1] ), //   input,    width = 32,                   .calbus_wdata
-           .calbus_rdata         (calbus_rdata           [1] ), //  output,    width = 32,                   .calbus_rdata
-           .calbus_seq_param_tbl (calbus_seq_param_tbl   [1] ), //  output,  width = 4096,                   .calbus_seq_param_tbl
-           .local_reset_req      (1'b0                       ), //   input,     width = 1,    local_reset_req.local_reset_req
-           .calbus_clk           (calbus_clk                 )  //   input,     width = 1,    emif_calbus_clk.clk
-        );
+
+        // IA-780i generated emif_ddr4 does not expose a top-level pll_locked port.
+        assign pll_locked[chanCount] = local_reset_done[chanCount];
+  end
+  endgenerate
 
 `else 
 `ifndef REVB_DEVKIT
@@ -376,6 +337,18 @@ logic calbus_clk;   // emif_cal_0:calbus_clk -> [emif_fm_0:calbus_clk, emif_fm_1
 */
 generate if( ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL == 1 )
 begin : GEN_CAL_ONE_MEM_CHANNEL
+`ifdef IA780I
+        emif_cal  emif_cal_inst
+        (
+            .calbus_clk             (calbus_clk              ),  //  output,     width = 1, emif_calbus_clk.clk
+            .calbus_read_0          (calbus_read[0]          ),  //  output,     width = 1,   emif_calbus_0.calbus_read
+            .calbus_write_0         (calbus_write[0]         ),  //  output,     width = 1,                .calbus_write
+            .calbus_address_0       (calbus_address[0]       ),  //  output,    width = 20,                .calbus_address
+            .calbus_wdata_0         (calbus_wdata[0]         ),  //  output,    width = 32,                .calbus_wdata
+            .calbus_rdata_0         (calbus_rdata[0]         ),  //   input,    width = 32,                .calbus_rdata
+            .calbus_seq_param_tbl_0 (calbus_seq_param_tbl[0] )   //   input,  width = 4096,                .calbus_seq_param_tbl
+        );
+`else
         emif_cal_one_ch  emif_cal_one_ch_inst 
         (
             .calbus_clk             (calbus_clk              ),  //  output,     width = 1, emif_calbus_clk.clk
@@ -386,6 +359,7 @@ begin : GEN_CAL_ONE_MEM_CHANNEL
             .calbus_rdata_0         (calbus_rdata[0]         ),  //   input,    width = 32,                .calbus_rdata
             .calbus_seq_param_tbl_0 (calbus_seq_param_tbl[0] )   //   input,  width = 4096,                .calbus_seq_param_tbl
         );
+`endif
 end
 else begin : GEN_CAL_TWO_MEM_CHANNELS
         emif_cal_two_ch  emif_cal_two_ch_inst 

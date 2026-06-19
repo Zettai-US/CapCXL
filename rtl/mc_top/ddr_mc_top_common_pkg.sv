@@ -117,8 +117,13 @@ localparam MCTOP_MC_HA_DDR4_DBI_WIDTH      = 9;
 `endif
 localparam MCTOP_MEMCNTRL_ADDR_WIDTH = 46;
 
+`ifdef IA780I
+localparam MCTOP_EMIF_AMM_ADDR_WIDTH      = 26;
+localparam MCTOP_EMIF_AMM_DATA_WIDTH      = 512;
+`else
 localparam MCTOP_EMIF_AMM_ADDR_WIDTH      = 27;
 localparam MCTOP_EMIF_AMM_DATA_WIDTH      = 576;
+`endif
 localparam MCTOP_EMIF_AMM_BURST_WIDTH     = 7;
 localparam MCTOP_EMIF_AMM_BE_WIDTH        = (MCTOP_EMIF_AMM_DATA_WIDTH/8);
 

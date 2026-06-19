@@ -33,8 +33,8 @@
 # --------------------------
 set_global_assignment -name FAMILY "Agilex 7"
 
-# IA-780i devices: AGIB023R18A1E1V
-set_global_assignment -name DEVICE AGIB023R18A1E1V
+# IA-780i populated part: AGIB023R18A1E2VR0
+set_global_assignment -name DEVICE AGIB023R18A1E2VR0
 set_global_assignment -name BOARD default
 set_global_assignment -name MIN_CORE_JUNCTION_TEMP 0
 set_global_assignment -name MAX_CORE_JUNCTION_TEMP 100
@@ -191,8 +191,6 @@ set_location_assignment PIN_CB24 -to "P0_DDR4_REFCLK(n)"
 
 set_location_assignment PIN_CL25 -to P0_DDR4_CLK_P[0]
 set_location_assignment PIN_CK26 -to P0_DDR4_CLK_N[0]
-set_location_assignment PIN_CL19 -to P0_DDR4_CLK_P[1]
-set_location_assignment PIN_CK20 -to P0_DDR4_CLK_N[1]
 set_location_assignment PIN_CR29 -to P0_DDR4_A[0]
 set_location_assignment PIN_CT30 -to P0_DDR4_A[1]
 set_location_assignment PIN_CN29 -to P0_DDR4_A[2]
@@ -216,11 +214,8 @@ set_location_assignment PIN_CE19 -to P0_DDR4_BA[1]
 set_location_assignment PIN_CF20 -to P0_DDR4_BG[0]
 set_location_assignment PIN_CG27 -to P0_DDR4_BG[1]
 set_location_assignment PIN_CG29 -to P0_DDR4_CKE[0]
-set_location_assignment PIN_CH30 -to P0_DDR4_CKE[1]
 set_location_assignment PIN_CG25 -to P0_DDR4_CS_L[0]
-set_location_assignment PIN_CL29 -to P0_DDR4_CS_L[1]
 set_location_assignment PIN_CL27 -to P0_DDR4_ODT[0]
-set_location_assignment PIN_CK28 -to P0_DDR4_ODT[1]
 set_location_assignment PIN_CH28 -to P0_DDR4_RESET_L[0]
 set_location_assignment PIN_CK30 -to P0_DDR4_PARITY[0]
 set_location_assignment PIN_CC19 -to P0_DDR4_ALERT_L[0]
@@ -326,8 +321,6 @@ set_location_assignment PIN_BY2  -to "P1_DDR4_REFCLK(n)"
 
 set_location_assignment PIN_CG3  -to P1_DDR4_CLK_P[0]
 set_location_assignment PIN_CH4  -to P1_DDR4_CLK_N[0]
-set_location_assignment PIN_BN5  -to P1_DDR4_CLK_P[1]
-set_location_assignment PIN_BM6  -to P1_DDR4_CLK_N[1]
 set_location_assignment PIN_CE1  -to P1_DDR4_A[0]
 set_location_assignment PIN_CF2  -to P1_DDR4_A[1]
 set_location_assignment PIN_CE5  -to P1_DDR4_A[2]
@@ -351,11 +344,8 @@ set_location_assignment PIN_BU5  -to P1_DDR4_BA[1]
 set_location_assignment PIN_BV6  -to P1_DDR4_BG[0]
 set_location_assignment PIN_CL1  -to P1_DDR4_BG[1]
 set_location_assignment PIN_CG1  -to P1_DDR4_CKE[0]
-set_location_assignment PIN_CH2  -to P1_DDR4_CKE[1]
 set_location_assignment PIN_CL5  -to P1_DDR4_CS_L[0]
-set_location_assignment PIN_CG5  -to P1_DDR4_CS_L[1]
 set_location_assignment PIN_CL3  -to P1_DDR4_ODT[0]
-set_location_assignment PIN_CK4  -to P1_DDR4_ODT[1]
 set_location_assignment PIN_CK2  -to P1_DDR4_RESET_L[0]
 set_location_assignment PIN_CH6  -to P1_DDR4_PARITY[0]
 set_location_assignment PIN_BU3  -to P1_DDR4_ALERT_L[0]
@@ -967,4 +957,3 @@ set_location_assignment PIN_CR33 -to SDM_TDI
 set_location_assignment PIN_CL33 -to SDM_TCK
 # RREF_SDM  - PIN_CP38
 set_location_assignment PIN_CP38 -to RREF_SDM
-

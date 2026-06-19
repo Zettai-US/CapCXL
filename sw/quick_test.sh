@@ -8,8 +8,27 @@ PF0_RESOURCE="${CAPCXL_PF0_RESOURCE:-0}"
 PF1_RESOURCE="${CAPCXL_PF1_RESOURCE:-0}"
 PF0_SYS="/sys/bus/pci/devices/$PF0"
 PF1_SYS="/sys/bus/pci/devices/$PF1"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 echo "=== CapCXL Quick Test ==="
+
+if [ ! -e "$PF0_SYS" ] || [ ! -e "$PF1_SYS" ]; then
+    echo ""
+    echo "Expected PFs are not both enumerated:"
+    [ -e "$PF0_SYS" ] && echo "  $PF0 present" || echo "  $PF0 missing"
+    [ -e "$PF1_SYS" ] && echo "  $PF1 present" || echo "  $PF1 missing"
+    echo ""
+    if [ -x "$ROOT_DIR/tools/check_host_cxl_enumeration.sh" ]; then
+        set +e
+        "$ROOT_DIR/tools/check_host_cxl_enumeration.sh"
+        diag_rc=$?
+        set -e
+        exit "$diag_rc"
+    else
+        echo "Run tools/check_host_cxl_enumeration.sh for root-port/link diagnosis."
+        exit 2
+    fi
+fi
 
 echo ""
 echo "--- PF0 (Type 2 Accelerator / CEU) ---"

@@ -75,15 +75,15 @@ module ia780i_golden_top
   // DDR4 SDRAM - Port 0
   //---------------------------------------------------------------------------
   input              P0_DDR4_REFCLK,
-  output       [1:0] P0_DDR4_CLK_P,
-  output       [1:0] P0_DDR4_CLK_N,
+  output       [0:0] P0_DDR4_CLK_P,
+  output       [0:0] P0_DDR4_CLK_N,
   output      [16:0] P0_DDR4_A,
   output       [0:0] P0_DDR4_ACT_L,
   output       [1:0] P0_DDR4_BA,
   output       [1:0] P0_DDR4_BG,
-  output       [1:0] P0_DDR4_CKE,
-  output       [1:0] P0_DDR4_CS_L,
-  output       [1:0] P0_DDR4_ODT,
+  output       [0:0] P0_DDR4_CKE,
+  output       [0:0] P0_DDR4_CS_L,
+  output       [0:0] P0_DDR4_ODT,
   output       [0:0] P0_DDR4_RESET_L,
   output       [0:0] P0_DDR4_PARITY,
   input        [0:0] P0_DDR4_ALERT_L,
@@ -96,15 +96,15 @@ module ia780i_golden_top
   // DDR4 SDRAM - Port 1
   //---------------------------------------------------------------------------
   input              P1_DDR4_REFCLK,
-  output       [1:0] P1_DDR4_CLK_P,
-  output       [1:0] P1_DDR4_CLK_N,
+  output       [0:0] P1_DDR4_CLK_P,
+  output       [0:0] P1_DDR4_CLK_N,
   output      [16:0] P1_DDR4_A,
   output       [0:0] P1_DDR4_ACT_L,
   output       [1:0] P1_DDR4_BA,
   output       [1:0] P1_DDR4_BG,
-  output       [1:0] P1_DDR4_CKE,
-  output       [1:0] P1_DDR4_CS_L,
-  output       [1:0] P1_DDR4_ODT,
+  output       [0:0] P1_DDR4_CKE,
+  output       [0:0] P1_DDR4_CS_L,
+  output       [0:0] P1_DDR4_ODT,
   output       [0:0] P1_DDR4_RESET_L,
   output       [0:0] P1_DDR4_PARITY,
   input        [0:0] P1_DDR4_ALERT_L,
@@ -247,20 +247,11 @@ wire         p0_link_up;
 wire         p1_link_up;
 wire [3:0]   spdm_state_out;
 wire         spdm_session_active;
+wire         capcxl_ninit_done;
 
-// The IA-780i SODIMM pinout exposes two CK/CKE/CS/ODT pins per port, while
-// the current CapCXL EMIF interface uses one active rank/control set.
-assign P0_DDR4_CLK_P[1] = 1'b0;
-assign P0_DDR4_CLK_N[1] = 1'b1;
-assign P0_DDR4_CKE[1]   = 1'b0;
-assign P0_DDR4_CS_L[1]  = 1'b1;
-assign P0_DDR4_ODT[1]   = 1'b0;
-
-assign P1_DDR4_CLK_P[1] = 1'b0;
-assign P1_DDR4_CLK_N[1] = 1'b1;
-assign P1_DDR4_CKE[1]   = 1'b0;
-assign P1_DDR4_CS_L[1]  = 1'b1;
-assign P1_DDR4_ODT[1]   = 1'b0;
+intel_reset_release u_intel_reset_release (
+  .ninit_done (capcxl_ninit_done)
+);
 
 capcxl_g5x8x2_top u_capcxl (
   .clk              (USER_CLK),
@@ -271,10 +262,7 @@ capcxl_g5x8x2_top u_capcxl (
   .refclk1          (PCIE_REFCLK1),
   .refclk4          (USER_CLK),        // Fabric PLL refclk (use USER_CLK for now)
   .pin_perst_n      (PERST_L),
-  // TODO: replace this constant with the board Reset Release IP ninit_done
-  // output. Holding it low keeps the R-tile CXL/PCIe HIP from leaving
-  // initialization, which prevents PCIe enumeration.
-  .nInit_done       (1'b1),
+  .nInit_done       (capcxl_ninit_done),
 
   // CXL serial (x16 bifurcated)
   .cxl_rx_p         (PCIE_RX_P),
