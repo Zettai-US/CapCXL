@@ -14,7 +14,10 @@
 //     |
 //     +-- ip2csr_avmm   --> [SPDM Engine] (DOE mailbox for key exchange)
 //     |
-//     +-- ip2cafu_avmm  --> [CEU MMIO Doorbell] (compiler communication)
+//     +-- ip2cafu_avmm  --> [CAFU CSR router]
+//                             +-- CXL component HDM CSRs
+//                             +-- CEU MMIO doorbell
+//                             +-- SAT config MMIO
 //
 // NOTE: this RTL exposes two host-visible functions on one CXLx16 endpoint.
 // It is not a physical x8+x8 bifurcation.
@@ -291,10 +294,68 @@ module capcxl_g5x8x2_top
   logic [95:0]          cafu2ip_csr0_cfg_if;
   logic [6:0]           ip2cafu_csr0_cfg_if;
 
+  // CAFU AVMM routed CapCXL CSR slaves
+  logic [15:0]          ceu_avmm_address;
+  logic                 ceu_avmm_read, ceu_avmm_write;
+  logic [63:0]          ceu_avmm_writedata;
+  logic [7:0]           ceu_avmm_byteenable;
+  logic [63:0]          ceu_avmm_readdata;
+  logic                 ceu_avmm_readdatavalid;
+  logic                 ceu_avmm_waitrequest;
+
+  logic [15:0]          sat_cfg_address;
+  logic                 sat_cfg_read, sat_cfg_write;
+  logic [63:0]          sat_cfg_writedata;
+  logic [63:0]          sat_cfg_readdata;
+  logic                 sat_cfg_readdatavalid;
+  logic                 sat_cfg_waitrequest;
+
   // PF status
   logic [2:0]           pf0_max_payload_size, pf1_max_payload_size;
   logic                 pf0_bus_master_en, pf1_bus_master_en;
+  logic                 pf0_memory_access_en, pf1_memory_access_en;
   logic                 pf0_msix_enable, pf1_msix_enable;
+
+  // CXL.io UIO/default-config/PIO bridge
+  logic                 cxlio_tx_ready;
+  logic [3:0]           cxlio_tx_dvalid, cxlio_tx_sop, cxlio_tx_eop;
+  logic [3:0][255:0]    cxlio_tx_data;
+  logic [3:0][7:0]      cxlio_tx_data_parity;
+  logic [3:0][127:0]    cxlio_tx_hdr;
+  logic [3:0][3:0]      cxlio_tx_hdr_parity;
+  logic [3:0]           cxlio_tx_hvalid;
+  logic [3:0][31:0]     cxlio_tx_prefix;
+  logic [3:0]           cxlio_tx_prefix_parity;
+  logic [3:0]           cxlio_tx_pvalid;
+  logic [3:0][2:0]      cxlio_tx_empty;
+  logic [3:0]           cxlio_tx_misc_parity;
+  logic [2:0]           cxlio_tx_hcrdt_update, cxlio_tx_hcrdt_init, cxlio_tx_hcrdt_init_ack;
+  logic [5:0]           cxlio_tx_hcrdt_update_cnt;
+  logic [2:0]           cxlio_tx_dcrdt_update, cxlio_tx_dcrdt_init, cxlio_tx_dcrdt_init_ack;
+  logic [11:0]          cxlio_tx_dcrdt_update_cnt;
+
+  logic [3:0]           cxlio_rx_dvalid, cxlio_rx_sop, cxlio_rx_eop, cxlio_rx_passthrough;
+  logic [3:0][255:0]    cxlio_rx_data;
+  logic [3:0][7:0]      cxlio_rx_data_parity;
+  logic [3:0][127:0]    cxlio_rx_hdr;
+  logic [3:0][3:0]      cxlio_rx_hdr_parity;
+  logic [3:0]           cxlio_rx_hvalid;
+  logic [3:0][31:0]     cxlio_rx_prefix;
+  logic [3:0]           cxlio_rx_prefix_parity;
+  logic [3:0]           cxlio_rx_pvalid;
+  logic [3:0][2:0]      cxlio_rx_bar, cxlio_rx_pfnum, cxlio_rx_empty;
+  logic [3:0]           cxlio_rx_misc_parity;
+  logic [2:0]           cxlio_rx_hcrdt_update, cxlio_rx_hcrdt_init, cxlio_rx_hcrdt_init_ack;
+  logic [5:0]           cxlio_rx_hcrdt_update_cnt;
+  logic [2:0]           cxlio_rx_dcrdt_update, cxlio_rx_dcrdt_init, cxlio_rx_dcrdt_init_ack;
+  logic [11:0]          cxlio_rx_dcrdt_update_cnt;
+  logic [7:0]           cxlio_bus_number;
+  logic [4:0]           cxlio_device_number;
+  logic                 cxlio_app_err_valid;
+  logic [31:0]          cxlio_app_err_hdr;
+  logic [13:0]          cxlio_app_err_info;
+  logic [2:0]           cxlio_app_err_func_num;
+  logic                 cxlio_app_err_ready;
 
   // Quiesce
   logic                 ip2cafu_quiesce_req;
@@ -342,7 +403,6 @@ module capcxl_g5x8x2_top
   // Status bits are {ram_init_done, pll_locked, reset_done, cal_success, cal_fail}.
   assign mc2ip_0_sr_status    = 5'b11110;
   assign cafu2ip_quiesce_ack  = ip2cafu_quiesce_req; // Immediate ack
-  assign cafu2ip_csr0_cfg_if  = '0;
 
   // Current hard IP exposes one x16 CXL link status. Keep both exported status
   // bits tied to it until real dual-endpoint IP provides per-link status.
@@ -350,6 +410,69 @@ module capcxl_g5x8x2_top
   assign p1_link_up           = pll_lock & cxl_warm_rst_n;
   assign spdm_state_out       = spdm_state;
   assign spdm_session_active  = spdm_session_established;
+
+  //==========================================================================
+  // CXL.io enumeration/default-config/PIO bridge
+  //==========================================================================
+  capcxl_cxl_io_bridge u_cxl_io_bridge (
+    .clk                    (ip2hdm_clk),
+    .rst_n                  (ip2hdm_reset_n),
+    .pf0_memory_access_en   (pf0_memory_access_en),
+    .pf1_memory_access_en   (pf1_memory_access_en),
+    .tx_ready               (cxlio_tx_ready),
+    .tx_dvalid              (cxlio_tx_dvalid),
+    .tx_sop                 (cxlio_tx_sop),
+    .tx_eop                 (cxlio_tx_eop),
+    .tx_data                (cxlio_tx_data),
+    .tx_data_parity         (cxlio_tx_data_parity),
+    .tx_hdr                 (cxlio_tx_hdr),
+    .tx_hdr_parity          (cxlio_tx_hdr_parity),
+    .tx_hvalid              (cxlio_tx_hvalid),
+    .tx_prefix              (cxlio_tx_prefix),
+    .tx_prefix_parity       (cxlio_tx_prefix_parity),
+    .tx_pvalid              (cxlio_tx_pvalid),
+    .tx_empty               (cxlio_tx_empty),
+    .tx_misc_parity         (cxlio_tx_misc_parity),
+    .tx_hcrdt_update        (cxlio_tx_hcrdt_update),
+    .tx_hcrdt_update_cnt    (cxlio_tx_hcrdt_update_cnt),
+    .tx_hcrdt_init          (cxlio_tx_hcrdt_init),
+    .tx_hcrdt_init_ack      (cxlio_tx_hcrdt_init_ack),
+    .tx_dcrdt_update        (cxlio_tx_dcrdt_update),
+    .tx_dcrdt_update_cnt    (cxlio_tx_dcrdt_update_cnt),
+    .tx_dcrdt_init          (cxlio_tx_dcrdt_init),
+    .tx_dcrdt_init_ack      (cxlio_tx_dcrdt_init_ack),
+    .rx_dvalid              (cxlio_rx_dvalid),
+    .rx_sop                 (cxlio_rx_sop),
+    .rx_eop                 (cxlio_rx_eop),
+    .rx_passthrough         (cxlio_rx_passthrough),
+    .rx_data                (cxlio_rx_data),
+    .rx_data_parity         (cxlio_rx_data_parity),
+    .rx_hdr                 (cxlio_rx_hdr),
+    .rx_hdr_parity          (cxlio_rx_hdr_parity),
+    .rx_hvalid              (cxlio_rx_hvalid),
+    .rx_prefix              (cxlio_rx_prefix),
+    .rx_prefix_parity       (cxlio_rx_prefix_parity),
+    .rx_pvalid              (cxlio_rx_pvalid),
+    .rx_bar                 (cxlio_rx_bar),
+    .rx_pfnum               (cxlio_rx_pfnum),
+    .rx_misc_parity         (cxlio_rx_misc_parity),
+    .rx_empty               (cxlio_rx_empty),
+    .rx_hcrdt_update        (cxlio_rx_hcrdt_update),
+    .rx_hcrdt_update_cnt    (cxlio_rx_hcrdt_update_cnt),
+    .rx_hcrdt_init          (cxlio_rx_hcrdt_init),
+    .rx_hcrdt_init_ack      (cxlio_rx_hcrdt_init_ack),
+    .rx_dcrdt_update        (cxlio_rx_dcrdt_update),
+    .rx_dcrdt_update_cnt    (cxlio_rx_dcrdt_update_cnt),
+    .rx_dcrdt_init          (cxlio_rx_dcrdt_init),
+    .rx_dcrdt_init_ack      (cxlio_rx_dcrdt_init_ack),
+    .bus_number             (cxlio_bus_number),
+    .device_number          (cxlio_device_number),
+    .app_err_valid          (cxlio_app_err_valid),
+    .app_err_hdr            (cxlio_app_err_hdr),
+    .app_err_info           (cxlio_app_err_info),
+    .app_err_func_num       (cxlio_app_err_func_num),
+    .app_err_ready          (cxlio_app_err_ready)
+  );
 
   //==========================================================================
   // Intel CXL R-tile IP Instantiation
@@ -427,11 +550,11 @@ module capcxl_g5x8x2_top
     .pf0_max_payload_size              (pf0_max_payload_size),
     .pf0_max_read_request_size         (),
     .pf0_bus_master_en                 (pf0_bus_master_en),
-    .pf0_memory_access_en              (),
+    .pf0_memory_access_en              (pf0_memory_access_en),
     .pf1_max_payload_size              (pf1_max_payload_size),
     .pf1_max_read_request_size         (),
     .pf1_bus_master_en                 (pf1_bus_master_en),
-    .pf1_memory_access_en              (),
+    .pf1_memory_access_en              (pf1_memory_access_en),
 
     // MSI-X
     .pf0_msix_enable                   (pf0_msix_enable),
@@ -443,150 +566,150 @@ module capcxl_g5x8x2_top
     .dev_serial_num                    (dev_serial_num),
     .dev_serial_num_valid              (dev_serial_num_valid),
 
-    // --- User I/O AVST TX (tied off - not using raw TLP) ---
-    .ip2uio_tx_ready                   (),
-    .uio2ip_tx_st0_dvalid              (1'b0),
-    .uio2ip_tx_st0_sop                 (1'b0),
-    .uio2ip_tx_st0_eop                 (1'b0),
-    .uio2ip_tx_st0_data                (256'b0),
-    .uio2ip_tx_st0_data_parity         (8'b0),
-    .uio2ip_tx_st0_hdr                 (128'b0),
-    .uio2ip_tx_st0_hdr_parity          (4'b0),
-    .uio2ip_tx_st0_hvalid              (1'b0),
-    .uio2ip_tx_st0_prefix              (32'b0),
-    .uio2ip_tx_st0_prefix_parity       (1'b0),
-    .uio2ip_tx_st0_pvalid              (1'b0),
-    .uio2ip_tx_st0_empty               (3'b0),
-    .uio2ip_tx_st0_misc_parity         (1'b0),
-    .uio2ip_tx_st1_dvalid              (1'b0),
-    .uio2ip_tx_st1_sop                 (1'b0),
-    .uio2ip_tx_st1_eop                 (1'b0),
-    .uio2ip_tx_st1_data                (256'b0),
-    .uio2ip_tx_st1_data_parity         (8'b0),
-    .uio2ip_tx_st1_hdr                 (128'b0),
-    .uio2ip_tx_st1_hdr_parity          (4'b0),
-    .uio2ip_tx_st1_hvalid              (1'b0),
-    .uio2ip_tx_st1_prefix              (32'b0),
-    .uio2ip_tx_st1_prefix_parity       (1'b0),
-    .uio2ip_tx_st1_pvalid              (1'b0),
-    .uio2ip_tx_st1_empty               (3'b0),
-    .uio2ip_tx_st1_misc_parity         (1'b0),
-    .uio2ip_tx_st2_dvalid              (1'b0),
-    .uio2ip_tx_st2_sop                 (1'b0),
-    .uio2ip_tx_st2_eop                 (1'b0),
-    .uio2ip_tx_st2_data                (256'b0),
-    .uio2ip_tx_st2_data_parity         (8'b0),
-    .uio2ip_tx_st2_hdr                 (128'b0),
-    .uio2ip_tx_st2_hdr_parity          (4'b0),
-    .uio2ip_tx_st2_hvalid              (1'b0),
-    .uio2ip_tx_st2_prefix              (32'b0),
-    .uio2ip_tx_st2_prefix_parity       (1'b0),
-    .uio2ip_tx_st2_pvalid              (1'b0),
-    .uio2ip_tx_st2_empty               (3'b0),
-    .uio2ip_tx_st2_misc_parity         (1'b0),
-    .uio2ip_tx_st3_dvalid              (1'b0),
-    .uio2ip_tx_st3_sop                 (1'b0),
-    .uio2ip_tx_st3_eop                 (1'b0),
-    .uio2ip_tx_st3_data                (256'b0),
-    .uio2ip_tx_st3_data_parity         (8'b0),
-    .uio2ip_tx_st3_hdr                 (128'b0),
-    .uio2ip_tx_st3_hdr_parity          (4'b0),
-    .uio2ip_tx_st3_hvalid              (1'b0),
-    .uio2ip_tx_st3_prefix              (32'b0),
-    .uio2ip_tx_st3_prefix_parity       (1'b0),
-    .uio2ip_tx_st3_pvalid              (1'b0),
-    .uio2ip_tx_st3_empty               (3'b0),
-    .uio2ip_tx_st3_misc_parity         (1'b0),
+    // --- User I/O AVST TX/RX for CXL.io completions and credit handling ---
+    .ip2uio_tx_ready                   (cxlio_tx_ready),
+    .uio2ip_tx_st0_dvalid              (cxlio_tx_dvalid[0]),
+    .uio2ip_tx_st0_sop                 (cxlio_tx_sop[0]),
+    .uio2ip_tx_st0_eop                 (cxlio_tx_eop[0]),
+    .uio2ip_tx_st0_data                (cxlio_tx_data[0]),
+    .uio2ip_tx_st0_data_parity         (cxlio_tx_data_parity[0]),
+    .uio2ip_tx_st0_hdr                 (cxlio_tx_hdr[0]),
+    .uio2ip_tx_st0_hdr_parity          (cxlio_tx_hdr_parity[0]),
+    .uio2ip_tx_st0_hvalid              (cxlio_tx_hvalid[0]),
+    .uio2ip_tx_st0_prefix              (cxlio_tx_prefix[0]),
+    .uio2ip_tx_st0_prefix_parity       (cxlio_tx_prefix_parity[0]),
+    .uio2ip_tx_st0_pvalid              (cxlio_tx_pvalid[0]),
+    .uio2ip_tx_st0_empty               (cxlio_tx_empty[0]),
+    .uio2ip_tx_st0_misc_parity         (cxlio_tx_misc_parity[0]),
+    .uio2ip_tx_st1_dvalid              (cxlio_tx_dvalid[1]),
+    .uio2ip_tx_st1_sop                 (cxlio_tx_sop[1]),
+    .uio2ip_tx_st1_eop                 (cxlio_tx_eop[1]),
+    .uio2ip_tx_st1_data                (cxlio_tx_data[1]),
+    .uio2ip_tx_st1_data_parity         (cxlio_tx_data_parity[1]),
+    .uio2ip_tx_st1_hdr                 (cxlio_tx_hdr[1]),
+    .uio2ip_tx_st1_hdr_parity          (cxlio_tx_hdr_parity[1]),
+    .uio2ip_tx_st1_hvalid              (cxlio_tx_hvalid[1]),
+    .uio2ip_tx_st1_prefix              (cxlio_tx_prefix[1]),
+    .uio2ip_tx_st1_prefix_parity       (cxlio_tx_prefix_parity[1]),
+    .uio2ip_tx_st1_pvalid              (cxlio_tx_pvalid[1]),
+    .uio2ip_tx_st1_empty               (cxlio_tx_empty[1]),
+    .uio2ip_tx_st1_misc_parity         (cxlio_tx_misc_parity[1]),
+    .uio2ip_tx_st2_dvalid              (cxlio_tx_dvalid[2]),
+    .uio2ip_tx_st2_sop                 (cxlio_tx_sop[2]),
+    .uio2ip_tx_st2_eop                 (cxlio_tx_eop[2]),
+    .uio2ip_tx_st2_data                (cxlio_tx_data[2]),
+    .uio2ip_tx_st2_data_parity         (cxlio_tx_data_parity[2]),
+    .uio2ip_tx_st2_hdr                 (cxlio_tx_hdr[2]),
+    .uio2ip_tx_st2_hdr_parity          (cxlio_tx_hdr_parity[2]),
+    .uio2ip_tx_st2_hvalid              (cxlio_tx_hvalid[2]),
+    .uio2ip_tx_st2_prefix              (cxlio_tx_prefix[2]),
+    .uio2ip_tx_st2_prefix_parity       (cxlio_tx_prefix_parity[2]),
+    .uio2ip_tx_st2_pvalid              (cxlio_tx_pvalid[2]),
+    .uio2ip_tx_st2_empty               (cxlio_tx_empty[2]),
+    .uio2ip_tx_st2_misc_parity         (cxlio_tx_misc_parity[2]),
+    .uio2ip_tx_st3_dvalid              (cxlio_tx_dvalid[3]),
+    .uio2ip_tx_st3_sop                 (cxlio_tx_sop[3]),
+    .uio2ip_tx_st3_eop                 (cxlio_tx_eop[3]),
+    .uio2ip_tx_st3_data                (cxlio_tx_data[3]),
+    .uio2ip_tx_st3_data_parity         (cxlio_tx_data_parity[3]),
+    .uio2ip_tx_st3_hdr                 (cxlio_tx_hdr[3]),
+    .uio2ip_tx_st3_hdr_parity          (cxlio_tx_hdr_parity[3]),
+    .uio2ip_tx_st3_hvalid              (cxlio_tx_hvalid[3]),
+    .uio2ip_tx_st3_prefix              (cxlio_tx_prefix[3]),
+    .uio2ip_tx_st3_prefix_parity       (cxlio_tx_prefix_parity[3]),
+    .uio2ip_tx_st3_pvalid              (cxlio_tx_pvalid[3]),
+    .uio2ip_tx_st3_empty               (cxlio_tx_empty[3]),
+    .uio2ip_tx_st3_misc_parity         (cxlio_tx_misc_parity[3]),
 
     // TX credit signals
-    .ip2uio_tx_st_Hcrdt_update         (),
-    .ip2uio_tx_st_Hcrdt_update_cnt     (),
-    .ip2uio_tx_st_Hcrdt_init           (),
-    .uio2ip_tx_st_Hcrdt_init_ack       (3'b0),
-    .ip2uio_tx_st_Dcrdt_update         (),
-    .ip2uio_tx_st_Dcrdt_update_cnt     (),
-    .ip2uio_tx_st_Dcrdt_init           (),
-    .uio2ip_tx_st_Dcrdt_init_ack       (3'b0),
+    .ip2uio_tx_st_Hcrdt_update         (cxlio_tx_hcrdt_update),
+    .ip2uio_tx_st_Hcrdt_update_cnt     (cxlio_tx_hcrdt_update_cnt),
+    .ip2uio_tx_st_Hcrdt_init           (cxlio_tx_hcrdt_init),
+    .uio2ip_tx_st_Hcrdt_init_ack       (cxlio_tx_hcrdt_init_ack),
+    .ip2uio_tx_st_Dcrdt_update         (cxlio_tx_dcrdt_update),
+    .ip2uio_tx_st_Dcrdt_update_cnt     (cxlio_tx_dcrdt_update_cnt),
+    .ip2uio_tx_st_Dcrdt_init           (cxlio_tx_dcrdt_init),
+    .uio2ip_tx_st_Dcrdt_init_ack       (cxlio_tx_dcrdt_init_ack),
 
-    // RX AVST (unconnected outputs)
-    .ip2uio_rx_st0_dvalid              (),
-    .ip2uio_rx_st0_sop                 (),
-    .ip2uio_rx_st0_eop                 (),
-    .ip2uio_rx_st0_passthrough         (),
-    .ip2uio_rx_st0_data                (),
-    .ip2uio_rx_st0_data_parity         (),
-    .ip2uio_rx_st0_hdr                 (),
-    .ip2uio_rx_st0_hdr_parity          (),
-    .ip2uio_rx_st0_hvalid              (),
-    .ip2uio_rx_st0_prefix              (),
-    .ip2uio_rx_st0_prefix_parity       (),
-    .ip2uio_rx_st0_pvalid              (),
-    .ip2uio_rx_st0_bar                 (),
-    .ip2uio_rx_st0_pfnum               (),
-    .ip2uio_rx_st0_misc_parity         (),
-    .ip2uio_rx_st0_empty               (),
-    .ip2uio_rx_st1_dvalid              (),
-    .ip2uio_rx_st1_sop                 (),
-    .ip2uio_rx_st1_eop                 (),
-    .ip2uio_rx_st1_passthrough         (),
-    .ip2uio_rx_st1_data                (),
-    .ip2uio_rx_st1_data_parity         (),
-    .ip2uio_rx_st1_hdr                 (),
-    .ip2uio_rx_st1_hdr_parity          (),
-    .ip2uio_rx_st1_hvalid              (),
-    .ip2uio_rx_st1_prefix              (),
-    .ip2uio_rx_st1_prefix_parity       (),
-    .ip2uio_rx_st1_pvalid              (),
-    .ip2uio_rx_st1_bar                 (),
-    .ip2uio_rx_st1_pfnum               (),
-    .ip2uio_rx_st1_misc_parity         (),
-    .ip2uio_rx_st1_empty               (),
-    .ip2uio_rx_st2_dvalid              (),
-    .ip2uio_rx_st2_sop                 (),
-    .ip2uio_rx_st2_eop                 (),
-    .ip2uio_rx_st2_passthrough         (),
-    .ip2uio_rx_st2_data                (),
-    .ip2uio_rx_st2_data_parity         (),
-    .ip2uio_rx_st2_hdr                 (),
-    .ip2uio_rx_st2_hdr_parity          (),
-    .ip2uio_rx_st2_hvalid              (),
-    .ip2uio_rx_st2_prefix              (),
-    .ip2uio_rx_st2_prefix_parity       (),
-    .ip2uio_rx_st2_pvalid              (),
-    .ip2uio_rx_st2_bar                 (),
-    .ip2uio_rx_st2_pfnum               (),
-    .ip2uio_rx_st2_misc_parity         (),
-    .ip2uio_rx_st2_empty               (),
-    .ip2uio_rx_st3_dvalid              (),
-    .ip2uio_rx_st3_sop                 (),
-    .ip2uio_rx_st3_eop                 (),
-    .ip2uio_rx_st3_passthrough         (),
-    .ip2uio_rx_st3_data                (),
-    .ip2uio_rx_st3_data_parity         (),
-    .ip2uio_rx_st3_hdr                 (),
-    .ip2uio_rx_st3_hdr_parity          (),
-    .ip2uio_rx_st3_hvalid              (),
-    .ip2uio_rx_st3_prefix              (),
-    .ip2uio_rx_st3_prefix_parity       (),
-    .ip2uio_rx_st3_pvalid              (),
-    .ip2uio_rx_st3_bar                 (),
-    .ip2uio_rx_st3_pfnum               (),
-    .ip2uio_rx_st3_misc_parity         (),
-    .ip2uio_rx_st3_empty               (),
+    // RX AVST
+    .ip2uio_rx_st0_dvalid              (cxlio_rx_dvalid[0]),
+    .ip2uio_rx_st0_sop                 (cxlio_rx_sop[0]),
+    .ip2uio_rx_st0_eop                 (cxlio_rx_eop[0]),
+    .ip2uio_rx_st0_passthrough         (cxlio_rx_passthrough[0]),
+    .ip2uio_rx_st0_data                (cxlio_rx_data[0]),
+    .ip2uio_rx_st0_data_parity         (cxlio_rx_data_parity[0]),
+    .ip2uio_rx_st0_hdr                 (cxlio_rx_hdr[0]),
+    .ip2uio_rx_st0_hdr_parity          (cxlio_rx_hdr_parity[0]),
+    .ip2uio_rx_st0_hvalid              (cxlio_rx_hvalid[0]),
+    .ip2uio_rx_st0_prefix              (cxlio_rx_prefix[0]),
+    .ip2uio_rx_st0_prefix_parity       (cxlio_rx_prefix_parity[0]),
+    .ip2uio_rx_st0_pvalid              (cxlio_rx_pvalid[0]),
+    .ip2uio_rx_st0_bar                 (cxlio_rx_bar[0]),
+    .ip2uio_rx_st0_pfnum               (cxlio_rx_pfnum[0]),
+    .ip2uio_rx_st0_misc_parity         (cxlio_rx_misc_parity[0]),
+    .ip2uio_rx_st0_empty               (cxlio_rx_empty[0]),
+    .ip2uio_rx_st1_dvalid              (cxlio_rx_dvalid[1]),
+    .ip2uio_rx_st1_sop                 (cxlio_rx_sop[1]),
+    .ip2uio_rx_st1_eop                 (cxlio_rx_eop[1]),
+    .ip2uio_rx_st1_passthrough         (cxlio_rx_passthrough[1]),
+    .ip2uio_rx_st1_data                (cxlio_rx_data[1]),
+    .ip2uio_rx_st1_data_parity         (cxlio_rx_data_parity[1]),
+    .ip2uio_rx_st1_hdr                 (cxlio_rx_hdr[1]),
+    .ip2uio_rx_st1_hdr_parity          (cxlio_rx_hdr_parity[1]),
+    .ip2uio_rx_st1_hvalid              (cxlio_rx_hvalid[1]),
+    .ip2uio_rx_st1_prefix              (cxlio_rx_prefix[1]),
+    .ip2uio_rx_st1_prefix_parity       (cxlio_rx_prefix_parity[1]),
+    .ip2uio_rx_st1_pvalid              (cxlio_rx_pvalid[1]),
+    .ip2uio_rx_st1_bar                 (cxlio_rx_bar[1]),
+    .ip2uio_rx_st1_pfnum               (cxlio_rx_pfnum[1]),
+    .ip2uio_rx_st1_misc_parity         (cxlio_rx_misc_parity[1]),
+    .ip2uio_rx_st1_empty               (cxlio_rx_empty[1]),
+    .ip2uio_rx_st2_dvalid              (cxlio_rx_dvalid[2]),
+    .ip2uio_rx_st2_sop                 (cxlio_rx_sop[2]),
+    .ip2uio_rx_st2_eop                 (cxlio_rx_eop[2]),
+    .ip2uio_rx_st2_passthrough         (cxlio_rx_passthrough[2]),
+    .ip2uio_rx_st2_data                (cxlio_rx_data[2]),
+    .ip2uio_rx_st2_data_parity         (cxlio_rx_data_parity[2]),
+    .ip2uio_rx_st2_hdr                 (cxlio_rx_hdr[2]),
+    .ip2uio_rx_st2_hdr_parity          (cxlio_rx_hdr_parity[2]),
+    .ip2uio_rx_st2_hvalid              (cxlio_rx_hvalid[2]),
+    .ip2uio_rx_st2_prefix              (cxlio_rx_prefix[2]),
+    .ip2uio_rx_st2_prefix_parity       (cxlio_rx_prefix_parity[2]),
+    .ip2uio_rx_st2_pvalid              (cxlio_rx_pvalid[2]),
+    .ip2uio_rx_st2_bar                 (cxlio_rx_bar[2]),
+    .ip2uio_rx_st2_pfnum               (cxlio_rx_pfnum[2]),
+    .ip2uio_rx_st2_misc_parity         (cxlio_rx_misc_parity[2]),
+    .ip2uio_rx_st2_empty               (cxlio_rx_empty[2]),
+    .ip2uio_rx_st3_dvalid              (cxlio_rx_dvalid[3]),
+    .ip2uio_rx_st3_sop                 (cxlio_rx_sop[3]),
+    .ip2uio_rx_st3_eop                 (cxlio_rx_eop[3]),
+    .ip2uio_rx_st3_passthrough         (cxlio_rx_passthrough[3]),
+    .ip2uio_rx_st3_data                (cxlio_rx_data[3]),
+    .ip2uio_rx_st3_data_parity         (cxlio_rx_data_parity[3]),
+    .ip2uio_rx_st3_hdr                 (cxlio_rx_hdr[3]),
+    .ip2uio_rx_st3_hdr_parity          (cxlio_rx_hdr_parity[3]),
+    .ip2uio_rx_st3_hvalid              (cxlio_rx_hvalid[3]),
+    .ip2uio_rx_st3_prefix              (cxlio_rx_prefix[3]),
+    .ip2uio_rx_st3_prefix_parity       (cxlio_rx_prefix_parity[3]),
+    .ip2uio_rx_st3_pvalid              (cxlio_rx_pvalid[3]),
+    .ip2uio_rx_st3_bar                 (cxlio_rx_bar[3]),
+    .ip2uio_rx_st3_pfnum               (cxlio_rx_pfnum[3]),
+    .ip2uio_rx_st3_misc_parity         (cxlio_rx_misc_parity[3]),
+    .ip2uio_rx_st3_empty               (cxlio_rx_empty[3]),
 
     // RX credit signals
-    .uio2ip_rx_st_Hcrdt_update         (3'b0),
-    .uio2ip_rx_st_Hcrdt_update_cnt     (6'b0),
-    .uio2ip_rx_st_Hcrdt_init           (3'b0),
-    .ip2uio_rx_st_Hcrdt_init_ack       (),
-    .uio2ip_rx_st_Dcrdt_update         (3'b0),
-    .uio2ip_rx_st_Dcrdt_update_cnt     (12'b0),
-    .uio2ip_rx_st_Dcrdt_init           (3'b0),
-    .ip2uio_rx_st_Dcrdt_init_ack       (),
+    .uio2ip_rx_st_Hcrdt_update         (cxlio_rx_hcrdt_update),
+    .uio2ip_rx_st_Hcrdt_update_cnt     (cxlio_rx_hcrdt_update_cnt),
+    .uio2ip_rx_st_Hcrdt_init           (cxlio_rx_hcrdt_init),
+    .ip2uio_rx_st_Hcrdt_init_ack       (cxlio_rx_hcrdt_init_ack),
+    .uio2ip_rx_st_Dcrdt_update         (cxlio_rx_dcrdt_update),
+    .uio2ip_rx_st_Dcrdt_update_cnt     (cxlio_rx_dcrdt_update_cnt),
+    .uio2ip_rx_st_Dcrdt_init           (cxlio_rx_dcrdt_init),
+    .ip2uio_rx_st_Dcrdt_init_ack       (cxlio_rx_dcrdt_init_ack),
 
     // Bus/device numbers
-    .ip2uio_bus_number                 (),
-    .ip2uio_device_number              (),
+    .ip2uio_bus_number                 (cxlio_bus_number),
+    .ip2uio_device_number              (cxlio_device_number),
 
     // CXL reset
     .usr2ip_cxlreset_initiate          (1'b0),
@@ -595,12 +718,12 @@ module capcxl_g5x8x2_top
     .ip2usr_cxlreset_error             (),
     .ip2usr_cxlreset_complete          (),
 
-    // Error interface (tied off)
-    .usr2ip_app_err_valid              (1'b0),
-    .usr2ip_app_err_hdr                (32'b0),
-    .usr2ip_app_err_info               (14'b0),
-    .usr2ip_app_err_func_num           (3'b0),
-    .ip2usr_app_err_ready              (),
+    // Error interface used by the CXL.io AER/default-config bridge
+    .usr2ip_app_err_valid              (cxlio_app_err_valid),
+    .usr2ip_app_err_hdr                (cxlio_app_err_hdr),
+    .usr2ip_app_err_info               (cxlio_app_err_info),
+    .usr2ip_app_err_func_num           (cxlio_app_err_func_num),
+    .ip2usr_app_err_ready              (cxlio_app_err_ready),
     .ip2usr_aermsg_correctable_valid   (),
     .ip2usr_aermsg_uncorrectable_valid (),
     .ip2usr_aermsg_res                 (),
@@ -1272,6 +1395,47 @@ module capcxl_g5x8x2_top
   );
 
   //==========================================================================
+  // Host-facing CAFU CSR router
+  //==========================================================================
+  // Services the CXL component HDM CSR window and routes CapCXL-private CSR
+  // ranges to CEU and SAT. This keeps Linux HDM decoder programming from being
+  // swallowed by the CEU/SAT MMIO blocks.
+  //==========================================================================
+  capcxl_cafu_avmm_router u_cafu_avmm_router (
+    .clk                    (ip2cafu_avmm_clk),
+    .rst_n                  (ip2cafu_avmm_rstn),
+
+    .cafu2ip_csr0_cfg_if    (cafu2ip_csr0_cfg_if),
+    .ip2cafu_csr0_cfg_if    (ip2cafu_csr0_cfg_if),
+
+    .ip_address             (ip2cafu_avmm_address),
+    .ip_read                (ip2cafu_avmm_read),
+    .ip_write               (ip2cafu_avmm_write),
+    .ip_writedata           (ip2cafu_avmm_writedata),
+    .ip_byteenable          (ip2cafu_avmm_byteenable),
+    .ip_waitrequest         (cafu2ip_avmm_waitrequest),
+    .ip_readdata            (cafu2ip_avmm_readdata),
+    .ip_readdatavalid       (cafu2ip_avmm_readdatavalid),
+
+    .ceu_address            (ceu_avmm_address),
+    .ceu_read               (ceu_avmm_read),
+    .ceu_write              (ceu_avmm_write),
+    .ceu_writedata          (ceu_avmm_writedata),
+    .ceu_byteenable         (ceu_avmm_byteenable),
+    .ceu_readdata           (ceu_avmm_readdata),
+    .ceu_readdatavalid      (ceu_avmm_readdatavalid),
+    .ceu_waitrequest        (ceu_avmm_waitrequest),
+
+    .sat_address            (sat_cfg_address),
+    .sat_read               (sat_cfg_read),
+    .sat_write              (sat_cfg_write),
+    .sat_writedata          (sat_cfg_writedata),
+    .sat_readdata           (sat_cfg_readdata),
+    .sat_readdatavalid      (sat_cfg_readdatavalid),
+    .sat_waitrequest        (sat_cfg_waitrequest)
+  );
+
+  //==========================================================================
   // Port 0: CEU Interceptor (Capability Token Verification)
   //==========================================================================
   // Sits between CXL IP's ip2hdm_aximm0 and mc_top channel 0.
@@ -1451,22 +1615,6 @@ module capcxl_g5x8x2_top
   // The SAT configuration MMIO is routed from CAFU AVMM address space.
   //==========================================================================
 
-  // SAT config MMIO (upper CAFU AVMM address range, offset 0x1000+)
-  // Route SAT config through a separate address decode from CAFU AVMM
-  logic [15:0]  sat_cfg_address;
-  logic         sat_cfg_read;
-  logic         sat_cfg_write;
-  logic [63:0]  sat_cfg_writedata;
-  logic [63:0]  sat_cfg_readdata;
-  logic         sat_cfg_readdatavalid;
-  logic         sat_cfg_waitrequest;
-
-  // SAT config is accessed via CAFU AVMM when address >= 0x1000
-  assign sat_cfg_address   = ip2cafu_avmm_address[15:0];
-  assign sat_cfg_read      = ip2cafu_avmm_read  && (ip2cafu_avmm_address[15:12] == 4'h1);
-  assign sat_cfg_write     = ip2cafu_avmm_write && (ip2cafu_avmm_address[15:12] == 4'h1);
-  assign sat_cfg_writedata = ip2cafu_avmm_writedata;
-
   // Host ID: extracted from PF1 bus number (set during CXL enumeration)
   logic [15:0] p1_host_id;
   assign p1_host_id = 16'h0001; // Default host 1; real design uses CXL requester ID
@@ -1605,14 +1753,14 @@ module capcxl_g5x8x2_top
     .shadow_regs        (shadow_regs),
 
     // MMIO doorbell (from CAFU AVMM)
-    .avmm_address       (ip2cafu_avmm_address[15:0]),
-    .avmm_read          (ip2cafu_avmm_read),
-    .avmm_write         (ip2cafu_avmm_write),
-    .avmm_writedata     (ip2cafu_avmm_writedata),
-    .avmm_byteenable    (ip2cafu_avmm_byteenable),
-    .avmm_readdata      (cafu2ip_avmm_readdata),
-    .avmm_readdatavalid (cafu2ip_avmm_readdatavalid),
-    .avmm_waitrequest   (cafu2ip_avmm_waitrequest),
+    .avmm_address       (ceu_avmm_address),
+    .avmm_read          (ceu_avmm_read),
+    .avmm_write         (ceu_avmm_write),
+    .avmm_writedata     (ceu_avmm_writedata),
+    .avmm_byteenable    (ceu_avmm_byteenable),
+    .avmm_readdata      (ceu_avmm_readdata),
+    .avmm_readdatavalid (ceu_avmm_readdatavalid),
+    .avmm_waitrequest   (ceu_avmm_waitrequest),
 
     // SPDM-derived key
     .spdm_derived_key   (spdm_derived_key),

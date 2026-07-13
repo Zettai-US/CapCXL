@@ -541,6 +541,133 @@ def check_hdm_ports(repo):
     return Result(FAIL, "HDM AXI-MM interfaces", "; ".join(detail), evidence)
 
 
+def check_cxl_io_user_path(repo):
+    top = os.path.join(repo, "rtl", "capcxl_g5x8x2_top.sv")
+    text = read_text(top)
+    if text is None:
+        return Result(FAIL, "CXL.io user completion path", "Missing %s" % top)
+
+    evidence = []
+    evidence.extend(line_matches(
+        top,
+        r"capcxl_cxl_io_bridge|User I/O AVST TX|RX AVST|uio2ip_tx_st0_dvalid|uio2ip_tx_st_Hcrdt_init_ack|uio2ip_rx_st_Hcrdt_init|ip2uio_rx_st0_dvalid",
+        12,
+    ))
+
+    ref = os.path.abspath(os.path.join(
+        repo,
+        "..",
+        "cxl_t2_dual_port_cc",
+        "hardware_test_design",
+        "cxltyp2_ed.sv",
+    ))
+    if os.path.exists(ref):
+        evidence.extend(line_matches(
+            ref,
+            r"intel_cxl_pio_ed_top|ed_rx_st0_dvalid_i|ed_rx_st_ready_o|rx_st_hcrdt_init_o|tx_st_hcrdt_init_ack_o",
+            8,
+        ))
+
+    inert_patterns = [
+        r"\.uio2ip_tx_st0_dvalid\s*\(\s*1'b0\s*\)",
+        r"\.uio2ip_tx_st_Hcrdt_init_ack\s*\(\s*3'b0\s*\)",
+        r"\.uio2ip_tx_st_Dcrdt_init_ack\s*\(\s*3'b0\s*\)",
+        r"\.ip2uio_rx_st0_dvalid\s*\(\s*\)",
+        r"\.uio2ip_rx_st_Hcrdt_init\s*\(\s*3'b0\s*\)",
+        r"\.uio2ip_rx_st_Dcrdt_init\s*\(\s*3'b0\s*\)",
+    ]
+    inert_count = sum(1 for pattern in inert_patterns if re.search(pattern, text))
+    has_pio_or_bridge = re.search(r"\bcapcxl_cxl_io_bridge\b|\bintel_cxl_pio_ed_top\b|\bcxl_pio\b|\bdefault_config\b", text) is not None
+
+    if inert_count >= 4 and not has_pio_or_bridge:
+        return Result(
+            FAIL,
+            "CXL.io user completion path",
+            "Active wrapper ties off the UIO TX/RX and credit-init path, while the enumerating Type2 reference drives it through the CXL PIO/default-config block. Do not treat this image as enumeration-ready until this path is wired or explicitly proven unused by the imported Type3 IP.",
+            evidence,
+        )
+    if has_pio_or_bridge and inert_count == 0:
+        return Result(
+            PASS,
+            "CXL.io user completion path",
+            "Active wrapper appears to drive the UIO TX/RX and credit-init path instead of tying it off.",
+            evidence,
+        )
+    return Result(
+        WARN,
+        "CXL.io user completion path",
+        "Could not classify the UIO TX/RX path cleanly; inspect the evidence before relying on host enumeration.",
+        evidence,
+    )
+
+
+def check_cafu_hdm_csr_path(repo):
+    top = os.path.join(repo, "rtl", "capcxl_g5x8x2_top.sv")
+    router = os.path.join(repo, "rtl", "capcxl_cafu_avmm_router.sv")
+    qsf = os.path.join(repo, "ia780i_golden_top_bbrev1.qsf")
+    top_text = read_text(top)
+    router_text = read_text(router)
+    qsf_text = read_text(qsf)
+
+    evidence = []
+    evidence.extend(line_matches(top, r"capcxl_cafu_avmm_router|cafu2ip_csr0_cfg_if|ceu_avmm_|sat_cfg_", 12))
+    evidence.extend(line_matches(router, r"CXL_CM_CAP_BASE|CXL_HDM_BASE|HDM|cafu2ip_csr0_cfg_if|ip_readdata", 12))
+    evidence.extend(line_matches(qsf, r"capcxl_cafu_avmm_router", 2))
+
+    missing = []
+    if router_text is None:
+        missing.append("missing rtl/capcxl_cafu_avmm_router.sv")
+    elif not text_has_all(router_text, [
+        "module capcxl_cafu_avmm_router",
+        "CXL_CM_CAP_ARRAY_HDR",
+        "CXL_CM_HDM_CAP_ENTRY",
+        "hdm_gbl_ctrl",
+        "hdm_base_low",
+        "hdm_size_low",
+        "hdm_ctrl",
+    ]):
+        missing.append("router does not implement the component capability array and HDM decoder CSRs")
+
+    if qsf_text is None or "rtl/capcxl_cafu_avmm_router.sv" not in qsf_text:
+        missing.append("QSF does not include rtl/capcxl_cafu_avmm_router.sv")
+
+    if top_text is None:
+        missing.append("missing rtl/capcxl_g5x8x2_top.sv")
+    else:
+        if re.search(r"assign\s+cafu2ip_csr0_cfg_if\s*=\s*(?:'0|96'b0|96'h0)", top_text):
+            missing.append("top still ties cafu2ip_csr0_cfg_if to zero")
+        if "capcxl_cafu_avmm_router u_cafu_avmm_router" not in top_text:
+            missing.append("top does not instantiate the CAFU AVMM router")
+        direct_ceu = re.search(
+            r"\.avmm_(?:address|read|write|writedata|byteenable)\s*\(\s*ip2cafu_avmm_",
+            top_text,
+        )
+        direct_ceu_rsp = re.search(
+            r"\.avmm_(?:readdata|readdatavalid|waitrequest)\s*\(\s*cafu2ip_avmm_",
+            top_text,
+        )
+        if direct_ceu or direct_ceu_rsp:
+            missing.append("CEU is still wired directly to the full CAFU AVMM bus")
+        direct_sat = re.search(r"assign\s+sat_cfg_(?:read|write)\s*=\s*ip2cafu_avmm_", top_text)
+        if direct_sat:
+            missing.append("SAT still decodes the full CAFU AVMM bus in top-level glue")
+
+    if missing:
+        return Result(
+            FAIL,
+            "CAFU HDM CSR path",
+            "; ".join(missing),
+            evidence,
+        )
+
+    return Result(
+        PASS,
+        "CAFU HDM CSR path",
+        "CAFU AVMM traffic is routed through a host-facing CSR shim that exposes component capability-array and HDM decoder registers before CEU/SAT private MMIO.",
+        evidence,
+    )
+
+
 def check_top_wrapper(repo):
     top = os.path.join(repo, "rtl", "capcxl_g5x8x2_top.sv")
     text = read_text(top)
@@ -1064,6 +1191,8 @@ def main(argv):
         generator_result,
         check_lane_count(repo),
         check_hdm_ports(repo),
+        check_cxl_io_user_path(repo),
+        check_cafu_hdm_csr_path(repo),
         check_top_wrapper(repo),
         check_type2_sram_backend(repo),
         check_type2_sram_resource_guard(repo),

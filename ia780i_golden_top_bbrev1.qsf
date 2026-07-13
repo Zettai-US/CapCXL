@@ -53,6 +53,64 @@ source /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/ip
 #set_global_assignment -name VHDL_FILE ia780i_golden_top.vhd
 set_global_assignment -name VERILOG_FILE ia780i_golden_top.v
 
+# Reused Type3 CXL.io example-design blocks for UIO default-config/PIO
+# completions. These wrap the imported cxl_t3_2slice user I/O path so the host
+# can receive config/PIO completions during enumeration.
+set_global_assignment -name SEARCH_PATH /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src
+set_global_assignment -name SEARCH_PATH /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused
+set_global_assignment -name SEARCH_PATH /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx
+set_global_assignment -name SEARCH_PATH /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio
+set_global_assignment -name SEARCH_PATH /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/axi_to_avst
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_cxl_pio_parameters.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_rx_core_fifos.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_rx_crd_type.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_rx_hdr_data_fifos.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/cxl_ed_avst_4to1_rx_side.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_dcfifo_pipe_vcd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_rx_crd_check.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_rx_data_fifos.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_scfifo_pipe_vcd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_fifo_vcd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_rx_crd_lmt.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_rx_data_fifos_pipe.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_tlp_hdr_decode.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_cxl_aer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_pcie_bam_v2_avmm_intf.sv
+set_global_assignment -name VERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed.v
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_altera_merlin_master_translator_191_g7h47bq.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_cxl_bam_v2_crdt_intf.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_pcie_bam_v2_avst_intf.sv
+set_global_assignment -name VERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_MEM0.v
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_altera_merlin_multiplexer_1921_5zcdh2i.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_cxl_default_config.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_pcie_bam_v2_cpl.sv
+set_global_assignment -name VERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_MEM0_altera_avalon_onchip_memory2_1932_vi4l4uq.v
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_altera_merlin_multiplexer_1921_zxmqgaq.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_cxl_pf_checker.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_pcie_bam_v2_fifos.sv
+set_global_assignment -name VERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_altera_avalon_sc_fifo_1931_vhmcgqy.v
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_altera_merlin_router_1921_6kkcoeq.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_cxl_pio.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_pcie_bam_v2_hwtcl.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_altera_avalon_st_pipeline_stage_1920_zterisq.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_altera_merlin_router_1921_sv2vwxi.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_cxl_pio_ed_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_pcie_bam_v2_rw.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_altera_merlin_burst_adapter_1922_tsepz7q.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_altera_merlin_slave_agent_191_ncfkfri.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_pcie_bam_v2_sch_intf.sv
+set_global_assignment -name VERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_altera_merlin_burst_adapter_altera_avalon_st_pipeline_stage_1922_pev47ty.v
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_altera_merlin_slave_translator_191_x56fcki.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_cxl_tx_crdt_intf.sv
+set_global_assignment -name VERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_pcie_reset_sync.v
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_altera_merlin_demultiplexer_1921_s5kn7vi.sv
+set_global_assignment -name VERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_altera_mm_interconnect_1920_sx2feoa.v
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_pcie_bam_v2.sv
+set_global_assignment -name VERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/intel_std_synchronizer_nocut.v
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_altera_merlin_master_agent_191_mpbm6tq.sv
+set_global_assignment -name VERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio/pcie_ed_pio0.v
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/axi_to_avst/intel_cxl_tx_tlp_fifos.sv
+
 # CapCXL RTL (package first, then modules, then top)
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_pkg.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capability_extension_unit.sv
@@ -63,6 +121,8 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_sat_interceptor.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_axi_sram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_type2_accelerator.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_type3_device.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_cxl_io_bridge.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_cafu_avmm_router.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_g5x8x2_top.sv
 # mc_top RTL - packages first
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/ddr_mc_top_common_pkg.sv
@@ -106,11 +166,14 @@ set_global_assignment -name IP_FILE rtl/mc_top/cdc_fifos/fifo_12b_256w_show_ahea
 # CXL example design include header (needed by mc_emif_avmm.sv)
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/cxl_ed_defines.svh.iv
 
+# Define the board-level refclk clock aliases before Quartus reads the imported
+# CXL IP SDCs, which were generated for top-level refclk0/refclk1 ports.
+set_global_assignment -name SDC_FILE constraints/capcxl_refclk_alias.sdc
+
 # CXLx16 two-PF hack: PF0/function 0 is CEU/SRAM, PF1/function 1 is Type3 memory.
 set_global_assignment -name QIP_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/ip/agi27dk_q24.3.1/cxl_type3/2slices/cxl_t3_2slice/cxl_t3_2slice_noipmeta.qip
 set_global_assignment -name QIP_FILE /root/cxl_t2_dual_port/hardware_test_design/common/intel_reset_release/intel_reset_release/intel_reset_release.qip
 set_global_assignment -name QIP_FILE rtl/mc_top/emif_ddr4_gen/emif_ddr4/emif_ddr4.qip
-set_global_assignment -name SDC_FILE constraints/capcxl_refclk_alias.sdc
 
 # Search paths for mc_top includes
 set_global_assignment -name SEARCH_PATH rtl/mc_top
