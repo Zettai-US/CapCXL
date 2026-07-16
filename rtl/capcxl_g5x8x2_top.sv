@@ -398,7 +398,10 @@ module capcxl_g5x8x2_top
   //==========================================================================
   assign dev_serial_num       = 64'hCAFC_CA10_0001_0001;
   assign dev_serial_num_valid = 1'b1;
-  assign mc2ip_memsize        = 64'h0000_0001_0000_0000; // 4 GB Type 3 memory window.
+  // Quartus 23.1+ ignores this legacy size input and requires it tied low.
+  // Publishing a nonzero value creates an early DVSEC range before the host
+  // programs the component HDM decoder, which can fault during firmware boot.
+  assign mc2ip_memsize        = 64'b0;
   // Port 0 is a Type 2 SRAM target, so it does not depend on EMIF calibration.
   // Status bits are {ram_init_done, pll_locked, reset_done, cal_success, cal_fail}.
   assign mc2ip_0_sr_status    = 5'b11110;

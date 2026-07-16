@@ -262,7 +262,9 @@ capcxl_g5x8x2_top u_capcxl (
   .refclk1          (PCIE_REFCLK1),
   .refclk4          (USER_CLK),        // Fabric PLL refclk (use USER_CLK for now)
   .pin_perst_n      (PERST_L),
-  .nInit_done       (capcxl_ninit_done),
+  // capcxl5 enumerated both PFs with this board-level value. Keep the Reset
+  // Release IP above for the board contract, but do not feed it into this HIP.
+  .nInit_done       (1'b0),
 
   // CXL serial (x16 bifurcated)
   .cxl_rx_p         (PCIE_RX_P),
