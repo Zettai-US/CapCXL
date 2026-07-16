@@ -1,0 +1,164 @@
+`timescale 1ns/1ps
+
+module tb_capcxl_access_control;
+  import capcxl_pkg::*;
+
+  logic                        clk;
+  logic                        rst_n;
+  logic                        mem_req_valid;
+  logic [PHYS_ADDR_WIDTH-1:0] mem_req_addr;
+  logic [15:0]                 mem_req_host_id;
+  logic [2:0]                  mem_req_type;
+  logic [63:0]                 mem_req_data;
+  logic                        mem_req_ready;
+  logic                        mem_out_valid;
+  logic [PHYS_ADDR_WIDTH-1:0] mem_out_addr;
+  logic [2:0]                  mem_out_type;
+  logic [63:0]                 mem_out_data;
+  logic                        mem_out_ready;
+  logic                        access_violation;
+  logic [15:0]                 violation_host_id;
+  logic [PHYS_ADDR_WIDTH-1:0] violation_addr;
+  logic [15:0]                 cfg_address;
+  logic                        cfg_read;
+  logic                        cfg_write;
+  logic [63:0]                 cfg_writedata;
+  logic [63:0]                 cfg_readdata;
+  logic                        cfg_readdatavalid;
+  logic                        cfg_waitrequest;
+  logic                        violation_irq;
+
+  int pass_count;
+  int fail_count;
+
+  localparam logic [63:0] REGION_BASE = 64'h0000_0000_4000_0000;
+  localparam logic [63:0] REGION_SIZE = 64'h0000_0000_0000_1000;
+
+  capcxl_access_control dut (.*);
+
+  initial clk = 1'b0;
+  always #5 clk = ~clk;
+
+  task automatic check(input string name, input logic condition);
+    if (condition) begin
+      $display("[PASS] %s", name);
+      pass_count++;
+    end else begin
+      $display("[FAIL] %s", name);
+      fail_count++;
+    end
+  endtask
+
+  task automatic cfg_write64(input logic [15:0] addr,
+                             input logic [63:0] data);
+    @(negedge clk);
+    cfg_address = addr;
+    cfg_writedata = data;
+    cfg_write = 1'b1;
+    cfg_read = 1'b0;
+    @(posedge clk);
+    @(negedge clk);
+    cfg_write = 1'b0;
+  endtask
+
+  task automatic cfg_read64(input logic [15:0] addr,
+                            output logic [63:0] data);
+    @(negedge clk);
+    cfg_address = addr;
+    cfg_read = 1'b1;
+    cfg_write = 1'b0;
+    @(posedge clk);
+    #1;
+    data = cfg_readdata;
+    @(negedge clk);
+    cfg_read = 1'b0;
+  endtask
+
+  task automatic issue_request(
+    input logic [63:0] addr,
+    input logic [15:0] host_id,
+    input logic [2:0] access_type,
+    output logic allowed,
+    output logic violated
+  );
+    @(negedge clk);
+    mem_req_addr = addr;
+    mem_req_host_id = host_id;
+    mem_req_type = access_type;
+    mem_req_data = 64'h0123456789abcdef;
+    mem_req_valid = 1'b1;
+    @(posedge clk);
+    #1;
+    allowed = mem_out_valid;
+    violated = access_violation;
+    @(negedge clk);
+    mem_req_valid = 1'b0;
+    @(posedge clk);
+  endtask
+
+  initial begin
+    logic [63:0] data;
+    logic allowed;
+    logic violated;
+
+    pass_count = 0;
+    fail_count = 0;
+    rst_n = 1'b0;
+    mem_req_valid = 1'b0;
+    mem_req_addr = '0;
+    mem_req_host_id = '0;
+    mem_req_type = '0;
+    mem_req_data = '0;
+    mem_out_ready = 1'b1;
+    cfg_address = '0;
+    cfg_read = 1'b0;
+    cfg_write = 1'b0;
+    cfg_writedata = '0;
+
+    repeat (3) @(posedge clk);
+    rst_n = 1'b1;
+    repeat (2) @(posedge clk);
+
+    cfg_write64(16'h1000, {16'h0042, 16'h0007, 3'b011, 1'b1, 28'b0});
+    cfg_write64(16'h1008, REGION_BASE);
+    cfg_write64(16'h1010, REGION_SIZE);
+
+    cfg_read64(16'h1000, data);
+    check("SAT metadata readback",
+          data == {16'h0042, 16'h0007, 3'b011, 1'b1, 28'b0});
+    cfg_read64(16'h1008, data);
+    check("SAT base readback", data == REGION_BASE);
+    cfg_read64(16'h1010, data);
+    check("SAT size readback", data == REGION_SIZE);
+
+    issue_request(REGION_BASE + 64'h80, 16'h0042, 3'b001,
+                  allowed, violated);
+    check("matching read allowed", allowed && !violated);
+    check("allowed request address preserved", mem_out_addr == REGION_BASE + 64'h80);
+
+    issue_request(REGION_BASE + 64'h80, 16'h0042, 3'b100,
+                  allowed, violated);
+    check("execute permission denied", !allowed && violated);
+    check("permission violation host captured", violation_host_id == 16'h0042);
+
+    issue_request(REGION_BASE + 64'h80, 16'h0043, 3'b001,
+                  allowed, violated);
+    check("host mismatch denied", !allowed && violated);
+
+    issue_request(REGION_BASE - 64'h8, 16'h0042, 3'b001,
+                  allowed, violated);
+    check("address below region denied", !allowed && violated);
+
+    issue_request(REGION_BASE + REGION_SIZE, 16'h0042, 3'b001,
+                  allowed, violated);
+    check("region upper bound is exclusive", !allowed && violated);
+    check("violation IRQ follows violation", violation_irq == access_violation);
+
+    $display("tb_capcxl_access_control: %s (%0d passed, %0d failed)",
+             fail_count == 0 ? "PASS" : "FAIL", pass_count, fail_count);
+    if (fail_count != 0)
+      $fatal(1, "SAT regression failed");
+    $finish;
+  end
+
+endmodule

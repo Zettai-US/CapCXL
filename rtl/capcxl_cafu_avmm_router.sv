@@ -52,6 +52,12 @@ module capcxl_cafu_avmm_router (
   localparam logic [21:0] SAT_BASE             = 22'h1C1000;
   localparam logic [21:0] LEGACY_CEU_BASE      = 22'h000000;
   localparam logic [21:0] LEGACY_SAT_BASE      = 22'h001000;
+  localparam logic [15:0] SAT_CFG_BASE         = 16'h1000;
+
+  localparam logic [21:0] CAPCXL_ID_ADDR       = 22'h1C0FF0;
+  localparam logic [21:0] CAPCXL_CAPS_ADDR     = 22'h1C0FF8;
+  localparam logic [63:0] CAPCXL_ID            = 64'h43415043584C0001;
+  localparam logic [63:0] CAPCXL_CAPS          = 64'h000000000000000F;
 
   localparam logic [31:0] CXL_CM_CAP_ARRAY_HDR = 32'h0111_0001;
   localparam logic [31:0] CXL_CM_HDM_CAP_ENTRY = 32'hF000_0005;
@@ -71,19 +77,29 @@ module capcxl_cafu_avmm_router (
 
   wire live_cap_sel = ip_address[21:4] == CXL_CM_CAP_BASE_LIVE[21:4];
   wire ref_cap_sel  = ip_address[21:4] == CXL_CM_CAP_BASE_REF[21:4];
+  wire capcxl_id_sel = ip_address == CAPCXL_ID_ADDR;
+  wire capcxl_caps_sel = ip_address == CAPCXL_CAPS_ADDR;
   wire hdm_sel      = (ip_address >= CXL_HDM_BASE_LIVE && ip_address < (CXL_HDM_BASE_LIVE + 22'h40)) ||
                       (ip_address >= CXL_HDM_BASE_REF  && ip_address < (CXL_HDM_BASE_REF  + 22'h40));
   wire cap_sel      = live_cap_sel || ref_cap_sel;
-  wire ceu_sel      = (ip_address >= CEU_BASE && ip_address < (CEU_BASE + 22'h1000)) ||
-                      (ip_address >= LEGACY_CEU_BASE && ip_address < (LEGACY_CEU_BASE + 22'h1000));
+  wire ceu_sel      = !capcxl_id_sel && !capcxl_caps_sel &&
+                      ((ip_address >= CEU_BASE && ip_address < (CEU_BASE + 22'h1000)) ||
+                       (ip_address >= LEGACY_CEU_BASE && ip_address < (LEGACY_CEU_BASE + 22'h1000)));
   wire sat_sel      = (ip_address >= SAT_BASE && ip_address < (SAT_BASE + 22'h1000)) ||
                       (ip_address >= LEGACY_SAT_BASE && ip_address < (LEGACY_SAT_BASE + 22'h1000));
 
   wire [11:0] cap_off = live_cap_sel ?
                         ip_address[11:0] :
                         (ref_cap_sel ? ip_address[11:0] : 12'h000);
-  wire [5:0] hdm_off = ip_address - (ip_address[21:12] == CXL_HDM_BASE_LIVE[21:12] ?
-                                     CXL_HDM_BASE_LIVE : CXL_HDM_BASE_REF);
+  wire [5:0] hdm_off = ip_address[5:0] -
+                       (ip_address[21:12] == CXL_HDM_BASE_LIVE[21:12] ?
+                        CXL_HDM_BASE_LIVE[5:0] : CXL_HDM_BASE_REF[5:0]);
+  wire [15:0] ceu_offset = ip_address[15:0] -
+                           (ip_address >= CEU_BASE ? CEU_BASE[15:0] :
+                                                     LEGACY_CEU_BASE[15:0]);
+  wire [15:0] sat_offset = ip_address[15:0] -
+                           (ip_address >= SAT_BASE ? SAT_BASE[15:0] :
+                                                     LEGACY_SAT_BASE[15:0]);
 
   wire [31:0] write32 = ((|ip_byteenable[7:4]) && !(|ip_byteenable[3:0])) ?
                         ip_writedata[63:32] : ip_writedata[31:0];
@@ -91,13 +107,13 @@ module capcxl_cafu_avmm_router (
   wire [31:0] fbctrl_status = 32'h0000_0002 | {29'b0, hdm_gbl_ctrl[1], 2'b00};
   assign cafu2ip_csr0_cfg_if = {DVSEC_FBCAP_HDR2, DVSEC_FBCTRL2_READY, fbctrl_status};
 
-  assign ceu_address    = ip_address - (ip_address >= CEU_BASE ? CEU_BASE : LEGACY_CEU_BASE);
+  assign ceu_address    = ceu_offset;
   assign ceu_read       = ip_read  && ceu_sel;
   assign ceu_write      = ip_write && ceu_sel;
   assign ceu_writedata  = ip_writedata;
   assign ceu_byteenable = ip_byteenable;
 
-  assign sat_address   = ip_address - (ip_address >= SAT_BASE ? SAT_BASE : LEGACY_SAT_BASE);
+  assign sat_address   = SAT_CFG_BASE + sat_offset;
   assign sat_read      = ip_read  && sat_sel;
   assign sat_write     = ip_write && sat_sel;
   assign sat_writedata = ip_writedata;
@@ -109,7 +125,11 @@ module capcxl_cafu_avmm_router (
   always_comb begin
     ip_readdata = 64'h0;
 
-    if (cap_sel) begin
+    if (capcxl_id_sel) begin
+      ip_readdata = CAPCXL_ID;
+    end else if (capcxl_caps_sel) begin
+      ip_readdata = CAPCXL_CAPS;
+    end else if (cap_sel) begin
       unique case (cap_off[11:3])
         9'h000: ip_readdata = {CXL_CM_HDM_CAP_ENTRY, CXL_CM_CAP_ARRAY_HDR};
         default: ip_readdata = 64'h0;
@@ -156,7 +176,7 @@ module capcxl_cafu_avmm_router (
         6'h18: hdm_size_low <= write32;
         6'h1C: hdm_size_high <= write32;
         6'h20: begin
-          hdm_ctrl <= {19'h0, 1'b0, 1'b0, write32[9] | hdm_ctrl[10],
+          hdm_ctrl <= {19'h0, write32[12], 1'b0, write32[9] | hdm_ctrl[10],
                        write32[9], write32[8], write32[7:0]};
         end
         6'h24: hdm_dpa_low <= write32;

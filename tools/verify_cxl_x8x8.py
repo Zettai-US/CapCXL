@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Static CXL x8+x8 / two-PF CXL topology verifier.
+"""CXL x8+x8 / two-PF CXL topology and build-artifact verifier.
 
 This checks that the repo and VIP example are configured for two Gen5 x8 links,
 512-bit HDM data, Type 2 shadow C-bit control, and Type 3 DDR expansion.
-It is intentionally static: use the reported VIP log hook to confirm negotiated
-link width after the DUT is connected to a two-link VIP simulation.
+Most checks are static. Quartus STA/SOF freshness is also checked when those
+artifacts exist; use the VIP log hook to confirm negotiated link width after the
+DUT is connected to a two-link VIP simulation.
 
 When CAPCXL_USE_CXL_T3_2PF_HACK=1 is set, the target is different: one CXLx16
 cxl_t3_2slice endpoint with two host-visible PF/functions.
@@ -243,6 +244,77 @@ def check_qsf(repo):
     else:
         detail = "Requested 2x8 Gen5, 512-bit, Type2 shadow C-bit, and Type3 DDR expander macros are set."
     return Result(PASS, "Quartus target macros", detail, evidence)
+
+
+def check_quartus_signoff(repo):
+    project = "ia780i_golden_top_bbrev1"
+    qsf = os.path.join(repo, project + ".qsf")
+    output = os.path.join(repo, "output_files")
+    sta = os.path.join(output, project + ".sta.rpt")
+    sof = os.path.join(output, project + ".sof")
+    sta_text = read_text(sta)
+
+    if sta_text is None:
+        return Result(
+            WARN,
+            "Quartus timing signoff",
+            "STA report is missing; topology checks can continue, but no image is timing-qualified.",
+        )
+
+    evidence = line_matches(
+        sta,
+        r"Timing requirements not met|Worst-case Slack|Design-wide TNS",
+        6,
+    )
+    failures = []
+    if re.search(r"Timing requirements not met", sta_text, re.IGNORECASE):
+        failures.append("timing requirements are not met")
+
+    summary = re.search(
+        r"^\s*;\s*Worst-case Slack\s*;(.*)$", sta_text, re.MULTILINE
+    )
+    if summary:
+        slacks = [float(value) for value in re.findall(r"-?\d+(?:\.\d+)?", summary.group(1))]
+        negative = [value for value in slacks if value < 0]
+        if negative and not failures:
+            failures.append("negative worst-case slack is present")
+    else:
+        return Result(
+            WARN,
+            "Quartus timing signoff",
+            "STA report has no multicorner worst-case slack summary; timing signoff is unproven.",
+            evidence,
+        )
+
+    if not os.path.exists(sof):
+        failures.append("SOF is missing")
+
+    if os.path.exists(qsf):
+        qsf_mtime = os.path.getmtime(qsf)
+        stale = []
+        if qsf_mtime > os.path.getmtime(sta):
+            stale.append("STA")
+        if os.path.exists(sof) and qsf_mtime > os.path.getmtime(sof):
+            stale.append("SOF")
+        if stale:
+            failures.append("%s artifact%s stale relative to QSF" % (
+                "/".join(stale), " is" if len(stale) == 1 else "s are"
+            ))
+
+    if failures:
+        return Result(
+            FAIL,
+            "Quartus timing signoff",
+            "; ".join(failures) + ". Do not program this image.",
+            evidence,
+        )
+
+    return Result(
+        PASS,
+        "Quartus timing signoff",
+        "STA worst-case slacks are non-negative and the SOF/STA artifacts are fresh relative to the QSF.",
+        evidence,
+    )
 
 
 def qsf_two_pf_hack(repo):
@@ -580,6 +652,13 @@ def check_cxl_io_user_path(repo):
     has_pio_or_bridge = re.search(r"\bcapcxl_cxl_io_bridge\b|\bintel_cxl_pio_ed_top\b|\bcxl_pio\b|\bdefault_config\b", text) is not None
 
     if inert_count >= 4 and not has_pio_or_bridge:
+        if qsf_two_pf_hack(repo):
+            return Result(
+                INFO,
+                "CXL.io user completion path",
+                "Imported cxl_t3_2slice owns PCIe configuration-space completion inside the hard IP; its optional UIO AVST path is tied off and is not used for the enumerated two-PF contract.",
+                evidence,
+            )
         return Result(
             FAIL,
             "CXL.io user completion path",
@@ -597,6 +676,108 @@ def check_cxl_io_user_path(repo):
         WARN,
         "CXL.io user completion path",
         "Could not classify the UIO TX/RX path cleanly; inspect the evidence before relying on host enumeration.",
+        evidence,
+    )
+
+
+def check_capcxl_identity_contract(repo):
+    router = os.path.join(repo, "rtl", "capcxl_cafu_avmm_router.sv")
+    text = read_text(router) or ""
+    evidence = line_matches(
+        router,
+        r"CAPCXL_(ID|CAPS)|capcxl_(id|caps)_sel|SAT_CFG_BASE|write32\[12\]",
+        14,
+    )
+    missing = []
+    for marker in (
+        "22'h1C0FF0",
+        "22'h1C0FF8",
+        "64'h43415043584C0001",
+        "64'h000000000000000F",
+        "!capcxl_id_sel && !capcxl_caps_sel",
+        "SAT_CFG_BASE",
+        "write32[12]",
+    ):
+        if marker not in text:
+            missing.append(marker)
+
+    id_before_ceu = re.search(
+        r"if\s*\(capcxl_id_sel\).*?else if\s*\(capcxl_caps_sel\).*?else if\s*\(cap_sel\).*?else if\s*\(hdm_sel\).*?else if\s*\(ceu_sel\)",
+        text,
+        re.DOTALL,
+    )
+    if not id_before_ceu:
+        missing.append("identity read priority ahead of CEU")
+
+    if missing:
+        return Result(
+            FAIL,
+            "CapCXL BAR identity contract",
+            "Missing identity/routing markers: %s" % ", ".join(missing),
+            evidence,
+        )
+    return Result(
+        PASS,
+        "CapCXL BAR identity contract",
+        "PF0 BAR0 exposes the versioned CapCXL ID/capabilities, excludes them from CEU, preserves the SAT module base, and retains Type3 HOSTONLY in HDM control.",
+        evidence,
+    )
+
+
+def check_capcxl_driver_contract(kernel_tree):
+    if not kernel_tree:
+        return Result(INFO, "CapCXL dual-PF driver contract", "No kernel tree was supplied.")
+
+    driver = os.path.join(kernel_tree, "drivers", "cxl", "cxl_type2_accel.c")
+    identity = os.path.join(kernel_tree, "drivers", "cxl", "capcxl_identity.h")
+    hdm = os.path.join(kernel_tree, "drivers", "cxl", "core", "hdm.c")
+    driver_text = read_text(driver) or ""
+    identity_text = read_text(identity) or ""
+    hdm_text = read_text(hdm) or ""
+    evidence = []
+    evidence.extend(line_matches(identity, r"CAPCXL_(ID_VALUE|CAPS_REQUIRED|ROLE_TYPE[23])", 8))
+    evidence.extend(line_matches(driver, r"capcxl_(detect_role|probe_type[23])|skip_dvsec_range_decode|CAPCXL_HPA_BASE|shared component", 12))
+    evidence.extend(line_matches(hdm, r"software commit for Type-3|CXL_DECODER_HOSTONLYMEM", 4))
+
+    missing = []
+    identity_markers = [
+        "CAPCXL_ID_VALUE",
+        "CAPCXL_CAPS_REQUIRED",
+        "CAPCXL_PF0_CLASS",
+        "CAPCXL_PF1_CLASS",
+        "capcxl_role_for_pair",
+    ]
+    driver_markers = [
+        "capcxl_read_identity",
+        "capcxl_detect_role",
+        "capcxl_probe_type2",
+        "capcxl_probe_type3",
+        "cxlds->skip_dvsec_range_decode = true",
+        "cxlds->reg_map.host = &pdev->dev",
+        "CXL_HDM_DECODER0_CTRL_HOSTONLY",
+        "devm_cxl_add_cachedev",
+        "devm_cxl_add_memdev",
+    ]
+    for marker in identity_markers:
+        if marker not in identity_text:
+            missing.append("identity:%s" % marker)
+    for marker in driver_markers:
+        if marker not in driver_text:
+            missing.append("driver:%s" % marker)
+    if "using software commit for Type-3 component HDM decoder" not in hdm_text:
+        missing.append("core:Type3 manual decoder classification")
+
+    if missing:
+        return Result(
+            FAIL,
+            "CapCXL dual-PF driver contract",
+            "Missing driver markers: %s" % ", ".join(missing),
+            evidence,
+        )
+    return Result(
+        PASS,
+        "CapCXL dual-PF driver contract",
+        "The explicit BAR identity selects PF0 Type2 cachedev and PF1 Type3 memdev roles; PF1 owns mappings while PF0 supplies the shared component locator.",
         evidence,
     )
 
@@ -1169,6 +1350,11 @@ def main(argv):
     parser.add_argument("--vip-sim-log", default=None, help="Optional VCS simulation log to inspect for x8+x8 topology evidence")
     parser.add_argument("--hack-candidates", action="store_true", help="Also inspect generated unsupported IP candidates under --hack-root")
     parser.add_argument("--hack-root", default="ip_hack", help="Directory containing generated hack candidates, relative to repo by default")
+    parser.add_argument(
+        "--kernel-tree",
+        default=os.environ.get("CAPCXL_KERNEL_TREE", "/home/victoryang00/cxl"),
+        help="Kernel tree containing the CapCXL dual-PF driver",
+    )
     args = parser.parse_args(argv)
 
     repo = os.path.abspath(args.repo)
@@ -1184,6 +1370,7 @@ def main(argv):
 
     results = [
         check_qsf(repo),
+        check_quartus_signoff(repo),
         check_ia780i_active_device(repo),
         check_ia780i_ddr_single_rank_pins(repo),
         check_ip_topology(repo),
@@ -1192,6 +1379,8 @@ def main(argv):
         check_lane_count(repo),
         check_hdm_ports(repo),
         check_cxl_io_user_path(repo),
+        check_capcxl_identity_contract(repo),
+        check_capcxl_driver_contract(os.path.abspath(args.kernel_tree) if args.kernel_tree else None),
         check_cafu_hdm_csr_path(repo),
         check_top_wrapper(repo),
         check_type2_sram_backend(repo),

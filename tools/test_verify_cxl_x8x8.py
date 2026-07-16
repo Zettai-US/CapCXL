@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Unit tests for Quartus artifact signoff checks."""
+
+import os
+import sys
+import tempfile
+import time
+import unittest
+
+sys.path.insert(0, os.path.dirname(__file__))
+import verify_cxl_x8x8 as verify
+
+
+PROJECT = "ia780i_golden_top_bbrev1"
+
+
+class QuartusSignoffTest(unittest.TestCase):
+    def setUp(self):
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.repo = self.tempdir.name
+        self.output = os.path.join(self.repo, "output_files")
+        os.mkdir(self.output)
+        self.qsf = os.path.join(self.repo, PROJECT + ".qsf")
+        self.sta = os.path.join(self.output, PROJECT + ".sta.rpt")
+        self.sof = os.path.join(self.output, PROJECT + ".sof")
+        self._write(self.qsf, "set_global_assignment -name DEVICE test\n")
+
+    def tearDown(self):
+        self.tempdir.cleanup()
+
+    @staticmethod
+    def _write(path, text):
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def _write_artifacts(self, summary):
+        self._write(self.sta, summary)
+        self._write(self.sof, "sof")
+        future = time.time() + 1
+        os.utime(self.sta, (future, future))
+        os.utime(self.sof, (future, future))
+
+    def test_passing_timing_and_fresh_artifacts(self):
+        self._write_artifacts(
+            "; Worst-case Slack ; 0.125 ; 0.000 ; 0.010 ; 0.020 ; 0.100 ;\n"
+        )
+        self.assertEqual(verify.check_quartus_signoff(self.repo).status,
+                         verify.PASS)
+
+    def test_negative_slack_fails(self):
+        self._write_artifacts(
+            "Critical Warning (332148): Timing requirements not met\n"
+            "; Worst-case Slack ; -3.159 ; 0.000 ; -2.827 ; -85.815 ; 0.1 ;\n"
+        )
+        result = verify.check_quartus_signoff(self.repo)
+        self.assertEqual(result.status, verify.FAIL)
+        self.assertIn("timing requirements", result.detail.lower())
+
+    def test_newer_qsf_marks_artifacts_stale(self):
+        self._write_artifacts(
+            "; Worst-case Slack ; 0.125 ; 0.000 ; 0.010 ; 0.020 ; 0.100 ;\n"
+        )
+        future = time.time() + 2
+        os.utime(self.qsf, (future, future))
+        result = verify.check_quartus_signoff(self.repo)
+        self.assertEqual(result.status, verify.FAIL)
+        self.assertIn("stale", result.detail.lower())
+
+    def test_missing_report_warns(self):
+        result = verify.check_quartus_signoff(self.repo)
+        self.assertEqual(result.status, verify.WARN)
+
+
+if __name__ == "__main__":
+    unittest.main()

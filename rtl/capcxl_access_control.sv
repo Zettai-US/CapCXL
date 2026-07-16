@@ -178,14 +178,30 @@ module capcxl_access_control
         automatic int idx = (int'(cfg_address) - MMIO_SAT_BASE) / 32;
         automatic int field = ((int'(cfg_address) - MMIO_SAT_BASE) % 32) / 8;
         case (field)
-          0: begin
-            sat_table[idx].host_id     <= cfg_writedata[63:48];
-            sat_table[idx].group_id    <= cfg_writedata[47:32];
-            sat_table[idx].permissions <= cfg_writedata[31:29];
-            sat_table[idx].valid       <= cfg_writedata[28];
-          end
-          1: sat_table[idx].dcd_region_base <= cfg_writedata;
-          2: sat_table[idx].dcd_region_size <= cfg_writedata;
+          0: sat_table[idx] <= {
+            cfg_writedata[63:48],
+            cfg_writedata[47:32],
+            sat_table[idx].dcd_region_base,
+            sat_table[idx].dcd_region_size,
+            cfg_writedata[31:29],
+            cfg_writedata[28]
+          };
+          1: sat_table[idx] <= {
+            sat_table[idx].host_id,
+            sat_table[idx].group_id,
+            cfg_writedata,
+            sat_table[idx].dcd_region_size,
+            sat_table[idx].permissions,
+            sat_table[idx].valid
+          };
+          2: sat_table[idx] <= {
+            sat_table[idx].host_id,
+            sat_table[idx].group_id,
+            sat_table[idx].dcd_region_base,
+            cfg_writedata,
+            sat_table[idx].permissions,
+            sat_table[idx].valid
+          };
           default: begin end
         endcase
       end
