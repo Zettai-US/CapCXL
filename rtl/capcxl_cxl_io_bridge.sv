@@ -70,6 +70,18 @@ module capcxl_cxl_io_bridge
   input  logic [7:0]                   bus_number,
   input  logic [4:0]                   device_number,
 
+  output logic [63:0] bar_avmm_address,
+  output logic        bar_avmm_read,
+  input  logic [255:0] bar_avmm_readdata,
+  input  logic        bar_avmm_readdatavalid,
+  output logic        bar_avmm_write,
+  output logic [255:0] bar_avmm_writedata,
+  output logic [31:0] bar_avmm_byteenable,
+  output logic [4:0]  bar_avmm_burstcount,
+  input  logic        bar_avmm_waitrequest,
+  input  logic [1:0]  bar_avmm_response,
+  input  logic        bar_avmm_writeresponsevalid,
+
   output logic                         app_err_valid,
   output logic [31:0]                  app_err_hdr,
   output logic [13:0]                  app_err_info,
@@ -120,7 +132,6 @@ module capcxl_cxl_io_bridge
   logic         pio_rx_eop;
   logic [127:0] pio_rx_header;
   logic [255:0] pio_rx_payload;
-  logic [511:0] pio_rx_payload_ext;
   logic         pio_rx_sop;
   logic         pio_rx_hvalid;
   logic         pio_rx_dvalid;
@@ -279,7 +290,6 @@ module capcxl_cxl_io_bridge
       {default_config_txc_header[31:0], default_config_txc_header[63:32],
        default_config_txc_header[95:64], default_config_txc_header[127:96]};
   assign default_config_rx_payload_ext = {768'b0, default_config_rx_payload};
-  assign pio_rx_payload_ext = {256'b0, pio_rx_payload};
 
   assign tx_hdr_len   = tx_hvalid[0] ? tx_hdr[0][105:96] : 10'h0;
   assign tx_hdr_valid = tx_hvalid[0];
@@ -486,15 +496,16 @@ module capcxl_cxl_io_bridge
     .app_err_func_num  (app_err_func_num)
   );
 
-  intel_cxl_pio_ed_top #(
-    .PF1_BAR01_SIZE_VALUE (PF1_BAR01_SIZE_VALUE)
+  capcxl_cxl_pio_ed_top #(
+    .PF1_BAR01_SIZE_VALUE (PF1_BAR01_SIZE_VALUE),
+    .PIO_DATA_WIDTH       (256)
   ) u_pio (
     .Clk_i                (clk),
     .Rstn_i               (rst_n),
     .pio_rx_bar           (pio_rx_bar),
     .pio_rx_eop           (pio_rx_eop),
     .pio_rx_header        (pio_rx_header),
-    .pio_rx_payload       (pio_rx_payload_ext),
+    .pio_rx_payload       (pio_rx_payload),
     .pio_rx_sop           (pio_rx_sop),
     .pio_rx_valid         (pio_rx_hvalid),
     .pio_rx_ready         (pio_rx_ready),
@@ -506,7 +517,18 @@ module capcxl_cxl_io_bridge
     .pio_txc_valid        (pio_txc_valid),
     .pio_to_send_cpl      (pio_to_send_cpl),
     .ed_rx_bus_number     (bus_number),
-    .ed_rx_device_number  (device_number)
+    .ed_rx_device_number  (device_number),
+    .bar_avmm_address     (bar_avmm_address),
+    .bar_avmm_read        (bar_avmm_read),
+    .bar_avmm_readdata    (bar_avmm_readdata),
+    .bar_avmm_readdatavalid (bar_avmm_readdatavalid),
+    .bar_avmm_write       (bar_avmm_write),
+    .bar_avmm_writedata   (bar_avmm_writedata),
+    .bar_avmm_byteenable  (bar_avmm_byteenable),
+    .bar_avmm_burstcount  (bar_avmm_burstcount),
+    .bar_avmm_waitrequest (bar_avmm_waitrequest),
+    .bar_avmm_response    (bar_avmm_response),
+    .bar_avmm_writeresponsevalid (bar_avmm_writeresponsevalid)
   );
 
   intel_cxl_tx_crdt_intf u_tx_crdt (

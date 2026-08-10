@@ -71,5 +71,53 @@ class QuartusSignoffTest(unittest.TestCase):
         self.assertEqual(result.status, verify.WARN)
 
 
+class BarPathVerifierTest(unittest.TestCase):
+    def setUp(self):
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.repo = self.tempdir.name
+        os.makedirs(os.path.join(self.repo, "rtl", "cxl_pio", "generated"))
+
+    def tearDown(self):
+        self.tempdir.cleanup()
+
+    def write(self, relative, text):
+        path = os.path.join(self.repo, relative)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def test_uio_bridge_without_bar_backend_fails(self):
+        self.write(
+            "rtl/capcxl_g5x8x2_top.sv",
+            "capcxl_cxl_io_bridge u_cxl_io_bridge();\n",
+        )
+        result = verify.check_cxl_io_user_path(self.repo)
+        self.assertEqual(result.status, verify.FAIL)
+        self.assertIn("bar", result.detail.lower())
+
+    def test_identity_constants_without_bar_connection_fail(self):
+        self.write(
+            "rtl/capcxl_cafu_avmm_router.sv",
+            """
+            localparam SAT_CFG_BASE = 16'h1000;
+            localparam CAPCXL_ID_ADDR = 22'h1C0FF0;
+            localparam CAPCXL_CAPS_ADDR = 22'h1C0FF8;
+            localparam CAPCXL_ID = 64'h43415043584C0001;
+            localparam CAPCXL_CAPS = 64'h000000000000000F;
+            wire ceu_sel = !capcxl_id_sel && !capcxl_caps_sel;
+            wire hostonly = write32[12];
+            if (capcxl_id_sel) begin end
+            else if (capcxl_caps_sel) begin end
+            else if (cap_sel) begin end
+            else if (hdm_sel) begin end
+            else if (ceu_sel) begin end
+            """,
+        )
+        self.write("rtl/capcxl_g5x8x2_top.sv", "")
+        result = verify.check_capcxl_identity_contract(self.repo)
+        self.assertEqual(result.status, verify.FAIL)
+        self.assertIn("bar", result.detail.lower())
+
+
 if __name__ == "__main__":
     unittest.main()

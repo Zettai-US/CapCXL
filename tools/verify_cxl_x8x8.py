@@ -615,30 +615,29 @@ def check_hdm_ports(repo):
 
 def check_cxl_io_user_path(repo):
     top = os.path.join(repo, "rtl", "capcxl_g5x8x2_top.sv")
-    text = read_text(top)
-    if text is None:
+    bridge = os.path.join(repo, "rtl", "capcxl_cxl_io_bridge.sv")
+    adapter = os.path.join(repo, "rtl", "capcxl_avmm_256to64.sv")
+    pio_top = os.path.join(repo, "rtl", "cxl_pio", "capcxl_cxl_pio_ed_top.sv")
+    bam = os.path.join(
+        repo, "rtl", "cxl_pio", "generated",
+        "intel_pcie_bam_v2_avmm_intf.sv",
+    )
+    qsf = os.path.join(repo, "ia780i_golden_top_bbrev1.qsf")
+    top_text = read_text(top)
+    bridge_text = read_text(bridge)
+    adapter_text = read_text(adapter)
+    pio_text = read_text(pio_top)
+    bam_text = read_text(bam)
+    qsf_text = read_text(qsf)
+    if top_text is None:
         return Result(FAIL, "CXL.io user completion path", "Missing %s" % top)
 
     evidence = []
-    evidence.extend(line_matches(
-        top,
-        r"capcxl_cxl_io_bridge|User I/O AVST TX|RX AVST|uio2ip_tx_st0_dvalid|uio2ip_tx_st_Hcrdt_init_ack|uio2ip_rx_st_Hcrdt_init|ip2uio_rx_st0_dvalid",
-        12,
-    ))
-
-    ref = os.path.abspath(os.path.join(
-        repo,
-        "..",
-        "cxl_t2_dual_port_cc",
-        "hardware_test_design",
-        "cxltyp2_ed.sv",
-    ))
-    if os.path.exists(ref):
-        evidence.extend(line_matches(
-            ref,
-            r"intel_cxl_pio_ed_top|ed_rx_st0_dvalid_i|ed_rx_st_ready_o|rx_st_hcrdt_init_o|tx_st_hcrdt_init_ack_o",
-            8,
-        ))
+    evidence.extend(line_matches(top, r"u_cxl_io_bridge|u_bar_width_adapter|u_bar_csr_router|bar_avmm_", 14))
+    evidence.extend(line_matches(bridge, r"capcxl_cxl_pio_ed_top|bar_avmm_", 12))
+    evidence.extend(line_matches(pio_top, r"module capcxl_cxl_pio_ed_top|pio_rx_pfnum|bam_(address|read|write)|bar_avmm_", 10))
+    evidence.extend(line_matches(bam, r"address_out_of_range|bam_burstcount_o|avmm_write_advance", 8))
+    evidence.extend(line_matches(qsf, r"rtl/cxl_pio|capcxl_avmm_256to64", 10))
 
     inert_patterns = [
         r"\.uio2ip_tx_st0_dvalid\s*\(\s*1'b0\s*\)",
@@ -648,46 +647,98 @@ def check_cxl_io_user_path(repo):
         r"\.uio2ip_rx_st_Hcrdt_init\s*\(\s*3'b0\s*\)",
         r"\.uio2ip_rx_st_Dcrdt_init\s*\(\s*3'b0\s*\)",
     ]
-    inert_count = sum(1 for pattern in inert_patterns if re.search(pattern, text))
-    has_pio_or_bridge = re.search(r"\bcapcxl_cxl_io_bridge\b|\bintel_cxl_pio_ed_top\b|\bcxl_pio\b|\bdefault_config\b", text) is not None
+    inert_count = sum(
+        1 for pattern in inert_patterns if re.search(pattern, top_text)
+    )
 
-    if inert_count >= 4 and not has_pio_or_bridge:
-        if qsf_two_pf_hack(repo):
-            return Result(
-                INFO,
-                "CXL.io user completion path",
-                "Imported cxl_t3_2slice owns PCIe configuration-space completion inside the hard IP; its optional UIO AVST path is tied off and is not used for the enumerated two-PF contract.",
-                evidence,
-            )
+    missing = []
+    if inert_count:
+        missing.append("UIO TX/RX or credit-init signals are still tied off")
+    if not text_has_all(top_text, [
+        "capcxl_cxl_io_bridge u_cxl_io_bridge",
+        "capcxl_avmm_256to64 u_bar_width_adapter",
+        "capcxl_cafu_avmm_router u_bar_csr_router",
+        ".bar_avmm_address",
+        ".m_address",
+        "bar_csr_address",
+    ]):
+        missing.append("top-level BAR bridge/adapter/private-router chain")
+    if not text_has_all(bridge_text, [
+        "capcxl_cxl_pio_ed_top",
+        "bar_avmm_address",
+        "bar_avmm_readdatavalid",
+        "bar_avmm_writeresponsevalid",
+    ]):
+        missing.append("CXL.io bridge BAR Avalon-MM export")
+    if not text_has_all(adapter_text, [
+        "module capcxl_avmm_256to64",
+        "AVMM_DECERR",
+        "exactly_one_lane",
+        "WAIT_READ_DATA",
+    ]):
+        missing.append("256-bit to 64-bit BAR adapter")
+    if not text_has_all(pio_text, [
+        "module capcxl_cxl_pio_ed_top",
+        ".BAM_DATAWIDTH",
+        ".bam_address_o",
+        ".bam_writeresponsevalid_i",
+    ]) or "pcie_ed_MEM0" in (pio_text or ""):
+        missing.append("local PIO top without the empty RAM backend")
+    if not re.search(
+        r"assign\s+pio_rx_pfnum\s*=\s*2'h0\s*;",
+        pio_text or "",
+    ):
+        missing.append("PF0 function ownership for private BAR completions")
+    if not text_has_all(bam_text, [
+        "assign address_out_of_range = |avmm_address_reg[63:pf1_bar0_address_width_hwtcl];",
+        "avmm_write_advance",
+        "output logic [4:0]",
+    ]):
+        missing.append("full-aperture 256-bit BAM implementation")
+    if not text_has_all(qsf_text, [
+        "rtl/cxl_pio/capcxl_cxl_pio_ed_top.sv",
+        "rtl/cxl_pio/generated/intel_pcie_bam_v2_avmm_intf.sv",
+        "rtl/capcxl_avmm_256to64.sv",
+    ]):
+        missing.append("active QSF local PIO/BAM/adapter assignments")
+    if qsf_text and re.search(
+        r"set_global_assignment\s+-name\s+SYSTEMVERILOG_FILE\s+"
+        r"/root/.*/cxl_pio/(?:intel_cxl_pio_ed_top|intel_pcie_bam_v2_avmm_intf)\.sv",
+        qsf_text,
+    ):
+        missing.append("active QSF still selects the old vendor PIO top or BAM")
+
+    if missing:
         return Result(
             FAIL,
             "CXL.io user completion path",
-            "Active wrapper ties off the UIO TX/RX and credit-init path, while the enumerating Type2 reference drives it through the CXL PIO/default-config block. Do not treat this image as enumeration-ready until this path is wired or explicitly proven unused by the imported Type3 IP.",
+            "Missing or unsafe BAR completion path: %s" % "; ".join(missing),
             evidence,
         )
-    if has_pio_or_bridge and inert_count == 0:
-        return Result(
-            PASS,
-            "CXL.io user completion path",
-            "Active wrapper appears to drive the UIO TX/RX and credit-init path instead of tying it off.",
-            evidence,
-        )
+
     return Result(
-        WARN,
+        PASS,
         "CXL.io user completion path",
-        "Could not classify the UIO TX/RX path cleanly; inspect the evidence before relying on host enumeration.",
+        "UIO completions use the local 256-bit PIO, and its full 2 MiB BAR master reaches the private 64-bit CapCXL CSR router through a checked adapter.",
         evidence,
     )
 
 
 def check_capcxl_identity_contract(repo):
     router = os.path.join(repo, "rtl", "capcxl_cafu_avmm_router.sv")
+    top = os.path.join(repo, "rtl", "capcxl_g5x8x2_top.sv")
     text = read_text(router) or ""
+    top_text = read_text(top) or ""
     evidence = line_matches(
         router,
         r"CAPCXL_(ID|CAPS)|capcxl_(id|caps)_sel|SAT_CFG_BASE|write32\[12\]",
         14,
     )
+    evidence.extend(line_matches(
+        top,
+        r"u_cxl_io_bridge|u_bar_width_adapter|u_bar_csr_router|bar_csr_address",
+        10,
+    ))
     missing = []
     for marker in (
         "22'h1C0FF0",
@@ -708,6 +759,14 @@ def check_capcxl_identity_contract(repo):
     )
     if not id_before_ceu:
         missing.append("identity read priority ahead of CEU")
+    if not text_has_all(top_text, [
+        "capcxl_cxl_io_bridge u_cxl_io_bridge",
+        "capcxl_avmm_256to64 u_bar_width_adapter",
+        "capcxl_cafu_avmm_router u_bar_csr_router",
+        ".m_address              (bar_csr_address)",
+        ".ip_address             (bar_csr_address)",
+    ]):
+        missing.append("BAR connection from CXL.io PIO through adapter to identity router")
 
     if missing:
         return Result(
@@ -761,6 +820,17 @@ def check_capcxl_driver_contract(kernel_tree):
     for marker in identity_markers:
         if marker not in identity_text:
             missing.append("identity:%s" % marker)
+    for name, value in (
+        ("CAPCXL_PF0_CLASS", "0x120000"),
+        ("CAPCXL_PF1_CLASS", "0x120000"),
+        ("CAPCXL_PF0_REVISION", "0x02"),
+        ("CAPCXL_PF1_REVISION", "0x02"),
+    ):
+        if not re.search(
+            r"#define\s+%s\s+%s\b" % (re.escape(name), re.escape(value)),
+            identity_text,
+        ):
+            missing.append("identity:%s=%s" % (name, value))
     for marker in driver_markers:
         if marker not in driver_text:
             missing.append("driver:%s" % marker)
@@ -777,7 +847,7 @@ def check_capcxl_driver_contract(kernel_tree):
     return Result(
         PASS,
         "CapCXL dual-PF driver contract",
-        "The explicit BAR identity selects PF0 Type2 cachedev and PF1 Type3 memdev roles; PF1 owns mappings while PF0 supplies the shared component locator.",
+        "The explicit BAR identity and live 120000/rev02 pair select PF0 Type2 cachedev and PF1 Type3 memdev roles; PF1 owns mappings while PF0 supplies the shared component locator.",
         evidence,
     )
 

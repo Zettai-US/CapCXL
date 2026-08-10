@@ -284,7 +284,7 @@ module capcxl_sat_interceptor
         end
 
         SAT_CHECK_WAIT: begin
-          // Wait for SAT to return result (1-cycle pipeline)
+          // Wait for the fixed-latency SAT compare/reduction pipeline.
           if (sat_arb_wr) begin
             if (sat_out_valid) begin
               aw_state <= SAT_FORWARD;

@@ -4,7 +4,7 @@
 // Implements the device-side access control for CXL Type 3 memory expander.
 // Responsibilities:
 //   1. SAT (Source Address Table) for per-host access verification
-//   2. Global user group management (POSIX shm-style across hosts)
+//   2. Group ID metadata for shared regions across hosts
 //   3. DCD region permission checks
 //   4. Index-based access validation on incoming CXL.mem requests
 //
@@ -58,85 +58,114 @@ module capcxl_access_control
   //--------------------------------------------------------------------------
   // SAT Table (Source Address Table)
   //--------------------------------------------------------------------------
-  sat_entry_t sat_table [SAT_TABLE_DEPTH];
-
-  //--------------------------------------------------------------------------
-  // Global User Group Table
-  // Maps (host_id, group_id) -> access permissions for shared regions
-  //--------------------------------------------------------------------------
-  logic [SAT_TABLE_DEPTH-1:0] group_membership [256]; // 256 groups, bitmap of hosts
+  logic [15:0]                sat_host_id [SAT_TABLE_DEPTH];
+  logic [15:0]                sat_group_id [SAT_TABLE_DEPTH];
+  logic [PHYS_ADDR_WIDTH-1:0] sat_dcd_region_base [SAT_TABLE_DEPTH];
+  logic [PHYS_ADDR_WIDTH-1:0] sat_dcd_region_size [SAT_TABLE_DEPTH];
+  logic [PHYS_ADDR_WIDTH-1:0] sat_dcd_region_limit [SAT_TABLE_DEPTH];
+  logic [2:0]                 sat_permissions [SAT_TABLE_DEPTH];
+  logic                       sat_valid [SAT_TABLE_DEPTH];
 
   //--------------------------------------------------------------------------
   // Access check pipeline
   //--------------------------------------------------------------------------
-  // Stage 1: Search SAT table for matching entry
-  logic                          s1_valid;
-  logic [PHYS_ADDR_WIDTH-1:0]   s1_addr;
-  logic [15:0]                   s1_host_id;
-  logic [2:0]                    s1_type;
-  logic [63:0]                   s1_data;
-  logic                          s1_sat_hit;
-  logic                          s1_perm_ok;
+  // Register the 256 comparisons, reduce them in 16-entry banks, then reduce
+  // the banks. The interceptor permits one outstanding SAT request, so this
+  // fixed-latency pipeline removes the 256-way combinational path without
+  // changing request ordering.
+  localparam int SAT_BANK_SIZE  = 16;
+  localparam int SAT_BANK_COUNT = SAT_TABLE_DEPTH / SAT_BANK_SIZE;
 
-  assign mem_req_ready = !s1_valid || mem_out_ready;
+  logic [SAT_TABLE_DEPTH-1:0] match_q;
+  logic [SAT_TABLE_DEPTH-1:0] allow_q;
+  logic [SAT_BANK_COUNT-1:0]  bank_hit_q;
+  logic [SAT_BANK_COUNT-1:0]  bank_allow_q;
+  logic                        compare_valid_q;
+  logic                        bank_valid_q;
+  logic                        result_valid_q;
+  logic                        result_hit_q;
+  logic                        result_allow_q;
+  logic [PHYS_ADDR_WIDTH-1:0] req_addr_q;
+  logic [15:0]                 req_host_id_q;
+  logic [2:0]                  req_type_q;
+  logic [63:0]                 req_data_q;
 
-  // SAT lookup: find entry matching host and address range
-  logic sat_hit;
-  logic perm_ok;
+  wire result_allowed = result_hit_q && result_allow_q;
+  wire result_consumed = result_valid_q &&
+                         (!result_allowed || mem_out_ready);
 
-  always_comb begin
-    sat_hit = 1'b0;
-    perm_ok = 1'b0;
+  assign mem_req_ready = !compare_valid_q && !bank_valid_q &&
+                         !result_valid_q;
 
-    for (int i = 0; i < SAT_TABLE_DEPTH; i++) begin
-      if (sat_table[i].valid &&
-          (sat_table[i].host_id == mem_req_host_id ||
-           sat_table[i].host_id == 16'hFFFF) && // Wildcard host
-          mem_req_addr >= sat_table[i].dcd_region_base &&
-          mem_req_addr < (sat_table[i].dcd_region_base + sat_table[i].dcd_region_size)) begin
-        sat_hit = 1'b1;
-        perm_ok = |(mem_req_type & sat_table[i].permissions);
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      compare_valid_q <= 1'b0;
+      bank_valid_q    <= 1'b0;
+      result_valid_q  <= 1'b0;
+    end else begin
+      if (result_consumed)
+        result_valid_q <= 1'b0;
+
+      if (bank_valid_q) begin
+        result_hit_q   <= |bank_hit_q;
+        result_allow_q <= |bank_allow_q;
+        result_valid_q <= 1'b1;
+        bank_valid_q   <= 1'b0;
+      end
+
+      if (compare_valid_q) begin
+        for (int bank = 0; bank < SAT_BANK_COUNT; bank++) begin
+          bank_hit_q[bank] <=
+            |match_q[bank*SAT_BANK_SIZE +: SAT_BANK_SIZE];
+          bank_allow_q[bank] <=
+            |allow_q[bank*SAT_BANK_SIZE +: SAT_BANK_SIZE];
+        end
+        bank_valid_q    <= 1'b1;
+        compare_valid_q <= 1'b0;
+      end
+
+      if (mem_req_valid && mem_req_ready) begin
+        for (int i = 0; i < SAT_TABLE_DEPTH; i++) begin
+          match_q[i] <= sat_valid[i] &&
+                        (sat_host_id[i] == mem_req_host_id ||
+                         sat_host_id[i] == 16'hFFFF) &&
+                        mem_req_addr >= sat_dcd_region_base[i] &&
+                        mem_req_addr < sat_dcd_region_limit[i];
+          allow_q[i] <= sat_valid[i] &&
+                        (sat_host_id[i] == mem_req_host_id ||
+                         sat_host_id[i] == 16'hFFFF) &&
+                        mem_req_addr >= sat_dcd_region_base[i] &&
+                        mem_req_addr < sat_dcd_region_limit[i] &&
+                        |(mem_req_type & sat_permissions[i]);
+        end
+        req_addr_q      <= mem_req_addr;
+        req_host_id_q   <= mem_req_host_id;
+        req_type_q      <= mem_req_type;
+        req_data_q      <= mem_req_data;
+        compare_valid_q <= 1'b1;
       end
     end
   end
 
-  always_ff @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin
-      s1_valid   <= 1'b0;
-      s1_addr    <= '0;
-      s1_host_id <= '0;
-      s1_type    <= '0;
-      s1_data    <= '0;
-      s1_sat_hit <= 1'b0;
-      s1_perm_ok <= 1'b0;
-    end else if (mem_req_ready) begin
-      s1_valid   <= mem_req_valid;
-      s1_addr    <= mem_req_addr;
-      s1_host_id <= mem_req_host_id;
-      s1_type    <= mem_req_type;
-      s1_data    <= mem_req_data;
-      s1_sat_hit <= sat_hit;
-      s1_perm_ok <= perm_ok;
-    end
-  end
+  assign mem_out_valid = result_valid_q && result_allowed;
+  assign mem_out_addr  = req_addr_q;
+  assign mem_out_type  = req_type_q;
+  assign mem_out_data  = req_data_q;
 
-  // Output: pass through if SAT hit and permissions OK
-  assign mem_out_valid = s1_valid && s1_sat_hit && s1_perm_ok;
-  assign mem_out_addr  = s1_addr;
-  assign mem_out_type  = s1_type;
-  assign mem_out_data  = s1_data;
-
-  // Violation detection
-  assign access_violation = s1_valid && (!s1_sat_hit || !s1_perm_ok);
-  assign violation_host_id = s1_host_id;
-  assign violation_addr    = s1_addr;
+  assign access_violation = result_valid_q && !result_allowed;
+  assign violation_host_id = req_host_id_q;
+  assign violation_addr    = req_addr_q;
   assign violation_irq     = access_violation;
 
   //--------------------------------------------------------------------------
   // MMIO Configuration Interface
   //--------------------------------------------------------------------------
-  // Allows management software to program the SAT table and group membership
+  // Allows management software to program the SAT table.
   //--------------------------------------------------------------------------
+  logic [SAT_TABLE_DEPTH-1:0] cfg_write_select_q;
+  logic [1:0]                 cfg_write_field_q;
+  logic [63:0]                cfg_writedata_q;
+
   assign cfg_waitrequest = 1'b0;
 
   // Config reads
@@ -147,15 +176,19 @@ module capcxl_access_control
     end else begin
       cfg_readdatavalid <= cfg_read;
       if (cfg_read) begin
-        if (int'(cfg_address) >= MMIO_SAT_BASE &&
-            int'(cfg_address) < (MMIO_SAT_BASE + SAT_TABLE_DEPTH * 32)) begin
-          automatic int idx = (int'(cfg_address) - MMIO_SAT_BASE) / 32;
-          automatic int field = ((int'(cfg_address) - MMIO_SAT_BASE) % 32) / 8;
-          case (field)
-            0: cfg_readdata <= {sat_table[idx].host_id, sat_table[idx].group_id,
-                               sat_table[idx].permissions, sat_table[idx].valid, 28'b0};
-            1: cfg_readdata <= sat_table[idx].dcd_region_base;
-            2: cfg_readdata <= sat_table[idx].dcd_region_size;
+        if (cfg_address >= 16'h1000 && cfg_address < 16'h3000) begin
+          case (cfg_address[4:3])
+            0: cfg_readdata <= {
+              sat_host_id[{~cfg_address[12], cfg_address[11:5]}],
+              sat_group_id[{~cfg_address[12], cfg_address[11:5]}],
+              sat_permissions[{~cfg_address[12], cfg_address[11:5]}],
+              sat_valid[{~cfg_address[12], cfg_address[11:5]}],
+              28'b0
+            };
+            1: cfg_readdata <=
+              sat_dcd_region_base[{~cfg_address[12], cfg_address[11:5]}];
+            2: cfg_readdata <=
+              sat_dcd_region_size[{~cfg_address[12], cfg_address[11:5]}];
             default: cfg_readdata <= '0;
           endcase
         end else begin
@@ -165,43 +198,58 @@ module capcxl_access_control
     end
   end
 
-  // Config writes
+  // Decode the entry into a registered one-hot select before touching the SAT
+  // payload. This confines each payload write enable to one local select bit.
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      cfg_write_select_q <= '0;
+    end else begin
+      cfg_write_select_q <= '0;
+      if (cfg_write && cfg_address >= 16'h1000 &&
+          cfg_address < 16'h3000) begin
+        cfg_write_select_q[{~cfg_address[12], cfg_address[11:5]}] <= 1'b1;
+        cfg_write_field_q <= cfg_address[4:3];
+        cfg_writedata_q   <= cfg_writedata;
+      end
+    end
+  end
+
+  // A cleared valid bitmap makes every entry fail closed after reset. The SAT
+  // payload does not need reset values because it is ignored while valid=0.
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       for (int i = 0; i < SAT_TABLE_DEPTH; i++)
-        sat_table[i] <= '0;
-      for (int i = 0; i < 256; i++)
-        group_membership[i] <= '0;
-    end else if (cfg_write) begin
-      if (int'(cfg_address) >= MMIO_SAT_BASE &&
-          int'(cfg_address) < (MMIO_SAT_BASE + SAT_TABLE_DEPTH * 32)) begin
-        automatic int idx = (int'(cfg_address) - MMIO_SAT_BASE) / 32;
-        automatic int field = ((int'(cfg_address) - MMIO_SAT_BASE) % 32) / 8;
-        case (field)
-          0: sat_table[idx] <= {
-            cfg_writedata[63:48],
-            cfg_writedata[47:32],
-            sat_table[idx].dcd_region_base,
-            sat_table[idx].dcd_region_size,
-            cfg_writedata[31:29],
-            cfg_writedata[28]
-          };
-          1: sat_table[idx] <= {
-            sat_table[idx].host_id,
-            sat_table[idx].group_id,
-            cfg_writedata,
-            sat_table[idx].dcd_region_size,
-            sat_table[idx].permissions,
-            sat_table[idx].valid
-          };
-          2: sat_table[idx] <= {
-            sat_table[idx].host_id,
-            sat_table[idx].group_id,
-            sat_table[idx].dcd_region_base,
-            cfg_writedata,
-            sat_table[idx].permissions,
-            sat_table[idx].valid
-          };
+        sat_valid[i] <= 1'b0;
+    end else begin
+      for (int i = 0; i < SAT_TABLE_DEPTH; i++) begin
+        if (cfg_write_select_q[i] && cfg_write_field_q == 2'd0)
+          sat_valid[i] <= cfg_writedata_q[28];
+      end
+    end
+  end
+
+  // Keep the payload flops free of asynchronous clears so Quartus can retime
+  // the 450 MHz SAT paths. Software must write payload fields before setting
+  // the corresponding valid bit.
+  always_ff @(posedge clk) begin
+    for (int i = 0; i < SAT_TABLE_DEPTH; i++) begin
+      if (cfg_write_select_q[i]) begin
+        case (cfg_write_field_q)
+          0: begin
+            sat_host_id[i]     <= cfg_writedata_q[63:48];
+            sat_group_id[i]    <= cfg_writedata_q[47:32];
+            sat_permissions[i] <= cfg_writedata_q[31:29];
+          end
+          1: begin
+            sat_dcd_region_base[i] <= cfg_writedata_q;
+            sat_dcd_region_limit[i] <=
+              cfg_writedata_q + sat_dcd_region_size[i];
+          end
+          2: begin
+            sat_dcd_region_size[i] <= cfg_writedata_q;
+            sat_dcd_region_limit[i] <=
+              sat_dcd_region_base[i] + cfg_writedata_q;
+          end
           default: begin end
         endcase
       end

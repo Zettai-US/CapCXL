@@ -118,6 +118,7 @@ module capcxl_g5x8x2_top
   // CXL IP output signals
   //==========================================================================
   logic ip2hdm_clk, ip2hdm_reset_n;
+  logic capcxl_reset_n;
   logic cxl_warm_rst_n, cxl_cold_rst_n;
   logic pll_lock;
 
@@ -357,6 +358,24 @@ module capcxl_g5x8x2_top
   logic [2:0]           cxlio_app_err_func_num;
   logic                 cxlio_app_err_ready;
 
+  // PIO BAR Avalon-MM and private 64-bit CSR path
+  logic [63:0]          bar_avmm_address;
+  logic                 bar_avmm_read, bar_avmm_write;
+  logic [255:0]         bar_avmm_readdata, bar_avmm_writedata;
+  logic                 bar_avmm_readdatavalid;
+  logic [31:0]          bar_avmm_byteenable;
+  logic [4:0]           bar_avmm_burstcount;
+  logic                 bar_avmm_waitrequest;
+  logic [1:0]           bar_avmm_response;
+  logic                 bar_avmm_writeresponsevalid;
+
+  logic [21:0]          bar_csr_address;
+  logic                 bar_csr_read, bar_csr_write;
+  logic [63:0]          bar_csr_readdata, bar_csr_writedata;
+  logic                 bar_csr_readdatavalid;
+  logic [7:0]           bar_csr_byteenable;
+  logic                 bar_csr_waitrequest;
+
   // Quiesce
   logic                 ip2cafu_quiesce_req;
   logic                 cafu2ip_quiesce_ack;
@@ -414,12 +433,18 @@ module capcxl_g5x8x2_top
   assign spdm_state_out       = spdm_state;
   assign spdm_session_active  = spdm_session_established;
 
+  capcxl_reset_sync u_capcxl_reset_sync (
+    .clk                   (ip2hdm_clk),
+    .async_reset_n         (ip2hdm_reset_n),
+    .reset_n               (capcxl_reset_n)
+  );
+
   //==========================================================================
   // CXL.io enumeration/default-config/PIO bridge
   //==========================================================================
   capcxl_cxl_io_bridge u_cxl_io_bridge (
     .clk                    (ip2hdm_clk),
-    .rst_n                  (ip2hdm_reset_n),
+    .rst_n                  (capcxl_reset_n),
     .pf0_memory_access_en   (pf0_memory_access_en),
     .pf1_memory_access_en   (pf1_memory_access_en),
     .tx_ready               (cxlio_tx_ready),
@@ -470,11 +495,76 @@ module capcxl_g5x8x2_top
     .rx_dcrdt_init_ack      (cxlio_rx_dcrdt_init_ack),
     .bus_number             (cxlio_bus_number),
     .device_number          (cxlio_device_number),
+    .bar_avmm_address       (bar_avmm_address),
+    .bar_avmm_read          (bar_avmm_read),
+    .bar_avmm_readdata      (bar_avmm_readdata),
+    .bar_avmm_readdatavalid (bar_avmm_readdatavalid),
+    .bar_avmm_write         (bar_avmm_write),
+    .bar_avmm_writedata     (bar_avmm_writedata),
+    .bar_avmm_byteenable    (bar_avmm_byteenable),
+    .bar_avmm_burstcount    (bar_avmm_burstcount),
+    .bar_avmm_waitrequest   (bar_avmm_waitrequest),
+    .bar_avmm_response      (bar_avmm_response),
+    .bar_avmm_writeresponsevalid (bar_avmm_writeresponsevalid),
     .app_err_valid          (cxlio_app_err_valid),
     .app_err_hdr            (cxlio_app_err_hdr),
     .app_err_info           (cxlio_app_err_info),
     .app_err_func_num       (cxlio_app_err_func_num),
     .app_err_ready          (cxlio_app_err_ready)
+  );
+
+  capcxl_avmm_256to64 u_bar_width_adapter (
+    .clk                    (ip2hdm_clk),
+    .rst_n                  (capcxl_reset_n),
+    .s_address              (bar_avmm_address),
+    .s_read                 (bar_avmm_read),
+    .s_readdata             (bar_avmm_readdata),
+    .s_readdatavalid        (bar_avmm_readdatavalid),
+    .s_write                (bar_avmm_write),
+    .s_writedata            (bar_avmm_writedata),
+    .s_byteenable           (bar_avmm_byteenable),
+    .s_burstcount           (bar_avmm_burstcount),
+    .s_waitrequest          (bar_avmm_waitrequest),
+    .s_response             (bar_avmm_response),
+    .s_writeresponsevalid   (bar_avmm_writeresponsevalid),
+    .m_address              (bar_csr_address),
+    .m_read                 (bar_csr_read),
+    .m_write                (bar_csr_write),
+    .m_writedata            (bar_csr_writedata),
+    .m_byteenable           (bar_csr_byteenable),
+    .m_waitrequest          (bar_csr_waitrequest),
+    .m_readdata             (bar_csr_readdata),
+    .m_readdatavalid        (bar_csr_readdatavalid)
+  );
+
+  capcxl_cafu_avmm_router u_bar_csr_router (
+    .clk                    (ip2hdm_clk),
+    .rst_n                  (capcxl_reset_n),
+    .cafu2ip_csr0_cfg_if    (),
+    .ip2cafu_csr0_cfg_if    (7'b0),
+    .ip_address             (bar_csr_address),
+    .ip_read                (bar_csr_read),
+    .ip_write               (bar_csr_write),
+    .ip_writedata           (bar_csr_writedata),
+    .ip_byteenable          (bar_csr_byteenable),
+    .ip_waitrequest         (bar_csr_waitrequest),
+    .ip_readdata            (bar_csr_readdata),
+    .ip_readdatavalid       (bar_csr_readdatavalid),
+    .ceu_address            (ceu_avmm_address),
+    .ceu_read               (ceu_avmm_read),
+    .ceu_write              (ceu_avmm_write),
+    .ceu_writedata          (ceu_avmm_writedata),
+    .ceu_byteenable         (ceu_avmm_byteenable),
+    .ceu_readdata           (ceu_avmm_readdata),
+    .ceu_readdatavalid      (ceu_avmm_readdatavalid),
+    .ceu_waitrequest        (ceu_avmm_waitrequest),
+    .sat_address            (sat_cfg_address),
+    .sat_read               (sat_cfg_read),
+    .sat_write              (sat_cfg_write),
+    .sat_writedata          (sat_cfg_writedata),
+    .sat_readdata           (sat_cfg_readdata),
+    .sat_readdatavalid      (sat_cfg_readdatavalid),
+    .sat_waitrequest        (sat_cfg_waitrequest)
   );
 
   //==========================================================================
@@ -1398,11 +1488,10 @@ module capcxl_g5x8x2_top
   );
 
   //==========================================================================
-  // Host-facing CAFU CSR router
+  // Hard-IP CAFU sideband router
   //==========================================================================
-  // Services the CXL component HDM CSR window and routes CapCXL-private CSR
-  // ranges to CEU and SAT. This keeps Linux HDM decoder programming from being
-  // swallowed by the CEU/SAT MMIO blocks.
+  // Retains the hard-IP CSR0/HDM sideband contract. Host-private CEU/SAT MMIO
+  // is owned by u_bar_csr_router above in the ip2hdm clock domain.
   //==========================================================================
   capcxl_cafu_avmm_router u_cafu_avmm_router (
     .clk                    (ip2cafu_avmm_clk),
@@ -1420,22 +1509,22 @@ module capcxl_g5x8x2_top
     .ip_readdata            (cafu2ip_avmm_readdata),
     .ip_readdatavalid       (cafu2ip_avmm_readdatavalid),
 
-    .ceu_address            (ceu_avmm_address),
-    .ceu_read               (ceu_avmm_read),
-    .ceu_write              (ceu_avmm_write),
-    .ceu_writedata          (ceu_avmm_writedata),
-    .ceu_byteenable         (ceu_avmm_byteenable),
-    .ceu_readdata           (ceu_avmm_readdata),
-    .ceu_readdatavalid      (ceu_avmm_readdatavalid),
-    .ceu_waitrequest        (ceu_avmm_waitrequest),
+    .ceu_address            (),
+    .ceu_read               (),
+    .ceu_write              (),
+    .ceu_writedata          (),
+    .ceu_byteenable         (),
+    .ceu_readdata           (64'b0),
+    .ceu_readdatavalid      (1'b0),
+    .ceu_waitrequest        (1'b0),
 
-    .sat_address            (sat_cfg_address),
-    .sat_read               (sat_cfg_read),
-    .sat_write              (sat_cfg_write),
-    .sat_writedata          (sat_cfg_writedata),
-    .sat_readdata           (sat_cfg_readdata),
-    .sat_readdatavalid      (sat_cfg_readdatavalid),
-    .sat_waitrequest        (sat_cfg_waitrequest)
+    .sat_address            (),
+    .sat_read               (),
+    .sat_write              (),
+    .sat_writedata          (),
+    .sat_readdata           (64'b0),
+    .sat_readdatavalid      (1'b0),
+    .sat_waitrequest        (1'b0)
   );
 
   //==========================================================================
@@ -1447,7 +1536,7 @@ module capcxl_g5x8x2_top
 
   capcxl_hdm_interceptor u_p0_interceptor (
     .clk                (ip2hdm_clk),
-    .rst_n              (ip2hdm_reset_n),
+    .rst_n              (capcxl_reset_n),
 
     // CXL IP side (ip2hdm_aximm0)
     .ip_awvalid         (ip2hdm0_awvalid),
@@ -1558,7 +1647,7 @@ module capcxl_g5x8x2_top
 
   capcxl_axi_sram u_p0_sram (
     .clk                (ip2hdm_clk),
-    .rst_n              (ip2hdm_reset_n),
+    .rst_n              (capcxl_reset_n),
 
     .awvalid            (mc0_awvalid),
     .awid               (mc0_awid),
@@ -1624,7 +1713,7 @@ module capcxl_g5x8x2_top
 
   capcxl_sat_interceptor u_p1_interceptor (
     .clk                (ip2hdm_clk),
-    .rst_n              (ip2hdm_reset_n),
+    .rst_n              (capcxl_reset_n),
 
     // CXL IP side (ip2hdm_aximm1)
     .ip_awvalid         (ip2hdm1_awvalid),
@@ -1738,7 +1827,7 @@ module capcxl_g5x8x2_top
   //==========================================================================
   capability_extension_unit u_ceu (
     .clk                (ip2hdm_clk),
-    .rst_n              (ip2hdm_reset_n),
+    .rst_n              (capcxl_reset_n),
 
     // Inline verification path (from interceptor)
     .req_valid          (ceu_req_valid),
@@ -1855,7 +1944,7 @@ module capcxl_g5x8x2_top
 
   mc_top u_mc_top (
     .ipclk                              (ip2hdm_clk),
-    .ipresetn                           (ip2hdm_reset_n),
+    .ipresetn                           (capcxl_reset_n),
     .emif_avmm_1_axi_0                  (1'b0), // AXI mode
 
     // MC status - mc_top reports actual EMIF calibration state

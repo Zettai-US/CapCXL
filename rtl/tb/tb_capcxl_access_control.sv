@@ -81,6 +81,7 @@ module tb_capcxl_access_control;
     output logic allowed,
     output logic violated
   );
+    int cycles;
     @(negedge clk);
     mem_req_addr = addr;
     mem_req_host_id = host_id;
@@ -88,11 +89,19 @@ module tb_capcxl_access_control;
     mem_req_data = 64'h0123456789abcdef;
     mem_req_valid = 1'b1;
     @(posedge clk);
-    #1;
-    allowed = mem_out_valid;
-    violated = access_violation;
     @(negedge clk);
     mem_req_valid = 1'b0;
+    cycles = 0;
+    do begin
+      @(posedge clk);
+      #1;
+      cycles++;
+      if (cycles > 8)
+        $fatal(1, "SAT response timeout");
+    end while (!mem_out_valid && !access_violation);
+    allowed = mem_out_valid;
+    violated = access_violation;
+    check("SAT lookup is pipelined", cycles >= 2);
     @(posedge clk);
   endtask
 
@@ -123,6 +132,12 @@ module tb_capcxl_access_control;
     cfg_write64(16'h1008, REGION_BASE);
     cfg_write64(16'h1010, REGION_SIZE);
 
+    // A second overlapping entry grants execute permission. Permission checks
+    // use the union of all matching SAT entries rather than loop ordering.
+    cfg_write64(16'h1020, {16'h0042, 16'h0008, 3'b100, 1'b1, 28'b0});
+    cfg_write64(16'h1028, REGION_BASE);
+    cfg_write64(16'h1030, REGION_SIZE);
+
     cfg_read64(16'h1000, data);
     check("SAT metadata readback",
           data == {16'h0042, 16'h0007, 3'b011, 1'b1, 28'b0});
@@ -131,11 +146,31 @@ module tb_capcxl_access_control;
     cfg_read64(16'h1010, data);
     check("SAT size readback", data == REGION_SIZE);
 
+    cfg_write64(16'h2fe0, {16'h00ff, 16'h0009, 3'b101, 1'b1, 28'b0});
+    cfg_write64(16'h2fe8, 64'h0000_0000_8000_0000);
+    cfg_write64(16'h2ff0, 64'h0000_0000_0000_2000);
+    cfg_read64(16'h2fe0, data);
+    check("SAT entry 255 metadata readback",
+          data == {16'h00ff, 16'h0009, 3'b101, 1'b1, 28'b0});
+    cfg_read64(16'h2fe8, data);
+    check("SAT entry 255 base readback", data == 64'h0000_0000_8000_0000);
+    cfg_read64(16'h2ff0, data);
+    check("SAT entry 255 size readback", data == 64'h0000_0000_0000_2000);
+
+    cfg_write64(16'h3000, 64'hffff_ffff_ffff_ffff);
+    cfg_read64(16'h3000, data);
+    check("SAT address above aperture is ignored", data == 64'b0);
+
     issue_request(REGION_BASE + 64'h80, 16'h0042, 3'b001,
                   allowed, violated);
     check("matching read allowed", allowed && !violated);
     check("allowed request address preserved", mem_out_addr == REGION_BASE + 64'h80);
 
+    issue_request(REGION_BASE + 64'h80, 16'h0042, 3'b100,
+                  allowed, violated);
+    check("overlapping SAT permissions are combined", allowed && !violated);
+
+    cfg_write64(16'h1020, {16'h0042, 16'h0008, 3'b100, 1'b0, 28'b0});
     issue_request(REGION_BASE + 64'h80, 16'h0042, 3'b100,
                   allowed, violated);
     check("execute permission denied", !allowed && violated);
