@@ -31,7 +31,7 @@
 **Files:**
 - Create: `tools/test_capcxl_malloc_contract.py`
 
-- [ ] **Step 1: Write the failing structural test**
+- [x] **Step 1: Write the failing structural test**
 
 ```python
 #!/usr/bin/env python3
@@ -169,12 +169,12 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
-- [ ] **Step 2: Run it and confirm it fails**
+- [x] **Step 2: Run it and confirm it fails**
 
 Run: `python3 tools/test_capcxl_malloc_contract.py 2>&1 | tail -8`
 Expected: FAILURES — `SHADOW_REG_COUNT  = 64` not found, `capcxl_internal.h missing` (header read), `capcxl_malloc.c missing`, `tb_capcxl_ceu_meta.sv missing`, nm/export failures.
 
-- [ ] **Step 3: Commit the failing test**
+- [x] **Step 3: Commit the failing test**
 
 ```bash
 git add tools/test_capcxl_malloc_contract.py
@@ -190,7 +190,7 @@ git commit -m "test: add failing malloc ABI + CEU metadata structural contract"
 - Modify: `sw/runtime/Makefile`
 - Modify: `.gitignore`
 
-- [ ] **Step 1: Write the conformance suite**
+- [x] **Step 1: Write the conformance suite**
 
 ```c
 /* SPDX-License-Identifier: MIT */
@@ -498,7 +498,7 @@ int main(void)
 }
 ```
 
-- [ ] **Step 2: Replace the Makefile**
+- [x] **Step 2: Replace the Makefile**
 
 Replace the whole of `sw/runtime/Makefile` with:
 
@@ -559,7 +559,7 @@ clean:
 	rm -rf $(BUILD_DIR)
 ```
 
-- [ ] **Step 3: Ignore the build tree**
+- [x] **Step 3: Ignore the build tree**
 
 In `.gitignore`, next to the existing `output_files/` line, add:
 
@@ -567,12 +567,12 @@ In `.gitignore`, next to the existing `output_files/` line, add:
 build/
 ```
 
-- [ ] **Step 4: Run the build and confirm it fails**
+- [x] **Step 4: Run the build and confirm it fails**
 
 Run: `make -C sw/runtime test_capcxl_malloc 2>&1 | tail -3`
 Expected: FAIL — missing `capcxl_malloc.h` / no rule for `capcxl_malloc.o`.
 
-- [ ] **Step 5: Commit the failing suite**
+- [x] **Step 5: Commit the failing suite**
 
 ```bash
 git add sw/runtime/test_capcxl_malloc.c sw/runtime/Makefile .gitignore
@@ -590,7 +590,7 @@ git commit -m "test: add failing malloc ABI conformance suite and build hooks"
 - Modify: `sw/runtime/capcxl_runtime.c`
 - Modify: `sw/runtime/capcxl_runtime.h`
 
-- [ ] **Step 1: Write the internal hardware-programming interface**
+- [x] **Step 1: Write the internal hardware-programming interface**
 
 `sw/runtime/capcxl_internal.h` (the single source of the MMIO offsets
 shared by runtime, engine, and tests — mirrors `rtl/capcxl_pkg.sv`):
@@ -635,7 +635,7 @@ void __capcxl_hw_clear_meta(uint32_t idx);
 #endif /* CAPCXL_INTERNAL_H */
 ```
 
-- [ ] **Step 2: Write the public allocator header**
+- [x] **Step 2: Write the public allocator header**
 
 `sw/runtime/capcxl_malloc.h`:
 
@@ -673,7 +673,7 @@ unsigned long capcxl_malloc_tagged_count(void);
 #endif /* CAPCXL_MALLOC_H */
 ```
 
-- [ ] **Step 3: Write the engine (complete file)**
+- [x] **Step 3: Write the engine (complete file)**
 
 `sw/runtime/capcxl_malloc.c`:
 
@@ -1239,7 +1239,7 @@ unsigned long capcxl_malloc_tagged_count(void)
 }
 ```
 
-- [ ] **Step 4: Wire the runtime helpers into capcxl_runtime.c**
+- [x] **Step 4: Wire the runtime helpers into capcxl_runtime.c**
 
 In `sw/runtime/capcxl_runtime.c`:
 
@@ -1350,7 +1350,7 @@ and in `__capcxl_runtime_stats` set it before the unlock:
     stats->tagged_regions = capcxl_malloc_tagged_count();
 ```
 
-- [ ] **Step 5: Build and run the conformance suite**
+- [x] **Step 5: Build and run the conformance suite**
 
 Run: `make -C sw/runtime check 2>&1 | tail -6`
 Expected: `PASS: capcxl_malloc (NN checks)`, exit 0. If
@@ -1359,7 +1359,7 @@ that `chunk_setup` writes the header below the user pointer and that
 `__capcxl_hw_program_meta` writes `base` (the user pointer), not the
 chunk base.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add sw/runtime/capcxl_internal.h sw/runtime/capcxl_malloc.h \
@@ -1376,7 +1376,7 @@ git commit -m "feat: malloc engine over HDM arena with CEU metadata reservation"
 - Create: `sw/runtime/preload_smoke.sh`
 - Modify: `docs/CAPCXL_WORKLOADS_COMPILER.md`
 
-- [ ] **Step 1: Write the smoke script**
+- [x] **Step 1: Write the smoke script**
 
 `sw/runtime/preload_smoke.sh`:
 
@@ -1400,14 +1400,14 @@ CAPCXL_MALLOC=on CAPCXL_ARENA_BYTES=65536 LD_PRELOAD="$SO" \
 echo "PASS: libcapcxl_malloc interposition"
 ```
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 ```bash
 chmod +x sw/runtime/preload_smoke.sh && sw/runtime/preload_smoke.sh
 ```
 Expected: `PASS: libcapcxl_malloc interposition`
 
-- [ ] **Step 3: Document the ABI in the compiler doc**
+- [x] **Step 3: Document the ABI in the compiler doc**
 
 Append to `docs/CAPCXL_WORKLOADS_COMPILER.md`:
 
@@ -1446,7 +1446,7 @@ has its own testbench (`rtl/tb/tb_capcxl_ceu_meta.sv`), run via
 `python3 tools/test_capcxl_malloc_contract.py`.
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add sw/runtime/preload_smoke.sh docs/CAPCXL_WORKLOADS_COMPILER.md
@@ -1460,7 +1460,7 @@ git commit -m "feat: LD_PRELOAD interposition smoke test and malloc ABI docs"
 **Files:**
 - Modify: `rtl/capcxl_pkg.sv`
 
-- [ ] **Step 1: Apply the package changes**
+- [x] **Step 1: Apply the package changes**
 
 In `rtl/capcxl_pkg.sv`:
 
@@ -1501,12 +1501,12 @@ In `rtl/capcxl_pkg.sv`:
   localparam int MMIO_META_CFG      = 32'h0000_0320;  // bit0: tag_miss_pass
 ```
 
-- [ ] **Step 2: Confirm the structural test narrows its failures**
+- [x] **Step 2: Confirm the structural test narrows its failures**
 
 Run: `python3 tools/test_capcxl_malloc_contract.py PkgContract -v 2>&1 | tail -8`
 Expected: `PkgContract` OK; `CeuContract` still failing (the CEU does not yet use the table).
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add rtl/capcxl_pkg.sv
@@ -1521,7 +1521,7 @@ git commit -m "feat(rtl): 64-entry token-indexed shadow file and meta tag table 
 - Create: `rtl/tb/tb_capcxl_ceu_meta.sv`
 - Modify: `rtl/capability_extension_unit.sv`
 
-- [ ] **Step 1: Write the testbench (failing)**
+- [x] **Step 1: Write the testbench (failing)**
 
 `rtl/tb/tb_capcxl_ceu_meta.sv`:
 
@@ -1716,7 +1716,7 @@ endmodule
 Delete the `program_meta` task stub entirely (it is unused; steps 3, 8
 and 9 issue their doorbells inline).
 
-- [ ] **Step 2: Run the TB and confirm it fails**
+- [x] **Step 2: Run the TB and confirm it fails**
 
 Run:
 ```bash
@@ -1728,7 +1728,7 @@ verilator --binary --timing -Wall -Wno-fatal --Mdir /tmp/capcxl-ceu-meta-test \
 Expected: compile OK, simulation FAILs (`meta bounds violation faults`
 fails — the current CEU has no tag table), rc=1.
 
-- [ ] **Step 3: Implement the CEU changes**
+- [x] **Step 3: Implement the CEU changes**
 
 In `rtl/capability_extension_unit.sv`:
 
@@ -1882,18 +1882,18 @@ lookup:
           MMIO_META_BOUND[15:0]: avmm_readdata <= mmio_meta_bound;
 ```
 
-- [ ] **Step 4: Run the TB to green**
+- [x] **Step 4: Run the TB to green**
 
 Run the same verilator command as Step 2.
 Expected: all `[PASS]` lines, final `PASS: capcxl_ceu_meta`, rc=0.
 
-- [ ] **Step 5: Run the structural contract**
+- [x] **Step 5: Run the structural contract**
 
 Run: `python3 tools/test_capcxl_malloc_contract.py 2>&1 | tail -4`
 Expected: all suites OK (the C-suite nm export test needs the Task 3
 build artifacts, which exist by now).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add rtl/tb/tb_capcxl_ceu_meta.sv rtl/capability_extension_unit.sv
@@ -1907,7 +1907,7 @@ git commit -m "feat(rtl): CEU per-object metadata tag table with MMIO doorbells"
 **Files:**
 - Verify: all of the above.
 
-- [ ] **Step 1: Run every suite**
+- [x] **Step 1: Run every suite**
 
 ```bash
 make -C sw/runtime check
@@ -1921,7 +1921,7 @@ git diff --check
 ```
 Expected: every suite `OK` / `PASS`, `git diff --check` silent.
 
-- [ ] **Step 2: Quartus analysis-and-elaboration gate**
+- [x] **Step 2: Quartus analysis-and-elaboration gate**
 
 ```bash
 cat > /tmp/capcxl_ae.tcl <<'EOF'
@@ -1940,7 +1940,7 @@ LM_LICENSE_FILE=/opt/altera_pro/25.1/lic_qsim_24_any.dat \
 ```
 Expected: `ANALYSIS_AND_ELABORATION OK`, 0 errors.
 
-- [ ] **Step 3: Restore incidental Quartus churn and commit**
+- [x] **Step 3: Restore incidental Quartus churn and commit**
 
 ```bash
 git checkout -- serv_req_info.txt 2>/dev/null || true
@@ -1949,7 +1949,7 @@ git commit -m "feat: complete malloc ABI + CEU metadata reservation integration"
   || echo "nothing to commit"
 ```
 
-- [ ] **Step 4: Report without re-fitting the FPGA**
+- [x] **Step 4: Report without re-fitting the FPGA**
 
 Do NOT run a full Quartus fit (spec section 2): the Aug 5 seed-5 SOF
 remains the programming artifact until a separate timing-closure
