@@ -93,7 +93,10 @@ class CeuContract(unittest.TestCase):
 
     def test_shadow_lookup_is_token_indexed(self):
         self.assertIn("shadow_reg_file[s1_token]", self.text)
-        self.assertNotIn("for (int i = 0; i < SHADOW_REG_COUNT; i++)", self.text)
+        # The old CAM iterated entries matching on token; the reset
+        # loop legitimately iterates SHADOW_REG_COUNT, so ban the CAM's
+        # match expression specifically.
+        self.assertNotIn("shadow_reg_file[i].token == s1_token", self.text)
 
     def test_meta_table_present(self):
         # Implemented as parallel 64-bit word arrays (Verilator 5.028
