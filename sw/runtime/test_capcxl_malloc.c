@@ -19,7 +19,6 @@
 #include <unistd.h>
 
 #include "capcxl_malloc.h"
-#include "capcxl_internal.h"
 #include "capcxl_runtime.h"
 
 static int failures;
@@ -204,12 +203,13 @@ static void test_aligned_family(void)
 
 static void test_exhaustion_falls_back_to_libc(void)
 {
-	/* Tiny arena configured via env in main(): a huge request must
-	 * still succeed via the libc fallback. */
-	void *big = malloc(4u << 20);
+	/* A request far larger than the configured arena (whatever its
+	 * size) must still succeed via the libc fallback. */
+	size_t huge = 256UL << 20;
+	void *big = malloc(huge);
 
 	CHECK(big != NULL);
-	memset(big, 1, 4u << 20);
+	memset(big, 1, huge);
 	free(big);
 }
 
@@ -275,7 +275,15 @@ int main(void)
 	setenv("CAPCXL_FAKE_HDM", "1", 1);	/* tag fallback arena */
 	setenv("CAPCXL_ARENA_BYTES", "1048576", 1);
 	setenv("CAPCXL_TAG_MIN", "4096", 1);
-	setenv("CAPCXL_NO_AUTO_INIT", "1", 1);
+
+	/* The load-time constructor already initialized the runtime
+	 * without the fake BAR; reset so init picks up the env above. */
+	__capcxl_runtime_fini();
+
+	/* Unbuffered stdout: the first buffered printf would allocate an
+	 * 8KB stdio buffer through the engine, tagging it and racing the
+	 * doorbell observations below. */
+	setvbuf(stdout, NULL, _IONBF, 0);
 
 	if (__capcxl_runtime_init() != 0) {
 		out("runtime init failed\n");

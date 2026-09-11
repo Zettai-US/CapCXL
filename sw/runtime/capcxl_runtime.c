@@ -2,6 +2,8 @@
 #define _GNU_SOURCE
 
 #include "capcxl_runtime.h"
+#include "capcxl_internal.h"
+#include "capcxl_malloc.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -44,7 +46,7 @@
 #define CAPCXL_DEFAULT_PF0_BDF   "0000:15:00.0"
 #define CAPCXL_DEFAULT_MMIO_PATH "/sys/bus/pci/devices/" CAPCXL_DEFAULT_PF0_BDF "/resource0"
 #define CAPCXL_DEFAULT_BAR_SIZE  (64u * 1024u)
-#define CAPCXL_MAX_SHADOW        16u
+#define CAPCXL_MAX_SHADOW        64u
 #define CAPCXL_MAX_REGIONS       4096u
 
 #define MMIO_CEU_CMD        0x0000u
@@ -407,7 +409,7 @@ static void revoke_token_locked(uint8_t lam, uint8_t shadow)
         return;
 
     mmio_write64(MMIO_CEU_TOKEN_IN, lam);
-    mmio_write64(MMIO_CEU_ADDR_IN, ((uint64_t)shadow & 0xfu) << 4);
+    mmio_write64(MMIO_CEU_ADDR_IN, ((uint64_t)shadow & 0xffu) << 4);
     mmio_write64(MMIO_CEU_CMD, CEU_CMD_REVOKE);
 }
 
@@ -463,7 +465,7 @@ void *__capcxl_register_region(void *ptr, size_t size, uint32_t perms)
         lam = (uint8_t)((token ^ g_capcxl.key) & CAPCXL_TOKEN_MASK);
     }
 
-    shadow = (uint8_t)(g_capcxl.next_shadow++ % CAPCXL_MAX_SHADOW);
+    shadow = token;
     slot = allocate_region_slot_locked();
     slot->raw = raw;
     slot->size = size;
@@ -534,12 +536,70 @@ int __capcxl_runtime_stats(capcxl_runtime_stats_t *stats)
     stats->amx_enabled = g_capcxl.amx_enabled;
     stats->active_regions = active;
     stats->shadow_slots = CAPCXL_MAX_SHADOW;
+    stats->tagged_regions = capcxl_malloc_tagged_count();
     if (g_capcxl.hw_enabled) {
         stats->ceu_status = mmio_read64(MMIO_CEU_STATUS);
         stats->fault_info = mmio_read64(MMIO_FAULT_INFO);
     }
     pthread_mutex_unlock(&g_capcxl.lock);
     return 0;
+}
+
+/* --- internal engine interface (capcxl_internal.h) ------------------- */
+
+int __capcxl_hw_enabled(void)
+{
+    return g_capcxl.hw_enabled;
+}
+
+uint8_t __capcxl_hw_key(void)
+{
+    return g_capcxl.key;
+}
+
+uint8_t __capcxl_hw_token_alloc(void)
+{
+    uint8_t token;
+
+    pthread_mutex_lock(&g_capcxl.lock);
+    token = allocate_token_locked();
+    pthread_mutex_unlock(&g_capcxl.lock);
+    return token;
+}
+
+void __capcxl_hw_token_free(uint8_t token)
+{
+    /* revoke_token_locked XORs TOKEN_IN with the key, so hand it the
+     * LAM value to revoke the token itself. */
+    uint8_t lam = (uint8_t)(token ^ g_capcxl.key);
+
+    pthread_mutex_lock(&g_capcxl.lock);
+    revoke_token_locked(lam, token);
+    pthread_mutex_unlock(&g_capcxl.lock);
+}
+
+int __capcxl_hw_program_meta(uint32_t idx, uint64_t page, uint64_t base,
+                             uint64_t bound, uint8_t token, uint8_t perms)
+{
+    if (!g_capcxl.hw_enabled)
+        return 0;
+
+    mmio_write64(CAPCXL_MMIO_META_PAGE, page);
+    mmio_write64(CAPCXL_MMIO_META_BASE, base);
+    mmio_write64(CAPCXL_MMIO_META_BOUND, bound);
+    mmio_write64(CAPCXL_MMIO_META_CTRL,
+                 CAPCXL_META_CTRL(idx, 1, perms & 0x7u, token));
+
+    uint64_t sts = mmio_read64(MMIO_CEU_STATUS) & 0xfu;
+
+    return (sts == CEU_STS_OK) ? 0 : -1;
+}
+
+void __capcxl_hw_clear_meta(uint32_t idx)
+{
+    if (!g_capcxl.hw_enabled)
+        return;
+    mmio_write64(CAPCXL_MMIO_META_CTRL, CAPCXL_META_CTRL(idx, 0, 0, 0));
 }
 
 __attribute__((constructor))

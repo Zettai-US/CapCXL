@@ -30,6 +30,7 @@ typedef struct capcxl_runtime_stats {
     uint64_t fault_info;
     uint32_t active_regions;
     uint32_t shadow_slots;
+    unsigned long tagged_regions;
 } capcxl_runtime_stats_t;
 
 int __capcxl_runtime_init(void);
