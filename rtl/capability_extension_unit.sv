@@ -197,25 +197,55 @@ module capability_extension_unit
   logic shadow_bounds_ok;
   logic shadow_perms_ok;
 
+  // Token-indexed shadow lookup: the entry address IS the token, so
+  // every live token owns a dedicated slot (no CAM, no collisions).
+  shadow_reg_entry_t shadow_entry;
+
   always_comb begin
-    shadow_token_match = 1'b0;
-    shadow_bounds_ok   = 1'b0;
-    shadow_perms_ok    = 1'b0;
+    shadow_entry       = shadow_reg_file[s1_token];
+    shadow_token_match = shadow_entry.valid && shadow_entry.cbit;
+    shadow_bounds_ok   = shadow_token_match &&
+                         (s1_real_addr >= shadow_entry.base) &&
+                         (s1_real_addr <  shadow_entry.bound);
+    shadow_perms_ok    = shadow_bounds_ok &&
+                         |(s1_access_type & shadow_entry.perms);
+  end
 
-    for (int i = 0; i < SHADOW_REG_COUNT; i++) begin
-      if (shadow_reg_file[i].valid &&
-          shadow_reg_file[i].cbit &&
-          shadow_reg_file[i].token == s1_token) begin
-        shadow_token_match = 1'b1;
+  //--------------------------------------------------------------------------
+  // Metadata tag table (CHERI metadata reservation)
+  // Three parallel 64-bit words per entry (BRAM-friendly):
+  //   ctrl word: [0] valid, [3:1] perms, [9:4] token, [63:12] page_base
+  //--------------------------------------------------------------------------
+  logic [63:0] meta_obj_base  [META_TABLE_DEPTH];
+  logic [63:0] meta_obj_bound [META_TABLE_DEPTH];
+  logic [63:0] meta_ctrl      [META_TABLE_DEPTH];
+  logic        tag_miss_pass;       // reset 1: miss falls through to shadow
+  logic [63:0] mmio_meta_page;
+  logic [63:0] mmio_meta_base;
+  logic [63:0] mmio_meta_bound;
 
-        if (s1_real_addr >= shadow_reg_file[i].base &&
-            s1_real_addr <  shadow_reg_file[i].bound) begin
-          shadow_bounds_ok = 1'b1;
-          if (|(s1_access_type & shadow_reg_file[i].perms))
-            shadow_perms_ok = 1'b1;
-        end
-      end
-    end
+  function automatic logic [META_IDX_WIDTH-1:0] meta_hash(
+    input logic [PHYS_ADDR_WIDTH-1:0] addr
+  );
+    meta_hash = addr[51:40] ^ addr[39:28] ^ addr[27:16];
+  endfunction
+
+  wire [META_IDX_WIDTH-1:0] meta_idx = meta_hash(s1_real_addr);
+
+  logic [63:0] meta_ctrl_word;
+  logic        meta_hit;
+  logic        meta_token_ok;
+  logic        meta_bounds_ok;
+  logic        meta_perms_ok;
+
+  always_comb begin
+    meta_ctrl_word = meta_ctrl[meta_idx];
+    meta_hit       = meta_ctrl_word[0] &&
+                     (meta_ctrl_word[63:12] == s1_real_addr[63:12]);
+    meta_token_ok  = (meta_ctrl_word[9:4] == s1_token);
+    meta_bounds_ok = (s1_real_addr >= meta_obj_base[meta_idx]) &&
+                     (s1_real_addr <  meta_obj_bound[meta_idx]);
+    meta_perms_ok  = |(s1_access_type & meta_ctrl_word[3:1]);
   end
 
   // Output logic
@@ -249,6 +279,18 @@ module capability_extension_unit
       end else if (!shadow_perms_ok) begin
         current_fault  = 1'b1;
         current_status = CEU_STS_PERM;
+      end else if (meta_hit && !meta_token_ok) begin
+        current_fault  = 1'b1;
+        current_status = CEU_STS_FAULT;
+      end else if (meta_hit && !meta_bounds_ok) begin
+        current_fault  = 1'b1;
+        current_status = CEU_STS_BOUNDS;
+      end else if (meta_hit && !meta_perms_ok) begin
+        current_fault  = 1'b1;
+        current_status = CEU_STS_PERM;
+      end else if (!meta_hit && !tag_miss_pass) begin
+        current_fault  = 1'b1;
+        current_status = CEU_STS_FAULT;
       end else begin
         rsp_addr[CBIT_POS] = 1'b1;
       end
@@ -304,6 +346,10 @@ module capability_extension_unit
           MMIO_FAULT_ADDR[15:0]:    avmm_readdata <= fault_capture_addr;
           MMIO_FAULT_INFO[15:0]:    avmm_readdata <= {28'b0, fault_count, fault_capture_reason};
           MMIO_REVOKE_BITMAP[15:0]: avmm_readdata <= {{(64-REVOKE_BITMAP_DEPTH){1'b0}}, revoke_bitmap};
+          MMIO_META_CFG[15:0]:   avmm_readdata <= {63'b0, tag_miss_pass};
+          MMIO_META_PAGE[15:0]:  avmm_readdata <= mmio_meta_page;
+          MMIO_META_BASE[15:0]:  avmm_readdata <= mmio_meta_base;
+          MMIO_META_BOUND[15:0]: avmm_readdata <= mmio_meta_bound;
           default: begin
             // Shadow register reads
             if (int'(avmm_address) >= MMIO_SHADOW_BASE &&
@@ -345,6 +391,15 @@ module capability_extension_unit
       for (int i = 0; i < SHADOW_REG_COUNT; i++) begin
         shadow_reg_file[i] <= '0;
       end
+      for (int i = 0; i < META_TABLE_DEPTH; i++) begin
+        meta_obj_base[i]  <= '0;
+        meta_obj_bound[i] <= '0;
+        meta_ctrl[i]      <= '0;
+      end
+      tag_miss_pass   <= 1'b1;
+      mmio_meta_page  <= '0;
+      mmio_meta_base  <= '0;
+      mmio_meta_bound <= '0;
     end else if (spdm_key_valid && !spdm_key_loaded) begin
       // SPDM key provisioning: auto-load when KEY_EXCHANGE completes
       xor_secret_key  <= spdm_derived_key;
@@ -411,8 +466,8 @@ module capability_extension_unit
                 revoke_bitmap[revoke_token] <= 1'b1;
               end
               // Also invalidate matching shadow register if index provided
-              if (int'(mmio_addr_in[7:4]) < SHADOW_REG_COUNT) begin
-                automatic int idx = int'(mmio_addr_in[7:4]);
+              if (int'(mmio_addr_in[11:4]) < SHADOW_REG_COUNT) begin
+                automatic int idx = int'(mmio_addr_in[11:4]);
                 shadow_reg_file[idx].valid <= 1'b0;
               end
               mmio_status_reg <= {60'b0, CEU_STS_OK};
@@ -426,6 +481,21 @@ module capability_extension_unit
         MMIO_CEU_ADDR_IN[15:0]:   mmio_addr_in   <= avmm_writedata;
         MMIO_CEU_ADDR_OUT[15:0]:  mmio_addr_out  <= avmm_writedata;
         MMIO_REVOKE_BITMAP[15:0]: revoke_bitmap   <= avmm_writedata[REVOKE_BITMAP_DEPTH-1:0];
+        MMIO_META_PAGE[15:0]:  mmio_meta_page  <= avmm_writedata;
+        MMIO_META_BASE[15:0]:  mmio_meta_base  <= avmm_writedata;
+        MMIO_META_BOUND[15:0]: mmio_meta_bound <= avmm_writedata;
+        MMIO_META_CTRL[15:0]: begin
+          automatic int idx = int'(avmm_writedata[META_IDX_WIDTH-1:0]);
+          meta_obj_base[idx]  <= mmio_meta_base;
+          meta_obj_bound[idx] <= mmio_meta_bound;
+          meta_ctrl[idx]      <= {mmio_meta_page[63:12],
+                                  2'b00,
+                                  avmm_writedata[29:24],
+                                  avmm_writedata[18:16],
+                                  avmm_writedata[15]};
+          mmio_status_reg <= {60'b0, CEU_STS_OK};
+        end
+        MMIO_META_CFG[15:0]:   tag_miss_pass <= avmm_writedata[0];
         default: begin
           // Direct shadow register writes via MMIO
           if (int'(avmm_address) >= MMIO_SHADOW_BASE &&

@@ -96,7 +96,11 @@ class CeuContract(unittest.TestCase):
         self.assertNotIn("for (int i = 0; i < SHADOW_REG_COUNT; i++)", self.text)
 
     def test_meta_table_present(self):
-        self.assertIn("meta_entry_t meta_table [META_TABLE_DEPTH]", self.text)
+        # Implemented as parallel 64-bit word arrays (Verilator 5.028
+        # cannot compile NBAs to wide-struct arrays; this is also the
+        # BRAM-friendly shape).
+        self.assertIn("meta_ctrl      [META_TABLE_DEPTH]", self.text)
+        self.assertIn("meta_obj_base  [META_TABLE_DEPTH]", self.text)
         self.assertIn("tag_miss_pass", self.text)
 
     def test_meta_doorbells_wired(self):
