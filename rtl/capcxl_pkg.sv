@@ -16,8 +16,12 @@ package capcxl_pkg;
   localparam int REAL_VA_WIDTH     = 57;  // Real VA is untouched below LAM
 
   // Shadow register parameters
-  localparam int SHADOW_REG_COUNT  = 16;  // Number of shadow register pairs
+  localparam int SHADOW_REG_COUNT  = 64;  // token-indexed: entry address = token
   localparam int SHADOW_REG_WIDTH  = 64;
+
+  // Per-object metadata tag table (CHERI metadata reservation)
+  localparam int META_TABLE_DEPTH  = 4096;
+  localparam int META_IDX_WIDTH    = $clog2(META_TABLE_DEPTH); // 12
 
   // CEU XOR key width
   localparam int XOR_KEY_WIDTH     = CAP_TOKEN_WIDTH;
@@ -47,6 +51,17 @@ package capcxl_pkg;
     logic                       cbit;   // The CHERI-style C-bit
     logic                       valid;
   } shadow_reg_entry_t;
+
+  // Metadata tag table entry: per-object capability metadata reserved
+  // in hardware, indexed by XOR-fold hash of the 4KB page number.
+  typedef struct packed {
+    logic [PHYS_ADDR_WIDTH-1:0]  obj_base;
+    logic [PHYS_ADDR_WIDTH-1:0]  obj_bound;
+    logic [PHYS_ADDR_WIDTH-1:12] page_base; // 4KB page number
+    logic [CAP_TOKEN_WIDTH-1:0]  token;
+    logic [2:0]                  perms;
+    logic                        valid;
+  } meta_entry_t;
 
   // CEU command for MMIO doorbell interface
   typedef enum logic [3:0] {
@@ -98,6 +113,11 @@ package capcxl_pkg;
   localparam int MMIO_FAULT_INFO    = 32'h0000_0040;  // Last fault reason + count
   localparam int MMIO_REVOKE_BITMAP = 32'h0000_0080;  // Revocation bitmap base (8 bytes = 64 bits)
   localparam int MMIO_SHADOW_BASE   = 32'h0000_0100;  // Shadow regs start here
+  localparam int MMIO_META_PAGE     = 32'h0000_0300;  // meta doorbell: page
+  localparam int MMIO_META_BASE     = 32'h0000_0308;  // meta doorbell: obj base
+  localparam int MMIO_META_BOUND    = 32'h0000_0310;  // meta doorbell: obj bound
+  localparam int MMIO_META_CTRL     = 32'h0000_0318;  // meta doorbell: commit
+  localparam int MMIO_META_CFG      = 32'h0000_0320;  // bit0: tag_miss_pass
   localparam int MMIO_SAT_BASE      = 32'h0000_1000;  // SAT table starts here
 
 endpackage
