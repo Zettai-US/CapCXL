@@ -156,6 +156,17 @@ static void hash_release_locked(uint32_t h)
     g.hash_used[h >> 3] &= (uint8_t)~(1u << (h & 7u));
 }
 
+/* Membership test that never dereferences p: pointers outside the
+ * arena belong to libc (allocated pre-preload by ld.so, or by the
+ * exhaustion fallback) and must not have their header probed. */
+static int in_arena(void *p)
+{
+    uintptr_t a = (uintptr_t)p;
+
+    return g.arena_base && a >= (uintptr_t)g.arena_base &&
+           a < (uintptr_t)g.arena_base + g.arena_bump;
+}
+
 static void engine_init_locked(void)
 {
     size_t want = env_sz("CAPCXL_ARENA_BYTES", 64ul << 20);
@@ -315,22 +326,31 @@ static void *eng_malloc_aligned(size_t n, size_t align)
         void *raw = g.small_free[sc];
 
         if (raw) {
-            g.small_free[sc] = *(void **)raw;
+            g.small_free[sc] =
+                (void *)(uintptr_t)((capcxl_chunk_header_t *)raw)
+                    ->block_base;
         } else {
             raw = arena_take_pages_locked(SLAB_PAGES);
             if (raw) {
                 for (size_t off = stride;
                      off + stride <= SLAB_PAGES * PAGE_SIZE;
                      off += stride) {
-                    void *slot = (uint8_t *)raw + off;
+                    capcxl_chunk_header_t *slot =
+                        (capcxl_chunk_header_t *)((uint8_t *)raw + off);
 
-                    *(void **)slot = g.small_free[sc];
+                    slot->block_base = (uint64_t)(uintptr_t)g.small_free[sc];
                     g.small_free[sc] = slot;
                 }
             }
         }
-        if (raw)
+        if (raw) {
             ret = chunk_setup(raw, n, 0, 0, 0, 0);
+        } else {
+            /* Arena too small even for a slab: libc fallback. */
+            ret = fail_closed() ? NULL : __libc_malloc(n);
+            if (!ret)
+                errno = ENOMEM;
+        }
         pthread_mutex_unlock(&g.lock);
         return ret;
     }
@@ -392,6 +412,16 @@ static void eng_free(void *p)
 
     if (!p)
         return;
+
+    if (!g.initialized)
+        engine_init_locked();
+    if (g.passthrough || !in_arena(p)) {
+        /* predates the engine, came from the libc fallback, or was
+         * allocated by ld.so/libc internals: never probe its header */
+        __libc_free(p);
+        return;
+    }
+
     h = (capcxl_chunk_header_t *)((uint8_t *)p -
                                   sizeof(capcxl_chunk_header_t));
 
@@ -400,13 +430,6 @@ static void eng_free(void *p)
         return;
     }
     if (h->magic != CHUNK_MAGIC) {
-        __libc_free(p); /* predates the engine or came from libc */
-        return;
-    }
-
-    if (!g.initialized)
-        engine_init_locked();
-    if (g.passthrough) {
         __libc_free(p);
         return;
     }
@@ -436,7 +459,7 @@ static void eng_free(void *p)
         size_t sc = class_of(n);
 
         h->magic = CHUNK_MAGIC;
-        *(void **)h = g.small_free[sc];
+        h->block_base = (uint64_t)(uintptr_t)g.small_free[sc];
         g.small_free[sc] = h;
     } else {
         arena_give_pages_locked((void *)(uintptr_t)h->block_base,
@@ -455,6 +478,11 @@ static void *eng_realloc(void *p, size_t n)
         eng_free(p);
         return eng_malloc_aligned(1, 16);
     }
+
+    if (!g.initialized)
+        engine_init_locked();
+    if (g.passthrough || !in_arena(p))
+        return __libc_realloc(p, n);
 
     h = (capcxl_chunk_header_t *)((uint8_t *)p -
                                   sizeof(capcxl_chunk_header_t));
@@ -561,12 +589,14 @@ size_t malloc_usable_size(void *ptr)
 {
     if (!ptr)
         return 0;
+    if (!in_arena(ptr))
+        return 0; /* libc-owned: glibc keeps this private */
     capcxl_chunk_header_t *h =
         (capcxl_chunk_header_t *)((uint8_t *)ptr -
                                   sizeof(capcxl_chunk_header_t));
 
     if (h->magic != CHUNK_MAGIC && h->magic != CHUNK_MAGIC_FREED)
-        return 0; /* foreign pointer */
+        return 0;
     return h->size;
 }
 

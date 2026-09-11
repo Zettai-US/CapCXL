@@ -123,3 +123,40 @@ CAPCXL_AMX=1 workloads/run_capcxl_workload.sh /src/llama.cpp/build-capcxl-amx/bi
 - The runtime defaults to untagged pointers unless LAM is enabled or `CAPCXL_FORCE_TAGS=1` is set.
 - The hardware enforcement path requires LAM for CXL requests; use `CAPCXL_ENABLE_LAM=1` for real CXL runs.
 - Redis and Memcached are straightforward. MongoDB has a large SCons build and may need project-specific allocator flags. AMX LLM inference depends on the backend actually emitting AMX kernels; the script enables AMX compiler flags and runtime tile permission.
+
+## malloc ABI Over the HDM Arena
+
+`libcapcxl_malloc.so` (built in `sw/runtime/`) implements the full libc
+allocation surface (`malloc`, `calloc`, `realloc`, `free`,
+`aligned_alloc`, `posix_memalign`, `memalign`, `valloc`, `pvalloc`,
+`malloc_usable_size`) over an arena served from the CXL device memory
+window (`CAPCXL_DAX_PATH`, default `/dev/dax0.0`; anonymous fallback
+with `CAPCXL_MALLOC=dram`).
+
+Every allocation carries a header outside the returned bounds (CHERI
+convention). Tagged allocations (`malloc` blocks >= `CAPCXL_TAG_MIN`,
+default 4096) additionally reserve a CEU metadata tag-table entry
+(base/bound/token/perms) via MMIO before the pointer is returned, and
+clear it on free - the same convention as CHERI hardware tag storage.
+Tagged objects each own dedicated 4KB arena pages so their tag-table
+hash indices never collide; up to 63 objects can be concurrently
+tagged (6-bit LAM token budget), after which allocations continue
+untagged (or fail with `CAPCXL_REQUIRE=1`).
+
+Interpose any binary:
+
+    LD_PRELOAD=$PWD/build/capcxl-runtime/libcapcxl_malloc.so ./workload
+
+Foreign pointers (allocated before the preload, by ld.so/libc
+internals, or by the exhaustion fallback) are detected by arena
+membership - their headers are never probed - and forwarded to libc.
+
+Env knobs: `CAPCXL_MALLOC=off|dram` (disable / host-DRAM arena),
+`CAPCXL_ARENA_BYTES`, `CAPCXL_DAX_PATH`, `CAPCXL_TAG_MIN`,
+`CAPCXL_FAKE_HDM=1` (tag the fallback arena so the doorbell protocol
+is testable without a devdax device), `CAPCXL_REQUIRE=1` (fail closed
+on exhaustion/tagging failure).
+
+Host-side conformance: `make -C sw/runtime check`. The CEU RTL side
+has its own testbench (`rtl/tb/tb_capcxl_ceu_meta.sv`), run via
+`python3 tools/test_capcxl_malloc_contract.py`.
