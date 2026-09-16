@@ -421,17 +421,27 @@ module capcxl_g5x8x2_top
   // Publishing a nonzero value creates an early DVSEC range before the host
   // programs the component HDM decoder, which can fault during firmware boot.
   assign mc2ip_memsize        = 64'b0;
-  // Port 0 is a Type 2 SRAM target, so it does not depend on EMIF calibration.
   // Status bits are {ram_init_done, pll_locked, reset_done, cal_success, cal_fail}.
+`ifdef CAPCXL_TYPE3_MEMORY_ONLY
+  // Both HDM slices terminate in IA780 DDR and report their real EMIF status.
+  assign mc2ip_0_sr_status    = mc2ip_0_sr_status_unused;
+`else
+  // Port 0 is a Type 2 SRAM target, so it does not depend on EMIF calibration.
   assign mc2ip_0_sr_status    = 5'b11110;
+`endif
   assign cafu2ip_quiesce_ack  = ip2cafu_quiesce_req; // Immediate ack
 
   // Current hard IP exposes one x16 CXL link status. Keep both exported status
   // bits tied to it until real dual-endpoint IP provides per-link status.
   assign p0_link_up           = pll_lock & cxl_warm_rst_n;
   assign p1_link_up           = pll_lock & cxl_warm_rst_n;
+`ifdef CAPCXL_TYPE3_MEMORY_ONLY
+  assign spdm_state_out       = 4'b0;
+  assign spdm_session_active  = 1'b0;
+`else
   assign spdm_state_out       = spdm_state;
   assign spdm_session_active  = spdm_session_established;
+`endif
 
   capcxl_reset_sync u_capcxl_reset_sync (
     .clk                   (ip2hdm_clk),
@@ -1527,6 +1537,7 @@ module capcxl_g5x8x2_top
     .sat_waitrequest        (1'b0)
   );
 
+`ifndef CAPCXL_TYPE3_MEMORY_ONLY
   //==========================================================================
   // Port 0: CEU Interceptor (Capability Token Verification)
   //==========================================================================
@@ -1894,13 +1905,122 @@ module capcxl_g5x8x2_top
     .spdm_state             (spdm_state),
     .spdm_error             (spdm_error)
   );
+`else
+  // Pure Type-3 memory mode: both CXL HDM slices connect directly to the two
+  // IA780 DDR channels. No CEU, SAT, on-chip SRAM, or SPDM block is in the
+  // memory data path.
+  assign mc0_awvalid = ip2hdm0_awvalid;
+  assign mc0_awid = ip2hdm0_awid;
+  assign mc0_awaddr = ip2hdm0_awaddr;
+  assign mc0_awlen = ip2hdm0_awlen;
+  assign mc0_awregion = ip2hdm0_awregion;
+  assign mc0_awuser = ip2hdm0_awuser;
+  assign mc0_awsize = ip2hdm0_awsize;
+  assign mc0_awburst = ip2hdm0_awburst;
+  assign mc0_awprot = ip2hdm0_awprot;
+  assign mc0_awqos = ip2hdm0_awqos;
+  assign mc0_awcache = ip2hdm0_awcache;
+  assign mc0_awlock = ip2hdm0_awlock;
+  assign hdm2ip0_awready = mc0_awready;
+  assign mc0_wvalid = ip2hdm0_wvalid;
+  assign mc0_wdata = ip2hdm0_wdata;
+  assign mc0_wstrb = ip2hdm0_wstrb;
+  assign mc0_wlast = ip2hdm0_wlast;
+  assign mc0_wuser = ip2hdm0_wuser;
+  assign hdm2ip0_wready = mc0_wready;
+  assign hdm2ip0_bvalid = mc0_bvalid;
+  assign hdm2ip0_bid = mc0_bid;
+  assign hdm2ip0_buser = mc0_buser;
+  assign hdm2ip0_bresp = mc0_bresp;
+  assign mc0_bready = ip2hdm0_bready;
+  assign mc0_arvalid = ip2hdm0_arvalid;
+  assign mc0_arid = ip2hdm0_arid;
+  assign mc0_araddr = ip2hdm0_araddr;
+  assign mc0_arlen = ip2hdm0_arlen;
+  assign mc0_arregion = ip2hdm0_arregion;
+  assign mc0_aruser = ip2hdm0_aruser;
+  assign mc0_arsize = ip2hdm0_arsize;
+  assign mc0_arburst = ip2hdm0_arburst;
+  assign mc0_arprot = ip2hdm0_arprot;
+  assign mc0_arqos = ip2hdm0_arqos;
+  assign mc0_arcache = ip2hdm0_arcache;
+  assign mc0_arlock = ip2hdm0_arlock;
+  assign hdm2ip0_arready = mc0_arready;
+  assign hdm2ip0_rvalid = mc0_rvalid;
+  assign hdm2ip0_rlast = mc0_rlast;
+  assign hdm2ip0_rid = mc0_rid;
+  assign hdm2ip0_rdata = mc0_rdata;
+  assign hdm2ip0_ruser = mc0_ruser;
+  assign hdm2ip0_rresp = mc0_rresp;
+  assign mc0_rready = ip2hdm0_rready;
+
+  assign mc1_awvalid = ip2hdm1_awvalid;
+  assign mc1_awid = ip2hdm1_awid;
+  assign mc1_awaddr = ip2hdm1_awaddr;
+  assign mc1_awlen = ip2hdm1_awlen;
+  assign mc1_awregion = ip2hdm1_awregion;
+  assign mc1_awuser = ip2hdm1_awuser;
+  assign mc1_awsize = ip2hdm1_awsize;
+  assign mc1_awburst = ip2hdm1_awburst;
+  assign mc1_awprot = ip2hdm1_awprot;
+  assign mc1_awqos = ip2hdm1_awqos;
+  assign mc1_awcache = ip2hdm1_awcache;
+  assign mc1_awlock = ip2hdm1_awlock;
+  assign hdm2ip1_awready = mc1_awready;
+  assign mc1_wvalid = ip2hdm1_wvalid;
+  assign mc1_wdata = ip2hdm1_wdata;
+  assign mc1_wstrb = ip2hdm1_wstrb;
+  assign mc1_wlast = ip2hdm1_wlast;
+  assign mc1_wuser = ip2hdm1_wuser;
+  assign hdm2ip1_wready = mc1_wready;
+  assign hdm2ip1_bvalid = mc1_bvalid;
+  assign hdm2ip1_bid = mc1_bid;
+  assign hdm2ip1_buser = mc1_buser;
+  assign hdm2ip1_bresp = mc1_bresp;
+  assign mc1_bready = ip2hdm1_bready;
+  assign mc1_arvalid = ip2hdm1_arvalid;
+  assign mc1_arid = ip2hdm1_arid;
+  assign mc1_araddr = ip2hdm1_araddr;
+  assign mc1_arlen = ip2hdm1_arlen;
+  assign mc1_arregion = ip2hdm1_arregion;
+  assign mc1_aruser = ip2hdm1_aruser;
+  assign mc1_arsize = ip2hdm1_arsize;
+  assign mc1_arburst = ip2hdm1_arburst;
+  assign mc1_arprot = ip2hdm1_arprot;
+  assign mc1_arqos = ip2hdm1_arqos;
+  assign mc1_arcache = ip2hdm1_arcache;
+  assign mc1_arlock = ip2hdm1_arlock;
+  assign hdm2ip1_arready = mc1_arready;
+  assign hdm2ip1_rvalid = mc1_rvalid;
+  assign hdm2ip1_rlast = mc1_rlast;
+  assign hdm2ip1_rid = mc1_rid;
+  assign hdm2ip1_rdata = mc1_rdata;
+  assign hdm2ip1_ruser = mc1_ruser;
+  assign hdm2ip1_rresp = mc1_rresp;
+  assign mc1_rready = ip2hdm1_rready;
+
+  // Removed security/control blocks return benign completions in memory-only
+  // mode so no hard-IP or BAR-router input is left floating.
+  assign csr2ip_avmm_readdata = 64'b0;
+  assign csr2ip_avmm_readdatavalid = 1'b0;
+  assign csr2ip_avmm_waitrequest = 1'b0;
+  assign ceu_avmm_readdata = 64'b0;
+  assign ceu_avmm_readdatavalid = 1'b0;
+  assign ceu_avmm_waitrequest = 1'b0;
+  assign sat_cfg_readdata = 64'b0;
+  assign sat_cfg_readdatavalid = 1'b0;
+  assign sat_cfg_waitrequest = 1'b0;
+
+  assign p0_fault_irq = 1'b0;
+  assign p1_violation_irq = 1'b0;
+`endif
 
   //==========================================================================
   // DDR Memory Controller (mc_top)
   //==========================================================================
-  // Port 0 Type 2 terminates in on-chip SRAM above. mc_top is kept for the
-  // Port 1 Type 3 memory path; channel 0 is held inactive.
-  // Channel 1: Port 1 Type 3 path after SAT access-control verification.
+  // In memory-only mode, HDM0 maps to channel 0/P0 DDR and HDM1 maps to
+  // channel 1/P1 DDR. The legacy mixed Type-2/Type-3 build still holds
+  // channel 0 inactive and uses channel 1 after SAT access control.
   //
   // mc_top uses packed arrays indexed by [MCTOP_MC_CHANNEL-1:0].
   // The packed order below is {channel 1, channel 0}.
@@ -1951,7 +2071,22 @@ module capcxl_g5x8x2_top
     .mc_sr_status_ipclk                 ({mc2ip_1_sr_status, mc2ip_0_sr_status_unused}),
     .mc_err_cnt_ipclk                   (),
 
-    // Channel 0/1 write address (channel 0 inactive, channel 1 = Type 3)
+    // Channel 0/1 write address
+`ifdef CAPCXL_TYPE3_MEMORY_ONLY
+    .ip2hdm_aximm_awvalid               ({mc1_awvalid,  mc0_awvalid}),
+    .ip2hdm_aximm_awid                  ({mc1_awid,     mc0_awid}),
+    .ip2hdm_aximm_awaddr                ({mc1_awaddr,   mc0_awaddr}),
+    .ip2hdm_aximm_awlen                 ({mc1_awlen,    mc0_awlen}),
+    .ip2hdm_aximm_awregion              ({mc1_awregion, mc0_awregion}),
+    .ip2hdm_aximm_awuser                ({mc1_awuser,   mc0_awuser}),
+    .ip2hdm_aximm_awsize                ({mc1_awsize,   mc0_awsize}),
+    .ip2hdm_aximm_awburst               ({mc1_awburst,  mc0_awburst}),
+    .ip2hdm_aximm_awprot                ({mc1_awprot,   mc0_awprot}),
+    .ip2hdm_aximm_awqos                 ({mc1_awqos,    mc0_awqos}),
+    .ip2hdm_aximm_awcache               ({mc1_awcache,  mc0_awcache}),
+    .ip2hdm_aximm_awlock                ({mc1_awlock,   mc0_awlock}),
+    .hdm2ip_aximm_awready               ({mc1_awready,  mc0_awready}),
+`else
     .ip2hdm_aximm_awvalid               ({mc1_awvalid,  1'b0}),
     .ip2hdm_aximm_awid                  ({mc1_awid,     8'b0}),
     .ip2hdm_aximm_awaddr                ({mc1_awaddr,   52'b0}),
@@ -1965,23 +2100,56 @@ module capcxl_g5x8x2_top
     .ip2hdm_aximm_awcache               ({mc1_awcache,  4'b0}),
     .ip2hdm_aximm_awlock                ({mc1_awlock,   2'b0}),
     .hdm2ip_aximm_awready               ({mc1_awready,  mc0_unused_awready}),
+`endif
 
     // Channel write data
+`ifdef CAPCXL_TYPE3_MEMORY_ONLY
+    .ip2hdm_aximm_wvalid                ({mc1_wvalid,   mc0_wvalid}),
+    .ip2hdm_aximm_wdata                 ({mc1_wdata,    mc0_wdata}),
+    .ip2hdm_aximm_wstrb                 ({mc1_wstrb,    mc0_wstrb}),
+    .ip2hdm_aximm_wlast                 ({mc1_wlast,    mc0_wlast}),
+    .ip2hdm_aximm_wuser                 ({mc1_wuser,    mc0_wuser}),
+    .hdm2ip_aximm_wready                ({mc1_wready,   mc0_wready}),
+`else
     .ip2hdm_aximm_wvalid                ({mc1_wvalid,   1'b0}),
     .ip2hdm_aximm_wdata                 ({mc1_wdata,    512'b0}),
     .ip2hdm_aximm_wstrb                 ({mc1_wstrb,    64'b0}),
     .ip2hdm_aximm_wlast                 ({mc1_wlast,    1'b0}),
     .ip2hdm_aximm_wuser                 ({mc1_wuser,    1'b0}),
     .hdm2ip_aximm_wready                ({mc1_wready,   mc0_unused_wready}),
+`endif
 
     // Channel write response
+`ifdef CAPCXL_TYPE3_MEMORY_ONLY
+    .hdm2ip_aximm_bvalid                ({mc1_bvalid,   mc0_bvalid}),
+    .hdm2ip_aximm_bid                   ({mc1_bid,      mc0_bid}),
+    .hdm2ip_aximm_buser                 ({mc1_buser,    mc0_buser}),
+    .hdm2ip_aximm_bresp                 ({mc1_bresp,    mc0_bresp}),
+    .ip2hdm_aximm_bready                ({mc1_bready,   mc0_bready}),
+`else
     .hdm2ip_aximm_bvalid                ({mc1_bvalid,   mc0_unused_bvalid}),
     .hdm2ip_aximm_bid                   ({mc1_bid,      mc0_unused_bid}),
     .hdm2ip_aximm_buser                 ({mc1_buser,    mc0_unused_buser}),
     .hdm2ip_aximm_bresp                 ({mc1_bresp,    mc0_unused_bresp}),
     .ip2hdm_aximm_bready                ({mc1_bready,   1'b0}),
+`endif
 
     // Channel read address
+`ifdef CAPCXL_TYPE3_MEMORY_ONLY
+    .ip2hdm_aximm_arvalid               ({mc1_arvalid,  mc0_arvalid}),
+    .ip2hdm_aximm_arid                  ({mc1_arid,     mc0_arid}),
+    .ip2hdm_aximm_araddr                ({mc1_araddr,   mc0_araddr}),
+    .ip2hdm_aximm_arlen                 ({mc1_arlen,    mc0_arlen}),
+    .ip2hdm_aximm_arregion              ({mc1_arregion, mc0_arregion}),
+    .ip2hdm_aximm_aruser                ({mc1_aruser,   mc0_aruser}),
+    .ip2hdm_aximm_arsize                ({mc1_arsize,   mc0_arsize}),
+    .ip2hdm_aximm_arburst               ({mc1_arburst,  mc0_arburst}),
+    .ip2hdm_aximm_arprot                ({mc1_arprot,   mc0_arprot}),
+    .ip2hdm_aximm_arqos                 ({mc1_arqos,    mc0_arqos}),
+    .ip2hdm_aximm_arcache               ({mc1_arcache,  mc0_arcache}),
+    .ip2hdm_aximm_arlock                ({mc1_arlock,   mc0_arlock}),
+    .hdm2ip_aximm_arready               ({mc1_arready,  mc0_arready}),
+`else
     .ip2hdm_aximm_arvalid               ({mc1_arvalid,  1'b0}),
     .ip2hdm_aximm_arid                  ({mc1_arid,     8'b0}),
     .ip2hdm_aximm_araddr                ({mc1_araddr,   52'b0}),
@@ -1995,8 +2163,18 @@ module capcxl_g5x8x2_top
     .ip2hdm_aximm_arcache               ({mc1_arcache,  4'b0}),
     .ip2hdm_aximm_arlock                ({mc1_arlock,   2'b0}),
     .hdm2ip_aximm_arready               ({mc1_arready,  mc0_unused_arready}),
+`endif
 
     // Channel read response
+`ifdef CAPCXL_TYPE3_MEMORY_ONLY
+    .hdm2ip_aximm_rvalid                ({mc1_rvalid,   mc0_rvalid}),
+    .hdm2ip_aximm_rlast                 ({mc1_rlast,    mc0_rlast}),
+    .hdm2ip_aximm_rid                   ({mc1_rid,      mc0_rid}),
+    .hdm2ip_aximm_rdata                 ({mc1_rdata,    mc0_rdata}),
+    .hdm2ip_aximm_ruser                 ({mc1_ruser,    mc0_ruser}),
+    .hdm2ip_aximm_rresp                 ({mc1_rresp,    mc0_rresp}),
+    .ip2hdm_aximm_rready                ({mc1_rready,   mc0_rready}),
+`else
     .hdm2ip_aximm_rvalid                ({mc1_rvalid,   mc0_unused_rvalid}),
     .hdm2ip_aximm_rlast                 ({mc1_rlast,    mc0_unused_rlast}),
     .hdm2ip_aximm_rid                   ({mc1_rid,      mc0_unused_rid}),
@@ -2004,6 +2182,7 @@ module capcxl_g5x8x2_top
     .hdm2ip_aximm_ruser                 ({mc1_ruser,    mc0_unused_ruser}),
     .hdm2ip_aximm_rresp                 ({mc1_rresp,    mc0_unused_rresp}),
     .ip2hdm_aximm_rready                ({mc1_rready,   1'b0}),
+`endif
 
     // EMIF interface (from DDR4 EMIF IP)
     .emifclk                            (emifclk),

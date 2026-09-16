@@ -1,0 +1,187 @@
+# ------------------------------------------------------------------------------ #
+# --
+# --      This source code is provided to you (the Licensee) under license
+# --      by BittWare, a Molex Company.  To view or use this source code,
+# --      the Licensee must accept a Software License Agreement (viewable
+# --      at developer.bittware.com), which is commonly provided as a click-
+# --      through license agreement.  The terms of the Software License
+# --      Agreement govern all use and distribution of this file unless an
+# --      alternative superseding license has been executed with BittWare.
+# --      This source code and its derivatives may not be distributed to
+# --      third parties in source code form. Software including or derived
+# --      from this source code, including derivative works thereof created
+# --      by Licensee, may be distributed to third parties with BittWare
+# --      hardware only and in executable form only.
+# --
+# --      The click-through license is available here:
+# --        https://developer.bittware.com/software_license.txt
+# --
+# ------------------------------------------------------------------------------ #
+# --      UNCLASSIFIED//FOR OFFICIAL USE ONLY
+# ------------------------------------------------------------------------------ #
+# -- Title       : IA-780i Golden Top qsf
+# -- Project     : IA-780i
+# ------------------------------------------------------------------------------ #
+# -- Description : QSF for IA-780i Golden Top Project
+# --               Reference project that contains the FPGA pins, associated I/O
+# --               constraints and required Quartus settings
+# ------------------------------------------------------------------------------ #
+# -- Known Issues and Omissions:
+# -- None
+# ------------------------------------------------------------------------------ #
+
+set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 Pro Edition"
+set_global_assignment -name TOP_LEVEL_ENTITY ia780i_golden_top
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files_type3_mem
+set_global_assignment -name NUM_PARALLEL_PROCESSORS 8
+set_global_assignment -name VERILOG_MACRO "CAPCXL_TYPE3_MEMORY_ONLY=1"
+set_global_assignment -name VERILOG_MACRO "IA780I=1"
+set_global_assignment -name SEED 5
+
+# The generated EMIF1 reset state is placed around X259/Y4. Without an anchor
+# assignment the Fitter placed its synchronous reset-release source at X125/Y289,
+# creating a device-spanning recovery path. Keep the path timed and place the
+# vendor-provided SDC anchor with the state that it resets.
+set_instance_assignment -name GLOBAL_SIGNAL OFF -to "u_capcxl|u_emif|GEN_CHAN_COUNT_EMIF_IA780I[1].emif_inst|emif_ddr4|arch|arch_inst|non_hps.core_clks_rsts_inst|reset_sync_pri_sdc_anchor"
+set_location_assignment FF_X259_Y5_N4 -to "u_capcxl|u_emif|GEN_CHAN_COUNT_EMIF_IA780I[1].emif_inst|emif_ddr4|arch|arch_inst|non_hps.core_clks_rsts_inst|reset_sync_pri_sdc_anchor"
+
+source ia780i_device_bbrev1.tcl
+
+# Generic timing/fitter settings from the imported cxl_t3_2slice example design.
+source /root/cxl_mem_expansion_0.3.1/source/ip/agi27dk_q24.3.1/cxl_type3/2slices/cxl_t3_2slice/intel_rtile_cxl_top_1150/synth/cxltyp3ddr_quartus_constraints_ed_dis.tcl
+
+# CapCXL does not instantiate the cardtest QSFPDD ports, so the golden QSFPDD
+# HSSI parameter assignments are intentionally omitted from this revision.
+
+
+# Uncomment/comment for your preferred top level.
+#set_global_assignment -name VHDL_FILE ia780i_golden_top.vhd
+set_global_assignment -name VERILOG_FILE ia780i_golden_top.v
+
+# Reused Type3 CXL.io example-design blocks for UIO default-config/PIO
+# completions. These wrap the imported cxl_t3_2slice user I/O path so the host
+# can receive config/PIO completions during enumeration.
+set_global_assignment -name SEARCH_PATH /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src
+set_global_assignment -name SEARCH_PATH /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused
+set_global_assignment -name SEARCH_PATH /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx
+set_global_assignment -name SEARCH_PATH /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/cxl_pio
+set_global_assignment -name SEARCH_PATH /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/axi_to_avst
+set_global_assignment -name SEARCH_PATH rtl/cxl_pio/generated
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_cxl_pio_parameters.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/avst4to1_ss_rx_core_fifos.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_rx_crd_type.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_rx_hdr_data_fifos.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/cxl_ed_avst_4to1_rx_side.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_dcfifo_pipe_vcd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_rx_crd_check.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_rx_data_fifos.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_scfifo_pipe_vcd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_fifo_vcd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_rx_crd_lmt.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_rx_data_fifos_pipe.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/avst4to1_rx/avst4to1_ss_tlp_hdr_decode.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/pcie_ed_altera_avalon_sc_fifo_1931_vhmcgqy.v
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/pcie_ed_altera_avalon_st_pipeline_stage_1920_zterisq.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/pcie_ed_altera_merlin_burst_adapter_1922_tsepz7q.sv
+set_global_assignment -name VERILOG_FILE rtl/cxl_pio/generated/pcie_ed_altera_merlin_burst_adapter_altera_avalon_st_pipeline_stage_1922_pev47ty.v
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/pcie_ed_altera_merlin_demultiplexer_1921_s5kn7vi.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/pcie_ed_altera_merlin_master_agent_191_mpbm6tq.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/pcie_ed_altera_merlin_master_translator_191_g7h47bq.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/pcie_ed_altera_merlin_multiplexer_1921_5zcdh2i.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/pcie_ed_altera_merlin_multiplexer_1921_zxmqgaq.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/pcie_ed_altera_merlin_router_1921_6kkcoeq.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/pcie_ed_altera_merlin_router_1921_sv2vwxi.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/pcie_ed_altera_merlin_slave_agent_191_ncfkfri.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/pcie_ed_altera_merlin_slave_translator_191_x56fcki.sv
+set_global_assignment -name VERILOG_FILE rtl/cxl_pio/generated/intel_pcie_reset_sync.v
+set_global_assignment -name VERILOG_FILE rtl/cxl_pio/generated/intel_std_synchronizer_nocut.v
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_pcie_bam_v2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_pcie_bam_v2_avmm_intf.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_pcie_bam_v2_avst_intf.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_pcie_bam_v2_cpl.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_pcie_bam_v2_fifos.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_pcie_bam_v2_rw.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_pcie_bam_v2_sch_intf.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_cxl_pio.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_cxl_aer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_cxl_bam_v2_crdt_intf.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_cxl_default_config.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_cxl_pf_checker.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_pcie_bam_v2_hwtcl.sv
+set_global_assignment -name VERILOG_FILE rtl/cxl_pio/generated/pcie_ed_pio0.v
+set_global_assignment -name VERILOG_FILE rtl/cxl_pio/generated/pcie_ed.v
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/capcxl_cxl_pio_ed_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_pio/generated/intel_cxl_tx_crdt_intf.sv
+set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_mem_expansion_0.3.1/source/rtl/cxl_type3_intf/src/ed_reused/axi_to_avst/intel_cxl_tx_tlp_fifos.sv
+
+# CapCXL RTL (package first, then modules, then top)
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capability_extension_unit.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_access_control.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_spdm_engine.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_hdm_interceptor.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_sat_interceptor.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_axi_sram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_type2_accelerator.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_type3_device.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_reset_sync.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_avmm_256to64.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_cxl_io_bridge.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_cafu_avmm_router.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_g5x8x2_top.sv
+# mc_top RTL - packages first
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/ddr_mc_top_common_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/hdm_axi_if_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_ecc_pkg.sv
+# mc_top RTL - modules
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_emif_avmm.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_devmem_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_single_chan_devmem_errors.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_single_chan_cdc_reqfifo.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_single_chan_cdc_reqfifo_ver2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_single_chan_hdm2ip_axi_resp_chans.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_single_chan_ram_init.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_single_chan_ram_init_ver2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_single_chan_rmw_block.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_single_chan_rmw_block_ver2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_single_chan_ecc_req.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_single_chan_hdm_axi_fsm.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_single_chan_avmm_fsm.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_single_chan_avmm_rsp.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_single_chan_ecc_rsp.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/mc_top.sv
+
+# mc_top IP dependencies (EMIF, ECC, FIFOs)
+set_global_assignment -name IP_FILE rtl/mc_top/altecc_enc_dec_ip/altecc_enc_latency0.ip
+set_global_assignment -name IP_FILE rtl/mc_top/altecc_enc_dec_ip/altecc_dec_latency1.ip
+set_global_assignment -name IP_FILE rtl/mc_top/altecc_enc_dec_ip/altecc_dec_latency2.ip
+# IA-780I DDR4 EMIF collateral. The Type 3 PF uses HDM1 -> mc_top channel 1.
+set_global_assignment -name IP_FILE rtl/mc_top/emif_ip/emif_cal_two_ch.ip
+#set_global_assignment -name IP_FILE rtl/mc_top/emif_ip/emif.ip
+# mc_top still instantiates this synchronizer directly; keep the module even
+# while the board-specific EMIF IP is deferred.
+set_global_assignment -name VERILOG_FILE rtl/mc_top/emif_ip/emif/altera_emif_arch_fm_191/synth/altera_std_synchronizer_nocut.v
+set_global_assignment -name IP_FILE rtl/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo.ip
+set_global_assignment -name IP_FILE rtl/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w.ip
+set_global_assignment -name IP_FILE rtl/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w.ip
+set_global_assignment -name IP_FILE rtl/mc_top/sip_quartus_ips/reqfifo_IP/reqfifo.ip
+set_global_assignment -name IP_FILE rtl/mc_top/cdc_fifos/fifo_12b_256w_show_ahead.ip
+
+# CXL example design include header (needed by mc_emif_avmm.sv)
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/cxl_ed_defines.svh.iv
+
+# Define the board-level refclk clock aliases before Quartus reads the imported
+# CXL IP SDCs, which were generated for top-level refclk0/refclk1 ports.
+set_global_assignment -name SDC_FILE constraints/capcxl_refclk_alias.sdc
+set_global_assignment -name SDC_FILE constraints/capcxl_reset_contract.sdc
+
+# CXLx16 two-slice Type-3 endpoint. Both HDM slices map to IA780 DDR.
+set_global_assignment -name QIP_FILE /root/cxl_mem_expansion_0.3.1/source/ip/agi27dk_q24.3.1/cxl_type3/2slices/cxl_t3_2slice/cxl_t3_2slice_noipmeta.qip
+set_global_assignment -name QIP_FILE /root/CIRA/hardware_test_design/common/intel_reset_release/intel_reset_release/intel_reset_release.qip
+set_global_assignment -name QIP_FILE rtl/mc_top/emif_ddr4_gen/emif_ddr4/emif_ddr4.qip
+
+# Search paths for mc_top includes
+set_global_assignment -name SEARCH_PATH rtl/mc_top
+set_global_assignment -name FAMILY "Agilex 7"
+set_global_assignment -name DEVICE AGIB023R18A1E2VR0
