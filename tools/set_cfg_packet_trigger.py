@@ -31,6 +31,10 @@ def configure(signal_set, desired):
         raise ValueError("expected a single basic trigger level")
     levels[0].text = " &&\n".join(f"'{n}' == {'high' if desired[n] else 'low'}" for n in nodes) + "\n"
     for section in ("unified_setup_data_view", "data_view", "setup_view"):
+        for item in signal_set.findall(f"presentation/{section}/*"):
+            if item.get("name") not in desired:
+                item.set("is_trigger_input", "false")
+                item.set("level-0", "dont_care")
         for index, node in enumerate(nodes):
             matches = [item for item in signal_set.findall(f"presentation/{section}/*")
                        if item.get("name") == node]
@@ -54,6 +58,16 @@ def generate(source, output, probe):
         if len(hvalid) != 1:
             raise ValueError("ambiguous receive trigger")
         configure(sigset, conditions(hvalid[0], probe))
+    for name in ("cfg_path_2", "cfg_path_3"):
+        sigset = tree.getroot().find(f"instance[@name='{name}']/signal_set")
+        if sigset is None:
+            continue
+        triggers = [w.get("name") for w in sigset.findall("signal_vec/trigger_input_vec/wire")]
+        hvalid = [n for n in triggers if n.endswith("|rx_st0_hvalid")]
+        if hvalid:
+            if len(hvalid) != 1:
+                raise ValueError("ambiguous TX request trigger")
+            configure(sigset, conditions(hvalid[0], probe))
     ET.indent(tree, space="  ")
     tree.write(output, encoding="utf-8", xml_declaration=True)
 

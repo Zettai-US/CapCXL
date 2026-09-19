@@ -47,12 +47,17 @@ case ${1:-} in
     [[ ! -e /sys/bus/pci/devices/$endpoint/driver ]] || exit 3
     healthy || exit 3
     out=$(mktemp -d /tmp/capcxl-write-probe.XXXXXX)
+    exec 3>&1 4>&2
     exec > >(tee "$out/probe.log") 2>&1
+    tee_pid=$!
     save() {
         local code=$?
         trap - EXIT
         setpci -s "$port" 104.L 110.L 130.L 276.W 278.W 27c.L 82.W > "$out/root-after.txt"
         dmesg > "$out/dmesg-after.txt"
+        echo "PROBE_EXIT=$code"
+        exec 1>&3 2>&4
+        wait "$tee_pid"
         tar -czf "$out.tar.gz" -C "$out" .
         echo "Archive: $out.tar.gz"
         exit "$code"

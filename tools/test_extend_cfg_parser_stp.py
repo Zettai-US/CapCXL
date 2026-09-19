@@ -18,6 +18,17 @@ def parser_nodes(segment):
 
 
 class ParserExtensionTest(unittest.TestCase):
+    def test_unqualified_combination_aliases_excluded(self):
+        parent = "dut|cxl_io_rx_avst_parser_inst0|"
+        rejected = {parent + leaf for leaf in ("rx_st_hdr_mrrip_c[0]",
+                    "rx_st_hvalid_mrrip_c", "rx_st_sop_c")}
+        retained = {parent + leaf for leaf in ("rx_st_hdr_mrrip_o[0]",
+                    "rx_st_hvalid_mrrip_o", "rx_st_sop_d", "rx_st_hdr_p[127]")}
+        rows = [{"rtl_alias": n} for n in set(parser_nodes(0)) | rejected | retained]
+        selected = select_nodes(rows, 0)
+        self.assertFalse(selected & rejected)
+        self.assertTrue(retained <= selected)
+
     def test_missing_stage_and_duplicate_suffix_rejected(self):
         rows = [{"rtl_alias": n} for n in parser_nodes(0)]
         self.assertEqual(len(select_nodes(rows, 0)), 10)

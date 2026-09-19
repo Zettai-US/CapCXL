@@ -30,6 +30,12 @@ def select_nodes(rows, segment):
             # The downstream memory-return duplicate is outside CfgWr dispatch.
             if leaf.startswith("rx_st_data_mrrip_o["):
                 keep = False
+            # These aliases were registers in the discovery fit, but became
+            # combinational/merged signals in the instrumented fit. Capture
+            # their registered stage outputs, not an unqualified alias.
+            if (leaf.startswith("rx_st_hdr_mrrip_c[") or
+                    leaf in {"rx_st_hvalid_mrrip_c", "rx_st_sop_c"}):
+                keep = False
         else:
             keep = False
         if keep:
@@ -45,7 +51,48 @@ def select_nodes(rows, segment):
     return selected
 
 
-def extend(stp, manifest_path, inventory, output):
+def align_tx_to_rx0(tree, manifest):
+    rx = next(p for p in manifest["instances"] if p["name"] == "cfg_path_4")
+    desired = conditions(rx["trigger_node"], "read-id")
+    for name in ("cfg_path_2", "cfg_path_3"):
+        profiles = [p for p in manifest["instances"] if p["name"] == name]
+        if len(profiles) != 1:
+            raise ValueError("missing full TX snapshot collector")
+        entry = profiles[0]
+        if (not entry["trigger_scope"].startswith("native_tx_snapshot_segment") or
+                entry["clock_domain"] != rx["clock_domain"] or
+                entry["constraint_period_ns"] != rx["constraint_period_ns"]):
+            raise ValueError("TX and RX trigger clocks/topology must match")
+        sigset = tree.getroot().find(f"instance[@name='{name}']/signal_set")
+        trigger = sigset.find("signal_vec/trigger_input_vec")
+        trigger.clear()
+        for index, node in enumerate(desired):
+            ET.SubElement(trigger, "wire", {"name": node, "tap_mode": "classic"})
+            for section in sigset.find("presentation"):
+                if section.tag not in {"unified_setup_data_view", "setup_view", "data_view"}:
+                    continue
+                if any(item.get("name") == node for item in section):
+                    raise ValueError("RX trigger unexpectedly present in TX snapshot")
+                ET.SubElement(section, "net" if section.tag == "data_view" else "node", {
+                    "name": node, "tap_mode": "classic", "type": "unknown",
+                    "duplicate_name_allowed": "false", "is_data_input": "false",
+                    "is_trigger_input": "true", "is_storage_input": "false",
+                    "is_node_valid": "true", "data_index": "0",
+                    "trigger_index": str(index), "storage_index": "0",
+                    "is_selected": "false", "level-0": "dont_care",
+                    "pwr_level-0": "dont_care"})
+        configure(sigset, desired)
+        entry["trigger_node"] = rx["trigger_node"]
+        entry["trigger_nodes"] = list(desired)
+        entry["trigger_match"] = dict(rx["trigger_match"])
+        entry["trigger_scope"] += "_rx0_request"
+    manifest["limits"].append(
+        "TX windows trigger on an exact RX segment-0 request, not TX activity. "
+        "Requests on RX segments 1-3 are not TX-window qualified by this profile. "
+        "All native TX segments remain sampled; finite post-trigger depth is not a timeout bound.")
+
+
+def extend(stp, manifest_path, inventory, output, align_tx=False):
     out_manifest = output.with_suffix(".manifest.json")
     out_clocks = output.with_suffix(".parser-clocks.tsv")
     if output.exists() or out_manifest.exists() or out_clocks.exists():
@@ -97,6 +144,8 @@ def extend(stp, manifest_path, inventory, output):
         entry["trigger_nodes"] = list(desired)
         entry["trigger_match"] = {"probe": "read-id", "bdf": "01:00.0", "offset": "000"}
         additions[name] = new
+    if align_tx:
+        align_tx_to_rx0(tree, manifest)
     manifest["status"] = "generated_not_fitted"
     manifest["hardware_positive_control_passed"] = False
     manifest["wire_completion_proven"] = False
@@ -120,5 +169,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("stp", "manifest", "inventory", "output"):
         parser.add_argument(f"--{name}", type=Path, required=True)
+    parser.add_argument("--align-tx-to-rx0", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(extend(args.stp, args.manifest, args.inventory, args.output)))
+    print(json.dumps(extend(args.stp, args.manifest, args.inventory, args.output,
+                           args.align_tx_to_rx0)))
