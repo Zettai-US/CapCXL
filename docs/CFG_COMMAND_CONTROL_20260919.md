@@ -38,9 +38,12 @@ afterward. Its coherent summary was:
 
 The lack of an application RX event is not by itself a protocol failure,
 because standard configuration requests may be consumed inside the imported
-Intel CXL IP. Combined with the earlier EHP observation and absent matched TX
-completion, this control proves the failure is not specific to AER offset
-`104.L`, application credit starvation, or an application BAR route.
+Intel CXL IP. This control establishes a host-side failure outside AER offset
+`104.L`. A later header audit found that the earlier EHP write targeted PF1
+BAR0, not either guarded PF0 probe. It therefore cannot locate these failures
+inside the receive path. Application-side credit counts also do not establish
+the state of the separate internal configuration-completion path. See
+`CFG_WRITE_CAPTURE_CORRECTION_20260919.md`.
 
 The bounded recovery cleared only saved W1C errors and the DPC trigger bits,
 then rescanned the scoped downstream bus. Final state was endpoint ID
@@ -48,8 +51,8 @@ then rescanned the scoped downstream bus. Final state was endpoint ID
 
 ## Current boundary
 
-The request is visible at the hard-IP EHP receive boundary, but no
-request/tag-matched completion has been observed on the transmit side. The
+The guarded PF0 request has not yet been identified in a matched native EHP
+capture, and no request/tag-matched completion is established. The
 next diagnostic must correlate adjacent internal stages from EHP passthrough
 through config dispatch, register acceptance, completion construction, and TX
 handshake. Application `ip2uio_rx_st*` is retained only as a negative boundary,

@@ -363,6 +363,8 @@ module capcxl_g5x8x2_top
   logic [2047:0] trace_sample;
   logic [319:0] trace_bridge_data;
   logic [255:0] trace_config_stats;
+  logic [1:0] trace_config_stats_snapshot_ack;
+  logic trace_config_stats_snapshot_req;
   (* async_reg = "true" *) logic [9:0] trace_capture_levels_sync1, trace_capture_levels_sync2;
   (* async_reg = "true" *) logic [1:0] trace_capture_reset_release;
   wire trace_capture_reset_n = trace_capture_reset_release[1];
@@ -450,7 +452,7 @@ module capcxl_g5x8x2_top
         cxlio_app_err_valid, trace_capture_levels_sync2[7:0] != trace_last_levels,
         (|cxlio_tx_hvalid) && !cxlio_tx_ready,
         (|cxlio_tx_hvalid) && cxlio_tx_ready, |cxlio_rx_hvalid};
-    trace_triggers = {1'b0, trace_cxlreset_error, 2'b0, trace_stall_cycles == 16'd1023,
+    trace_triggers = {|cxlio_rx_hvalid, trace_cxlreset_error, 2'b0, trace_stall_cycles == 16'd1023,
         |(trace_last_levels & ~trace_capture_levels_sync2[7:0] & trace_seen_high),
         trace_aer_flags[1] || trace_aer_flags[2], cxlio_app_err_valid};
   end
@@ -458,6 +460,8 @@ module capcxl_g5x8x2_top
     .capture_clk(ip2hdm_clk), .ref_clk(refclk4), .reset_n(trace_reset_n),
     .sample_data(trace_sample), .events(trace_events), .triggers(trace_triggers),
     .reset_levels(trace_levels), .config_stats(trace_config_stats),
+    .config_stats_snapshot_ack(trace_config_stats_snapshot_ack),
+    .config_stats_snapshot_req(trace_config_stats_snapshot_req),
     .debug_waitrequest(trace_debug_waitrequest),
     .debug_readdatavalid(trace_debug_readdatavalid), .debug_readdata(trace_debug_readdata),
     .debug_read(trace_debug_read), .debug_address(trace_debug_address)
@@ -466,13 +470,19 @@ module capcxl_g5x8x2_top
     .clk(ip2cafu_avmm_clk), .reset_n(trace_reset_n), .interface_reset_n(ip2cafu_avmm_rstn),
     .address(ip2cafu_avmm_address), .read(ip2cafu_avmm_read), .write(ip2cafu_avmm_write),
     .waitrequest(cafu2ip_avmm_waitrequest), .readdatavalid(cafu2ip_avmm_readdatavalid),
-    .byteenable(ip2cafu_avmm_byteenable), .stats(trace_config_stats[127:0])
+    .byteenable(ip2cafu_avmm_byteenable),
+    .snapshot_req_toggle(trace_config_stats_snapshot_req),
+    .snapshot_ack_toggle(trace_config_stats_snapshot_ack[0]),
+    .stats(trace_config_stats[127:0])
   );
   capcxl_avmm_trace_stats u_cfg_trace_pf1 (
     .clk(ip2csr_avmm_clk), .reset_n(trace_reset_n), .interface_reset_n(ip2csr_avmm_rstn),
     .address(ip2csr_avmm_address), .read(ip2csr_avmm_read), .write(ip2csr_avmm_write),
     .waitrequest(csr2ip_avmm_waitrequest), .readdatavalid(csr2ip_avmm_readdatavalid),
-    .byteenable(ip2csr_avmm_byteenable), .stats(trace_config_stats[255:128])
+    .byteenable(ip2csr_avmm_byteenable),
+    .snapshot_req_toggle(trace_config_stats_snapshot_req),
+    .snapshot_ack_toggle(trace_config_stats_snapshot_ack[1]),
+    .stats(trace_config_stats[255:128])
   );
   (* keep *) wire [511:0] trace_cfg_detail_pf0, trace_cfg_detail_pf1;
   capcxl_avmm_trace_detail u_cfg_detail_pf0 (

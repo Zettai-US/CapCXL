@@ -36,6 +36,14 @@ class ConnectionsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             review(self.manifest, self.report + self.report.splitlines()[-1] + '\n')
 
+    def test_every_packet_filter_input_is_required(self):
+        self.manifest["instances"][0]["trigger_nodes"] = ["event", "header_bit"]
+        self.assertFalse(review(self.manifest, self.report)["all_inputs_connected"])
+        report = self.report + '; header_bit ; Pre-Synthesis ; Connected ; root_partition ; source ; acq_trigger_in[1] ; N/A ;\n'
+        self.assertTrue(review(self.manifest, report)["all_inputs_connected"])
+        self.assertFalse(review(self.manifest, report.replace('header_bit ; Pre-Synthesis ; Connected',
+                                                              'header_bit ; Pre-Synthesis ; Unconnected'))["all_inputs_connected"])
+
 
 if __name__ == '__main__':
     unittest.main()

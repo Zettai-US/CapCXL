@@ -35,6 +35,10 @@ class BuildGateTest(unittest.TestCase):
     def test_reserved_error_marker_fails(self):
         self.assertFalse(check(self.manifest, self.log + '\nsld_reserved_error_marker')["usable_synthesis"])
 
+    def test_invalid_basic_trigger_fails_even_if_synthesis_succeeds(self):
+        log = self.log + '\nWarning (267010): Condition expression defined in trigger contains a syntax error'
+        self.assertFalse(check(self.manifest, log)["usable_synthesis"])
+
 
 if __name__ == "__main__":
     unittest.main()

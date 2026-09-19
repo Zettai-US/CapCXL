@@ -11,7 +11,7 @@ def check(manifest, log):
     if "Quartus Prime Synthesis was successful" not in log:
         failures.append("no successful completed synthesis receipt")
     for line in log.splitlines():
-        if re.search(r"Error\s*\(|sld_reserved_error_marker|advanced trigger conditions.*do not use|Ignoring Signal Tap instance|(?:partially|not) connected Signal Tap|Signal Tap.*(?:not found|missing|ignored)", line, re.I):
+        if re.search(r"Error\s*\(|Warning\s*\(267010\)|Condition expression.*syntax error|sld_reserved_error_marker|advanced trigger conditions.*do not use|Ignoring Signal Tap instance|(?:partially|not) connected Signal Tap|Signal Tap.*(?:not found|missing|ignored)", line, re.I):
             failures.append(line.strip())
     for instance in manifest["instances"]:
         name = re.escape(instance["name"])

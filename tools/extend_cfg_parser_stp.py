@@ -1,0 +1,124 @@
+"""Add adjacent RX parser stages to the existing native packet collectors.
+
+Register discovery is connectivity-only. A new fit must qualify every added
+register against its acquisition clock before this image is used on hardware.
+"""
+import argparse
+import csv
+import hashlib
+import json
+from pathlib import Path
+import xml.etree.ElementTree as ET
+from set_cfg_packet_trigger import conditions, configure
+
+
+def select_nodes(rows, segment):
+    selected = set()
+    for row in rows:
+        node = row["rtl_alias"]
+        parent, leaf = node.rsplit("|", 1)
+        if parent.endswith("|cxl_io_rx_multi_segment"):
+            keep = ((leaf.startswith(f"rx_st_{segment}_") and
+                     not leaf.startswith(f"rx_st_{segment}_data_d[")) or
+                    leaf.startswith(f"dup_rx_st_{segment}_") or
+                    leaf in {"next_cc_en", "temp_hvalid"})
+        elif parent.endswith(f"|cxl_io_rx_avst_parser_inst{segment}"):
+            keep = (leaf.startswith("rx_st_") or leaf.startswith("usr_") or
+                    leaf in {"parse_trg", "pass_through_trg", "bus_device_trg",
+                             "first_mem_packet", "rcrb_detected_o", "rcrb_addr_size_4DW_o"})
+            # Retain full payload at EHP, parser input and parser dispatch.
+            # The downstream memory-return duplicate is outside CfgWr dispatch.
+            if leaf.startswith("rx_st_data_mrrip_o["):
+                keep = False
+        else:
+            keep = False
+        if keep:
+            if "~" in node:
+                raise ValueError("physical duplicate supplied as RTL alias")
+            selected.add(node)
+    for leaf in (f"dup_rx_st_{segment}_hvalid", f"rx_st_{segment}_dvalid_d",
+                 "rx_st_hvalid_d", "rx_st_hvalid_p", "rx_st_hvalid_o",
+                 "rx_st_dvalid_d", "rx_st_dvalid_p", "rx_st_dvalid_o",
+                 "parse_trg", "pass_through_trg"):
+        if sum(n.endswith("|" + leaf) for n in selected) != 1:
+            raise ValueError(f"missing or ambiguous parser stage {segment}: {leaf}")
+    return selected
+
+
+def extend(stp, manifest_path, inventory, output):
+    out_manifest = output.with_suffix(".manifest.json")
+    out_clocks = output.with_suffix(".parser-clocks.tsv")
+    if output.exists() or out_manifest.exists() or out_clocks.exists():
+        raise ValueError("refusing to overwrite diagnostic evidence")
+    tree = ET.parse(stp)
+    manifest = json.loads(manifest_path.read_text())
+    with inventory.open(newline="") as stream:
+        rows = list(csv.DictReader(stream, delimiter="\t"))
+    additions = {}
+    for segment in range(4):
+        name = f"cfg_path_{4 + segment}"
+        matches = [i for i in manifest["instances"] if i["name"] == name]
+        if len(matches) != 1:
+            raise ValueError(f"missing native RX collector {name}")
+        entry = matches[0]
+        if entry["trigger_scope"] != f"native_ehp_rx_segment{segment}_candidate":
+            raise ValueError("unexpected base topology")
+        instance = tree.getroot().find(f"instance[@name='{name}']")
+        sigset = instance.find("signal_set")
+        data = sigset.find("signal_vec/data_input_vec")
+        old = {wire.get("name") for wire in data}
+        if old != set(entry["nodes"]):
+            raise ValueError("manifest does not match base STP")
+        new = sorted(select_nodes(rows, segment) - old)
+        if len(old) + len(new) > 2048:
+            raise ValueError(f"collector {name} exceeds the 2048-bit diagnostic budget")
+        for index, node in enumerate(new, len(old)):
+            ET.SubElement(data, "wire", {"name": node, "tap_mode": "classic"})
+            attrs = {"name": node, "tap_mode": "classic", "type": "unknown",
+                     "duplicate_name_allowed": "false", "is_data_input": "true",
+                     "is_trigger_input": "false", "is_storage_input": "false",
+                     "is_node_valid": "true", "data_index": str(index),
+                     "trigger_index": "0", "storage_index": "0",
+                     "is_selected": "false", "level-0": "dont_care",
+                     "pwr_level-0": "dont_care"}
+            for section in sigset.find("presentation"):
+                if section.tag in {"unified_setup_data_view", "setup_view", "data_view"}:
+                    ET.SubElement(section, "net" if section.tag == "data_view" else "node", attrs)
+        entry["nodes"] += new
+        entry["sample_bits"] = len(entry["nodes"])
+        desired = conditions(entry["trigger_node"], "read-id")
+        triggers = sigset.find("signal_vec/trigger_input_vec")
+        triggers.clear()
+        for node in desired:
+            if node not in entry["nodes"]:
+                raise ValueError("request filter field absent from capture")
+            ET.SubElement(triggers, "wire", {"name": node, "tap_mode": "classic"})
+        configure(sigset, desired)
+        entry["trigger_nodes"] = list(desired)
+        entry["trigger_match"] = {"probe": "read-id", "bdf": "01:00.0", "offset": "000"}
+        additions[name] = new
+    manifest["status"] = "generated_not_fitted"
+    manifest["hardware_positive_control_passed"] = False
+    manifest["wire_completion_proven"] = False
+    manifest["parser_added_nodes"] = additions
+    manifest["limits"].append("Added parser aliases are clock-unqualified candidates until post-fit clock verification.")
+    for path in (stp, manifest_path, inventory):
+        manifest["source_sha256"][str(path)] = hashlib.sha256(path.read_bytes()).hexdigest()
+    ET.indent(tree, space="  ")
+    tree.write(output, encoding="utf-8", xml_declaration=True)
+    out_manifest.write_text(json.dumps(manifest, indent=2) + "\n")
+    with out_clocks.open("w", newline="") as stream:
+        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        writer.writerow(("rtl_alias", "clock_domain", "period_ns"))
+        for entry in manifest["instances"]:
+            for node in additions.get(entry["name"], []):
+                writer.writerow((node, entry["clock_domain"], entry["constraint_period_ns"]))
+    return {name: len(nodes) for name, nodes in additions.items()}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("stp", "manifest", "inventory", "output"):
+        parser.add_argument(f"--{name}", type=Path, required=True)
+    args = parser.parse_args()
+    print(json.dumps(extend(args.stp, args.manifest, args.inventory, args.output)))

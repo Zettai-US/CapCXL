@@ -38,7 +38,8 @@ def review(manifest, report):
         name = instance["name"]
         expected = {f"acq_data_in[{index}]": node for index, node in enumerate(instance["nodes"])}
         expected["acq_clk"] = instance["clock_node"]
-        expected["acq_trigger_in[0]"] = instance["trigger_node"]
+        for index, node in enumerate(instance.get("trigger_nodes", [instance["trigger_node"]])):
+            expected[f"acq_trigger_in[{index}]"] = node
         master = manifest["cross_trigger_master"]
         if master is not None and name != master:
             expected["trigger_in"] = f"{master}|trigger_out"

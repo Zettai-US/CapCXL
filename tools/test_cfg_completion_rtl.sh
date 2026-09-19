@@ -5,7 +5,8 @@ run=${1:?usage: bash tools/test_cfg_completion_rtl.sh fresh-result-directory}
 mkdir -p "$run"
 run=$(realpath "$run")
 verilator --version > "$run/tool-version.txt"
-for module in capcxl_type3_pf1_terminator capcxl_cafu_avmm_router capcxl_avmm_trace_detail; do
+for module in capcxl_type3_pf1_terminator capcxl_cafu_avmm_router capcxl_avmm_trace_detail \
+              capcxl_avmm_trace_stats capcxl_pcie_trace; do
   verilator --binary --timing --assert -Wno-fatal -j 8 \
     --Mdir "$run/$module" --top-module "test_$module" \
     "rtl/$module.sv" "tools/test_$module.sv" > "$run/$module-build.log" 2>&1
