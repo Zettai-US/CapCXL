@@ -11,7 +11,8 @@ def decode_header(header):
     dw0, dw1, dw2 = [(header >> shift) & 0xffffffff for shift in (96, 64, 32)]
     fmt_type = dw0 >> 24
     ext_tag = ((dw0 >> 23) & 1) << 9 | ((dw0 >> 19) & 1) << 8
-    out = {"raw": f"{header:032x}", "fmt_type": f"{fmt_type:02x}", "length_dw": dw0 & 0x3ff}
+    out = {"raw": f"{header:032x}", "fmt_type": f"{fmt_type:02x}", "length_dw": dw0 & 0x3ff,
+           "td": (dw0 >> 15) & 1, "ep": (dw0 >> 14) & 1}
     if fmt_type in (0x04, 0x44):
         bus, dev, fn = dw2 >> 24, (dw2 >> 19) & 31, (dw2 >> 16) & 7
         out.update(kind="CfgWr0" if fmt_type == 0x44 else "CfgRd0",
@@ -100,7 +101,7 @@ def parser_layout(names):
 def decode_capture(path):
     events, cycles_seen, unknown_headers = [], [], 0
     directions = set()
-    stages, parser_events = None, []
+    stages, parser_events, rx_data_beats = None, [], []
     for sample, values in read_samples(path):
         if stages is None:
             stages = parser_layout(values)
@@ -128,6 +129,16 @@ def decode_capture(path):
         for segment in range(4):
             prefix = f"|u_rnr_cxl_ehp_wrapper|rx_st{segment}_"
             active = [v for n, v in values.items() if n.endswith(prefix + "hvalid")]
+            data_active = [v for n, v in values.items() if n.endswith(prefix + "dvalid")]
+            if data_active == ["1"]:
+                payload = vector(values, prefix + "data", 256)
+                rx_data_beats.append({"segment": segment, "sample": sample, "cycle": cycle,
+                    "header_valid": active[0] if len(active) == 1 else None,
+                    "empty": vector(values, prefix + "empty", 3),
+                    "data_raw": f"{payload:064x}" if payload is not None else None,
+                    "full_data_known": payload is not None,
+                    "control": {n.rsplit("|", 1)[-1]: v for n, v in values.items()
+                                if n.endswith(tuple(prefix + x for x in ("dvalid", "sop", "eop")))}})
             if active == ["1"]:
                 hdr = vector(values, prefix + "hdr", 128)
                 if hdr is None:
@@ -162,7 +173,7 @@ def decode_capture(path):
                     fields["ready_history"] = f"{history:08x}" if history is not None else None
                     events.append(fields)
     return {"file": str(path), "events": events, "unknown_active_headers": unknown_headers,
-            "parser_events": parser_events,
+            "parser_events": parser_events, "rx_data_beats": rx_data_beats,
             "directions_observable": sorted(directions),
             "cycle_min": min(cycles_seen) if cycles_seen else None,
             "cycle_max": max(cycles_seen) if cycles_seen else None,

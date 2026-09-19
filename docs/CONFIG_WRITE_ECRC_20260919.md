@@ -79,6 +79,15 @@ gated by exact input connections, multicorner timing, sampling-clock qualificati
 physical TX register coverage, source hashes, and separate DRC review. A diagnostic
 image passing these gates still is not a functional configuration-write fix.
 
+The subsequent full RX data-beat audit found exactly one RX0 data beat in both
+Command captures, with empty=7 and SOP/EOP asserted. It found no additional RX0
+data-only beat within either 4096-sample window. A separate stored PF1 read-control
+capture contains five TD=1 configuration reads, all with dvalid=0 and no RX0 data
+beats. These observations narrow the difference to the TD-plus-write-data path;
+they do not establish whether ECRC was stripped or checked before the observed
+interface. Other segment windows are not automatically synchronized by these old
+captures. Audit JSON files are retained beside the A/B evidence.
+
 ## Tool verification
 
 The decoder now retains payload-only parser cycles and preserves unknown data.
@@ -87,6 +96,8 @@ experiment helper has single-write attestation, exclusive locking, signal cleanu
 generation restoration, and log archiving even when restore readback fails.
 It is retained for audit/reproduction, not enabled automatically.
 
-Software regression: 175 tests, zero failures, one skip. Four mocked experiment
+Software regression after data-beat auditing: 177 tests, zero failures, one skip.
+The native decoder independently preserves data-only RX beats and explicitly
+decodes TD/EP without changing the recorded header. Four mocked experiment
 tests cover success, child failure, uncertain generation-disable write, and failed
 restore readback. None of those unit tests accesses hardware.

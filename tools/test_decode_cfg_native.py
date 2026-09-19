@@ -7,6 +7,27 @@ from decode_cfg_native import decode_header, vector, read_samples, decode_captur
 
 
 class NativeHeaderTest(unittest.TestCase):
+    def test_native_payload_without_header_is_preserved(self):
+        prefix = "dut|u_rnr_cxl_ehp_wrapper|rx_st0_"
+        row = {prefix + "hvalid": "0", prefix + "dvalid": "1",
+               prefix + "sop": "0", prefix + "eop": "1"}
+        row.update(self.bits(prefix + "data", 0xdeadbeef, 256))
+        row.update(self.bits(prefix + "empty", 7, 3))
+        capture = self.capture([row])
+        self.assertEqual(capture["events"], [])
+        self.assertEqual(len(capture["rx_data_beats"]), 1)
+        beat = capture["rx_data_beats"][0]
+        self.assertEqual(beat["header_valid"], "0")
+        self.assertEqual(beat["empty"], 7)
+        self.assertEqual(int(beat["data_raw"], 16), 0xdeadbeef)
+
+    def test_digest_and_poison_bits(self):
+        base = int("44000001000078030100000400000000", 16)
+        for td in (0, 1):
+            for ep in (0, 1):
+                header = decode_header(base | (td << 111) | (ep << 110))
+                self.assertEqual((header["td"], header["ep"]), (td, ep))
+
     def capture(self, rows):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "capture.csv"
