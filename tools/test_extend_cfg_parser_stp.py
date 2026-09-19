@@ -18,6 +18,20 @@ def parser_nodes(segment):
 
 
 class ParserExtensionTest(unittest.TestCase):
+    def test_boundary_profile_excludes_internal_decisions(self):
+        parent = "dut|cxl_io_rx_avst_parser_inst0|"
+        rejected = {parent + leaf for leaf in ("rcrb_detected_o", "parse_trg",
+                    "pass_through_trg", "usr_addr[0]", "rx_st_hvalid_mrrip_o")}
+        retained = {parent + leaf for leaf in ("rx_st_hdr_d[0]", "rx_st_data_p[255]",
+                    "rx_st_hdr_o[127]", "rx_st_empty_p[2]")}
+        rows = [{"rtl_alias": n} for n in set(parser_nodes(0)) | rejected | retained]
+        selected = select_nodes(rows, 0, boundary_only=True)
+        self.assertFalse(selected & rejected)
+        self.assertTrue(retained <= selected)
+        with self.assertRaises(ValueError):
+            select_nodes([r for r in rows if not r["rtl_alias"].endswith("rx_st_dvalid_o")],
+                         0, boundary_only=True)
+
     def test_unqualified_combination_aliases_excluded(self):
         parent = "dut|cxl_io_rx_avst_parser_inst0|"
         rejected = {parent + leaf for leaf in ("rx_st_hdr_mrrip_c[0]",
@@ -82,6 +96,12 @@ class ParserExtensionTest(unittest.TestCase):
             self.assertEqual({r["clock_domain"] for r in clocks}, {"hip"})
             with self.assertRaises(ValueError):
                 extend(stp, manifest, inventory, out)
+            lean = root / "rx0.stp"
+            sizes = extend(stp, manifest, inventory, lean, rx0_boundaries_only=True)
+            self.assertEqual(sizes, {"cfg_path_4": 8, "cfg_path_5": 0,
+                                     "cfg_path_6": 0, "cfg_path_7": 0})
+            with lean.with_suffix(".parser-clocks.tsv").open() as stream:
+                self.assertEqual(len(list(csv.DictReader(stream, delimiter="\t"))), 8)
 
 
 if __name__ == "__main__":

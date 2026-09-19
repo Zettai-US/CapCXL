@@ -79,6 +79,15 @@ gated by exact input connections, multicorner timing, sampling-clock qualificati
 physical TX register coverage, source hashes, and separate DRC review. A diagnostic
 image passing these gates still is not a functional configuration-write fix.
 
+The v7 fit completed but failed the timing gate: HIP setup slack -0.225 ns,
+TNS -41.625 ns at Slow vid2 100C, with 531 failing endpoints in the report.
+The leading path runs from parser2 rcrb_detected_o to parser1 decision logic.
+No v7 RBF was assembled or programmed. A v8 RX0-boundary-only diagnostic removes
+internal RCRB/decision taps and RX1-3 parser taps, reducing new parser inputs from
+5,526 to 1,056. It retains all native RX collectors and RX0-triggered full TX
+snapshots. This is an instrumentation change, not a verified functional repair;
+its independent fit, timing and board validation are still required.
+
 The subsequent full RX data-beat audit found exactly one RX0 data beat in both
 Command captures, with empty=7 and SOP/EOP asserted. It found no additional RX0
 data-only beat within either 4096-sample window. A separate stored PF1 read-control
@@ -96,7 +105,7 @@ experiment helper has single-write attestation, exclusive locking, signal cleanu
 generation restoration, and log archiving even when restore readback fails.
 It is retained for audit/reproduction, not enabled automatically.
 
-Software regression after data-beat auditing: 177 tests, zero failures, one skip.
+Software regression after the RX0-only profile: 178 tests, zero failures, one skip.
 The native decoder independently preserves data-only RX beats and explicitly
 decodes TD/EP without changing the recorded header. Four mocked experiment
 tests cover success, child failure, uncertain generation-disable write, and failed
