@@ -11,6 +11,12 @@ repeat the ECRC-off experiment without new authorization.
 No host reboot, flash write, priority change, forced BAR address, or DPC/AER
 disable was performed. Root ECRC checking stayed enabled.
 
+Latest FPGA-only result: the timed v8 image passes an ECRC-on ID-read positive
+control, but the same ECRC-on Command write still fails. It is NOT a functional
+repair. The request is now observed through parser0/p with unchanged TD/header
+and data. No native TX packet is present in its synchronized 4,096-cycle window.
+The original CEU image and healthy link were restored at the end of this test.
+
 ## Captured transactions
 
 | Field | Command exact-value write | AER zero-mask write |
@@ -105,8 +111,136 @@ experiment helper has single-write attestation, exclusive locking, signal cleanu
 generation restoration, and log archiving even when restore readback fails.
 It is retained for audit/reproduction, not enabled automatically.
 
-Software regression after the RX0-only profile: 178 tests, zero failures, one skip.
+Software regression including STP round-trip checks: 183 tests, zero failures,
+one skip (`logs/parser_v8_tools_final_20260919.log`).
 The native decoder independently preserves data-only RX beats and explicitly
 decodes TD/EP without changing the recorded header. Four mocked experiment
 tests cover success, child failure, uncertain generation-disable write, and failed
 restore readback. None of those unit tests accesses hardware.
+
+## FPGA-only IP 1.16 candidate
+
+The previously generated actual-device IP 1.16 candidate was also tested with
+Root ECRC generation AND checking enabled (0x118=000001e0). Its 682-record timing
+summary passed all reported slack checks; signoff had no high-severity violation,
+but nine medium/low rule classes remained. There were no new ignored assignments
+or waivers relative to the older memory-only baseline. This is not a clean-DRC or
+full board-qualification claim.
+
+Image: ia780i_type3_ip116_bbrev1_20260919.rbf
+
+SHA256: d2529c9390b0d81bcd5174eb311043bf472a93e4514f9f0eaa4d0b0dcd66f846
+
+After temporary stream and scoped recovery, the endpoint read 0ddb8086 with
+DPC=1f00, Link=3105. At 2026-09-19 23:00:44 UTC, one guarded exact-value Command
+write (04.W=0000) immediately produced DPC=1f09, Link=1015. Evidence archive:
+capcxl-write-probe.oXuRC4.tar.gz. The host return was not accepted as a completion
+success. There was no native packet capture for this candidate.
+
+Therefore upgrading to this IP 1.16/correct-part image alone is NOT a repair.
+The original CEU trace image was restored by volatile stream; scoped recovery
+at 23:02:05 UTC returned ID=0ddb8086, DPC=1f00, Link=3105, without a reboot or
+an ECRC configuration change. Recovery evidence: /tmp/ia780-dpc-reinit.mZzUn8
+on lanxin2. The RX0-boundary diagnostic build remains the next localization step.
+
+## V8 diagnostic qualification
+
+The v8 build passed all 691 reported timing records, HIP setup slack +0.005 ns
+and TNS zero. Sampling-clock/unconstrained checks, all 1,852 native TX register
+bits, and 1,056 parser tap clock checks passed. No timing waiver was introduced.
+This diagnostic disables CEU and is not a production CEU image.
+
+Signoff DRC is NOT clean. Nineteen rule classes still fail; no new ignored
+assignments or waivers were added relative to the native-capture baseline.
+CDC-50004 changes from six to seven vendor BAR-valid crossings. CDC-50012 changes
+from 651 to 654; the detailed report lists only 500 rows, so the endpoint comparison
+is not exhaustive. Inspected rows concern vendor BAR/reset/sideband paths, not
+the native TX observer. A temporary diagnostic trial is not DRC signoff.
+
+Quartus STP parse/close rewrote only serialization and GUI metadata. A structured
+XML comparison accepted only empty global_info/position_info and is_expanded
+attributes, preserving all functional fields and node order. The original exact
+STP was restored; every source hash passed before and after assembly. The parser
+now opens a disposable copy so validation does not rewrite its input. Evidence:
+`logs/parser_cfg_v8_fit_20260919/stp-roundtrip-audit.json`.
+
+SOF SHA256: fe8324f1b7ea5d38d15975c30d215a56d53517c80067390527d5649c12c43db2
+
+RBF SHA256: 2e26d0ec6e1e22bc220044c898f83b7dd98af6eeb53ce07505761ccc015df74e
+
+The RBF transfer and container copy hashes matched before volatile stream.
+Scoped recovery at 2026-09-19 23:37:06 UTC returned ID=0ddb8086,
+DPC=1f00, Link=3105, with Root 0x118 still 000001e0. Recovery evidence:
+`/tmp/ia780-dpc-reinit.IFY73O` on lanxin2. A guarded ID read at 23:37:36 UTC
+returned 0ddb8086 without immediate or delayed DPC; host archive:
+`/tmp/capcxl-read-control.h7OnIe.tar.gz`. Native capture analysis is recorded below.
+
+## Read-only endpoint AER observation
+
+Before the v8 stream, on the restored CEU image, endpoint AER status was 00040000
+(Malformed TLP), AER control 00000212 and header log was
+74008001/00000050/00000000/00000000. Root ECRC control remained 000001e0,
+DPC=1f00, Link=3105. The recorded header is TD=1 MsgD, not the selected Command
+write; this sticky status must not be attributed to that write. No endpoint
+status-clear write was issued. These values do not prove a specific parser bug.
+
+## V8 ECRC-on matched captures
+
+Both tests kept Root 0x118=000001e0. Every collector reported PRE before the
+single selected access. Unused collectors timed out: the capture program returned
+3 and preserved partial exports. Do not describe either run as a complete
+nine-collector acquisition.
+
+| Observation | ID read positive control | Command exact-value write |
+| --- | --- | --- |
+| Host UTC | 2026-09-19 23:37:36 | 2026-09-19 23:41:27 |
+| Request header | 0400800100003c0f0100000000000000 | 44008001000096030100000400000000 |
+| TD / tag | 1 / 0x3c | 1 / 0x96 |
+| RX HIP cycle | 43396331159 | 147181213750 |
+| multi0 cycle | 43396331160 | 147181213751 |
+| parser0/d cycle | 43396331161 | 147181213752 |
+| parser0/p cycle | 43396331162 | 147181213753 |
+| Internal decode collector | p_slcfgrd1 observed once | no p_slcfgwr1 event; timed out |
+| Matched TX | SC CplD, data 0ddb8086, ready=1 | none in captured window |
+| DPC / link after access | 1f00 / 3105 | 1f09 / 1015 |
+
+Read TX: 4a0000010000000400003c0000000000 at HIP cycle 43396331360,
+201 cycles after ingress; dvalid/SOP/EOP/ready=1 and ready history ffffffff.
+The two full TX collectors cover the same read request and record the same
+packet, not two independent completions.
+
+Write RX, multi0, parser0/d and parser0/p all retain the exact same header.
+RX and parser d/p contain known zero data with hvalid/dvalid/SOP/EOP asserted.
+RX empty=7; one data beat is present. The reduced multi0 taps do not include its
+full data vector, so no zero-data claim is made for that stage. Both TX collectors
+contain no active header in cycles 147181211702 through 147181215797, including
+2,047 cycles after the request. This is not a proof of absence for all future time.
+
+Neither the successful read nor failed write has a parser0/o valid event. That
+alone cannot identify a drop: both are marked passthrough and the successful read
+uses a different downstream route. The unsynchronized, untriggered write-decode
+buffer is also not a cycle-aligned absence proof. The narrowing supported here is
+intact ingress through parser0/p, with no completion in the aligned TX window;
+the next boundary to inspect is passthrough-to-configuration decode/error handling.
+
+The involved cxl_io_cfg and cxl_io_rx_avst_parser RTL files are protected vendor
+IP. No evidence establishes the digest stripping/checking contract at that
+boundary yet. Clearing TD, appending an invented digest, disabling error checks,
+or replacing a write with a fabricated successful completion is not a repair.
+No such functional modification was made in this run.
+
+Evidence on giga, under `logs/ecrc_cfg_write_20260919/`:
+
+| Archive | SHA256 |
+| --- | --- |
+| capcxl-v8-read-native-20260919.tar.gz | bde9dce520e7673efd2fba0a2683f3b386db26a7678e6557475ce93e7b499554 |
+| capcxl-v8-command-native-20260919.tar.gz | 8815361a4fbf5aa3d158c152154653d2d6da2d91cd51c5cbd608cbd429056589 |
+| capcxl-read-control.h7OnIe.tar.gz | cdf7ae00bfd310c22729b4985ae4c11f30a36c0fe02627d54229a6d9dd5fbf76 |
+| capcxl-write-probe.zateSK.tar.gz | d23f1aeaad34f34226aa6d90cbcc7a84946445b99117a47f871f3eb50d8db163 |
+
+Decoded files are `v8-{read,command}-{rx0,tx2,tx3,correlation}.json` in the same
+directory. The board was restored by volatile stream to CEU RBF SHA256
+7cfc1163132237f8b0254d2628ae07d3acdc6d8a818a6202b9647997cb2b2758.
+Scoped recovery at 23:46:42 UTC (`/tmp/ia780-dpc-reinit.8VpZQr` on lanxin2)
+returned ID=0ddb8086, DPC=1f00, Link=3105 and Root ECRC=000001e0.
+No host reboot, flash write, or priority change was performed.
