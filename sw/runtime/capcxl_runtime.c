@@ -15,7 +15,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/file.h>
 #include <sys/random.h>
+#include <sys/stat.h>
 #include <sys/syscall.h>
 #include <time.h>
 #include <unistd.h>
@@ -57,6 +59,8 @@
 #define MMIO_CEU_ADDR_OUT   0x0028u
 #define MMIO_FAULT_INFO     0x0040u
 #define MMIO_SHADOW_BASE    0x0100u
+#define MMIO_META_CFG       0x0320u
+#define MMIO_META_FLUSH     0x0328u
 
 #define CEU_CMD_GEN_TOKEN   0x1u
 #define CEU_CMD_REVOKE      0x2u
@@ -78,6 +82,7 @@ typedef struct capcxl_state {
     volatile uint8_t *bar;
     size_t bar_size;
     int fd;
+    int lock_fd;
     int initialized;
     int hw_enabled;
     int lam_enabled;
@@ -97,6 +102,7 @@ static capcxl_state_t g_capcxl = {
     .bar = NULL,
     .bar_size = CAPCXL_DEFAULT_BAR_SIZE,
     .fd = -1,
+    .lock_fd = -1,
     .initialized = 0,
     .hw_enabled = 0,
     .lam_enabled = 0,
@@ -271,11 +277,42 @@ static int open_ceu_mmio_locked(void)
         return g_capcxl.require_hw ? -1 : 0;
     }
 
+    struct stat st;
+    char lock_name[96];
+    int lock_len;
+    if (fstat(g_capcxl.fd, &st) != 0) {
+        capcxl_log("cannot stat CEU BAR %s: %s", path, strerror(errno));
+        close(g_capcxl.fd);
+        g_capcxl.fd = -1;
+        return g_capcxl.require_hw ? -1 : 0;
+    }
+    lock_len = snprintf(lock_name, sizeof(lock_name), "/shm-ceu-%llx-%llx",
+                        (unsigned long long)st.st_dev,
+                        (unsigned long long)st.st_ino);
+    if (lock_len < 0 || (size_t)lock_len >= sizeof(lock_name)) {
+        capcxl_log("CEU lock name for %s is too long", path);
+        close(g_capcxl.fd);
+        g_capcxl.fd = -1;
+        return g_capcxl.require_hw ? -1 : 0;
+    }
+    g_capcxl.lock_fd = shm_open(lock_name, O_CREAT | O_RDWR, 0600);
+    if (g_capcxl.lock_fd < 0 || ftruncate(g_capcxl.lock_fd, 1) != 0) {
+        capcxl_log("open CEU shared lock failed: %s", strerror(errno));
+        if (g_capcxl.lock_fd >= 0)
+            close(g_capcxl.lock_fd);
+        close(g_capcxl.fd);
+        g_capcxl.lock_fd = -1;
+        g_capcxl.fd = -1;
+        return g_capcxl.require_hw ? -1 : 0;
+    }
+
     void *p = mmap(NULL, g_capcxl.bar_size, PROT_READ | PROT_WRITE,
                    MAP_SHARED, g_capcxl.fd, 0);
     if (p == MAP_FAILED) {
         capcxl_log("mmap %s failed: %s", path, strerror(errno));
+        close(g_capcxl.lock_fd);
         close(g_capcxl.fd);
+        g_capcxl.lock_fd = -1;
         g_capcxl.fd = -1;
         return g_capcxl.require_hw ? -1 : 0;
     }
@@ -329,6 +366,10 @@ int __capcxl_runtime_init(void)
     g_capcxl.debug = env_truthy("CAPCXL_DEBUG");
     g_capcxl.require_hw = env_truthy("CAPCXL_REQUIRE");
     g_capcxl.min_region_size = (size_t)env_u64("CAPCXL_MIN_REGION", 4096);
+    /* malloc may have been entered by the dynamic loader before main() set
+     * its environment.  Refresh the device-visible arena base at each explicit
+     * runtime initialization instead of freezing a pre-main value. */
+    __capcxl_malloc_set_dpa_base(env_u64("CAPCXL_DPA_BASE", 0));
 
     if (env_truthy("CAPCXL_ENABLE_LAM"))
         (void)__capcxl_runtime_enable_lam();
@@ -337,8 +378,22 @@ int __capcxl_runtime_init(void)
         (void)__capcxl_runtime_enable_amx();
 
     rc = open_ceu_mmio_locked();
+    if (rc == 0 && g_capcxl.hw_enabled &&
+        flock(g_capcxl.lock_fd, LOCK_EX) != 0)
+        rc = -1;
     if (rc == 0)
         rc = program_key_locked();
+    if (rc == 0 && g_capcxl.hw_enabled) {
+        /* Discard metadata that may have survived a crashed owner before this
+         * runtime starts publishing its own allocations. */
+        mmio_write64(MMIO_META_FLUSH, 1u);
+        /* CXL.mem exposes DPA to the device; virtual LAM bits do not survive
+         * CPU address translation.  bit1 selects physical mode. */
+        mmio_write64(MMIO_META_CFG,
+                     2u | (env_truthy("CAPCXL_STRICT") ? 0u : 1u));
+    }
+    if (g_capcxl.hw_enabled && g_capcxl.lock_fd >= 0)
+        (void)flock(g_capcxl.lock_fd, LOCK_UN);
 
     g_capcxl.initialized = (rc == 0);
     pthread_mutex_unlock(&g_capcxl.lock);
@@ -352,8 +407,11 @@ void __capcxl_runtime_fini(void)
         munmap((void *)g_capcxl.bar, g_capcxl.bar_size);
     if (g_capcxl.fd >= 0)
         close(g_capcxl.fd);
+    if (g_capcxl.lock_fd >= 0)
+        close(g_capcxl.lock_fd);
     g_capcxl.bar = NULL;
     g_capcxl.fd = -1;
+    g_capcxl.lock_fd = -1;
     g_capcxl.hw_enabled = 0;
     g_capcxl.initialized = 0;
     pthread_mutex_unlock(&g_capcxl.lock);
@@ -584,6 +642,11 @@ int __capcxl_hw_program_meta(uint32_t idx, uint64_t page, uint64_t base,
     if (!g_capcxl.hw_enabled)
         return 0;
 
+    pthread_mutex_lock(&g_capcxl.lock);
+    if (flock(g_capcxl.lock_fd, LOCK_EX) != 0) {
+        pthread_mutex_unlock(&g_capcxl.lock);
+        return -1;
+    }
     mmio_write64(CAPCXL_MMIO_META_PAGE, page);
     mmio_write64(CAPCXL_MMIO_META_BASE, base);
     mmio_write64(CAPCXL_MMIO_META_BOUND, bound);
@@ -592,6 +655,9 @@ int __capcxl_hw_program_meta(uint32_t idx, uint64_t page, uint64_t base,
 
     uint64_t sts = mmio_read64(MMIO_CEU_STATUS) & 0xfu;
 
+    (void)flock(g_capcxl.lock_fd, LOCK_UN);
+    pthread_mutex_unlock(&g_capcxl.lock);
+
     return (sts == CEU_STS_OK) ? 0 : -1;
 }
 
@@ -599,7 +665,14 @@ void __capcxl_hw_clear_meta(uint32_t idx)
 {
     if (!g_capcxl.hw_enabled)
         return;
+    pthread_mutex_lock(&g_capcxl.lock);
+    if (flock(g_capcxl.lock_fd, LOCK_EX) != 0) {
+        pthread_mutex_unlock(&g_capcxl.lock);
+        return;
+    }
     mmio_write64(CAPCXL_MMIO_META_CTRL, CAPCXL_META_CTRL(idx, 0, 0, 0));
+    (void)flock(g_capcxl.lock_fd, LOCK_UN);
+    pthread_mutex_unlock(&g_capcxl.lock);
 }
 
 __attribute__((constructor))

@@ -1,0 +1,6 @@
+load_package project
+project_open ia780i_standard_cfg -revision ia780i_standard_cfg_bbrev1
+set_global_assignment -remove -name SDC_FILE constraints/capcxl_cfg_completion.sdc
+set_global_assignment -name SDC_FILE constraints/capcxl_standard_cfg.sdc
+export_assignments
+project_close

@@ -5,7 +5,8 @@
 `timescale 1ns/1ps
 
 // The CEU is the core hardware security engine for CapCXL. It:
-//   1. Strips LAM bits from the physical address
+//   1. Walks device-visible DPA page metadata (normal Type-3 mode)
+//   2. Optionally supports the legacy synthetic LAM-token test mode
 //   2. Performs XOR-based token verification (public + secret parts)
 //   3. Checks revocation bitmap for O(1) temporal safety
 //   4. Sets C-bit (bit 57) to 1 on successful verification
@@ -13,7 +14,13 @@
 //   6. Provides MMIO doorbell interface for compiler communication
 //   7. Captures fault address/reason for debugging
 //
-// Token verification:
+// Physical-tag verification:
+//   CPU virtual-address tags are consumed by address translation and are not
+//   carried on CXL.mem.  In physical_tag_mode the request DPA is therefore
+//   looked up directly in the metadata table.  A hit enforces object bounds
+//   and permissions; a miss follows tag_miss_pass.  The DPA is never modified.
+//
+// Legacy token verification:
 //   The compiler assigns a token and encodes it in the LAM bits of the VA.
 //   The CEU holds the secret XOR key. On each VA->PA translation:
 //     token = LAM_bits XOR secret_key
@@ -41,7 +48,8 @@ module capability_extension_unit
 
   // --- Address translation path (inline on memory requests) ---
   input  logic                          req_valid,
-  input  logic [PHYS_ADDR_WIDTH-1:0]   req_addr,       // Address with LAM bits
+  input  logic [PHYS_ADDR_WIDTH-1:0]   req_addr,       // Device-visible DPA
+  input  logic [PHYS_ADDR_WIDTH-1:0]   req_end_addr,   // Inclusive burst end DPA
   input  logic                          req_is_cxl,     // Request is CXL (vs local)
   input  logic [2:0]                    req_access_type, // R/W/X
   output logic                          req_ready,
@@ -132,6 +140,7 @@ module capability_extension_unit
   logic                          s1_valid;
   logic [PHYS_ADDR_WIDTH-1:0]   s1_addr;
   logic [PHYS_ADDR_WIDTH-1:0]   s1_real_addr;
+  logic [PHYS_ADDR_WIDTH-1:0]   s1_real_end_addr;
   logic [LAM_TOKEN_WIDTH-1:0]   s1_lam_bits;
   logic [XOR_KEY_WIDTH-1:0]     s1_xor_result;
   logic [CAP_TOKEN_WIDTH-1:0]   s1_token;      // Decoded token
@@ -150,13 +159,21 @@ module capability_extension_unit
   // Check revocation bitmap for the decoded token
   wire token_revoked = revoke_bitmap[xor_result];
 
-  assign req_ready = !s1_valid || rsp_ready;
+  logic s2_valid;
+  logic [PHYS_ADDR_WIDTH-1:0] s2_rsp_addr;
+  logic [PHYS_ADDR_WIDTH-1:0] s2_req_addr;
+  logic s2_fault;
+  ceu_status_t s2_status;
+
+  wire s2_ready = !s2_valid || rsp_ready;
+  assign req_ready = !s1_valid || s2_ready;
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       s1_valid       <= 1'b0;
       s1_addr        <= '0;
       s1_real_addr   <= '0;
+      s1_real_end_addr <= '0;
       s1_lam_bits    <= '0;
       s1_xor_result  <= '0;
       s1_token       <= '0;
@@ -168,6 +185,7 @@ module capability_extension_unit
       s1_valid       <= req_valid;
       s1_addr        <= req_addr;
       s1_real_addr   <= strip_lam_bits(req_addr);
+      s1_real_end_addr <= strip_lam_bits(req_end_addr);
       s1_lam_bits    <= addr_lam_bits;
       s1_xor_result  <= xor_result;
       s1_token       <= xor_result; // The decoded token
@@ -206,20 +224,25 @@ module capability_extension_unit
     shadow_token_match = shadow_entry.valid && shadow_entry.cbit;
     shadow_bounds_ok   = shadow_token_match &&
                          (s1_real_addr >= shadow_entry.base) &&
-                         (s1_real_addr <  shadow_entry.bound);
+                         (s1_real_end_addr >= s1_real_addr) &&
+                         (s1_real_end_addr < shadow_entry.bound);
     shadow_perms_ok    = shadow_bounds_ok &&
                          |(s1_access_type & shadow_entry.perms);
   end
 
   //--------------------------------------------------------------------------
   // Metadata tag table (CHERI metadata reservation)
-  // Three parallel 64-bit words per entry (BRAM-friendly):
-  //   ctrl word: [0] valid, [3:1] perms, [9:4] token, [63:12] page_base
+  // Three parallel synchronous-read words per entry.  Valid bits live in a
+  // separately resettable bitmap so Quartus can infer M20K RAMs instead of
+  // expanding a whole-table reset into registers.
+  //   ctrl word: [3:1] perms, [9:4] token, [63:12] page_base
   //--------------------------------------------------------------------------
-  logic [63:0] meta_obj_base  [META_TABLE_DEPTH];
-  logic [63:0] meta_obj_bound [META_TABLE_DEPTH];
-  logic [63:0] meta_ctrl      [META_TABLE_DEPTH];
+  (* ramstyle = "M20K" *) logic [63:0] meta_obj_base  [META_TABLE_DEPTH];
+  (* ramstyle = "M20K" *) logic [63:0] meta_obj_bound [META_TABLE_DEPTH];
+  (* ramstyle = "M20K" *) logic [63:0] meta_ctrl      [META_TABLE_DEPTH];
+  logic [META_TABLE_DEPTH-1:0] meta_valid;
   logic        tag_miss_pass;       // reset 1: miss falls through to shadow
+  logic        physical_tag_mode;   // reset 1: CXL.mem carries DPA, not VA LAM
   logic [63:0] mmio_meta_page;
   logic [63:0] mmio_meta_base;
   logic [63:0] mmio_meta_bound;
@@ -227,40 +250,73 @@ module capability_extension_unit
   function automatic logic [META_IDX_WIDTH-1:0] meta_hash(
     input logic [PHYS_ADDR_WIDTH-1:0] addr
   );
-    meta_hash = addr[51:40] ^ addr[39:28] ^ addr[27:16];
+    // XOR 12-bit chunks of the 4 KiB page number.  Including addr[23:12]
+    // makes consecutive pages map to distinct entries within a 16 MiB span.
+    meta_hash = addr[23:12] ^ addr[35:24] ^ addr[47:36];
   endfunction
 
-  wire [META_IDX_WIDTH-1:0] meta_idx = meta_hash(s1_real_addr);
-
   logic [63:0] meta_ctrl_word;
+  logic [63:0] s1_meta_base;
+  logic [63:0] s1_meta_bound;
+  logic [63:0] s1_meta_ctrl;
+  logic        s1_meta_valid;
   logic        meta_hit;
   logic        meta_token_ok;
   logic        meta_bounds_ok;
   logic        meta_perms_ok;
 
+  wire [PHYS_ADDR_WIDTH-1:0] req_real_addr = strip_lam_bits(req_addr);
+  wire [META_IDX_WIDTH-1:0] req_meta_idx = meta_hash(req_real_addr);
+
+  // Registered lookup is the read port of the three inferred metadata RAMs.
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      s1_meta_base  <= '0;
+      s1_meta_bound <= '0;
+      s1_meta_ctrl  <= '0;
+      s1_meta_valid <= 1'b0;
+    end else if (req_ready && req_valid) begin
+      s1_meta_base  <= meta_obj_base[req_meta_idx];
+      s1_meta_bound <= meta_obj_bound[req_meta_idx];
+      s1_meta_ctrl  <= meta_ctrl[req_meta_idx];
+      s1_meta_valid <= meta_valid[req_meta_idx];
+    end
+  end
+
   always_comb begin
-    meta_ctrl_word = meta_ctrl[meta_idx];
-    meta_hit       = meta_ctrl_word[0] &&
+    meta_ctrl_word = s1_meta_ctrl;
+    meta_hit       = s1_meta_valid &&
                      (meta_ctrl_word[63:12] == s1_real_addr[63:12]);
     meta_token_ok  = (meta_ctrl_word[9:4] == s1_token);
-    meta_bounds_ok = (s1_real_addr >= meta_obj_base[meta_idx]) &&
-                     (s1_real_addr <  meta_obj_bound[meta_idx]);
+    meta_bounds_ok = (s1_real_addr >= s1_meta_base) &&
+                     (s1_real_end_addr >= s1_real_addr) &&
+                     (s1_real_end_addr < s1_meta_bound);
     meta_perms_ok  = |(s1_access_type & meta_ctrl_word[3:1]);
   end
 
-  // Output logic
-  assign rsp_valid = s1_valid;
-
+  // Stage 2 verification is combinational from the registered M20K output.
+  // A final elastic register keeps that RAM-to-decision path out of the
+  // interceptor state machine's 450 MHz timing path.
   logic current_fault;
   ceu_status_t current_status;
 
   always_comb begin
     checked_addr   = s1_has_lam ? s1_real_addr : s1_addr;
-    rsp_addr       = checked_addr;
     current_fault  = 1'b0;
     current_status = CEU_STS_OK;
 
-    if (s1_valid && s1_is_cxl && !s1_has_lam) begin
+    if (s1_valid && s1_is_cxl && physical_tag_mode) begin
+      if (meta_hit && !meta_bounds_ok) begin
+        current_fault  = 1'b1;
+        current_status = CEU_STS_BOUNDS;
+      end else if (meta_hit && !meta_perms_ok) begin
+        current_fault  = 1'b1;
+        current_status = CEU_STS_PERM;
+      end else if (!meta_hit && !tag_miss_pass) begin
+        current_fault  = 1'b1;
+        current_status = CEU_STS_FAULT;
+      end
+    end else if (s1_valid && s1_is_cxl && !s1_has_lam) begin
       current_fault  = 1'b1;
       current_status = CEU_STS_FAULT;
     end else if (s1_valid && s1_has_lam) begin
@@ -292,13 +348,31 @@ module capability_extension_unit
         current_fault  = 1'b1;
         current_status = CEU_STS_FAULT;
       end else begin
-        rsp_addr[CBIT_POS] = 1'b1;
+        checked_addr[CBIT_POS] = 1'b1;
       end
     end
-
-    rsp_fault  = current_fault;
-    rsp_status = current_status;
   end
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      s2_valid    <= 1'b0;
+      s2_rsp_addr <= '0;
+      s2_req_addr <= '0;
+      s2_fault    <= 1'b0;
+      s2_status   <= CEU_STS_OK;
+    end else if (s2_ready) begin
+      s2_valid    <= s1_valid;
+      s2_rsp_addr <= checked_addr;
+      s2_req_addr <= s1_addr;
+      s2_fault    <= current_fault;
+      s2_status   <= current_status;
+    end
+  end
+
+  assign rsp_valid  = s2_valid;
+  assign rsp_addr   = s2_rsp_addr;
+  assign rsp_fault  = s2_fault;
+  assign rsp_status = s2_status;
 
   // Fault interrupt: pulse on any fault
   assign fault_irq = rsp_valid && rsp_fault && rsp_ready;
@@ -310,8 +384,8 @@ module capability_extension_unit
       fault_capture_reason <= '0;
       fault_count          <= '0;
     end else if (rsp_valid && rsp_fault && rsp_ready) begin
-      fault_capture_addr   <= s1_addr;
-      fault_capture_reason <= current_status;
+      fault_capture_addr   <= s2_req_addr;
+      fault_capture_reason <= s2_status;
       fault_count          <= fault_count + 1'b1;
     end
   end
@@ -346,7 +420,9 @@ module capability_extension_unit
           MMIO_FAULT_ADDR[15:0]:    avmm_readdata <= fault_capture_addr;
           MMIO_FAULT_INFO[15:0]:    avmm_readdata <= {28'b0, fault_count, fault_capture_reason};
           MMIO_REVOKE_BITMAP[15:0]: avmm_readdata <= {{(64-REVOKE_BITMAP_DEPTH){1'b0}}, revoke_bitmap};
-          MMIO_META_CFG[15:0]:   avmm_readdata <= {63'b0, tag_miss_pass};
+          MMIO_META_CFG[15:0]:   avmm_readdata <= {62'b0, physical_tag_mode,
+                                                   tag_miss_pass};
+          MMIO_META_FLUSH[15:0]: avmm_readdata <= '0;
           MMIO_META_PAGE[15:0]:  avmm_readdata <= mmio_meta_page;
           MMIO_META_BASE[15:0]:  avmm_readdata <= mmio_meta_base;
           MMIO_META_BOUND[15:0]: avmm_readdata <= mmio_meta_bound;
@@ -388,15 +464,12 @@ module capability_extension_unit
       key_valid       <= 1'b0;
       spdm_key_loaded <= 1'b0;
       revoke_bitmap   <= '0;
+      meta_valid      <= '0;
       for (int i = 0; i < SHADOW_REG_COUNT; i++) begin
         shadow_reg_file[i] <= '0;
       end
-      for (int i = 0; i < META_TABLE_DEPTH; i++) begin
-        meta_obj_base[i]  <= '0;
-        meta_obj_bound[i] <= '0;
-        meta_ctrl[i]      <= '0;
-      end
       tag_miss_pass   <= 1'b1;
+      physical_tag_mode <= 1'b1;
       mmio_meta_page  <= '0;
       mmio_meta_base  <= '0;
       mmio_meta_bound <= '0;
@@ -493,9 +566,17 @@ module capability_extension_unit
                                   avmm_writedata[29:24],
                                   avmm_writedata[18:16],
                                   avmm_writedata[15]};
+          meta_valid[idx]     <= avmm_writedata[15];
           mmio_status_reg <= {60'b0, CEU_STS_OK};
         end
-        MMIO_META_CFG[15:0]:   tag_miss_pass <= avmm_writedata[0];
+        MMIO_META_CFG[15:0]: begin
+          tag_miss_pass     <= avmm_writedata[0];
+          physical_tag_mode <= avmm_writedata[1];
+        end
+        MMIO_META_FLUSH[15:0]: begin
+          if (avmm_writedata[0])
+            meta_valid <= '0;
+        end
         default: begin
           // Direct shadow register writes via MMIO
           if (int'(avmm_address) >= MMIO_SHADOW_BASE &&

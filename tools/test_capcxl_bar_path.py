@@ -47,14 +47,14 @@ class CapcxlBarPathTest(unittest.TestCase):
         self.assertIn(".bam_address_o", pio)
         self.assertNotIn("pcie_ed_MEM0", pio)
 
-    def test_private_bar_completions_belong_to_pf0(self):
+    def test_private_bar_completions_belong_to_pf1(self):
         pio = PIO_TOP.read_text()
         self.assertRegex(
             pio,
-            r"assign\s+pio_rx_pfnum\s*=\s*2'h0\s*;",
-            "CapCXL identity and CEU CSRs live in PF0 BAR0",
+            r"assign\s+pio_rx_pfnum\s*=\s*2'h1\s*;",
+            "the Type-3 example exposes the private PIO aperture on PF1 BAR0",
         )
-        self.assertNotRegex(pio, r"assign\s+pio_rx_pfnum\s*=\s*2'h1\s*;")
+        self.assertNotRegex(pio, r"assign\s+pio_rx_pfnum\s*=\s*2'h0\s*;")
 
     def test_bam_accepts_full_configured_bar_aperture(self):
         bam = PATCHED_BAM.read_text()
@@ -74,7 +74,10 @@ class CapcxlBarPathTest(unittest.TestCase):
         self.assertIn("capcxl_cxl_pio_ed_top", bridge)
         self.assertIn(".bar_avmm_address", bridge)
         self.assertIn("capcxl_avmm_256to64 u_bar_width_adapter", top)
-        self.assertIn("capcxl_cafu_avmm_router u_bar_csr_router", top)
+        self.assertRegex(top, r"capcxl_cafu_avmm_router\s*#\([\s\S]*?\)\s*u_bar_csr_router")
+        self.assertRegex(top, r"`ifdef CAPCXL_CEU_ENABLE\s*\.PRIVATE_CSR_ENABLE\(1'b1\)")
+        self.assertRegex(top, r"`elsif CAPCXL_TYPE3_MEMORY_ONLY\s*\.PRIVATE_CSR_ENABLE\(1'b0\)")
+        self.assertRegex(top, r"`else\s*\.PRIVATE_CSR_ENABLE\(1'b1\)\s*`endif\s*\)\s*u_bar_csr_router")
         self.assertIn(".clk                    (ip2hdm_clk)", top)
 
     def test_adapter_behavior(self):

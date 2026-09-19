@@ -9,7 +9,9 @@
 
 `timescale 1ns/1ps
 
-module capcxl_cafu_avmm_router (
+module capcxl_cafu_avmm_router #(
+  parameter bit PRIVATE_CSR_ENABLE = 1'b1
+) (
   input  logic         clk,
   input  logic         rst_n,
 
@@ -57,7 +59,7 @@ module capcxl_cafu_avmm_router (
   localparam logic [21:0] CAPCXL_ID_ADDR       = 22'h1C0FF0;
   localparam logic [21:0] CAPCXL_CAPS_ADDR     = 22'h1C0FF8;
   localparam logic [63:0] CAPCXL_ID            = 64'h43415043584C0001;
-  localparam logic [63:0] CAPCXL_CAPS          = 64'h000000000000000F;
+  localparam logic [63:0] CAPCXL_CAPS          = PRIVATE_CSR_ENABLE ? 64'hF : 64'h0;
 
   localparam logic [31:0] CXL_CM_CAP_ARRAY_HDR = 32'h0111_0001;
   localparam logic [31:0] CXL_CM_HDM_CAP_ENTRY = 32'hF000_0005;
@@ -82,11 +84,12 @@ module capcxl_cafu_avmm_router (
   wire hdm_sel      = (ip_address >= CXL_HDM_BASE_LIVE && ip_address < (CXL_HDM_BASE_LIVE + 22'h40)) ||
                       (ip_address >= CXL_HDM_BASE_REF  && ip_address < (CXL_HDM_BASE_REF  + 22'h40));
   wire cap_sel      = live_cap_sel || ref_cap_sel;
-  wire ceu_sel      = !capcxl_id_sel && !capcxl_caps_sel &&
+  wire ceu_sel      = PRIVATE_CSR_ENABLE && !capcxl_id_sel && !capcxl_caps_sel &&
                       ((ip_address >= CEU_BASE && ip_address < (CEU_BASE + 22'h1000)) ||
                        (ip_address >= LEGACY_CEU_BASE && ip_address < (LEGACY_CEU_BASE + 22'h1000)));
-  wire sat_sel      = (ip_address >= SAT_BASE && ip_address < (SAT_BASE + 22'h1000)) ||
-                      (ip_address >= LEGACY_SAT_BASE && ip_address < (LEGACY_SAT_BASE + 22'h1000));
+  wire sat_sel      = PRIVATE_CSR_ENABLE &&
+                     ((ip_address >= SAT_BASE && ip_address < (SAT_BASE + 22'h1000)) ||
+                      (ip_address >= LEGACY_SAT_BASE && ip_address < (LEGACY_SAT_BASE + 22'h1000)));
 
   wire [11:0] cap_off = live_cap_sel ?
                         ip_address[11:0] :

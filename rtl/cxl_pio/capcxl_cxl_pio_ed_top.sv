@@ -118,7 +118,7 @@ end
 
 
 
-assign pio_rx_pfnum = 2'h0; // CapCXL private BAR belongs to PF0
+assign pio_rx_pfnum = 2'h1; // Type-3 example design exposes the private PIO BAR on PF1
 assign pio_rx_vfactive  = 1'b0;
 assign pio_rx_vfnum     = {VFNUM_WIDTH{1'b0}};
 

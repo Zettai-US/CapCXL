@@ -1,0 +1,8 @@
+load_package project
+project_open ia780i_native_cfg -revision ia780i_native_cfg_bbrev1
+set_global_assignment -remove -name USE_SIGNALTAP_FILE diagnostics/native_cfg_packets.stp
+set_global_assignment -remove -name SIGNALTAP_FILE diagnostics/native_cfg_packets.stp
+set_global_assignment -name USE_SIGNALTAP_FILE diagnostics/native_cfg_packets_v2.stp
+set_global_assignment -name SIGNALTAP_FILE diagnostics/native_cfg_packets_v2.stp
+export_assignments
+project_close

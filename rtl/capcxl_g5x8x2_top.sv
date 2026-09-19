@@ -358,6 +358,136 @@ module capcxl_g5x8x2_top
   logic [2:0]           cxlio_app_err_func_num;
   logic                 cxlio_app_err_ready;
 
+`ifdef CAPCXL_PCIE_TRACE
+  logic [2047:0] trace_sample;
+  logic [319:0] trace_bridge_data;
+  logic [255:0] trace_config_stats;
+  logic [1:0] trace_config_stats_snapshot_ack;
+  logic trace_config_stats_snapshot_req;
+  (* async_reg = "true" *) logic [9:0] trace_capture_levels_sync1, trace_capture_levels_sync2;
+  (* async_reg = "true" *) logic [1:0] trace_capture_reset_release;
+  wire trace_capture_reset_n = trace_capture_reset_release[1];
+  logic [7:0] trace_events, trace_triggers, trace_levels, trace_last_levels;
+  logic [7:0] trace_seen_high;
+  logic [15:0] trace_stall_cycles;
+  logic [7:0] trace_por_count = 8'b0;
+  wire trace_reset_n = trace_por_count[7];
+  logic trace_sip_warm_rst_n, trace_cxlreset_req;
+  logic trace_cxlreset_error, trace_cxlreset_complete;
+  logic [31:0] trace_aer_flags;
+  logic [2:0] trace_aer_extra, trace_aer_tc;
+  logic [1:0] trace_aer_fmt, trace_aer_at;
+  logic [4:0] trace_aer_type, trace_aer_fep;
+  logic [9:0] trace_aer_length;
+  logic [95:0] trace_aer_header;
+  logic trace_debug_waitrequest, trace_debug_readdatavalid, trace_debug_read;
+  logic [31:0] trace_debug_readdata, trace_debug_address;
+
+  // Configuration-only POR: PERST/CXL reset are observations, not trace resets.
+  always_ff @(posedge refclk4)
+    if (!trace_por_count[7]) trace_por_count <= trace_por_count + 1'b1;
+  assign trace_levels = {2'b0, trace_sip_warm_rst_n, pll_lock,
+                         cxl_cold_rst_n, cxl_warm_rst_n, ip2hdm_reset_n, 1'b0};
+  always_ff @(posedge ip2hdm_clk or negedge trace_reset_n)
+    if (!trace_reset_n) trace_capture_reset_release <= 0;
+    else trace_capture_reset_release <= {trace_capture_reset_release[0], 1'b1};
+  always_ff @(posedge ip2hdm_clk or negedge trace_capture_reset_n) begin
+    if (!trace_capture_reset_n) begin
+      trace_capture_levels_sync1 <= 0;
+      trace_capture_levels_sync2 <= 0;
+      trace_last_levels <= 0;
+      trace_seen_high <= 0;
+      trace_stall_cycles <= 0;
+    end else begin
+      trace_capture_levels_sync1 <= {capcxl_reset_n, nInit_done, trace_levels};
+      trace_capture_levels_sync2 <= trace_capture_levels_sync1;
+      trace_last_levels <= trace_capture_levels_sync2[7:0];
+      trace_seen_high <= trace_seen_high | trace_capture_levels_sync2[7:0];
+      if ((|cxlio_tx_hvalid) && !cxlio_tx_ready) begin
+        if (trace_stall_cycles != 16'hffff)
+          trace_stall_cycles <= trace_stall_cycles + 1'b1;
+      end else trace_stall_cycles <= 0;
+    end
+  end
+  always_comb begin
+    trace_sample = '0;
+    trace_sample[3*32 +: 32] = {24'b0, trace_capture_levels_sync2[7:0]};
+    trace_sample[4*32 +: 32] = {7'b0, cxlio_tx_ready, cxlio_rx_pvalid,
+        cxlio_rx_passthrough, cxlio_rx_dvalid, cxlio_rx_eop, cxlio_rx_sop, cxlio_rx_hvalid};
+    trace_sample[5*32 +: 32] = {10'b0, cxlio_app_err_ready, cxlio_app_err_valid,
+        cxlio_tx_pvalid, cxlio_tx_dvalid, cxlio_tx_eop, cxlio_tx_sop, cxlio_tx_hvalid};
+    trace_sample[6*32 +: 512] = cxlio_rx_hdr;
+    trace_sample[22*32 +: 512] = cxlio_tx_hdr;
+    trace_sample[38*32 +: 32] = {8'b0, cxlio_rx_pfnum, cxlio_rx_bar};
+    trace_sample[39*32 +: 32] = cxlio_app_err_hdr;
+    trace_sample[40*32 +: 32] = {15'b0, cxlio_app_err_func_num, cxlio_app_err_info};
+    trace_sample[41*32 +: 32] = trace_aer_flags;
+    trace_sample[42*32 +: 32] = {2'b0, trace_aer_extra, trace_aer_fep, trace_aer_at,
+        trace_aer_tc, trace_aer_fmt, trace_aer_type, trace_aer_length};
+    trace_sample[43*32 +: 96] = trace_aer_header;
+    trace_sample[46*32 +: 32] = {17'b0, cxlio_tx_hcrdt_init_ack, cxlio_tx_hcrdt_init,
+        cxlio_tx_hcrdt_update_cnt, cxlio_tx_hcrdt_update};
+    trace_sample[47*32 +: 32] = {11'b0, cxlio_tx_dcrdt_init_ack, cxlio_tx_dcrdt_init,
+        cxlio_tx_dcrdt_update_cnt, cxlio_tx_dcrdt_update};
+    trace_sample[48*32 +: 32] = {17'b0, cxlio_rx_hcrdt_init_ack, cxlio_rx_hcrdt_init,
+        cxlio_rx_hcrdt_update_cnt, cxlio_rx_hcrdt_update};
+    trace_sample[49*32 +: 32] = {11'b0, cxlio_rx_dcrdt_init_ack, cxlio_rx_dcrdt_init,
+        cxlio_rx_dcrdt_update_cnt, cxlio_rx_dcrdt_update};
+    trace_sample[50*32 +: 32] = {18'b0, pf1_memory_access_en, pf0_memory_access_en,
+        pf1_bus_master_en, pf0_bus_master_en, mc2ip_1_sr_status, mc2ip_0_sr_status};
+    trace_sample[51*32 +: 32] = {12'b0, trace_stall_cycles, trace_cxlreset_complete,
+        trace_cxlreset_error, trace_cxlreset_req, ip2cafu_quiesce_req};
+    trace_sample[52*32 +: 32] = {8'b0, cxlio_device_number, cxlio_bus_number,
+        cxlio_rx_empty[0], cxlio_rx_misc_parity, trace_capture_levels_sync2[8],
+        trace_capture_levels_sync2[9], 2'b0};
+    // Dedicated PERST cannot be routed to fabric. Only reset bits 1..5 are observable.
+    trace_sample[53*32 +: 32] = 32'h3e;
+    trace_sample[54*32 +: 320] = trace_bridge_data;
+    trace_events = {trace_bridge_data[0] || trace_bridge_data[3] ||
+        trace_bridge_data[5] || trace_bridge_data[9] || trace_bridge_data[30],
+        (|cxlio_tx_hcrdt_update) || (|cxlio_tx_dcrdt_update) ||
+        (|cxlio_rx_hcrdt_update) || (|cxlio_rx_dcrdt_update),
+        trace_aer_flags[0] || trace_aer_flags[1] || trace_aer_flags[2],
+        cxlio_app_err_valid, trace_capture_levels_sync2[7:0] != trace_last_levels,
+        (|cxlio_tx_hvalid) && !cxlio_tx_ready,
+        (|cxlio_tx_hvalid) && cxlio_tx_ready, |cxlio_rx_hvalid};
+    // Freeze on native application RX so a short config request cannot be
+    // overwritten by periodic samples before the host reaches JTAG.
+    trace_triggers = {|cxlio_rx_hvalid, trace_cxlreset_error, 2'b0,
+        trace_stall_cycles == 16'd1023,
+        |(trace_last_levels & ~trace_capture_levels_sync2[7:0] & trace_seen_high),
+        trace_aer_flags[1] || trace_aer_flags[2], cxlio_app_err_valid};
+  end
+  capcxl_pcie_trace_jtag u_pcie_trace (
+    .capture_clk(ip2hdm_clk), .ref_clk(refclk4), .reset_n(trace_reset_n),
+    .sample_data(trace_sample), .events(trace_events), .triggers(trace_triggers),
+    .reset_levels(trace_levels), .config_stats(trace_config_stats),
+    .config_stats_snapshot_ack(trace_config_stats_snapshot_ack),
+    .config_stats_snapshot_req(trace_config_stats_snapshot_req),
+    .debug_waitrequest(trace_debug_waitrequest),
+    .debug_readdatavalid(trace_debug_readdatavalid), .debug_readdata(trace_debug_readdata),
+    .debug_read(trace_debug_read), .debug_address(trace_debug_address)
+  );
+  capcxl_avmm_trace_stats u_cfg_trace_pf0 (
+    .clk(ip2cafu_avmm_clk), .reset_n(trace_reset_n), .interface_reset_n(ip2cafu_avmm_rstn),
+    .address(ip2cafu_avmm_address), .read(ip2cafu_avmm_read), .write(ip2cafu_avmm_write),
+    .waitrequest(cafu2ip_avmm_waitrequest), .readdatavalid(cafu2ip_avmm_readdatavalid),
+    .byteenable(ip2cafu_avmm_byteenable),
+    .snapshot_req_toggle(trace_config_stats_snapshot_req),
+    .snapshot_ack_toggle(trace_config_stats_snapshot_ack[0]),
+    .stats(trace_config_stats[127:0])
+  );
+  capcxl_avmm_trace_stats u_cfg_trace_pf1 (
+    .clk(ip2csr_avmm_clk), .reset_n(trace_reset_n), .interface_reset_n(ip2csr_avmm_rstn),
+    .address(ip2csr_avmm_address), .read(ip2csr_avmm_read), .write(ip2csr_avmm_write),
+    .waitrequest(csr2ip_avmm_waitrequest), .readdatavalid(csr2ip_avmm_readdatavalid),
+    .byteenable(ip2csr_avmm_byteenable),
+    .snapshot_req_toggle(trace_config_stats_snapshot_req),
+    .snapshot_ack_toggle(trace_config_stats_snapshot_ack[1]),
+    .stats(trace_config_stats[255:128])
+  );
+`endif
+
   // PIO BAR Avalon-MM and private 64-bit CSR path
   logic [63:0]          bar_avmm_address;
   logic                 bar_avmm_read, bar_avmm_write;
@@ -394,6 +524,7 @@ module capcxl_g5x8x2_top
   //==========================================================================
   logic                          ceu_req_valid;
   logic [PHYS_ADDR_WIDTH-1:0]   ceu_req_addr;
+  logic [PHYS_ADDR_WIDTH-1:0]   ceu_req_end_addr;
   logic                          ceu_req_is_cxl;
   logic [2:0]                    ceu_req_access_type;
   logic                          ceu_req_ready;
@@ -521,6 +652,9 @@ module capcxl_g5x8x2_top
     .app_err_info           (cxlio_app_err_info),
     .app_err_func_num       (cxlio_app_err_func_num),
     .app_err_ready          (cxlio_app_err_ready)
+`ifdef CAPCXL_PCIE_TRACE
+    , .trace_bridge_data   (trace_bridge_data)
+`endif
   );
 
   capcxl_avmm_256to64 u_bar_width_adapter (
@@ -547,7 +681,15 @@ module capcxl_g5x8x2_top
     .m_readdatavalid        (bar_csr_readdatavalid)
   );
 
-  capcxl_cafu_avmm_router u_bar_csr_router (
+  capcxl_cafu_avmm_router #(
+`ifdef CAPCXL_CEU_ENABLE
+    .PRIVATE_CSR_ENABLE(1'b1)
+`elsif CAPCXL_TYPE3_MEMORY_ONLY
+    .PRIVATE_CSR_ENABLE(1'b0)
+`else
+    .PRIVATE_CSR_ENABLE(1'b1)
+`endif
+  ) u_bar_csr_router (
     .clk                    (ip2hdm_clk),
     .rst_n                  (capcxl_reset_n),
     .cafu2ip_csr0_cfg_if    (),
@@ -587,7 +729,11 @@ module capcxl_g5x8x2_top
     .refclk4                           (refclk4),
     .resetn                            (pin_perst_n),
     .nInit_done                        (nInit_done),
+`ifdef CAPCXL_PCIE_TRACE
+    .sip_warm_rstn_o                   (trace_sip_warm_rst_n),
+`else
     .sip_warm_rstn_o                   (),
+`endif
     .pll_lock_o                        (pll_lock),
     .usr2ip_qos_devload                (2'b00),
 
@@ -816,10 +962,19 @@ module capcxl_g5x8x2_top
 
     // CXL reset
     .usr2ip_cxlreset_initiate          (1'b0),
+`ifdef CAPCXL_PCIE_TRACE
+    .ip2usr_cxlreset_req               (trace_cxlreset_req),
+`else
     .ip2usr_cxlreset_req               (),
+`endif
     .usr2ip_cxlreset_ack               (1'b0),
+`ifdef CAPCXL_PCIE_TRACE
+    .ip2usr_cxlreset_error             (trace_cxlreset_error),
+    .ip2usr_cxlreset_complete          (trace_cxlreset_complete),
+`else
     .ip2usr_cxlreset_error             (),
     .ip2usr_cxlreset_complete          (),
+`endif
 
     // Error interface used by the CXL.io AER/default-config bridge
     .usr2ip_app_err_valid              (cxlio_app_err_valid),
@@ -827,6 +982,50 @@ module capcxl_g5x8x2_top
     .usr2ip_app_err_info               (cxlio_app_err_info),
     .usr2ip_app_err_func_num           (cxlio_app_err_func_num),
     .ip2usr_app_err_ready              (cxlio_app_err_ready),
+`ifdef CAPCXL_PCIE_TRACE
+    .ip2usr_aermsg_correctable_valid   (trace_aer_flags[0]),
+    .ip2usr_aermsg_uncorrectable_valid (trace_aer_flags[1]),
+    .ip2usr_aermsg_res                 (trace_aer_flags[3]),
+    .ip2usr_aermsg_bts                 (trace_aer_flags[4]),
+    .ip2usr_aermsg_bds                 (trace_aer_flags[5]),
+    .ip2usr_aermsg_rrs                 (trace_aer_flags[6]),
+    .ip2usr_aermsg_rtts                (trace_aer_flags[7]),
+    .ip2usr_aermsg_anes                (trace_aer_flags[8]),
+    .ip2usr_aermsg_cies                (trace_aer_flags[9]),
+    .ip2usr_aermsg_hlos                (trace_aer_flags[10]),
+    .ip2usr_aermsg_fmt                 (trace_aer_fmt),
+    .ip2usr_aermsg_type                (trace_aer_type),
+    .ip2usr_aermsg_tc                  (trace_aer_tc),
+    .ip2usr_aermsg_ido                 (trace_aer_flags[11]),
+    .ip2usr_aermsg_th                  (trace_aer_flags[12]),
+    .ip2usr_aermsg_td                  (trace_aer_flags[13]),
+    .ip2usr_aermsg_ep                  (trace_aer_flags[14]),
+    .ip2usr_aermsg_ro                  (trace_aer_flags[15]),
+    .ip2usr_aermsg_ns                  (trace_aer_flags[16]),
+    .ip2usr_aermsg_at                  (trace_aer_at),
+    .ip2usr_aermsg_length              (trace_aer_length),
+    .ip2usr_aermsg_header              (trace_aer_header),
+    .ip2usr_aermsg_und                 (trace_aer_flags[17]),
+    .ip2usr_aermsg_anf                 (trace_aer_flags[18]),
+    .ip2usr_aermsg_dlpes               (trace_aer_flags[19]),
+    .ip2usr_aermsg_sdes                (trace_aer_flags[20]),
+    .ip2usr_aermsg_fep                 (trace_aer_fep),
+    .ip2usr_aermsg_pts                 (trace_aer_flags[21]),
+    .ip2usr_aermsg_fcpes               (trace_aer_flags[22]),
+    .ip2usr_aermsg_cts                 (trace_aer_flags[23]),
+    .ip2usr_aermsg_cas                 (trace_aer_flags[24]),
+    .ip2usr_aermsg_ucs                 (trace_aer_flags[25]),
+    .ip2usr_aermsg_ros                 (trace_aer_flags[26]),
+    .ip2usr_aermsg_mts                 (trace_aer_flags[27]),
+    .ip2usr_aermsg_uies                (trace_aer_flags[28]),
+    .ip2usr_aermsg_mbts                (trace_aer_flags[29]),
+    .ip2usr_aermsg_aebs                (trace_aer_flags[30]),
+    .ip2usr_aermsg_tpbes               (trace_aer_flags[31]),
+    .ip2usr_aermsg_ees                 (trace_aer_extra[0]),
+    .ip2usr_aermsg_ures                (trace_aer_extra[1]),
+    .ip2usr_aermsg_avs                 (trace_aer_extra[2]),
+    .ip2usr_serr_out                   (trace_aer_flags[2]),
+`else
     .ip2usr_aermsg_correctable_valid   (),
     .ip2usr_aermsg_uncorrectable_valid (),
     .ip2usr_aermsg_res                 (),
@@ -869,8 +1068,19 @@ module capcxl_g5x8x2_top
     .ip2usr_aermsg_ures                (),
     .ip2usr_aermsg_avs                 (),
     .ip2usr_serr_out                   (),
+`endif
 
-    // Debug interface (tied off)
+    // Debug aperture is read-only in the diagnostic image.
+`ifdef CAPCXL_PCIE_TRACE
+    .ip2usr_debug_waitrequest          (trace_debug_waitrequest),
+    .ip2usr_debug_readdata             (trace_debug_readdata),
+    .ip2usr_debug_readdatavalid        (trace_debug_readdatavalid),
+    .usr2ip_debug_writedata            (32'b0),
+    .usr2ip_debug_address              (trace_debug_address),
+    .usr2ip_debug_write                (1'b0),
+    .usr2ip_debug_read                 (trace_debug_read),
+    .usr2ip_debug_byteenable           (4'b1111),
+`else
     .ip2usr_debug_waitrequest          (),
     .ip2usr_debug_readdata             (),
     .ip2usr_debug_readdatavalid        (),
@@ -879,6 +1089,7 @@ module capcxl_g5x8x2_top
     .usr2ip_debug_write                (1'b0),
     .usr2ip_debug_read                 (1'b0),
     .usr2ip_debug_byteenable           (4'b0),
+`endif
 
     // --- HDM AXI-MM Channel 0 (Port 0 - Type 2 Accelerator) ---
     .ip2hdm_aximm0_awvalid             (ip2hdm0_awvalid),
@@ -1503,7 +1714,7 @@ module capcxl_g5x8x2_top
   // Retains the hard-IP CSR0/HDM sideband contract. Host-private CEU/SAT MMIO
   // is owned by u_bar_csr_router above in the ip2hdm clock domain.
   //==========================================================================
-  capcxl_cafu_avmm_router u_cafu_avmm_router (
+  capcxl_cafu_avmm_router #(.PRIVATE_CSR_ENABLE(1'b0)) u_cafu_avmm_router (
     .clk                    (ip2cafu_avmm_clk),
     .rst_n                  (ip2cafu_avmm_rstn),
 
@@ -1644,6 +1855,7 @@ module capcxl_g5x8x2_top
     // CEU interface
     .ceu_req_valid      (ceu_req_valid),
     .ceu_req_addr       (ceu_req_addr),
+    .ceu_req_end_addr   (ceu_req_end_addr),
     .ceu_req_is_cxl     (ceu_req_is_cxl),
     .ceu_req_access_type(ceu_req_access_type),
     .ceu_req_ready      (ceu_req_ready),
@@ -1843,6 +2055,7 @@ module capcxl_g5x8x2_top
     // Inline verification path (from interceptor)
     .req_valid          (ceu_req_valid),
     .req_addr           (ceu_req_addr),
+    .req_end_addr       (ceu_req_end_addr),
     .req_is_cxl         (ceu_req_is_cxl),
     .req_access_type    (ceu_req_access_type),
     .req_ready          (ceu_req_ready),
@@ -1906,9 +2119,86 @@ module capcxl_g5x8x2_top
     .spdm_error             (spdm_error)
   );
 `else
-  // Pure Type-3 memory mode: both CXL HDM slices connect directly to the two
-  // IA780 DDR channels. No CEU, SAT, on-chip SRAM, or SPDM block is in the
-  // memory data path.
+  // Type-3 mode keeps both IA780 DDR channels.  CAPCXL_CEU_ENABLE inserts the
+  // CEU only on HDM0; HDM1 remains the unprotected compatibility aperture.
+`ifdef CAPCXL_CEU_ENABLE
+  capcxl_hdm_interceptor u_type3_p0_interceptor (
+    .clk(ip2hdm_clk), .rst_n(capcxl_reset_n),
+    .ip_awvalid(ip2hdm0_awvalid), .ip_awid(ip2hdm0_awid),
+    .ip_awaddr(ip2hdm0_awaddr), .ip_awlen(ip2hdm0_awlen),
+    .ip_awregion(ip2hdm0_awregion), .ip_awuser(ip2hdm0_awuser),
+    .ip_awsize(ip2hdm0_awsize), .ip_awburst(ip2hdm0_awburst),
+    .ip_awprot(ip2hdm0_awprot), .ip_awqos(ip2hdm0_awqos),
+    .ip_awcache(ip2hdm0_awcache), .ip_awlock(ip2hdm0_awlock),
+    .ip_awready(hdm2ip0_awready),
+    .ip_wvalid(ip2hdm0_wvalid), .ip_wdata(ip2hdm0_wdata),
+    .ip_wstrb(ip2hdm0_wstrb), .ip_wlast(ip2hdm0_wlast),
+    .ip_wuser(ip2hdm0_wuser), .ip_wready(hdm2ip0_wready),
+    .ip_bvalid(hdm2ip0_bvalid), .ip_bid(hdm2ip0_bid),
+    .ip_buser(hdm2ip0_buser), .ip_bresp(hdm2ip0_bresp),
+    .ip_bready(ip2hdm0_bready),
+    .ip_arvalid(ip2hdm0_arvalid), .ip_arid(ip2hdm0_arid),
+    .ip_araddr(ip2hdm0_araddr), .ip_arlen(ip2hdm0_arlen),
+    .ip_arregion(ip2hdm0_arregion), .ip_aruser(ip2hdm0_aruser),
+    .ip_arsize(ip2hdm0_arsize), .ip_arburst(ip2hdm0_arburst),
+    .ip_arprot(ip2hdm0_arprot), .ip_arqos(ip2hdm0_arqos),
+    .ip_arcache(ip2hdm0_arcache), .ip_arlock(ip2hdm0_arlock),
+    .ip_arready(hdm2ip0_arready),
+    .ip_rvalid(hdm2ip0_rvalid), .ip_rlast(hdm2ip0_rlast),
+    .ip_rid(hdm2ip0_rid), .ip_rdata(hdm2ip0_rdata),
+    .ip_ruser(hdm2ip0_ruser), .ip_rresp(hdm2ip0_rresp),
+    .ip_rready(ip2hdm0_rready),
+    .mc_awvalid(mc0_awvalid), .mc_awid(mc0_awid),
+    .mc_awaddr(mc0_awaddr), .mc_awlen(mc0_awlen),
+    .mc_awregion(mc0_awregion), .mc_awuser(mc0_awuser),
+    .mc_awsize(mc0_awsize), .mc_awburst(mc0_awburst),
+    .mc_awprot(mc0_awprot), .mc_awqos(mc0_awqos),
+    .mc_awcache(mc0_awcache), .mc_awlock(mc0_awlock),
+    .mc_awready(mc0_awready),
+    .mc_wvalid(mc0_wvalid), .mc_wdata(mc0_wdata),
+    .mc_wstrb(mc0_wstrb), .mc_wlast(mc0_wlast),
+    .mc_wuser(mc0_wuser), .mc_wready(mc0_wready),
+    .mc_bvalid(mc0_bvalid), .mc_bid(mc0_bid),
+    .mc_buser(mc0_buser), .mc_bresp(mc0_bresp),
+    .mc_bready(mc0_bready),
+    .mc_arvalid(mc0_arvalid), .mc_arid(mc0_arid),
+    .mc_araddr(mc0_araddr), .mc_arlen(mc0_arlen),
+    .mc_arregion(mc0_arregion), .mc_aruser(mc0_aruser),
+    .mc_arsize(mc0_arsize), .mc_arburst(mc0_arburst),
+    .mc_arprot(mc0_arprot), .mc_arqos(mc0_arqos),
+    .mc_arcache(mc0_arcache), .mc_arlock(mc0_arlock),
+    .mc_arready(mc0_arready),
+    .mc_rvalid(mc0_rvalid), .mc_rlast(mc0_rlast),
+    .mc_rid(mc0_rid), .mc_rdata(mc0_rdata),
+    .mc_ruser(mc0_ruser), .mc_rresp(mc0_rresp),
+    .mc_rready(mc0_rready),
+    .ceu_req_valid(ceu_req_valid), .ceu_req_addr(ceu_req_addr),
+    .ceu_req_end_addr(ceu_req_end_addr), .ceu_req_is_cxl(ceu_req_is_cxl),
+    .ceu_req_access_type(ceu_req_access_type),
+    .ceu_req_ready(ceu_req_ready), .ceu_rsp_valid(ceu_rsp_valid),
+    .ceu_rsp_addr(ceu_rsp_addr), .ceu_rsp_fault(ceu_rsp_fault),
+    .ceu_rsp_status(ceu_rsp_status), .ceu_rsp_ready(ceu_rsp_ready),
+    .fault_irq(p0_fault_irq)
+  );
+
+  capability_extension_unit u_type3_ceu (
+    .clk(ip2hdm_clk), .rst_n(capcxl_reset_n),
+    .req_valid(ceu_req_valid), .req_addr(ceu_req_addr),
+    .req_end_addr(ceu_req_end_addr), .req_is_cxl(ceu_req_is_cxl),
+    .req_access_type(ceu_req_access_type), .req_ready(ceu_req_ready),
+    .rsp_valid(ceu_rsp_valid), .rsp_addr(ceu_rsp_addr),
+    .rsp_fault(ceu_rsp_fault), .rsp_status(ceu_rsp_status),
+    .rsp_ready(ceu_rsp_ready), .shadow_regs(shadow_regs),
+    .avmm_address(ceu_avmm_address), .avmm_read(ceu_avmm_read),
+    .avmm_write(ceu_avmm_write), .avmm_writedata(ceu_avmm_writedata),
+    .avmm_byteenable(ceu_avmm_byteenable),
+    .avmm_readdata(ceu_avmm_readdata),
+    .avmm_readdatavalid(ceu_avmm_readdatavalid),
+    .avmm_waitrequest(ceu_avmm_waitrequest),
+    .spdm_derived_key('0), .spdm_key_valid(1'b0), .fault_irq()
+  );
+`else
+  // Baseline Type-3 image: HDM0 connects directly to DDR channel 0.
   assign mc0_awvalid = ip2hdm0_awvalid;
   assign mc0_awid = ip2hdm0_awid;
   assign mc0_awaddr = ip2hdm0_awaddr;
@@ -1953,6 +2243,7 @@ module capcxl_g5x8x2_top
   assign hdm2ip0_ruser = mc0_ruser;
   assign hdm2ip0_rresp = mc0_rresp;
   assign mc0_rready = ip2hdm0_rready;
+`endif
 
   assign mc1_awvalid = ip2hdm1_awvalid;
   assign mc1_awid = ip2hdm1_awid;
@@ -1999,19 +2290,27 @@ module capcxl_g5x8x2_top
   assign hdm2ip1_rresp = mc1_rresp;
   assign mc1_rready = ip2hdm1_rready;
 
-  // Removed security/control blocks return benign completions in memory-only
-  // mode so no hard-IP or BAR-router input is left floating.
-  assign csr2ip_avmm_readdata = 64'b0;
-  assign csr2ip_avmm_readdatavalid = 1'b0;
-  assign csr2ip_avmm_waitrequest = 1'b0;
+  capcxl_type3_pf1_terminator u_pf1_terminator (
+    .clk(ip2csr_avmm_clk), .reset_n(ip2csr_avmm_rstn),
+    .address(ip2csr_avmm_address), .read(ip2csr_avmm_read),
+    .write(ip2csr_avmm_write), .byteenable(ip2csr_avmm_byteenable),
+    .writedata(ip2csr_avmm_writedata), .poison(ip2csr_avmm_poison),
+    .readdata(csr2ip_avmm_readdata),
+    .readdatavalid(csr2ip_avmm_readdatavalid),
+    .waitrequest(csr2ip_avmm_waitrequest)
+  );
+
+  // Removed security/control blocks remain inactive in baseline memory mode.
+`ifndef CAPCXL_CEU_ENABLE
   assign ceu_avmm_readdata = 64'b0;
   assign ceu_avmm_readdatavalid = 1'b0;
   assign ceu_avmm_waitrequest = 1'b0;
+  assign p0_fault_irq = 1'b0;
+`endif
   assign sat_cfg_readdata = 64'b0;
   assign sat_cfg_readdatavalid = 1'b0;
   assign sat_cfg_waitrequest = 1'b0;
 
-  assign p0_fault_irq = 1'b0;
   assign p1_violation_irq = 1'b0;
 `endif
 

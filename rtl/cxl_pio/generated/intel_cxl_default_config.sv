@@ -155,7 +155,8 @@ assign  rx_fourth_dword             =  default_config_rx_header[127:96];
 //send UR
 
 assign  first_dword_misc            =  rx_first_dword[23:10];                                                                                           
-assign  completer_id                =  {default_config_rx_bus_number,default_config_rx_device_number,3'h0};                                             
+assign  completer_id                =  {default_config_rx_bus_number,default_config_rx_device_number,
+                                       default_config_rx_function_number};
 //if mem_rd, UR should send proper byte count
 assign  byte_count                  =  Mem_Rd_tlp_f ?  ({2'h0,rx_first_dword[9:0]}  <<  2)  :  12'h4;
 assign  requester_id                =  rx_second_dword[31:16];

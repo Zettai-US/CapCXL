@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "capcxl_malloc.h"
@@ -24,6 +25,7 @@
 static int failures;
 static int checks;
 static char bar_path[64];
+static char lock_name[96];
 static uint8_t *bar_map;
 
 #define CHECK(cond) do {						\
@@ -224,14 +226,19 @@ static void test_meta_doorbell_sequence(void)
 	CHECK(p != NULL);
 	memset(p, 7, 8192);
 
-	uint32_t idx = meta_hash((uintptr_t)p);
+	uint64_t dpa_base = 0x10000000ull;
+	uint64_t last_page = bar_read(0x0300u);
+	uint32_t idx = meta_hash(last_page);
 	uint64_t ctrl = bar_read(0x0318u); /* last MMIO_META_CTRL write */
 
 	CHECK((ctrl >> 15 & 1u) == 1);         /* valid */
 	CHECK((ctrl & 0xfffu) == idx);         /* our hash slot */
 	CHECK((ctrl >> 24 & 0x3fu) != 0);      /* non-zero token */
-	CHECK(bar_read(0x0308u) == (uintptr_t)p);	 /* obj base */
-	CHECK(bar_read(0x0310u) >= (uintptr_t)p + 8192); /* obj bound */
+	CHECK(bar_read(0x0308u) >= dpa_base);       /* DPA, never process VA */
+	CHECK(bar_read(0x0308u) < dpa_base + (16u << 20));
+	CHECK(bar_read(0x0308u) != (uintptr_t)p);
+	CHECK(bar_read(0x0310u) == bar_read(0x0308u) + 8192);
+	CHECK(last_page >= dpa_base);
 
 	unsigned long tagged_before = capcxl_malloc_tagged_count();
 
@@ -262,6 +269,12 @@ int main(void)
 		 (long)getpid());
 	fd = open(bar_path, O_CREAT | O_RDWR | O_TRUNC, 0600);
 	if (fd >= 0) {
+		struct stat st;
+		if (fstat(fd, &st) == 0)
+			snprintf(lock_name, sizeof(lock_name),
+				 "/shm-ceu-%llx-%llx",
+				 (unsigned long long)st.st_dev,
+				 (unsigned long long)st.st_ino);
 		if (ftruncate(fd, 64 * 1024) == 0) {
 			setenv("CAPCXL_MMIO", bar_path, 1);
 			bar_map = mmap(NULL, 64 * 1024,
@@ -273,7 +286,8 @@ int main(void)
 	}
 	setenv("CAPCXL_DEBUG", "1", 1);
 	setenv("CAPCXL_FAKE_HDM", "1", 1);	/* tag fallback arena */
-	setenv("CAPCXL_ARENA_BYTES", "1048576", 1);
+	setenv("CAPCXL_ARENA_BYTES", "16777216", 1);
+	setenv("CAPCXL_DPA_BASE", "0x10000000", 1);
 	setenv("CAPCXL_TAG_MIN", "4096", 1);
 
 	/* The load-time constructor already initialized the runtime
@@ -289,6 +303,7 @@ int main(void)
 		out("runtime init failed\n");
 		return 2;
 	}
+	CHECK(bar_read(0x0328u) == 1); /* stale metadata flushed at attach */
 
 	test_malloc_zero();
 	test_alignment();
@@ -307,6 +322,8 @@ int main(void)
 		printf("%d/%d checks FAILED\n", failures, checks);
 		return 1;
 	}
+	if (lock_name[0])
+		shm_unlink(lock_name);
 	printf("PASS: capcxl_malloc (%d checks)\n", checks);
 	return 0;
 }

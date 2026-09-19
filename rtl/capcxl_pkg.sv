@@ -117,7 +117,8 @@ package capcxl_pkg;
   localparam int MMIO_META_BASE     = 32'h0000_0308;  // meta doorbell: obj base
   localparam int MMIO_META_BOUND    = 32'h0000_0310;  // meta doorbell: obj bound
   localparam int MMIO_META_CTRL     = 32'h0000_0318;  // meta doorbell: commit
-  localparam int MMIO_META_CFG      = 32'h0000_0320;  // bit0: tag_miss_pass
+  localparam int MMIO_META_CFG      = 32'h0000_0320;  // bit0: miss-pass, bit1: physical DPA
+  localparam int MMIO_META_FLUSH    = 32'h0000_0328;  // write bit0: invalidate all metadata
   localparam int MMIO_SAT_BASE      = 32'h0000_1000;  // SAT table starts here
 
 endpackage

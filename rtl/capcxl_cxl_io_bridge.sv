@@ -87,6 +87,9 @@ module capcxl_cxl_io_bridge
   output logic [13:0]                  app_err_info,
   output logic [2:0]                   app_err_func_num,
   input  logic                         app_err_ready
+`ifdef CAPCXL_PCIE_TRACE
+  , output logic [319:0]               trace_bridge_data
+`endif
 );
 
   localparam int PF1_BAR01_SIZE_VALUE = 21;
@@ -182,6 +185,47 @@ module capcxl_cxl_io_bridge
   logic [3:0]   tx_prefix_nibble1;
   logic         tx_prefix_bit2;
   logic [3:0]   tx_prefix_nibble3;
+
+`ifdef CAPCXL_PCIE_TRACE
+  logic [15:0] trace_rx_count, trace_completion_count;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      trace_rx_count <= 0;
+      trace_completion_count <= 0;
+    end else begin
+      if (rx_hvalid_1) trace_rx_count <= trace_rx_count + 1'b1;
+      if (default_config_txc_valid || pio_txc_valid)
+        trace_completion_count <= trace_completion_count + 1'b1;
+    end
+  end
+  always_comb begin
+    trace_bridge_data = '0;
+    trace_bridge_data[0] = rx_hvalid_1;
+    trace_bridge_data[1] = rx_valid_1;
+    trace_bridge_data[2] = avst_rx_passthrough[0];
+    trace_bridge_data[3] = default_config_rx_hvalid;
+    trace_bridge_data[4] = default_config_rx_ready;
+    trace_bridge_data[5] = default_config_txc_valid;
+    trace_bridge_data[6] = pio_txc_ready;
+    trace_bridge_data[7] = pio_rx_hvalid;
+    trace_bridge_data[8] = pio_rx_ready;
+    trace_bridge_data[9] = pio_txc_valid;
+    trace_bridge_data[10] = wr_tlp_fifo_empty;
+    trace_bridge_data[11] = wr_tlp_fifo_almost_full;
+    trace_bridge_data[12] = rd_tlp_fifo_almost_full;
+    trace_bridge_data[13] = rst_n;
+    trace_bridge_data[14] = tx_cpl_header_counter > 13'd3;
+    trace_bridge_data[15] = tx_cpl_data_counter > 16'd6;
+    trace_bridge_data[28:16] = tx_cpl_header_counter;
+    trace_bridge_data[29] = default_config_txc_valid && pio_txc_valid;
+    trace_bridge_data[30] = np_ca_rx_hvalid;
+    trace_bridge_data[31] = tx_ready;
+    trace_bridge_data[32 +: 128] = rx_hdr_reordered;
+    trace_bridge_data[160 +: 128] = default_config_txc_valid ?
+        default_config_txc_header : pio_txc_header;
+    trace_bridge_data[288 +: 32] = {trace_completion_count, trace_rx_count};
+  end
+`endif
 
   assign rx_data_avail[0]    = 1'b1;
   assign rx_hdr_avail[0]     = 1'b1;
@@ -454,7 +498,7 @@ module capcxl_cxl_io_bridge
     .default_config_tx_st_ready_i       (pio_txc_ready),
     .default_config_rx_bus_number       (bus_number),
     .default_config_rx_device_number    (device_number),
-    .default_config_rx_function_number  (3'd0),
+    .default_config_rx_function_number  (3'd1),
     .default_config_txc_eop             (default_config_txc_eop),
     .default_config_txc_header          (default_config_txc_header),
     .default_config_txc_payload         (default_config_txc_payload_wide),

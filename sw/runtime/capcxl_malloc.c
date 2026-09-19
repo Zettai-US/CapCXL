@@ -11,14 +11,11 @@
  *                        ^ returned pointer, 16B-aligned
  *
  * Tagged allocations (default: malloc'd blocks >= CAPCXL_TAG_MIN with
- * default 16B alignment) reserve one CEU metadata tag-table entry
- * (bounds/token/perms) before the pointer is returned and clear it
- * before the memory is reused. Each tagged object owns dedicated 4KB
- * arena pages so its tag-table hash index never collides with another
- * live tagged object (spec section 4.4). Up to 63 objects can be
- * concurrently tagged (6-bit LAM token budget); beyond that, or on
- * hash collision or CEU programming failure, allocations continue
- * untagged - or fail closed with CAPCXL_REQUIRE=1.
+ * default 16B alignment) reserve one CEU metadata entry for every DPA
+ * page touched by the object.  The runtime never exposes process virtual
+ * addresses to the Type-3 CEU.  Entries are cleared before reuse.  On a
+ * hash collision or CEU programming failure allocations continue untagged,
+ * or fail closed with CAPCXL_REQUIRE=1.
  */
 #define _GNU_SOURCE
 
@@ -27,6 +24,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -78,6 +76,7 @@ static struct {
     uint8_t *arena_base;
     size_t arena_size;
     size_t arena_bump;
+    _Atomic uint64_t dpa_base; /* device DPA corresponding to arena_base */
     void *small_free[CLASS_COUNT];
     capcxl_page_block_t *pages_free;
     uint8_t hash_used[CAPCXL_META_TABLE_DEPTH / 8];
@@ -208,6 +207,10 @@ static void engine_init_locked(void)
         g.arena_size = want;
     }
 
+    atomic_store_explicit(&g.dpa_base,
+                          (uint64_t)env_sz("CAPCXL_DPA_BASE", 0),
+                          memory_order_release);
+
     g.initialized = 1;
 }
 
@@ -275,35 +278,96 @@ static void *chunk_setup(void *raw, size_t size, size_t npages,
 /* Returns NULL (caller continues untagged, or fails closed) when the
  * token budget is exhausted, the hash slot is taken, or the CEU
  * rejects the programming. */
+static int object_dpa(void *pages, size_t size, uint64_t *first_page,
+                      uint64_t *base, uint64_t *bound)
+{
+    uint64_t arena_off = (uint64_t)((uint8_t *)pages - g.arena_base);
+    uint64_t dpa_base = atomic_load_explicit(&g.dpa_base,
+                                             memory_order_acquire);
+
+    if (arena_off > UINT64_MAX - dpa_base)
+        return -1;
+    *first_page = (dpa_base + arena_off) &
+                  ~(uint64_t)(PAGE_SIZE - 1);
+    *base = dpa_base + arena_off + sizeof(capcxl_chunk_header_t);
+    if (size > UINT64_MAX - *base)
+        return -1;
+    *bound = *base + size;
+    return 0;
+}
+
+static void release_object_hashes_locked(uint64_t first_page,
+                                         uint64_t bound)
+{
+    uint64_t last_page = (bound - 1u) & ~(uint64_t)(PAGE_SIZE - 1u);
+
+    for (uint64_t page = first_page;; page += PAGE_SIZE) {
+        hash_release_locked(meta_hash(page));
+        if (page == last_page)
+            break;
+    }
+}
+
+static void clear_object_meta_locked(uint64_t first_page, uint64_t bound)
+{
+    uint64_t last_page = (bound - 1u) & ~(uint64_t)(PAGE_SIZE - 1u);
+
+    for (uint64_t page = first_page;; page += PAGE_SIZE) {
+        __capcxl_hw_clear_meta(meta_hash(page));
+        if (page == last_page)
+            break;
+    }
+}
+
 static void *tag_pages(void *pages, size_t size, size_t npages)
 {
     uint8_t token = __capcxl_hw_token_alloc();
-    uint64_t page_va = (uint64_t)(uintptr_t)pages &
-                       ~(uint64_t)(PAGE_SIZE - 1);
-    uint32_t idx = meta_hash(page_va);
-    uint8_t *user = (uint8_t *)pages + sizeof(capcxl_chunk_header_t);
-    int rc;
+    uint64_t first_page, base, bound;
+    uint64_t page;
+    int rc = -1;
 
-    if (!token || hash_reserve_locked(idx) != 0) {
+    if (!token || object_dpa(pages, size, &first_page, &base, &bound) != 0) {
         if (token)
             __capcxl_hw_token_free(token);
         return NULL;
     }
 
+    uint64_t last_page = (bound - 1u) & ~(uint64_t)(PAGE_SIZE - 1u);
+    for (page = first_page;; page += PAGE_SIZE) {
+        if (hash_reserve_locked(meta_hash(page)) != 0)
+            goto release_reserved;
+        if (page == last_page)
+            break;
+    }
+
     uint32_t lam = (uint32_t)(token ^ __capcxl_hw_key());
 
-    rc = __capcxl_hw_program_meta(idx, page_va, (uint64_t)(uintptr_t)user,
-                                  (uint64_t)(uintptr_t)user + size,
-                                  token, CAPCXL_PERM_RW);
-    if (rc != 0) {
-        __capcxl_hw_clear_meta(idx);
-        hash_release_locked(idx);
-        __capcxl_hw_token_free(token);
-        return NULL;
+    for (page = first_page;; page += PAGE_SIZE) {
+        rc = __capcxl_hw_program_meta(meta_hash(page), page, base, bound,
+                                      token, CAPCXL_PERM_RW);
+        if (rc != 0)
+            goto clear_programmed;
+        if (page == last_page)
+            break;
     }
 
     g.tagged_count++;
-    return chunk_setup(pages, size, npages, HDR_TAGGED, idx, lam);
+    return chunk_setup(pages, size, npages, HDR_TAGGED,
+                       meta_hash(first_page), lam);
+
+clear_programmed:
+    clear_object_meta_locked(first_page, bound);
+    release_object_hashes_locked(first_page, bound);
+    __capcxl_hw_token_free(token);
+    return NULL;
+
+release_reserved:
+    while (page != first_page) {
+        page -= PAGE_SIZE;
+        hash_release_locked(meta_hash(page));
+    }
+    __capcxl_hw_token_free(token);
+    return NULL;
 }
 
 static void *eng_malloc_aligned(size_t n, size_t align)
@@ -438,12 +502,15 @@ static void eng_free(void *p)
     h->magic = CHUNK_MAGIC_FREED;
 
     if (h->flags & HDR_TAGGED) {
-        uint32_t idx = (h->flags >> HDR_IDX_SHIFT) & HDR_IDX_MASK;
         uint32_t lam = (h->flags >> HDR_LAM_SHIFT) & HDR_LAM_MASK;
+        uint64_t first_page, base, bound;
 
         /* Clear the hardware reservation before any reuse. */
-        __capcxl_hw_clear_meta(idx);
-        hash_release_locked(idx);
+        if (object_dpa((void *)(uintptr_t)h->block_base, h->size,
+                       &first_page, &base, &bound) == 0) {
+            clear_object_meta_locked(first_page, bound);
+            release_object_hashes_locked(first_page, bound);
+        }
         __capcxl_hw_token_free((uint8_t)(lam ^ __capcxl_hw_key()));
         if (g.tagged_count)
             g.tagged_count--;
@@ -603,4 +670,9 @@ size_t malloc_usable_size(void *ptr)
 unsigned long capcxl_malloc_tagged_count(void)
 {
     return g.tagged_count;
+}
+
+void __capcxl_malloc_set_dpa_base(uint64_t dpa_base)
+{
+    atomic_store_explicit(&g.dpa_base, dpa_base, memory_order_release);
 }

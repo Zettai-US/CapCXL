@@ -138,6 +138,7 @@ module capcxl_hdm_interceptor
   // --- CEU interface ---
   output logic                          ceu_req_valid,
   output logic [PHYS_ADDR_WIDTH-1:0]   ceu_req_addr,
+  output logic [PHYS_ADDR_WIDTH-1:0]   ceu_req_end_addr,
   output logic                          ceu_req_is_cxl,
   output logic [2:0]                    ceu_req_access_type,
   input  logic                          ceu_req_ready,
@@ -157,7 +158,10 @@ module capcxl_hdm_interceptor
   typedef enum logic [2:0] {
     INT_IDLE,
     INT_CEU_WAIT,
-    INT_FORWARD,
+    INT_ADDR_FORWARD,
+    INT_DATA_FORWARD,
+    INT_RESP_WAIT,
+    INT_FAULT_DRAIN,
     INT_FAULT_RSP
   } int_state_t;
 
@@ -188,14 +192,19 @@ module capcxl_hdm_interceptor
   logic [3:0]                 ar_qos_buf;
   logic [3:0]                 ar_cache_buf;
   logic [1:0]                 ar_lock_buf;
+  logic [AXI_LEN_WIDTH:0]     ar_fault_beats_left;
 
   // CEU-verified addresses
   logic [AXI_ADDR_WIDTH-1:0] aw_verified_addr;
   logic [AXI_ADDR_WIDTH-1:0] ar_verified_addr;
   logic                       aw_fault, ar_fault;
 
-  // Arbitration: writes take priority (simpler, avoid deadlock)
-  logic                       ceu_arb_wr; // 1=write, 0=read currently using CEU
+  // One CEU request may be outstanding.  Lock the selected channel from the
+  // request handshake through the matching response so simultaneous AW/AR
+  // traffic cannot change ownership or submit the same address twice.
+  logic                       ceu_busy;
+  logic                       ceu_owner_wr;
+  logic                       ceu_select_wr;
 
   //--------------------------------------------------------------------------
   // Write address path
@@ -238,17 +247,37 @@ module capcxl_hdm_interceptor
         end
 
         INT_CEU_WAIT: begin
-          if (ceu_rsp_valid && ceu_arb_wr) begin
+          if (ceu_rsp_valid && ceu_rsp_ready && ceu_owner_wr) begin
             aw_verified_addr <= ceu_rsp_addr[AXI_ADDR_WIDTH-1:0];
             aw_fault         <= ceu_rsp_fault;
-            aw_state         <= ceu_rsp_fault ? INT_FAULT_RSP : INT_FORWARD;
+            aw_state         <= ceu_rsp_fault ? INT_FAULT_DRAIN : INT_ADDR_FORWARD;
           end
         end
 
-        INT_FORWARD: begin
+        INT_ADDR_FORWARD: begin
           if (mc_awready) begin
-            aw_state <= INT_IDLE;
+            if (ip_wvalid && mc_wready && ip_wlast)
+              aw_state <= INT_RESP_WAIT;
+            else
+              aw_state <= INT_DATA_FORWARD;
           end
+        end
+
+        INT_DATA_FORWARD: begin
+          if (ip_wvalid && mc_wready && ip_wlast)
+            aw_state <= INT_RESP_WAIT;
+        end
+
+        INT_RESP_WAIT: begin
+          if (mc_bvalid && ip_bready)
+            aw_state <= INT_IDLE;
+        end
+
+        INT_FAULT_DRAIN: begin
+          // AXI requires every W beat to be consumed before B.  Discard the
+          // denied burst locally so neither the requester nor mc_top wedges.
+          if (ip_wvalid && ip_wlast)
+            aw_state <= INT_FAULT_RSP;
         end
 
         INT_FAULT_RSP: begin
@@ -265,7 +294,7 @@ module capcxl_hdm_interceptor
 
   // Write address channel output mux
   assign ip_awready  = (aw_state == INT_IDLE);
-  assign mc_awvalid  = (aw_state == INT_FORWARD);
+  assign mc_awvalid  = (aw_state == INT_ADDR_FORWARD);
   assign mc_awid     = aw_id_buf;
   assign mc_awaddr   = aw_verified_addr;
   assign mc_awlen    = aw_len_buf;
@@ -278,20 +307,26 @@ module capcxl_hdm_interceptor
   assign mc_awcache  = aw_cache_buf;
   assign mc_awlock   = aw_lock_buf;
 
-  // Write data channel: pass-through (held until write address is verified)
-  assign mc_wvalid = ip_wvalid && (aw_state == INT_FORWARD || aw_state == INT_IDLE);
+  // Never release W before AW has passed CEU.  Forwarding data while the
+  // address is still unverified can strand an orphan W burst in mc_top.
+  assign mc_wvalid = ip_wvalid &&
+                     (aw_state == INT_ADDR_FORWARD ||
+                      aw_state == INT_DATA_FORWARD);
   assign mc_wdata  = ip_wdata;
   assign mc_wstrb  = ip_wstrb;
   assign mc_wlast  = ip_wlast;
   assign mc_wuser  = ip_wuser;
-  assign ip_wready = mc_wready && (aw_state == INT_FORWARD || aw_state == INT_IDLE);
+  assign ip_wready = (aw_state == INT_FAULT_DRAIN) ? 1'b1 :
+                     (mc_wready &&
+                      (aw_state == INT_ADDR_FORWARD ||
+                       aw_state == INT_DATA_FORWARD));
 
   // Write response: normally from mc_top, but on fault generate error response
   assign ip_bvalid = (aw_state == INT_FAULT_RSP) ? 1'b1     : mc_bvalid;
   assign ip_bid    = (aw_state == INT_FAULT_RSP) ? aw_id_buf : mc_bid;
   assign ip_buser  = (aw_state == INT_FAULT_RSP) ? 1'b0     : mc_buser;
   assign ip_bresp  = (aw_state == INT_FAULT_RSP) ? 2'b10    : mc_bresp; // SLVERR
-  assign mc_bready = (aw_state == INT_FAULT_RSP) ? 1'b0     : ip_bready;
+  assign mc_bready = (aw_state == INT_RESP_WAIT) ? ip_bready : 1'b0;
 
   //--------------------------------------------------------------------------
   // Read address path
@@ -312,6 +347,7 @@ module capcxl_hdm_interceptor
       ar_lock_buf     <= '0;
       ar_verified_addr <= '0;
       ar_fault        <= 1'b0;
+      ar_fault_beats_left <= '0;
     end else begin
       case (ar_state)
         INT_IDLE: begin
@@ -333,23 +369,31 @@ module capcxl_hdm_interceptor
         end
 
         INT_CEU_WAIT: begin
-          if (ceu_rsp_valid && !ceu_arb_wr) begin
+          if (ceu_rsp_valid && ceu_rsp_ready && !ceu_owner_wr) begin
             ar_verified_addr <= ceu_rsp_addr[AXI_ADDR_WIDTH-1:0];
             ar_fault         <= ceu_rsp_fault;
-            ar_state         <= ceu_rsp_fault ? INT_FAULT_RSP : INT_FORWARD;
+            if (ceu_rsp_fault)
+              ar_fault_beats_left <= {1'b0, ar_len_buf} + 1'b1;
+            ar_state         <= ceu_rsp_fault ? INT_FAULT_RSP : INT_ADDR_FORWARD;
           end
         end
 
-        INT_FORWARD: begin
+        INT_ADDR_FORWARD: begin
           if (mc_arready) begin
             ar_state <= INT_IDLE;
           end
         end
 
         INT_FAULT_RSP: begin
-          // Return error read response
+          // AXI errors still return ARLEN+1 beats.  Retire only after the
+          // final synthetic SLVERR beat is accepted.
           if (ip_rready) begin
-            ar_state <= INT_IDLE;
+            if (ar_fault_beats_left == 1) begin
+              ar_fault_beats_left <= '0;
+              ar_state <= INT_IDLE;
+            end else begin
+              ar_fault_beats_left <= ar_fault_beats_left - 1'b1;
+            end
           end
         end
 
@@ -360,7 +404,7 @@ module capcxl_hdm_interceptor
 
   // Read address channel output mux
   assign ip_arready  = (ar_state == INT_IDLE);
-  assign mc_arvalid  = (ar_state == INT_FORWARD);
+  assign mc_arvalid  = (ar_state == INT_ADDR_FORWARD);
   assign mc_arid     = ar_id_buf;
   assign mc_araddr   = ar_verified_addr;
   assign mc_arlen    = ar_len_buf;
@@ -375,7 +419,8 @@ module capcxl_hdm_interceptor
 
   // Read response: normally from mc_top, but on fault generate error response
   assign ip_rvalid = (ar_state == INT_FAULT_RSP) ? 1'b1      : mc_rvalid;
-  assign ip_rlast  = (ar_state == INT_FAULT_RSP) ? 1'b1      : mc_rlast;
+  assign ip_rlast  = (ar_state == INT_FAULT_RSP) ?
+                     (ar_fault_beats_left == 1) : mc_rlast;
   assign ip_rid    = (ar_state == INT_FAULT_RSP) ? ar_id_buf  : mc_rid;
   assign ip_rdata  = (ar_state == INT_FAULT_RSP) ? '0         : mc_rdata;
   assign ip_ruser  = (ar_state == INT_FAULT_RSP) ? 1'b0      : mc_ruser;
@@ -385,41 +430,71 @@ module capcxl_hdm_interceptor
   //--------------------------------------------------------------------------
   // CEU request arbitration
   //--------------------------------------------------------------------------
-  // Simple priority: writes first, then reads. Only one outstanding CEU check.
+  // Writes win when both channels become eligible in the same cycle.  The
+  // owner is captured only when CEU accepts the request and stays unchanged
+  // until that response is consumed.
   always_ff @(posedge clk or negedge rst_n) begin
-    if (!rst_n)
-      ceu_arb_wr <= 1'b0;
-    else if (aw_state == INT_CEU_WAIT && ar_state != INT_CEU_WAIT)
-      ceu_arb_wr <= 1'b1;
-    else if (ar_state == INT_CEU_WAIT && aw_state != INT_CEU_WAIT)
-      ceu_arb_wr <= 1'b0;
-    else if (aw_state == INT_CEU_WAIT && ar_state == INT_CEU_WAIT)
-      ceu_arb_wr <= 1'b1; // Write priority
+    if (!rst_n) begin
+      ceu_busy     <= 1'b0;
+      ceu_owner_wr <= 1'b0;
+    end else begin
+      if (!ceu_busy && ceu_req_valid && ceu_req_ready) begin
+        ceu_busy     <= 1'b1;
+        ceu_owner_wr <= ceu_select_wr;
+      end else if (ceu_busy && ceu_rsp_valid && ceu_rsp_ready) begin
+        ceu_busy <= 1'b0;
+      end
+    end
   end
 
   // Drive CEU request
+  function automatic logic [PHYS_ADDR_WIDTH-1:0] burst_end_addr(
+    input logic [AXI_ADDR_WIDTH-1:0] addr,
+    input logic [AXI_LEN_WIDTH-1:0] len,
+    input logic [2:0] size
+  );
+    logic [PHYS_ADDR_WIDTH:0] bytes;
+    logic [PHYS_ADDR_WIDTH:0] expanded_addr;
+    logic [PHYS_ADDR_WIDTH:0] end_full;
+    begin
+      bytes = ({{(PHYS_ADDR_WIDTH+1-AXI_LEN_WIDTH){1'b0}}, len} +
+               {{PHYS_ADDR_WIDTH{1'b0}}, 1'b1}) << size;
+      expanded_addr = {{(PHYS_ADDR_WIDTH+1-AXI_ADDR_WIDTH){1'b0}}, addr};
+      end_full = expanded_addr + bytes - 1'b1;
+      burst_end_addr = end_full[PHYS_ADDR_WIDTH-1:0];
+    end
+  endfunction
+
   always_comb begin
+    ceu_select_wr = (aw_state == INT_CEU_WAIT);
     ceu_req_valid = 1'b0;
     ceu_req_addr  = '0;
+    ceu_req_end_addr = '0;
     ceu_req_is_cxl = 1'b1;
     ceu_req_access_type = 3'b000;
     ceu_rsp_ready = 1'b0;
 
-    if (ceu_arb_wr && aw_state == INT_CEU_WAIT) begin
+    if (!ceu_busy && aw_state == INT_CEU_WAIT) begin
       ceu_req_valid       = 1'b1;
       ceu_req_addr        = {{(PHYS_ADDR_WIDTH-AXI_ADDR_WIDTH){1'b0}}, aw_addr_buf};
+      ceu_req_end_addr    = burst_end_addr(aw_addr_buf, aw_len_buf, aw_size_buf);
       ceu_req_access_type = 3'b010; // Write
-      ceu_rsp_ready       = 1'b1;
-    end else if (!ceu_arb_wr && ar_state == INT_CEU_WAIT) begin
+    end else if (!ceu_busy && ar_state == INT_CEU_WAIT) begin
+      ceu_select_wr       = 1'b0;
       ceu_req_valid       = 1'b1;
       ceu_req_addr        = {{(PHYS_ADDR_WIDTH-AXI_ADDR_WIDTH){1'b0}}, ar_addr_buf};
+      ceu_req_end_addr    = burst_end_addr(ar_addr_buf, ar_len_buf, ar_size_buf);
       ceu_req_access_type = 3'b001; // Read
-      ceu_rsp_ready       = 1'b1;
     end
+
+    ceu_rsp_ready = ceu_busy &&
+                    ((ceu_owner_wr && aw_state == INT_CEU_WAIT) ||
+                     (!ceu_owner_wr && ar_state == INT_CEU_WAIT));
   end
 
   // Fault interrupt
-  assign fault_irq = (aw_fault && aw_state == INT_FAULT_RSP) ||
+  assign fault_irq = (aw_fault && (aw_state == INT_FAULT_DRAIN ||
+                                   aw_state == INT_FAULT_RSP)) ||
                      (ar_fault && ar_state == INT_FAULT_RSP);
 
 endmodule

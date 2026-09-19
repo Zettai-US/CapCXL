@@ -15,6 +15,7 @@
 #define CAPCXL_MMIO_META_BOUND 0x0310u
 #define CAPCXL_MMIO_META_CTRL  0x0318u
 #define CAPCXL_MMIO_META_CFG   0x0320u
+#define CAPCXL_MMIO_META_FLUSH 0x0328u
 
 /* CTRL word layout (see rtl/capcxl_pkg.sv MMIO_META_CTRL):
  *   [11:0]  entry index (hash of the 4KB page number)
@@ -33,5 +34,6 @@ void __capcxl_hw_token_free(uint8_t token);
 int __capcxl_hw_program_meta(uint32_t idx, uint64_t page, uint64_t base,
                              uint64_t bound, uint8_t token, uint8_t perms);
 void __capcxl_hw_clear_meta(uint32_t idx);
+void __capcxl_malloc_set_dpa_base(uint64_t dpa_base);
 
 #endif /* CAPCXL_INTERNAL_H */

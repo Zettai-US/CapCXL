@@ -1,0 +1,84 @@
+#!/usr/bin/env bpftrace
+// Raw bus pointers are correlation IDs, not decoded PCI domains or bus numbers.
+kprobe:pci_bus_read_config_byte
+/tid != 0/
+{
+    @depth[tid] = @depth[tid] + 1;
+    $depth = @depth[tid];
+    @started[tid, $depth] = nsecs;
+    @bus[tid, $depth] = arg0;
+    @devfn[tid, $depth] = arg1;
+    @where[tid, $depth] = arg2;
+    @value_ptr[tid, $depth] = arg3;
+    @width[tid, $depth] = 1;
+    printf("REQ ns=%llu probe=%s pid=%d tid=%d bus_ptr=%llx devfn=%x offset=%x\n",
+           nsecs, probe, pid, tid, arg0, arg1, arg2);
+}
+
+kprobe:pci_bus_read_config_word
+/tid != 0/
+{
+    @depth[tid] = @depth[tid] + 1;
+    $depth = @depth[tid];
+    @started[tid, $depth] = nsecs;
+    @bus[tid, $depth] = arg0;
+    @devfn[tid, $depth] = arg1;
+    @where[tid, $depth] = arg2;
+    @value_ptr[tid, $depth] = arg3;
+    @width[tid, $depth] = 2;
+    printf("REQ ns=%llu probe=%s pid=%d tid=%d bus_ptr=%llx devfn=%x offset=%x\n",
+           nsecs, probe, pid, tid, arg0, arg1, arg2);
+}
+
+kprobe:pci_bus_read_config_dword
+/tid != 0/
+{
+    @depth[tid] = @depth[tid] + 1;
+    $depth = @depth[tid];
+    @started[tid, $depth] = nsecs;
+    @bus[tid, $depth] = arg0;
+    @devfn[tid, $depth] = arg1;
+    @where[tid, $depth] = arg2;
+    @value_ptr[tid, $depth] = arg3;
+    @width[tid, $depth] = 4;
+    printf("REQ ns=%llu probe=%s pid=%d tid=%d bus_ptr=%llx devfn=%x offset=%x\n",
+           nsecs, probe, pid, tid, arg0, arg1, arg2);
+}
+
+kretprobe:pci_bus_read_config_byte,
+kretprobe:pci_bus_read_config_word,
+kretprobe:pci_bus_read_config_dword
+/@depth[tid] > 0/
+{
+    $rc = retval;
+    $depth = @depth[tid];
+    $value = (uint64)0;
+    $ptr = @value_ptr[tid, $depth];
+    if ($rc == 0 && $ptr != 0) {
+        if (@width[tid, $depth] == 1) {$value = *(uint8 *)$ptr;}
+        else if (@width[tid, $depth] == 2) {$value = *(uint16 *)$ptr;}
+        else {$value = *(uint32 *)$ptr;}
+    }
+    printf("RET ns=%llu probe=%s tid=%d bus_ptr=%llx devfn=%x offset=%x elapsed_ns=%llu status=%d value=%llx value_valid=%d\n",
+           nsecs, probe, tid, @bus[tid, $depth], @devfn[tid, $depth], @where[tid, $depth],
+           nsecs - @started[tid, $depth], $rc, $value, $rc == 0 && $ptr != 0);
+    delete(@started[tid, $depth]);
+    delete(@bus[tid, $depth]);
+    delete(@devfn[tid, $depth]);
+    delete(@where[tid, $depth]);
+    delete(@value_ptr[tid, $depth]);
+    delete(@width[tid, $depth]);
+    if ($depth == 1) {delete(@depth[tid]);}
+    else {@depth[tid] = $depth - 1;}
+}
+
+END
+{
+    clear(@started);
+    clear(@bus);
+    clear(@devfn);
+    clear(@where);
+    clear(@value_ptr);
+    clear(@width);
+    clear(@depth);
+}
