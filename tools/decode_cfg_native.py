@@ -79,18 +79,21 @@ def parser_layout(names):
         if match:
             segment, stage = match.groups()
             control = {field: parent + f"rx_st_{field}_{stage}" for field in
-                       ("dvalid", "sop", "eop", "passthrough")}
+                       ("hvalid", "dvalid", "sop", "eop", "passthrough")}
             control.update({field: parent + field for field in ("parse_trg", "pass_through_trg", "rcrb_detected_o")})
             header = parent + f"rx_st_hdr_{stage}"
+            data = parent + f"rx_st_data_{stage}"
             label = f"parser{segment}/{stage}"
         else:
             segment = multi[1]
             control = {field: parent + f"rx_st_{segment}_{field}_d" for field in
                        ("dvalid", "sop", "eop", "passthrough")}
+            control["hvalid"] = node
             control.update({field: parent + field for field in ("next_cc_en", "temp_hvalid")})
             header = parent + f"dup_rx_st_{segment}_hdr"
+            data = parent + f"rx_st_{segment}_data_d"
             label = f"multi{segment}"
-        stages.append((label, node, header, control))
+        stages.append((label, node, header, data, control))
     return stages
 
 
@@ -109,13 +112,18 @@ def decode_capture(path):
         cycle = vector(values, "|u_native_tx_observer|cycles", 64)
         if cycle is not None:
             cycles_seen.append(cycle)
-        for label, valid, header, controls in stages:
-            if values[valid] != "1":
+        for label, valid, header, data, controls in stages:
+            data_valid = values.get(controls["dvalid"])
+            if values[valid] != "1" and data_valid != "1":
                 continue
             hdr = vector(values, header, 128)
+            payload = vector(values, data, 256) if data_valid == "1" else None
             parser_events.append({"stage": label, "sample": sample, "cycle": cycle,
+                "header_valid": values[valid], "data_valid": data_valid,
                 "header_raw": f"{hdr:032x}" if hdr is not None else None,
                 "full_header_known": hdr is not None,
+                "data_raw": f"{payload:064x}" if payload is not None else None,
+                "full_data_known": payload is not None,
                 "controls": {field: values.get(node) for field, node in controls.items()}})
         for segment in range(4):
             prefix = f"|u_rnr_cxl_ehp_wrapper|rx_st{segment}_"
@@ -129,6 +137,10 @@ def decode_capture(path):
                 fields.update(direction="rx", segment=segment, sample=sample, cycle=cycle)
                 fields["control"] = {n.rsplit("|", 1)[-1]: v for n, v in values.items()
                                      if n.endswith(tuple(prefix + x for x in ("hvalid", "dvalid", "sop", "eop", "passthrough")))}
+                payload = (vector(values, prefix + "data", 256)
+                           if fields["control"].get(f"rx_st{segment}_dvalid") == "1" else None)
+                fields["data_raw"] = f"{payload:064x}" if payload is not None else None
+                fields["full_data_known"] = payload is not None
                 events.append(fields)
         control = vector(values, "|u_native_tx_observer|control", 32)
         if control is not None and control & 15:
@@ -142,6 +154,12 @@ def decode_capture(path):
                     fields.update(direction="tx", segment=segment, sample=sample, cycle=cycle,
                                   ready=(control >> 28) & 1, sop=(control >> (8 + segment)) & 1,
                                   eop=(control >> (12 + segment)) & 1, dvalid=(control >> (4 + segment)) & 1)
+                    data = vector(values, "|u_native_tx_observer|data", 1024) if fields["dvalid"] else None
+                    fields["data_raw"] = (f"{(data >> (segment * 256)) & ((1 << 256) - 1):064x}"
+                                          if data is not None else None)
+                    fields["full_data_known"] = data is not None
+                    history = vector(values, "|u_native_tx_observer|ready_history", 32)
+                    fields["ready_history"] = f"{history:08x}" if history is not None else None
                     events.append(fields)
     return {"file": str(path), "events": events, "unknown_active_headers": unknown_headers,
             "parser_events": parser_events,

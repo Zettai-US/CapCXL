@@ -7,6 +7,61 @@ from decode_cfg_native import decode_header, vector, read_samples, decode_captur
 
 
 class NativeHeaderTest(unittest.TestCase):
+    def capture(self, rows):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "capture.csv"
+            names = list(rows[0])
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(["Data:"])
+                writer.writerow(["time unit: ns"] + names)
+                for index, row in enumerate(rows):
+                    writer.writerow([index] + [row[name] for name in names])
+            return decode_capture(path)
+
+    @staticmethod
+    def bits(prefix, value, width):
+        return {f"{prefix}[{i}]": str((value >> i) & 1) for i in range(width)}
+
+    def test_split_parser_header_and_payload_cycles_are_not_dropped(self):
+        prefix = "dut|cxl_io_rx_avst_parser_inst0|"
+        row = {prefix + "rx_st_hvalid_p": "1", prefix + "rx_st_dvalid_p": "0"}
+        row.update(self.bits(prefix + "rx_st_hdr_p", 0x44 << 120, 128))
+        row.update(self.bits(prefix + "rx_st_data_p", 0x12345678, 256))
+        late = dict(row)
+        late.update({prefix + "rx_st_hvalid_p": "0", prefix + "rx_st_dvalid_p": "1"})
+        events = self.capture([row, late])["parser_events"]
+        self.assertEqual(len(events), 2)
+        self.assertIsNone(events[0]["data_raw"])
+        self.assertEqual(events[1]["header_valid"], "0")
+        self.assertEqual(int(events[1]["data_raw"], 16), 0x12345678)
+        self.assertTrue(events[1]["full_data_known"])
+
+    def test_rx_payload_unknown_bits_are_not_zero_filled(self):
+        prefix = "dut|u_rnr_cxl_ehp_wrapper|rx_st0_"
+        row = {prefix + "hvalid": "1", prefix + "dvalid": "1"}
+        row.update(self.bits(prefix + "hdr", int("440080010000a2030100000400000000", 16), 128))
+        row.update(self.bits(prefix + "data", 0x1234, 256))
+        event = self.capture([row])["events"][0]
+        self.assertEqual(int(event["data_raw"], 16), 0x1234)
+        self.assertEqual(event["first_be"], 3)
+        row[prefix + "data[255]"] = "X"
+        event = self.capture([row])["events"][0]
+        self.assertIsNone(event["data_raw"])
+        self.assertFalse(event["full_data_known"])
+
+    def test_tx_payload_lane_and_ready_history(self):
+        prefix = "dut|u_native_tx_observer|"
+        control = (1 << 3) | (1 << 7) | (1 << 11) | (1 << 15) | (1 << 28)
+        row = self.bits(prefix + "control", control, 32)
+        row.update(self.bits(prefix + "hdr", int("4a0000010000000400005a0000000000", 16) << 384, 512))
+        row.update(self.bits(prefix + "data", 0x0ddb8086 << 768, 1024))
+        row.update(self.bits(prefix + "ready_history", 0xfffffffd, 32))
+        event = self.capture([row])["events"][0]
+        self.assertEqual(event["segment"], 3)
+        self.assertEqual(int(event["data_raw"], 16), 0x0ddb8086)
+        self.assertEqual(event["ready_history"], "fffffffd")
+
     def test_known_read_and_completion(self):
         read = decode_header(int("0400800100005a0f0100000000000000", 16))
         cpl = decode_header(int("4a0000010000000400005a0000000000", 16))

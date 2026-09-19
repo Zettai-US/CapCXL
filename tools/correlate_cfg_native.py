@@ -46,7 +46,7 @@ def correlate(captures, kind, bdf, offset):
     success = [e for e in matches if e["kind"] == expected and e["status"] == 0 and
                e["length_dw"] == (0 if kind == "CfgWr0" else 1) and
                e.get("ready") == 1 and e.get("sop") == 1 and e.get("eop") == 1 and
-               (kind == "CfgWr0" or e.get("dvalid") == 1)]
+               e.get("dvalid") == (0 if kind == "CfgWr0" else 1)]
     # Reject ambiguous repeated completion candidates rather than selecting one.
     result["native_success_completion_observed"] = len(success) == 1 and len(matches) == 1
     return result

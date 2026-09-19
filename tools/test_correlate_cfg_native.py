@@ -45,6 +45,9 @@ class CorrelationTest(unittest.TestCase):
         out = correlate(captures, "CfgWr0", "01:00.0", 4)
         self.assertTrue(out["native_success_completion_observed"])
         self.assertTrue(out["tx_window_covers_request"])
+        for invalid in (1, None):
+            tx["dvalid"] = invalid
+            self.assertFalse(correlate(captures, "CfgWr0", "01:00.0", 4)["native_success_completion_observed"])
         captures[0]["events"][1] = self.tx
         self.assertFalse(correlate(captures, "CfgWr0", "01:00.0", 4)["native_success_completion_observed"])
 
