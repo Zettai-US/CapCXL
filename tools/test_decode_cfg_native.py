@@ -1,8 +1,9 @@
 from pathlib import Path
+import csv
 import tempfile
 import unittest
 
-from decode_cfg_native import decode_header, vector, read_samples
+from decode_cfg_native import decode_header, vector, read_samples, decode_capture
 
 
 class NativeHeaderTest(unittest.TestCase):
@@ -33,6 +34,29 @@ class NativeHeaderTest(unittest.TestCase):
             path.write_text("Data:\ntime unit: ns, dut|bit, \n0, 1\n")
             with self.assertRaises(ValueError):
                 list(read_samples(path))
+
+    def test_parser_headers_are_preserved_without_guessing_encoding(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "parser.csv"
+            prefix = "dut|cxl_io_rx_avst_parser_inst0|"
+            names = [prefix + "rx_st_hvalid_p"] + [prefix + f"rx_st_hdr_p[{i}]" for i in range(128)]
+            header = int("4400000100005a030100000400000000", 16)
+            for unknown in (False, True):
+                values = ["1"] + [str((header >> i) & 1) for i in range(128)]
+                if unknown:
+                    values[-1] = "X"
+                with path.open("w", newline="") as stream:
+                    writer = csv.writer(stream)
+                    writer.writerow(["Data:"])
+                    writer.writerow(["time unit: ns"] + names)
+                    writer.writerow([0] + values)
+                result = decode_capture(path)
+                self.assertEqual(result["events"], [])
+                event = result["parser_events"][0]
+                self.assertEqual(event["stage"], "parser0/p")
+                self.assertEqual(event["full_header_known"], not unknown)
+                self.assertEqual(event["header_raw"], None if unknown else f"{header:032x}")
+                self.assertIsNone(event["controls"]["dvalid"])
 
 
 if __name__ == "__main__":

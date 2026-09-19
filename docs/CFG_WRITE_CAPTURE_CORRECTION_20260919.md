@@ -73,6 +73,21 @@ Do not run endpoint identity reads between arming and the write.
 
 ## Acceptance Still Required
 
+Software regression currently has 158 tests, no failures and one skipped test.
+Six Verilator suites pass, including coherent AVMM snapshots and the recorder's
+clock-loss/reset tests. Quartus 25.1 and shu2's 23.1 runtime both parse the
+request-filtered STP with zero errors and warnings. New-image synthesis has
+zero errors (8,546 warnings), and all 13,600 requested capture inputs have exact
+connected-port receipts. Fitter and board qualification are not implied by
+these results.
+
+`decode_cfg_native.py` preserves adjacent parser headers as raw values rather
+than assuming an encrypted vendor format. `correlate_cfg_native.py` separately
+checks selected BDF/offset/type, requester/tag, frame controls, and whether the
+TX capture window covers the request. Do not combine captures from different
+FPGA epochs or capture sessions. The tool never certifies physical-wire or
+host receipt from an offered native header alone.
+
 1. Exact tap connections, fit, all-corner timing, parser-clock validation and
    source/image hashes must pass before temporary stream loading.
 2. On the new image, match a known-good PF0 ID read to its native TX completion

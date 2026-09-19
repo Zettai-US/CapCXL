@@ -1,6 +1,7 @@
 """Decode native SignalTap RX/TX headers; absent captures never prove no TX."""
 import argparse
 import csv
+from functools import lru_cache
 import json
 from pathlib import Path
 import re
@@ -46,26 +47,76 @@ def read_samples(path):
             yield row[0].strip(), {n: v.strip() for n, v in zip(names[1:], row[1:]) if n}
 
 
-def vector(values, suffix, width):
-    bits = {}
-    for node, val in values.items():
+@lru_cache(maxsize=128)
+def vector_columns(names, suffix):
+    columns = {}
+    for node in names:
         match = re.search(re.escape(suffix) + r"\[(\d+)\]$", node)
         if match:
             bit = int(match[1])
-            if bit in bits:
+            if bit in columns:
                 raise ValueError("ambiguous vector suffix")
-            bits[bit] = val
+            columns[bit] = node
+    return columns
+
+
+def vector(values, suffix, width):
+    columns = vector_columns(tuple(values), suffix)
+    bits = {bit: values[node] for bit, node in columns.items()}
     if set(bits) != set(range(width)) or any(v not in ("0", "1") for v in bits.values()):
         return None
     return sum(int(v) << b for b, v in bits.items())
 
 
+def parser_layout(names):
+    stages = []
+    for node in names:
+        match = re.search(r"\|cxl_io_rx_avst_parser_inst([0-3])\|rx_st_hvalid_(d|p|o|mrrip_o)$", node)
+        multi = re.search(r"\|cxl_io_rx_multi_segment\|dup_rx_st_([0-3])_hvalid$", node)
+        if not (match or multi):
+            continue
+        parent = node.rsplit("|", 1)[0] + "|"
+        if match:
+            segment, stage = match.groups()
+            control = {field: parent + f"rx_st_{field}_{stage}" for field in
+                       ("dvalid", "sop", "eop", "passthrough")}
+            control.update({field: parent + field for field in ("parse_trg", "pass_through_trg", "rcrb_detected_o")})
+            header = parent + f"rx_st_hdr_{stage}"
+            label = f"parser{segment}/{stage}"
+        else:
+            segment = multi[1]
+            control = {field: parent + f"rx_st_{segment}_{field}_d" for field in
+                       ("dvalid", "sop", "eop", "passthrough")}
+            control.update({field: parent + field for field in ("next_cc_en", "temp_hvalid")})
+            header = parent + f"dup_rx_st_{segment}_hdr"
+            label = f"multi{segment}"
+        stages.append((label, node, header, control))
+    return stages
+
+
 def decode_capture(path):
     events, cycles_seen, unknown_headers = [], [], 0
+    directions = set()
+    stages, parser_events = None, []
     for sample, values in read_samples(path):
+        if stages is None:
+            stages = parser_layout(values)
+        if not directions:
+            if any(n.endswith("|u_native_tx_observer|control[0]") for n in values):
+                directions.add("tx")
+            if any(re.search(r"\|u_rnr_cxl_ehp_wrapper\|rx_st[0-3]_hvalid$", n) for n in values):
+                directions.add("rx")
         cycle = vector(values, "|u_native_tx_observer|cycles", 64)
         if cycle is not None:
             cycles_seen.append(cycle)
+        for label, valid, header, controls in stages:
+            if values[valid] != "1":
+                continue
+            hdr = vector(values, header, 128)
+            parser_events.append({"stage": label, "sample": sample, "cycle": cycle,
+                "header_raw": f"{hdr:032x}" if hdr is not None else None,
+                "full_header_known": hdr is not None,
+                "controls": {field: values.get(node) for field, node in controls.items()}})
         for segment in range(4):
             prefix = f"|u_rnr_cxl_ehp_wrapper|rx_st{segment}_"
             active = [v for n, v in values.items() if n.endswith(prefix + "hvalid")]
@@ -93,6 +144,8 @@ def decode_capture(path):
                                   eop=(control >> (12 + segment)) & 1, dvalid=(control >> (4 + segment)) & 1)
                     events.append(fields)
     return {"file": str(path), "events": events, "unknown_active_headers": unknown_headers,
+            "parser_events": parser_events,
+            "directions_observable": sorted(directions),
             "cycle_min": min(cycles_seen) if cycles_seen else None,
             "cycle_max": max(cycles_seen) if cycles_seen else None,
             "limit": "Capture-window observation only; TX ready is not physical-wire or host-receipt proof."}
