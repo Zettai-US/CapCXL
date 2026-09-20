@@ -1,4 +1,4 @@
-# Verify added parser candidates against the new fitted image, not an old fit.
+# Verify added CXL configuration taps against the new fit, not an old image.
 load_package project
 load_package sdc
 if {[llength $quartus(args)] != 4} {
@@ -10,10 +10,10 @@ project_open $project -revision $revision
 create_timing_netlist
 read_sdc
 update_timing_netlist
-# Resolve the parser scope once. Thousands of full-netlist wildcard queries
+# Resolve the configuration scope once. Thousands of full-netlist wildcard queries
 # otherwise dominate this qualification step on the large vendor design.
 set registers [dict create]
-foreach_in_collection reg [get_registers -nowarn {*|cxl_io_rx_avst_parser_multiseg_top|*}] {
+foreach_in_collection reg [get_registers -nowarn {*|cxl_io_cfg_inst|*}] {
     set physical [get_register_info -name $reg]
     dict lappend registers [regsub {~.*$} $physical {}] $reg
 }

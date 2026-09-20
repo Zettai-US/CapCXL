@@ -23,6 +23,18 @@ set patterns [list \
     cfg_decode_candidate {*|pdecode1|*} \
     cfg_response_candidate {*|pcfgwrite1|*} \
     cfg_response_candidate {*|cmb2avst_slave|*} \
+    receive_fifo_candidate {*|rx_hdr_data_fifos_inst|pld_if_i_ff.rx_st_*_s0_o*} \
+    receive_fifo_candidate {*|rx_core_fifos_logic*.rx_core_fifos|cmb_rx*} \
+    receive_queue_candidate {*|gtihq1|hq_hdrout*} \
+    receive_queue_candidate {*|gtihq1|load_prefetch*} \
+    receive_queue_candidate {*|gticpctl1|UNLOAD*} \
+    receive_queue_candidate {*|gticpctl1|sq_lookup_ready*} \
+    receive_queue_candidate {*|gticpctl1|block_p_controls_q} \
+    receive_error_candidate {*|error_intf_arbiter_inst|err_*} \
+    receive_error_candidate {*|gt_hiperrlog1|*malformed*} \
+    receive_error_candidate {*|gt_hiperrlog1|*ecrcerr*} \
+    receive_error_candidate {*|cmb_pf0_regs_2_rdl|p_TLP_flop_malformed} \
+    receive_error_candidate {*|cmb_pf0_regs_2_rdl|p_TLP_flop_ECRC_err} \
     internal_cfg_token_candidate {*|pci_cfg*} \
     internal_cfg_token_candidate {*|p0_pci_cfg*}]
 try {

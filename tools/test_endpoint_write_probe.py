@@ -34,6 +34,11 @@ for reg in sys.argv[3:]:
         print('abcd16c3' if port == '0003:00:00.0' else '0ddb8086')
     elif reg.lower() == '270.l':
         print('0041001d')
+    elif reg.lower() == '118.l':
+        value = os.environ.get('MOCK_ECRC', '000001e0')
+        if count.exists():
+            value = os.environ.get('MOCK_ECRC_AFTER_WRITE', value)
+        print(value)
     elif reg.lower() == '82.w':
         print('3105')
     elif reg.lower() == '278.w':
@@ -109,6 +114,30 @@ for reg in sys.argv[3:]:
         self.assertEqual(result.returncode, 3, result.stdout)
         self.assertIn("STOP: delayed containment; no endpoint read", result.stdout)
         self.assertEqual(self.count.read_text(), "1")
+
+    def test_ecrc_disabled_or_unreadable_blocks_prepare(self):
+        for value in ("000001a0", "000000e0", "ffffffff", "FFFFFFFF", "", "garbage"):
+            with self.subTest(value=value):
+                self.env["MOCK_ECRC"] = value
+                self.assertEqual(self.run_probe("--prepare", "command").returncode, 3)
+                self.assertFalse(self.count.exists())
+
+    def test_ecrc_changed_after_prepare_blocks_write(self):
+        path = self.prepare("command")
+        self.env["MOCK_ECRC"] = "000001a0"
+        result = self.run_probe("--write", str(path))
+        self.assertEqual(result.returncode, 3, result.stdout)
+        self.assertFalse(self.count.exists())
+
+    def test_ecrc_changed_after_write_fails_and_archives(self):
+        self.env["MOCK_ECRC_AFTER_WRITE"] = "000001a0"
+        result = self.run_probe("--write", str(self.prepare("command")))
+        self.assertEqual(result.returncode, 3, result.stdout)
+        self.assertEqual(self.count.read_text(), "1")
+        self.assertIn("ECRC generation/checking must remain enabled", result.stdout)
+        self.assertEqual(len(self.receipts), 1)
+        self.assertIn("000001e0", (self.receipts[0] / "root-before.txt").read_text())
+        self.assertIn("000001a0", (self.receipts[0] / "root-after.txt").read_text())
 
 
 if __name__ == "__main__":
