@@ -31,6 +31,11 @@ for reg in sys.argv[3:]:
               ('0ddb8086' if reg == '0.L' else '00000000'))
     elif reg == '0.L': print('abcd16c3')
     elif reg == '270.L': print('0041001d')
+    elif reg == '118.L':
+        value = os.environ.get('MOCK_ECRC', '000001e0')
+        if '0003:01:00.0' in calls.read_text():
+            value = os.environ.get('MOCK_ECRC_AFTER_READ', value)
+        print(value)
     elif reg == '82.W': print('3105')
     elif reg == '278.W':
         health_reads = sum(line.endswith('278.W') for line in calls.read_text().splitlines())
@@ -87,6 +92,22 @@ for reg in sys.argv[3:]:
         result = self.run_probe("0.L")
         self.assertEqual(result.returncode, 3, result.stdout)
         self.assertIn("STOP: invalid read value", result.stdout)
+
+    def test_ecrc_disabled_or_unknown_blocks_endpoint_read(self):
+        for value in ("000001a0", "000000e0", "ffffffff", "FFFFFFFF", "", "garbage"):
+            with self.subTest(value=value):
+                self.env["MOCK_ECRC"] = value
+                self.assertEqual(self.run_probe("0.L").returncode, 3)
+                self.assertNotIn("0003:01:00.0", self.calls.read_text())
+
+    def test_ecrc_changed_after_read_fails_and_archives(self):
+        self.env["MOCK_ECRC_AFTER_READ"] = "000001a0"
+        result = self.run_probe("0.L")
+        self.assertEqual(result.returncode, 3, result.stdout)
+        self.assertIn("ECRC generation/checking must remain enabled", result.stdout)
+        self.assertEqual(self.calls.read_text().count('-s 0003:01:00.0 '), 1)
+        self.assertIn("000001e0", (self.receipts[-1] / "root-before.txt").read_text())
+        self.assertIn("000001a0", (self.receipts[-1] / "root-after.txt").read_text())
 
 
 if __name__ == "__main__":

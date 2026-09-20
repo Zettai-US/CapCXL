@@ -11,12 +11,19 @@ esac
 port=0003:00:00.0
 endpoint=0003:01:00.0
 healthy() {
-    local status link
+    local status link ecrc
     [[ $(setpci -s "$port" 0.L) == abcd16c3 ]] || return 1
     [[ $(setpci -s "$port" 270.L) == *001d ]] || return 1
+    ecrc=$(setpci -s "$port" 118.L) || return 1
+    [[ $ecrc =~ ^[0-9a-fA-F]{8}$ ]] || return 1
+    (( 16#$ecrc != 0xffffffff )) || return 1
+    if (( (16#$ecrc & 0x1e0) != 0x1e0 )); then
+        echo "STOP: ECRC generation/checking must remain enabled: $ecrc"
+        return 1
+    fi
     status=$(setpci -s "$port" 278.W)
     link=$(setpci -s "$port" 82.W)
-    echo "Root: DPC=$status Link=$link"
+    echo "Root: ECRC=$ecrc DPC=$status Link=$link"
     [[ $status != ffff && $link != ffff ]] || return 1
     (( (16#$status & 1) == 0 && (16#$link & 0x2000) != 0 ))
 }
@@ -29,7 +36,7 @@ tee_pid=$!
 save() {
     local code=$?
     trap - EXIT
-    setpci -s "$port" 104.L 110.L 130.L 276.W 278.W 27c.L 82.W > "$out/root-after.txt"
+    setpci -s "$port" 104.L 110.L 118.L 130.L 276.W 278.W 27c.L 82.W > "$out/root-after.txt"
     dmesg > "$out/dmesg-after.txt"
     echo "PROBE_EXIT=$code"
     exec 1>&3 2>&4
@@ -40,7 +47,7 @@ save() {
 }
 trap save EXIT
 date -u
-setpci -s "$port" 104.L 110.L 130.L 276.W 278.W 27c.L 82.W > "$out/root-before.txt"
+setpci -s "$port" 104.L 110.L 118.L 130.L 276.W 278.W 27c.L 82.W > "$out/root-before.txt"
 echo "BEGIN single endpoint $offset read; no configuration write"
 value=$(setpci -s "$endpoint" "$offset")
 echo "$value"
