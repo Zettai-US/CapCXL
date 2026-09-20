@@ -24,6 +24,12 @@ proc foreach_in_collection {var collection body} {uplevel 1 [list foreach $var $
 proc get_collection_size x {llength $x}
 proc get_registers args {
     if {[lindex $args end] eq {*|pdecode1|p_slcfgwr1}} {return {dut|pdecode1|p_slcfgwr1}}
+    if {[lindex $args end] eq {*|gtihq1|hq_hdrout*_i*}} {
+        return {{dut|gtihq1|hq_hdrout0_i[135]} {dut|gtihq1|hq_hdrout1_i[135]~SynDup} {dut|gtihq1|hq_hdrout1_i[134]}}
+    }
+    if {[lindex $args end] eq {*|gti1|pp_qc_hdr*}} {
+        return {{dut|gti1|pp_qc_hdr[135]} {dut|gti1|pp_qc_hdr[134]}}
+    }
     return {}
 }
 proc get_register_info args {lindex $args end}
@@ -43,6 +49,10 @@ if {$opened ne {project -revision revision}} {error "wrong project arguments"}
             self.assertIn("missing_seed", edges)
             self.assertIn("fanin_empty_query", edges)
             self.assertIn("NOT_PROOF_OF_DISCONNECTION", edges)
+            self.assertIn("hq_hdrout0_i[135]", rows)
+            self.assertIn("hq_hdrout1_i[135]~SynDup", rows)
+            self.assertIn("pp_qc_hdr[135]", rows)
+            self.assertNotIn("[134]", rows)
             again = subprocess.run(["tclsh", str(harness), str(script), str(prefix)],
                                    capture_output=True, text=True)
             self.assertNotEqual(again.returncode, 0)

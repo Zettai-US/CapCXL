@@ -13,6 +13,8 @@ set registers [open ${capcxl_output}.registers.tsv w]
 set edges [open ${capcxl_output}.edges.tsv w]
 puts $registers "physical_register\trtl_alias\tclock_count\tclock_domains\tperiods_ns\tclock_targets\tqualification"
 puts $edges "seed\tdirection\tendpoint"
+# The RAM output seed below was observed in the v10 fit; its generated name
+# is not a portable promise that every fit stores header bit 135 there.
 set patterns [list \
     {*|cxl_io_rx_avst_parser_inst0|rx_st_hvalid_p} \
     {*|cxl_io_rx_avst_parser_inst0|rx_st_dvalid_p} \
@@ -21,6 +23,10 @@ set patterns [list \
     {*|pdecode1|p_opcode0_i*} \
     {*|pdecode1|p_slcfgwr1} \
     {*|pdecode1|p_slcfgrd1} \
+    {*|gtihq1|hq_hdrout*_i*} \
+    {*|gtihq1|rxhdr_*|*|ram_block2a135*} \
+    {*|gti1|pp_qc_hdr*} \
+    {*|gticpctl1|block_p_controls_q} \
     {*|gterrlog1|*malformed*} \
     {*|gterrlog1|*ecrcerr*} \
     {*|cmb_pf0_regs_2_rdl|p_TLP_flop_malformed} \
@@ -34,6 +40,10 @@ try {
         }
         foreach_in_collection reg $matches {
             set name [get_register_info -name $reg]
+            if {$pattern eq {*|gtihq1|hq_hdrout*_i*} &&
+                ![regexp {\|hq_hdrout[01]_i\[135\](~.*)?$} $name]} {continue}
+            if {$pattern eq {*|gti1|pp_qc_hdr*} &&
+                ![regexp {\|pp_qc_hdr\[135\](~.*)?$} $name]} {continue}
             if {[dict exists $seen $name]} {continue}
             dict set seen $name 1
             set clocks [get_clocks -nowarn -of_objects $reg]
