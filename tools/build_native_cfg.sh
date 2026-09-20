@@ -24,6 +24,9 @@ sha256sum rtl/capcxl_avmm_trace_stats.sv rtl/capcxl_pcie_trace.sv \
 if [[ -e ${stp%.stp}.parser-clocks.tsv ]]; then
   sha256sum "${stp%.stp}.parser-clocks.tsv" >> "$run/source-sha256.txt"
 fi
+if [[ -e ${stp%.stp}.digest-clocks.tsv ]]; then
+  sha256sum "${stp%.stp}.digest-clocks.tsv" >> "$run/source-sha256.txt"
+fi
 date -u > "$run/start-utc.txt"
 "$quartus/quartus_stp" -t tools/validate_cfg_stp.tcl "$stp" > "$run/stp-parse.log" 2>&1
 if grep -Eiq 'Warning.*267010|Condition expression.*syntax error' "$run/stp-parse.log"; then
@@ -64,6 +67,10 @@ python3 tools/review_native_tx_snapshot.py --manifest "$run/native_cfg_packets.m
 if [[ -e ${stp%.stp}.parser-clocks.tsv ]]; then
   "$quartus/quartus_sta" -t tools/check_cfg_parser_clocks.tcl "$project" "$revision" \
     "${stp%.stp}.parser-clocks.tsv" "$run/parser-clocks.tsv" > "$run/parser-clocks.log" 2>&1
+fi
+if [[ -e ${stp%.stp}.digest-clocks.tsv ]]; then
+  "$quartus/quartus_sta" -t tools/check_cfg_digest_boundary_clocks.tcl "$project" "$revision" \
+    "${stp%.stp}.digest-clocks.tsv" "$run/digest-clocks.tsv" > "$run/digest-clocks.log" 2>&1
 fi
 sha256sum -c "$run/source-sha256.txt" > "$run/pre-assembly-source-check.log"
 echo 'Timing and physical TX bits passed; assembling diagnostic image'

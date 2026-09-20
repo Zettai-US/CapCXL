@@ -3,7 +3,8 @@ import csv
 import tempfile
 import unittest
 
-from decode_cfg_native import decode_header, vector, read_samples, decode_capture
+from decode_cfg_native import (decode_header, vector, masked_vector, masked_hex,
+                               read_samples, decode_capture)
 
 
 class NativeHeaderTest(unittest.TestCase):
@@ -101,6 +102,32 @@ class NativeHeaderTest(unittest.TestCase):
         self.assertIsNone(vector({"dut|x[0]": "X", "dut|x[1]": "0"}, "|x", 2))
         with self.assertRaises(ValueError):
             vector({"dut1|x[0]": "1", "dut2|x[0]": "0"}, "|x", 1)
+
+    def test_masked_vector_preserves_absent_and_x_bits(self):
+        values = {"dut|x[0]": "1", "dut|x[1]": "X", "dut|x[3]": "1"}
+        value, known, observed = masked_vector(values, "|x", 4)
+        self.assertEqual((value, known, observed), (9, 9, [0, 1, 3]))
+        self.assertEqual(masked_hex(value, known, 4), "x")
+
+    def test_pre_unpack_boundary_keeps_missing_bits_unknown(self):
+        prefix = "dut|u_rnr_cxl_ehp_wrapper|o_rx_st_"
+        row = {prefix + "valid[0]": "1"}
+        row.update({f"{prefix}data[{bit}]": str((0x1234 >> bit) & 1)
+                    for bit in range(1024) if bit != 96})
+        for name, width, missing in (("sop", 2, set()), ("eop", 2, set()),
+                                     ("sop_position", 4, set()),
+                                     ("eop_position", 9, {5}),
+                                     ("eop_DWposition", 6, set())):
+            row.update({f"{prefix}{name}[{bit}]": "0"
+                        for bit in range(width) if bit not in missing})
+        event = self.capture([row])["ehp_boundary_events"][0]
+        self.assertFalse(event["full_data_known"])
+        self.assertEqual(event["data_observed_count"], 1023)
+        self.assertEqual(event["data_unknown_bits"], [96])
+        self.assertEqual(event["data_masked_hex"][-4:], "1234")
+        self.assertEqual(event["data_masked_hex"][-25], "x")
+        self.assertFalse(event["sideband"]["eop_position"]["fully_known"])
+        self.assertEqual(event["sideband"]["eop_position"]["known_mask"], 0x1df)
 
     def test_csv_metadata_and_truncated_rows(self):
         with tempfile.TemporaryDirectory() as directory:

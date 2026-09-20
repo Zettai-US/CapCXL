@@ -69,6 +69,30 @@ def vector(values, suffix, width):
     return sum(int(v) << b for b, v in bits.items())
 
 
+def masked_vector(values, suffix, width):
+    """Return value and known mask without treating absent/X bits as zero."""
+    columns = vector_columns(tuple(values), suffix)
+    value = 0
+    known = 0
+    for bit, node in columns.items():
+        if bit >= width:
+            raise ValueError("vector bit outside declared width")
+        sample = values[node]
+        if sample in ("0", "1"):
+            known |= 1 << bit
+            value |= int(sample) << bit
+    return value, known, sorted(columns)
+
+
+def masked_hex(value, known, width):
+    if width % 4:
+        raise ValueError("masked hex width must be nibble aligned")
+    return "".join(
+        f"{(value >> bit) & 15:x}" if ((known >> bit) & 15) == 15 else "x"
+        for bit in range(width - 4, -1, -4)
+    )
+
+
 def parser_layout(names):
     stages = []
     for node in names:
@@ -101,7 +125,7 @@ def parser_layout(names):
 def decode_capture(path):
     events, cycles_seen, unknown_headers = [], [], 0
     directions = set()
-    stages, parser_events, rx_data_beats = None, [], []
+    stages, parser_events, rx_data_beats, ehp_boundary_events = None, [], [], []
     for sample, values in read_samples(path):
         if stages is None:
             stages = parser_layout(values)
@@ -113,6 +137,26 @@ def decode_capture(path):
         cycle = vector(values, "|u_native_tx_observer|cycles", 64)
         if cycle is not None:
             cycles_seen.append(cycle)
+        ehp_prefix = "|u_rnr_cxl_ehp_wrapper|o_rx_st_"
+        ehp_valid = [value for name, value in values.items()
+                     if name.endswith(ehp_prefix + "valid[0]")]
+        if ehp_valid == ["1"]:
+            data_value, data_known, data_observed = masked_vector(values, ehp_prefix + "data", 1024)
+            boundary = {"sample": sample, "cycle": cycle, "valid": "1",
+                        "data_masked_hex": masked_hex(data_value, data_known, 1024),
+                        "data_known_mask_hex": f"{data_known:0256x}",
+                        "data_observed_count": len(data_observed),
+                        "data_unknown_bits": [bit for bit in range(1024)
+                                              if not (data_known >> bit) & 1],
+                        "full_data_known": data_known == (1 << 1024) - 1,
+                        "sideband": {}}
+            for name, width in (("sop", 2), ("eop", 2), ("sop_position", 4),
+                                ("eop_position", 9), ("eop_DWposition", 6)):
+                value, known, observed = masked_vector(values, ehp_prefix + name, width)
+                boundary["sideband"][name] = {
+                    "value": value, "known_mask": known, "observed_bits": observed,
+                    "fully_known": known == (1 << width) - 1}
+            ehp_boundary_events.append(boundary)
         for label, valid, header, data, controls in stages:
             data_valid = values.get(controls["dvalid"])
             if values[valid] != "1" and data_valid != "1":
@@ -174,6 +218,7 @@ def decode_capture(path):
                     events.append(fields)
     return {"file": str(path), "events": events, "unknown_active_headers": unknown_headers,
             "parser_events": parser_events, "rx_data_beats": rx_data_beats,
+            "ehp_boundary_events": ehp_boundary_events,
             "directions_observable": sorted(directions),
             "cycle_min": min(cycles_seen) if cycles_seen else None,
             "cycle_max": max(cycles_seen) if cycles_seen else None,
