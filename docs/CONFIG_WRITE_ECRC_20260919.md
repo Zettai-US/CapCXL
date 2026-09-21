@@ -244,3 +244,62 @@ directory. The board was restored by volatile stream to CEU RBF SHA256
 Scoped recovery at 23:46:42 UTC (`/tmp/ia780-dpc-reinit.8VpZQr` on lanxin2)
 returned ID=0ddb8086, DPC=1f00, Link=3105 and Root ECRC=000001e0.
 No host reboot, flash write, or priority change was performed.
+
+## 2026-09-21 source-stage AER/checker experiment
+
+This follow-up tested whether setting PF0 AER and ECRC-check capability at the
+inner `intel_rtile_cxl_ast` instance before Qsys generation changes the actual
+Type-3 CXL.io completion path. It does not.
+
+The isolated Qsys generation completed 682 files with the two inner parameters
+enabled. The temporary vendor generator and Qsys family-workaround JAR were
+restored after generation; their installed SHA256 values are respectively
+`554c35318ec8b1ce8dc78d77e057ddab76326d9acfd87b12a341bc48ccfbcf3a`
+and `9c17addcd7679c1c5778a6db463167cca1caf876751cba8281b80f8d08b52a30`.
+Generated metadata and `rtile_cxl_ip.v` report PF0 AER enabled and the hard
+checker capable, but the endpoint still reports AER control `0x00000212` and
+`ECRCGenCap- ECRCGenEn- ECRCChkCap- ECRCChkEn-`.
+
+An automated byte-for-byte audit shows that all seven soft-path contract files
+are unchanged from the control tree: `cxl_io_cfg.sv`, `cxl_io_straps.sv`,
+`cxl_io_gti.sv`, `cxl_io_gtiqc.sv`, `cxl_io_pcfgwrite_rdl.sv`,
+`cxl_io_rx_avst_parser.sv`, and `cxl_io_top.sv`. This is therefore an AST-only
+diagnostic, not a soft CXL.io repair. This matches the public R-Tile user guide:
+hard-IP ECRC generation/checking is supported when the IP is not in TL Bypass
+mode, while this design is fixed to `Full TLP Bypass`.
+
+The fully compiled candidate passed the recorded timing gates. Its volatile RBF
+was `ia780i_type3_soft_aer_ecrc_seed5_20260921.rbf`, size 8,912,896 bytes,
+SHA256 `e963a57ea711105156841492a3d2e527436002b2d3e5abf6c6a9e65163f82a4b`.
+After temporary stream and scoped reinitialization, a read-only control passed
+with DPC `1f00`, Link `3105`, and endpoint ID `0ddb8086`.
+
+At 2026-09-21 03:19:20 UTC, one guarded exact-value Command write
+(`0003:01:00.0`, `04.W=0000`) immediately changed DPC/Link from `1f00/3105`
+to `1f09/1015`. Root AER UE status changed from `0x00000000` to `0x00004000`,
+Root Error Status from `0x00000000` to `0x00000001`, and DPC status from
+`0x00000001` to `0x00000005`. No endpoint read was attempted after containment.
+Host evidence is `/tmp/capcxl-write-probe.T5cxrH.tar.gz` on lanxin2.
+
+The known-good trace image was immediately restored by volatile stream, without
+reboot or flash write. Scoped recovery evidence is
+`/tmp/ia780-dpc-reinit.8InbR4`; the final read-control archive is
+`/tmp/capcxl-read-control.ndFl50.tar.gz`. Final state was endpoint `0ddb8086`,
+DPC `1f00`, Link `3105`, with the read guard passing.
+
+`tools/enable_generated_pf0_ecrc_checker.py` now refuses mutation by default.
+The AST-only diagnostic requires `--acknowledge-ast-only` plus an explicit
+baseline tree, verifies the seven soft files above, and selects the active AST
+source from the wrapper instead of assuming only one generated source exists.
+`tools/setup_type3_ip116_ecrc_check_project.tcl` likewise requires
+`CAPCXL_ALLOW_AST_ONLY_DIAGNOSTIC=1` and labels its project/output as a
+diagnostic. Five unit tests pass on giga.
+
+The remaining repair boundary is the protected soft CXL.io receive path. The
+measured TD=1 write reaches the parser with header and one data DWORD valid in
+the same cycle while the length state still reflects the preceding value; the
+parser then raises receive-length/data-phase errors and emits no completion.
+A valid next candidate must change that soft-path behavior, retain TD and ECRC,
+produce a matched successful completion, and keep AER/DPC enabled. Further
+AST-only capability edits, hard ECRC strip in Full TLP Bypass, and host ECRC
+disable are rejected repair paths.
