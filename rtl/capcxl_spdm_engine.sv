@@ -1,30 +1,28 @@
 //------------------------------------------------------------------------------
-// CapCXL SPDM Engine - Secure Key Establishment via SPDM
+// CapCXL prototype key-provisioning responder
 //------------------------------------------------------------------------------
-// Implements the device-side SPDM (Security Protocol and Data Model) responder
-// for establishing a shared secret between the host CPU and the CXL device.
-//
-// SPDM (DMTF DSP0274) provides:
-//   1. Mutual authentication between host and CXL device
-//   2. Secure session key establishment via KEY_EXCHANGE
-//   3. The derived session key is provisioned to the CEU as the XOR secret
+// Uses SPDM message codes, but is NOT an authenticated DSP0274 implementation.
+// Certificate validation, ECDHE, transcript authentication and a TRNG are absent.
+// The fixed development key below is public test material, not a device secret.
+// HMAC-SHA256 correctly derives a nonce-dependent prototype key; it does not
+// supply those missing protocol/security properties or make a 6-bit CEU token
+// cryptographically strong. Production needs an authenticated SPDM backend.
 //
 // Protocol flow:
 //   Host                          Device (this module)
 //   GET_VERSION        -------->  VERSION
 //   GET_CAPABILITIES   -------->  CAPABILITIES
 //   NEGOTIATE_ALGORITHMS ------->  ALGORITHMS
-//   GET_DIGESTS        -------->  DIGESTS
-//   GET_CERTIFICATE    -------->  CERTIFICATE
 //   CHALLENGE          -------->  CHALLENGE_AUTH
 //   KEY_EXCHANGE       -------->  KEY_EXCHANGE_RSP
 //                                 -> CEU receives derived key
 //
 // Transport: CXL DOE (Data Object Exchange) mailbox via AVMM CSR interface
 //
-// Crypto: Uses a lightweight HMAC-based key derivation (HKDF-like).
-//   In production, replace with a certified hardware crypto engine.
-//   For the FPGA prototype, we use a simplified HMAC-SHA256 core.
+// Prototype derivation: HMAC-SHA256(DEVELOPMENT_KEY, host_nonce || device_nonce).
+// Each nonce is a 256-bit big-endian byte string internally; the DOE mailbox
+// transfers its least significant 64-bit word first, as in the original design.
+// Key-exchange completion waits for the iterative HMAC result.
 //------------------------------------------------------------------------------
 
 module capcxl_spdm_engine
@@ -74,10 +72,11 @@ module capcxl_spdm_engine
     SPDM_WAIT_CHALLENGE    = 4'h6,
     SPDM_WAIT_KEY_EXCHANGE = 4'h7,
     SPDM_SESSION_ACTIVE    = 4'h8,
+    SPDM_DERIVE_KEY        = 4'h9,
     SPDM_ERROR_STATE       = 4'hF
   } spdm_state_t;
 
-  spdm_state_t state, next_state;
+  spdm_state_t state;
   assign spdm_state = state;
 
   // SPDM message codes (DMTF DSP0274)
@@ -108,8 +107,8 @@ module capcxl_spdm_engine
 
   logic [63:0] doe_wr_fifo [16];  // Write FIFO (host -> device)
   logic [63:0] doe_rd_fifo [16];  // Read FIFO (device -> host)
-  logic [3:0]  doe_wr_ptr, doe_wr_count;
-  logic [3:0]  doe_rd_count;
+  logic [3:0]  doe_wr_ptr;
+  logic [4:0]  doe_wr_count, doe_rd_count;
   logic        doe_go;            // Host sets GO bit to trigger processing
   logic        doe_busy;
   logic        doe_data_ready;    // Response ready for host to read
@@ -117,15 +116,14 @@ module capcxl_spdm_engine
   integer      doe_wr_fifo_idx;
 
   //--------------------------------------------------------------------------
-  // Lightweight HMAC-like key derivation
+  // Standard HMAC primitive, used by the prototype protocol above.
   //--------------------------------------------------------------------------
-  // Simplified KDF: key = HASH(device_secret || host_nonce || device_nonce)
-  // In production, use HKDF-SHA256 with proper crypto IP
-  //--------------------------------------------------------------------------
-  logic [255:0] device_secret;    // Device-side secret (burned in or PUF-derived)
+  localparam logic [255:0] DEVELOPMENT_KEY =
+    256'hA5A5_3C3C_6969_F0F0_DEAD_BEEF_CAFE_BABE_1111_2222_3333_4444_5555_6666_7777_8888;
   logic [255:0] host_nonce;       // Random nonce from host (in KEY_EXCHANGE)
   logic [255:0] device_nonce;     // Random nonce from device
   logic [255:0] derived_key_full;
+  logic kdf_start, kdf_done, kdf_busy, kdf_error;
 
   // Simple LFSR-based nonce generator (replace with TRNG in production)
   logic [255:0] nonce_lfsr;
@@ -136,23 +134,11 @@ module capcxl_spdm_engine
       nonce_lfsr <= {nonce_lfsr[254:0], nonce_lfsr[255] ^ nonce_lfsr[253] ^ nonce_lfsr[250]};
   end
 
-  // Simplified key derivation: XOR-fold of (secret || host_nonce || device_nonce)
-  // This gives a 256-bit key. We extract CAP_TOKEN_WIDTH bits for the CEU.
-  // In production, use HMAC-SHA256(device_secret, host_nonce || device_nonce)
-  wire [255:0] kdf_input = device_secret ^ host_nonce ^ device_nonce;
-
-  // Multi-round mixing (poor man's hash - replace with SHA-256 IP in production)
-  function automatic [255:0] mix256(input [255:0] x);
-    logic [255:0] t;
-    t = x ^ {x[254:0], x[255]};                    // rotate-1 XOR
-    t = t ^ {t[247:0], t[255:248]};                // rotate-8 XOR
-    t = t ^ {128'b0, t[255:128]} ^ {t[127:0], 128'b0}; // fold
-    return t;
-  endfunction
-
-  always_comb begin
-    derived_key_full = mix256(mix256(mix256(kdf_input)));
-  end
+  capcxl_hmac_sha256 u_kdf (
+    .clk, .rst_n, .start(kdf_start), .key(DEVELOPMENT_KEY),
+    .message({host_nonce,device_nonce}), .message_bytes(7'd64),
+    .busy(kdf_busy), .done(kdf_done), .error(kdf_error), .digest(derived_key_full)
+  );
 
   //--------------------------------------------------------------------------
   // State machine
@@ -174,10 +160,12 @@ module capcxl_spdm_engine
       for (doe_rd_fifo_idx = 0; doe_rd_fifo_idx < 16; doe_rd_fifo_idx = doe_rd_fifo_idx + 1) begin
         doe_rd_fifo[doe_rd_fifo_idx] <= '0;
       end
-      device_secret          <= 256'hA5A5_3C3C_6969_F0F0_DEAD_BEEF_CAFE_BABE_1111_2222_3333_4444_5555_6666_7777_8888;
+      kdf_start              <= 1'b0;
       host_nonce             <= '0;
       device_nonce           <= '0;
     end else begin
+      kdf_start <= 1'b0;
+      if (doe_go) doe_data_ready <= 1'b0;
       case (state)
         SPDM_IDLE: begin
           spdm_error <= 1'b0;
@@ -228,7 +216,7 @@ module capcxl_spdm_engine
         end
 
         SPDM_WAIT_CHALLENGE: begin
-          if (doe_go && rx_msg_code == SPDM_CHALLENGE) begin
+          if (doe_go && rx_msg_code == SPDM_CHALLENGE && doe_wr_count >= 5) begin
             doe_busy <= 1'b1;
             // Store host nonce from challenge message
             host_nonce[63:0]    <= doe_wr_fifo[1];
@@ -241,23 +229,36 @@ module capcxl_spdm_engine
             doe_rd_fifo[0] <= {48'b0, SPDM_CHALLENGE_AUTH, 8'h05};
             doe_rd_fifo[1] <= nonce_lfsr[63:0];
             doe_rd_fifo[2] <= nonce_lfsr[127:64];
-            doe_rd_count   <= 4'd3;
+            doe_rd_fifo[3] <= nonce_lfsr[191:128];
+            doe_rd_fifo[4] <= nonce_lfsr[255:192];
+            doe_rd_count   <= 5'd5;
             doe_data_ready <= 1'b1;
             doe_busy       <= 1'b0;
             state          <= SPDM_WAIT_KEY_EXCHANGE;
+          end else if (doe_go) begin
+            state <= SPDM_ERROR_STATE;
           end
         end
 
         SPDM_WAIT_KEY_EXCHANGE: begin
-          if (doe_go && rx_msg_code == SPDM_KEY_EXCHANGE) begin
+          if (doe_go && rx_msg_code == SPDM_KEY_EXCHANGE && doe_wr_count >= 5) begin
             doe_busy <= 1'b1;
             // Host sends its exchange data (nonce + opaque)
             host_nonce[63:0]    <= doe_wr_fifo[1];
             host_nonce[127:64]  <= doe_wr_fifo[2];
             host_nonce[191:128] <= doe_wr_fifo[3];
             host_nonce[255:192] <= doe_wr_fifo[4];
+            // HMAC sees the captured nonce on the following clock, avoiding
+            // the old same-edge capture of a result from the challenge nonce.
+            kdf_start <= 1'b1;
+            state <= SPDM_DERIVE_KEY;
+          end else if (doe_go) begin
+            state <= SPDM_ERROR_STATE;
+          end
+        end
 
-            // Derive session key
+        SPDM_DERIVE_KEY: begin
+          if (kdf_done) begin
             spdm_session_key       <= derived_key_full;
             spdm_session_established <= 1'b1;
 
@@ -269,12 +270,17 @@ module capcxl_spdm_engine
             doe_rd_fifo[0] <= {48'b0, SPDM_KEY_EXCHANGE_RSP, 8'h05};
             doe_rd_fifo[1] <= device_nonce[63:0];
             doe_rd_fifo[2] <= device_nonce[127:64];
-            // Include HMAC of transcript (simplified)
-            doe_rd_fifo[3] <= derived_key_full[63:0] ^ device_secret[63:0];
-            doe_rd_count   <= 4'd4;
+            // Return the complete public nonce. Never expose key bits as
+            // the old key-XOR-secret placeholder "transcript HMAC" did.
+            doe_rd_fifo[3] <= device_nonce[191:128];
+            doe_rd_fifo[4] <= device_nonce[255:192];
+            doe_rd_count   <= 5'd5;
             doe_data_ready <= 1'b1;
             doe_busy       <= 1'b0;
             state          <= SPDM_SESSION_ACTIVE;
+          end else if (kdf_error) begin
+            doe_busy <= 1'b0;
+            state <= SPDM_ERROR_STATE;
           end
         end
 
@@ -288,6 +294,7 @@ module capcxl_spdm_engine
 
         SPDM_ERROR_STATE: begin
           spdm_error <= 1'b1;
+          doe_busy <= 1'b0;
           if (doe_go) state <= SPDM_IDLE; // Allow retry
         end
 
@@ -299,7 +306,8 @@ module capcxl_spdm_engine
   //--------------------------------------------------------------------------
   // DOE Mailbox AVMM Interface
   //--------------------------------------------------------------------------
-  assign doe_avmm_waitrequest = doe_busy;
+  // Protect the submitted FIFO during the cycle between GO and its consumer.
+  assign doe_avmm_waitrequest = doe_busy || doe_go;
 
   // DOE Write handling (host -> device)
   always_ff @(posedge clk or negedge rst_n) begin
@@ -312,7 +320,8 @@ module capcxl_spdm_engine
       end
     end else begin
       doe_go <= 1'b0; // Pulse
-      if (doe_avmm_write && !doe_busy) begin
+      if (doe_go) doe_wr_count <= '0;
+      if (doe_avmm_write && !doe_avmm_waitrequest) begin
         case (doe_avmm_address)
           DOE_CTRL: begin
             if (doe_avmm_writedata[0]) begin // GO bit
@@ -324,10 +333,10 @@ module capcxl_spdm_engine
               doe_wr_count <= '0;
             end
           end
-          DOE_WR_DATA: begin
+          DOE_WR_DATA: if (doe_wr_count < 16) begin
             doe_wr_fifo[doe_wr_ptr] <= doe_avmm_writedata;
             doe_wr_ptr   <= doe_wr_ptr + 1'b1;
-            doe_wr_count <= doe_wr_ptr + 1'b1;
+            doe_wr_count <= doe_wr_count + 1'b1;
           end
         endcase
       end
@@ -335,7 +344,7 @@ module capcxl_spdm_engine
   end
 
   // DOE Read handling (device -> host)
-  logic [3:0] doe_rd_ptr_r;
+  logic [4:0] doe_rd_ptr_r;
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -343,17 +352,17 @@ module capcxl_spdm_engine
       doe_avmm_readdatavalid <= 1'b0;
       doe_rd_ptr_r           <= '0;
     end else begin
-      doe_avmm_readdatavalid <= doe_avmm_read;
-      if (doe_avmm_write && !doe_busy && doe_avmm_address == DOE_CTRL && doe_avmm_writedata[0]) begin
+      doe_avmm_readdatavalid <= doe_avmm_read && !doe_avmm_waitrequest;
+      if (doe_avmm_write && !doe_avmm_waitrequest && doe_avmm_address == DOE_CTRL && doe_avmm_writedata[0]) begin
         doe_rd_ptr_r <= '0;
       end
-      if (doe_avmm_read) begin
+      if (doe_avmm_read && !doe_avmm_waitrequest) begin
         case (doe_avmm_address)
           DOE_CAP:     doe_avmm_readdata <= 64'h0001_0001; // DOE supported, SPDM
           DOE_STATUS:  doe_avmm_readdata <= {60'b0, doe_data_ready, doe_busy, 1'b0, 1'b1};
           DOE_RD_DATA: begin
             if (doe_data_ready && doe_rd_ptr_r < doe_rd_count) begin
-              doe_avmm_readdata <= doe_rd_fifo[doe_rd_ptr_r];
+              doe_avmm_readdata <= doe_rd_fifo[doe_rd_ptr_r[3:0]];
               doe_rd_ptr_r      <= doe_rd_ptr_r + 1'b1;
             end else begin
               doe_avmm_readdata <= '0;

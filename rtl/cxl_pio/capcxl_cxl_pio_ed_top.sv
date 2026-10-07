@@ -141,6 +141,9 @@ begin: PIO_AVST
 intel_cxl_pio  #(
             .PFNUM_WIDTH                    (PFNUM_WIDTH),
             .BAM_DATAWIDTH                  (PIO_DATA_WIDTH),
+            // Private BAR traffic is tagged PF0. Configure its address mask;
+            // the imported PF0 default is zero and would erase every offset.
+            .pf0_bar0_address_width_hwtcl   (PF1_BAR01_SIZE_VALUE),
             .pf1_bar0_address_width_hwtcl   (PF1_BAR01_SIZE_VALUE)
             )
             pio(

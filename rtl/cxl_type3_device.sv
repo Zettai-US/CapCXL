@@ -82,6 +82,7 @@ module cxl_type3_device
     // CXL.mem requests
     .mem_req_valid      (mem_req_valid),
     .mem_req_addr       (mem_req_addr),
+    .mem_req_end        ({1'b0, mem_req_addr} + 65'd64),
     .mem_req_host_id    (mem_req_host_id),
     .mem_req_type       (mem_req_type),
     .mem_req_data       (mem_req_data[63:0]),

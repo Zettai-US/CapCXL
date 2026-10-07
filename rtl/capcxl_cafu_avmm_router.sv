@@ -94,12 +94,6 @@ module capcxl_cafu_avmm_router (
   wire [5:0] hdm_off = ip_address[5:0] -
                        (ip_address[21:12] == CXL_HDM_BASE_LIVE[21:12] ?
                         CXL_HDM_BASE_LIVE[5:0] : CXL_HDM_BASE_REF[5:0]);
-  wire [15:0] ceu_offset = ip_address[15:0] -
-                           (ip_address >= CEU_BASE ? CEU_BASE[15:0] :
-                                                     LEGACY_CEU_BASE[15:0]);
-  wire [15:0] sat_offset = ip_address[15:0] -
-                           (ip_address >= SAT_BASE ? SAT_BASE[15:0] :
-                                                     LEGACY_SAT_BASE[15:0]);
 
   wire [31:0] write32 = ((|ip_byteenable[7:4]) && !(|ip_byteenable[3:0])) ?
                         ip_writedata[63:32] : ip_writedata[31:0];
@@ -107,13 +101,16 @@ module capcxl_cafu_avmm_router (
   wire [31:0] fbctrl_status = 32'h0000_0002 | {29'b0, hdm_gbl_ctrl[1], 2'b00};
   assign cafu2ip_csr0_cfg_if = {DVSEC_FBCAP_HDR2, DVSEC_FBCTRL2_READY, fbctrl_status};
 
-  assign ceu_address    = ceu_offset;
+  // Both aliases are aligned 4 KiB windows. Make the local address bounds
+  // explicit so unused upper address bits and unreachable SAT entries can
+  // be removed. Address payload is consumed only with the selected command.
+  assign ceu_address    = {4'b0000, ip_address[11:0]};
   assign ceu_read       = ip_read  && ceu_sel;
   assign ceu_write      = ip_write && ceu_sel;
   assign ceu_writedata  = ip_writedata;
   assign ceu_byteenable = ip_byteenable;
 
-  assign sat_address   = SAT_CFG_BASE + sat_offset;
+  assign sat_address   = {SAT_CFG_BASE[15:12], ip_address[11:0]};
   assign sat_read      = ip_read  && sat_sel;
   assign sat_write     = ip_write && sat_sel;
   assign sat_writedata = ip_writedata;
@@ -158,6 +155,8 @@ module capcxl_cafu_avmm_router (
       ip_readdatavalid = sat_readdatavalid;
   end
 
+  // The HDM windows cannot select either stalled external slave.
+  // Keep external waitrequest decoding out of the local write-enable path.
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       hdm_gbl_ctrl  <= 32'h0;
@@ -168,7 +167,7 @@ module capcxl_cafu_avmm_router (
       hdm_ctrl      <= 32'h0;
       hdm_dpa_low   <= 32'h0;
       hdm_dpa_high  <= 32'h0;
-    end else if (ip_write && hdm_sel && !ip_waitrequest) begin
+    end else if (ip_write && hdm_sel) begin
       unique case (hdm_off)
         6'h04: hdm_gbl_ctrl <= {30'h0, write32[1], 1'b0};
         6'h10: hdm_base_low <= write32;

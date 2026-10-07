@@ -135,9 +135,12 @@ begin : gen_reg_reqfifo_input_on
     end
     end
 
+    // Hold the staged payload whenever the FIFO stalls, matching the valid
+    // bit below. A pending request must survive a full FIFO or init pause.
     always_ff @( posedge ipclk )
     begin
-         cdc_reqfifo_din_intf_ipclk <= cdc_reqfifo_din_intf_comb;
+      if (o_mem_cntrl_ready_post_ram_init_ipclk)
+        cdc_reqfifo_din_intf_ipclk <= cdc_reqfifo_din_intf_comb;
     end
 
 end

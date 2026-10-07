@@ -60,6 +60,12 @@ class CapcxlTimingContractTest(unittest.TestCase):
         self.assertIn("SAT_BANK_COUNT", rtl)
         self.assertNotRegex(rtl, r"s1_perm_ok\s*<=\s*perm_ok")
 
+    def test_board_sat_uses_single_cacheline_mc_contract(self):
+        self.assertRegex(
+            TOP.read_text(),
+            r"capcxl_sat_interceptor\s*#\(\.MC_SINGLE_BEAT\(1'b1\)\)\s*u_p1_interceptor",
+        )
+
     def test_sat_payload_is_not_reset_but_valid_bits_fail_closed(self):
         rtl = ACCESS_CONTROL.read_text()
 
@@ -82,7 +88,7 @@ class CapcxlTimingContractTest(unittest.TestCase):
         qsf = QSF.read_text()
 
         self.assertIn('(* ASYNC_REG = "TRUE"', reset_rtl)
-        self.assertIn("capcxl_reset_sync u_capcxl_reset_sync", top)
+        self.assertIn("u_capcxl_reset_sync (", top)
         self.assertIn(".async_reset_n         (ip2hdm_reset_n)", top)
         self.assertNotRegex(top, r"\.(?:rst_n|ipresetn)\s*\(ip2hdm_reset_n\)")
         self.assertIn("rtl/capcxl_reset_sync.sv", qsf)
@@ -94,14 +100,23 @@ class CapcxlTimingContractTest(unittest.TestCase):
 
         self.assertIn("inst_cdc_reqfifo", sdc)
         self.assertIn("u_capcxl_reset_sync", sdc)
-        self.assertIn("capcxl_sync_release_reg", sdc)
-        self.assertIn("sync_ff[2]*", sdc)
-        self.assertRegex(sdc, r"set_false_path\s+-from\s+\$capcxl_sync_release_reg")
+        self.assertNotRegex(sdc, r"set_false_path\s+-from")
         self.assertRegex(sdc, r"set_false_path\s+-to\s+\$capcxl_reset_sync_aclr_pins")
         self.assertRegex(sdc, r"set_false_path\s+-to\s+\$capcxl_reqfifo_aclr_pins")
+        self.assertIn("*inst_rspfifo_bchan*dcfifo_component*|wraclr|*|clrn", sdc)
+        self.assertIn("*inst_rspfifo_rchan*dcfifo_component*|wraclr|*|clrn", sdc)
         self.assertNotRegex(sdc, r"set_false_path\s+-from\s+\[get_clocks")
         self.assertNotRegex(sdc, r"set_clock_groups")
         self.assertIn("constraints/capcxl_reset_contract.sdc", qsf)
+
+    def test_response_fifo_reset_exception_requires_internal_synchronizers(self):
+        base = ROOT / "rtl/mc_top/sip_quartus_ips/rspfifo_IP"
+        for width, suffix in ((16, "xxldnmi"), (580, "7hz7moa")):
+            name = f"rspfifo_{width}b_256w"
+            rtl = (base / name / "fifo_1940/synth" /
+                   f"{name}_fifo_1940_{suffix}.v").read_text()
+            self.assertRegex(rtl, r'dcfifo_component\.write_aclr_synch\s*=\s*"ON"')
+            self.assertRegex(rtl, r'dcfifo_component\.read_aclr_synch\s*=\s*"ON"')
 
     def test_emif_channel1_reset_anchor_is_local_and_recovery_remains_timed(self):
         qsf = QSF.read_text()

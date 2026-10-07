@@ -430,7 +430,10 @@ end
 //assign bam_writedata_o = address_out_of_range ? 1'b0 : avmm_wrdat_reg1;
 //assign bam_byteenable_o = address_out_of_range ? 1'b0 : avmm_be_reg1  ;
 assign bam_writedata_o  = address_out_of_range_reg1 ? 1'b0 : avmm_wrdat_reg1;
-assign bam_byteenable_o = address_out_of_range_reg1 ? 1'b0 : avmm_be_reg1  ;
+// Reads carry their own lane selection in the command FIFO. Reusing the last
+// write's byte enables misroutes reads (and is undefined before any write).
+assign bam_byteenable_o = address_out_of_range_reg1 ? '0 :
+                         (avmm_rd_reg ? avmm_rd_be_reg2 : avmm_be_reg1);
 assign bam_burstcount_o = avmm_bcnt_reg;
 //assign bam_burstcount_o = avmm_bcnt_reg2;
 //assign bam_read_o = avmm_rd_reg;

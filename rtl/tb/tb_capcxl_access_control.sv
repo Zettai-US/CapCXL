@@ -7,6 +7,7 @@ module tb_capcxl_access_control;
   logic                        rst_n;
   logic                        mem_req_valid;
   logic [PHYS_ADDR_WIDTH-1:0] mem_req_addr;
+  logic [PHYS_ADDR_WIDTH:0]   mem_req_end;
   logic [15:0]                 mem_req_host_id;
   logic [2:0]                  mem_req_type;
   logic [63:0]                 mem_req_data;
@@ -34,7 +35,11 @@ module tb_capcxl_access_control;
   localparam logic [63:0] REGION_BASE = 64'h0000_0000_4000_0000;
   localparam logic [63:0] REGION_SIZE = 64'h0000_0000_0000_1000;
 
+`ifdef SAT_PIPELINED_COMPARE
+  capcxl_access_control #(.PIPELINE_COMPARE(1'b1)) dut (.*);
+`else
   capcxl_access_control dut (.*);
+`endif
 
   initial clk = 1'b0;
   always #5 clk = ~clk;
@@ -63,15 +68,23 @@ module tb_capcxl_access_control;
 
   task automatic cfg_read64(input logic [15:0] addr,
                             output logic [63:0] data);
+    int cycles;
     @(negedge clk);
     cfg_address = addr;
     cfg_read = 1'b1;
     cfg_write = 1'b0;
     @(posedge clk);
-    #1;
-    data = cfg_readdata;
     @(negedge clk);
     cfg_read = 1'b0;
+    cycles = 0;
+    do begin
+      @(posedge clk);
+      #1;
+      cycles++;
+      if (cycles > 8)
+        $fatal(1, "SAT configuration response timeout");
+    end while (!cfg_readdatavalid);
+    data = cfg_readdata;
   endtask
 
   task automatic issue_request(
@@ -79,11 +92,13 @@ module tb_capcxl_access_control;
     input logic [15:0] host_id,
     input logic [2:0] access_type,
     output logic allowed,
-    output logic violated
+    output logic violated,
+    input logic [64:0] byte_count = 65'd64
   );
     int cycles;
     @(negedge clk);
     mem_req_addr = addr;
+    mem_req_end = {1'b0, addr} + byte_count;
     mem_req_host_id = host_id;
     mem_req_type = access_type;
     mem_req_data = 64'h0123456789abcdef;
@@ -115,6 +130,7 @@ module tb_capcxl_access_control;
     rst_n = 1'b0;
     mem_req_valid = 1'b0;
     mem_req_addr = '0;
+    mem_req_end = '0;
     mem_req_host_id = '0;
     mem_req_type = '0;
     mem_req_data = '0;
@@ -132,8 +148,7 @@ module tb_capcxl_access_control;
     cfg_write64(16'h1008, REGION_BASE);
     cfg_write64(16'h1010, REGION_SIZE);
 
-    // A second overlapping entry grants execute permission. Permission checks
-    // use the union of all matching SAT entries rather than loop ordering.
+    // Any one matching entry may grant the complete requested permission set.
     cfg_write64(16'h1020, {16'h0042, 16'h0008, 3'b100, 1'b1, 28'b0});
     cfg_write64(16'h1028, REGION_BASE);
     cfg_write64(16'h1030, REGION_SIZE);
@@ -168,7 +183,10 @@ module tb_capcxl_access_control;
 
     issue_request(REGION_BASE + 64'h80, 16'h0042, 3'b100,
                   allowed, violated);
-    check("overlapping SAT permissions are combined", allowed && !violated);
+    check("overlapping execute grant is found", allowed && !violated);
+
+    issue_request(REGION_BASE, 16'h0042, 3'b101, allowed, violated);
+    check("partial grants cannot authorize a combined operation", !allowed && violated);
 
     cfg_write64(16'h1020, {16'h0042, 16'h0008, 3'b100, 1'b0, 28'b0});
     issue_request(REGION_BASE + 64'h80, 16'h0042, 3'b100,
@@ -188,6 +206,90 @@ module tb_capcxl_access_control;
                   allowed, violated);
     check("region upper bound is exclusive", !allowed && violated);
     check("violation IRQ follows violation", violation_irq == access_violation);
+
+    issue_request(REGION_BASE, 16'h0042, 3'b011, allowed, violated, 65'h1000);
+    check("full region and combined RW grant allowed", allowed && !violated);
+    issue_request(REGION_BASE, 16'h0042, 3'b001, allowed, violated, 65'h1001);
+    check("one byte beyond region denied", !allowed && violated);
+    issue_request(REGION_BASE, 16'h0042, 3'b001, allowed, violated, 65'd0);
+    check("empty footprint denied", !allowed && violated);
+    issue_request(REGION_BASE, 16'h0042, 3'b000, allowed, violated);
+    check("empty permission request denied", !allowed && violated);
+    issue_request(REGION_BASE + REGION_SIZE - 64, 16'h0042, 3'b001, allowed, violated);
+    check("exact last cache line allowed", allowed && !violated);
+
+    cfg_write64(16'h1000, 64'b0);
+    cfg_write64(16'h1008, 64'hffff_ffff_ffff_ffc0);
+    cfg_write64(16'h1010, 64'd64);
+    cfg_write64(16'h1000, {16'hffff, 16'b0, 3'b011, 1'b1, 28'b0});
+    issue_request(64'hffff_ffff_ffff_ffc0, 16'h0043, 3'b001, allowed, violated);
+    check("exclusive end at 2^64 and wildcard host allowed", allowed && !violated);
+    issue_request(64'hffff_ffff_ffff_ffc0, 16'h0043, 3'b001, allowed, violated, 65'd65);
+    check("request overflow denied", !allowed && violated);
+    cfg_write64(16'h1010, 64'd128);
+    issue_request(64'hffff_ffff_ffff_ffc0, 16'h0043, 3'b001, allowed, violated);
+    check("overflowing SAT region denied", !allowed && violated);
+    cfg_write64(16'h1010, 64'd0);
+    issue_request(64'hffff_ffff_ffff_ffc0, 16'h0043, 3'b001, allowed, violated);
+    check("zero-sized region denied", !allowed && violated);
+
+    // A request retains the policy and payload sampled on acceptance even
+    // when software revokes the entry and the input bus changes during lookup.
+    cfg_write64(16'h1000, 64'b0);
+    cfg_write64(16'h1008, REGION_BASE);
+    cfg_write64(16'h1010, REGION_SIZE);
+    cfg_write64(16'h1000, {16'h0042, 16'b0, 3'b001, 1'b1, 28'b0});
+    @(negedge clk);
+    mem_out_ready = 1'b0;
+    mem_req_valid = 1'b1;
+    mem_req_addr = REGION_BASE;
+    mem_req_end = {1'b0, REGION_BASE} + 65'd64;
+    mem_req_host_id = 16'h0042;
+    mem_req_type = 3'b001;
+    @(posedge clk);
+    @(negedge clk);
+    mem_req_valid = 1'b0;
+    mem_req_addr = '1;
+    mem_req_end = '0;
+    mem_req_host_id = 16'hdead;
+    mem_req_type = 3'b000;
+    cfg_address = 16'h1000;
+    cfg_writedata = '0;
+    cfg_write = 1'b1;
+    @(posedge clk);
+    @(negedge clk);
+    cfg_write = 1'b0;
+    repeat (5) @(posedge clk);
+    #1;
+    check("in-flight request keeps accepted policy", mem_out_valid && !access_violation);
+    check("in-flight request keeps accepted payload", mem_out_addr == REGION_BASE && mem_out_type == 3'b001);
+    @(negedge clk);
+    mem_out_ready = 1'b1;
+    @(posedge clk);
+    issue_request(REGION_BASE, 16'h0042, 3'b001, allowed, violated);
+    check("next request observes revocation", !allowed && violated);
+
+    cfg_write64(16'h1000, {16'h0042, 16'b0, 3'b001, 1'b1, 28'b0});
+    @(negedge clk);
+    mem_req_valid = 1'b1;
+    mem_req_addr = REGION_BASE;
+    mem_req_end = {1'b0, REGION_BASE} + 65'd64;
+    mem_req_host_id = 16'h0042;
+    mem_req_type = 3'b001;
+    @(posedge clk);
+    @(negedge clk);
+    rst_n = 1'b0;
+    mem_req_valid = 1'b0;
+    repeat (2) @(posedge clk);
+    @(negedge clk);
+    rst_n = 1'b1;
+    repeat (6) begin
+      @(posedge clk);
+      #1;
+      check("reset flushes lookup pipeline", !mem_out_valid && !access_violation);
+    end
+    issue_request(REGION_BASE, 16'h0042, 3'b001, allowed, violated);
+    check("reset clears policy validity", !allowed && violated);
 
     $display("tb_capcxl_access_control: %s (%0d passed, %0d failed)",
              fail_count == 0 ? "PASS" : "FAIL", pass_count, fail_count);

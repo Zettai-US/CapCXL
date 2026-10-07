@@ -160,6 +160,44 @@ module tb_capcxl_avmm_256to64;
       $fatal(1, "burst write reached the CSR router");
     @(posedge clk);
 
+    // Payload must hold while the downstream command is stalled, even when
+    // idle upstream buses change after their request was accepted.
+    @(negedge clk);
+    m_waitrequest = 1'b1;
+    start_write(64'h3fffe0, {64'hfedcba9876543210, 192'b0},
+                32'h81000000, 5'd1);
+    repeat (5) begin
+      @(negedge clk);
+      s_address = ~s_address;
+      s_writedata = ~s_writedata;
+      s_byteenable = ~s_byteenable;
+      #1;
+      if (!m_write || m_address !== 22'h3ffff8 ||
+          m_writedata !== 64'hfedcba9876543210 || m_byteenable !== 8'h81)
+        $fatal(1, "stalled write payload changed");
+    end
+
+    // Reset discards the stalled command; unreset payload must never issue
+    // until a new command has captured its own address/data/lane.
+    rst_n = 1'b0;
+    #1;
+    if (m_read || m_write || s_readdatavalid || s_writeresponsevalid)
+      $fatal(1, "reset did not flush the stalled command");
+    clear_slave_request();
+    repeat (2) @(negedge clk);
+    rst_n = 1'b1;
+    m_waitrequest = 1'b0;
+    start_read(64'h1c0020, 32'h000000ff, 5'd1);
+    if (!m_read || m_address !== 22'h1c0020)
+      $fatal(1, "new command used stale payload after reset");
+    @(negedge clk);
+    m_readdata = 64'h13579bdf2468ace0;
+    m_readdatavalid = 1'b1;
+    @(negedge clk);
+    m_readdatavalid = 1'b0;
+    if (!s_readdatavalid || s_readdata !== {192'b0, 64'h13579bdf2468ace0})
+      $fatal(1, "post-reset response used stale lane/data");
+
     $display("PASS: capcxl_avmm_256to64");
     $finish;
   end

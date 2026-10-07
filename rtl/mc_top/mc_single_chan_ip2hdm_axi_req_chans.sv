@@ -150,6 +150,9 @@ assign hdm2ip_aximm_wready  = cxlmem_ready_delay1_ipclk; //cxlmem_ready_ipclk;
 always_comb
 begin
     o_ip2reqfifo_new_req_ipclk = '0;
+    // Only WRITE consumes this payload. Keep admission/VALID control out of
+    // the 512-bit data path into the request FIFO's existing input register.
+    o_ip2reqfifo_new_req_ipclk.writedata = ip2hdm_aximm_wdata;
 
     if( cxlmem_ready_delay1_ipclk  // the memory controller is ready for new requests
       & ip2hdm_aximm_awvalid       // write request in (awwready tied to cxlmem_ready
@@ -165,7 +168,7 @@ begin
       o_ip2reqfifo_new_req_ipclk.write_ras_dbe = 1'b0;
       o_ip2reqfifo_new_req_ipclk.write_poison  = ip2hdm_aximm_wuser;
       o_ip2reqfifo_new_req_ipclk.byteenable    = ip2hdm_aximm_wstrb;
-      o_ip2reqfifo_new_req_ipclk.writedata     = ip2hdm_aximm_wdata;
+
 
       `ifdef INTEL_ONLY_CXLIPDEV  // This mode is not intended for customer use and may result in unexpected behaviour if set.
          o_ip2reqfifo_new_req_ipclk.address = ip2hdm_aximm_awaddr[(ddr_mc_top_common_pkg::MCTOP_CXLIP_FULL_ADDR_MSB):(ddr_mc_top_common_pkg::MCTOP_CXLIP_FULL_ADDR_LSB)];  // address aliasing needed for multi-slice & emif
@@ -193,7 +196,7 @@ begin
       o_ip2reqfifo_new_req_ipclk.write_ras_dbe = 1'b0;
       o_ip2reqfifo_new_req_ipclk.write_poison  = 1'b0;
       o_ip2reqfifo_new_req_ipclk.byteenable    =  '0;
-      o_ip2reqfifo_new_req_ipclk.writedata     =  '0;       
+
           
       `ifdef INTEL_ONLY_CXLIPDEV  // This mode is not intended for customer use and may result in unexpected behaviour if set.
          o_ip2reqfifo_new_req_ipclk.address = ip2hdm_aximm_araddr[(ddr_mc_top_common_pkg::MCTOP_CXLIP_FULL_ADDR_MSB):(ddr_mc_top_common_pkg::MCTOP_CXLIP_FULL_ADDR_LSB)];  // address aliasing needed for multi-slice & emif

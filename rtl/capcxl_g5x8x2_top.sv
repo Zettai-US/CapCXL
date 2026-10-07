@@ -118,7 +118,8 @@ module capcxl_g5x8x2_top
   // CXL IP output signals
   //==========================================================================
   logic ip2hdm_clk, ip2hdm_reset_n;
-  logic capcxl_reset_n;
+  // Independent final release stages for PIO, BAR, PF0, SRAM, PF1, CEU, MC.
+  logic [6:0] capcxl_reset_n;
   logic cxl_warm_rst_n, cxl_cold_rst_n;
   logic pll_lock;
 
@@ -407,6 +408,8 @@ module capcxl_g5x8x2_top
   // SPDM signals
   logic [CAP_TOKEN_WIDTH-1:0]    spdm_derived_key;
   logic                          spdm_key_valid;
+  logic [CAP_TOKEN_WIDTH-1:0]    ceu_spdm_derived_key;
+  logic                          ceu_spdm_key_valid;
   logic [255:0]                  spdm_session_key;
   logic                          spdm_session_established;
   logic [3:0]                    spdm_state;
@@ -433,7 +436,9 @@ module capcxl_g5x8x2_top
   assign spdm_state_out       = spdm_state;
   assign spdm_session_active  = spdm_session_established;
 
-  capcxl_reset_sync u_capcxl_reset_sync (
+  // Routed core-clock retiming currently requires six extra reset cycles.
+  // Provide sixteen and check the fitted requirement before timing signoff.
+  capcxl_reset_sync #(.LEAF_COUNT(7), .EXTRA_RELEASE_CYCLES(16)) u_capcxl_reset_sync (
     .clk                   (ip2hdm_clk),
     .async_reset_n         (ip2hdm_reset_n),
     .reset_n               (capcxl_reset_n)
@@ -444,7 +449,7 @@ module capcxl_g5x8x2_top
   //==========================================================================
   capcxl_cxl_io_bridge u_cxl_io_bridge (
     .clk                    (ip2hdm_clk),
-    .rst_n                  (capcxl_reset_n),
+    .rst_n                  (capcxl_reset_n[0]),
     .pf0_memory_access_en   (pf0_memory_access_en),
     .pf1_memory_access_en   (pf1_memory_access_en),
     .tx_ready               (cxlio_tx_ready),
@@ -515,7 +520,7 @@ module capcxl_g5x8x2_top
 
   capcxl_avmm_256to64 u_bar_width_adapter (
     .clk                    (ip2hdm_clk),
-    .rst_n                  (capcxl_reset_n),
+    .rst_n                  (capcxl_reset_n[1]),
     .s_address              (bar_avmm_address),
     .s_read                 (bar_avmm_read),
     .s_readdata             (bar_avmm_readdata),
@@ -539,7 +544,7 @@ module capcxl_g5x8x2_top
 
   capcxl_cafu_avmm_router u_bar_csr_router (
     .clk                    (ip2hdm_clk),
-    .rst_n                  (capcxl_reset_n),
+    .rst_n                  (capcxl_reset_n[1]),
     .cafu2ip_csr0_cfg_if    (),
     .ip2cafu_csr0_cfg_if    (7'b0),
     .ip_address             (bar_csr_address),
@@ -1536,7 +1541,7 @@ module capcxl_g5x8x2_top
 
   capcxl_hdm_interceptor u_p0_interceptor (
     .clk                (ip2hdm_clk),
-    .rst_n              (capcxl_reset_n),
+    .rst_n              (capcxl_reset_n[2]),
 
     // CXL IP side (ip2hdm_aximm0)
     .ip_awvalid         (ip2hdm0_awvalid),
@@ -1647,7 +1652,7 @@ module capcxl_g5x8x2_top
 
   capcxl_axi_sram u_p0_sram (
     .clk                (ip2hdm_clk),
-    .rst_n              (capcxl_reset_n),
+    .rst_n              (capcxl_reset_n[3]),
 
     .awvalid            (mc0_awvalid),
     .awid               (mc0_awid),
@@ -1711,9 +1716,9 @@ module capcxl_g5x8x2_top
   logic [15:0] p1_host_id;
   assign p1_host_id = 16'h0001; // Default host 1; real design uses CXL requester ID
 
-  capcxl_sat_interceptor u_p1_interceptor (
+  capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1'b1)) u_p1_interceptor (
     .clk                (ip2hdm_clk),
-    .rst_n              (capcxl_reset_n),
+    .rst_n              (capcxl_reset_n[4]),
 
     // CXL IP side (ip2hdm_aximm1)
     .ip_awvalid         (ip2hdm1_awvalid),
@@ -1825,9 +1830,20 @@ module capcxl_g5x8x2_top
   //==========================================================================
   // Capability Extension Unit (CEU)
   //==========================================================================
+  capcxl_spdm_key_cdc #(.KEY_WIDTH(CAP_TOKEN_WIDTH)) u_spdm_key_cdc (
+    .src_clk       (ip2csr_avmm_clk),
+    .src_reset_n   (ip2csr_avmm_rstn),
+    .src_key       (spdm_derived_key),
+    .src_key_valid (spdm_key_valid),
+    .dst_clk       (ip2hdm_clk),
+    .dst_reset_n   (capcxl_reset_n[5]),
+    .dst_key       (ceu_spdm_derived_key),
+    .dst_key_valid (ceu_spdm_key_valid)
+  );
+
   capability_extension_unit u_ceu (
     .clk                (ip2hdm_clk),
-    .rst_n              (capcxl_reset_n),
+    .rst_n              (capcxl_reset_n[5]),
 
     // Inline verification path (from interceptor)
     .req_valid          (ceu_req_valid),
@@ -1855,8 +1871,8 @@ module capcxl_g5x8x2_top
     .avmm_waitrequest   (ceu_avmm_waitrequest),
 
     // SPDM-derived key
-    .spdm_derived_key   (spdm_derived_key),
-    .spdm_key_valid     (spdm_key_valid),
+    .spdm_derived_key   (ceu_spdm_derived_key),
+    .spdm_key_valid     (ceu_spdm_key_valid),
 
     .fault_irq          () // Fault already reported via interceptor
   );
@@ -1942,10 +1958,10 @@ module capcxl_g5x8x2_top
     end
   endgenerate
 
-  mc_top u_mc_top (
+  mc_top #(.REG_ON_REQFIFO_INPUT_EN(1)) u_mc_top (
     .ipclk                              (ip2hdm_clk),
-    .ipresetn                           (capcxl_reset_n),
-    .emif_avmm_1_axi_0                  (1'b0), // AXI mode
+    .ipresetn                           (capcxl_reset_n[6]),
+    .emif_avmm_1_axi_0                  (1'b1), // Board DDR uses Avalon-MM.
 
     // MC status - mc_top reports actual EMIF calibration state
     .mc_sr_status_ipclk                 ({mc2ip_1_sr_status, mc2ip_0_sr_status_unused}),

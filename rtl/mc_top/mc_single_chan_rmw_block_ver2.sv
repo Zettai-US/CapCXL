@@ -133,7 +133,9 @@ assign rmw_rd_id_comb = from_mcecc_rd_resp_emifclk_internal.read_resp_valid
 
 assign rmw_to_ecc_reqfifo_empty_comb = from_mcecc_rd_resp_emifclk_internal.read_resp_valid
                                        ? 1'b0 // need it zero to propagte the write on case the refifo is empty
-                                       : from_reqfifo_empty_emifclk; //rmw_to_ecc_reqfifo_empty_emifclk;
+                                       : (rmw_write && !from_mcecc_memory_ready_emifclk)
+                                         ? rmw_to_ecc_reqfifo_empty_emifclk
+                                         : from_reqfifo_empty_emifclk;
 
 always_ff @(posedge emifclk)
 begin
@@ -346,7 +348,7 @@ begin
 
     MEM_READY_RMW_WRITE :
     begin
-      if( to_mcecc_new_req_emifclk.write ) // full line write is sent to ecc on to emif
+      if( to_mcecc_new_req_emifclk.write && from_mcecc_memory_ready_emifclk )
       begin
                          from_rmw_clear_reqfifo_write_valid_emifclk = 1'b1;  // write has been issued to mc_ecc so clear the valid from reqfifo
                                         from_rmw_memory_ready_emifclk = 1'b0;  // advertise that mem is not ready while partial write is handled
@@ -421,7 +423,10 @@ begin
     RMW_WAIT_WR_SENT :
     begin
                                           rmw_write = 1'b1;
-                                                 next_state_rmw_pending = RMW_NOT_PENDING;
+      // The merged line remains pending until the ECC/backend stage accepts
+      // it. A one-cycle pulse loses partial writes when DDR deasserts ready.
+      next_state_rmw_pending = from_mcecc_memory_ready_emifclk
+                                ? RMW_NOT_PENDING : RMW_WAIT_WR_SENT;
     end
 
     default :                                    next_state_rmw_pending = RMW_NOT_PENDING;

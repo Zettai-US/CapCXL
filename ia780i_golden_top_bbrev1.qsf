@@ -52,6 +52,7 @@ source ia780i_device_bbrev1.tcl
 
 # Generic timing/fitter settings from the imported cxl_t3_2slice example design.
 source /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/ip/agi27dk_q24.3.1/cxl_type3/2slices/cxl_t3_2slice/intel_rtile_cxl_top_1150/synth/cxltyp3ddr_quartus_constraints_ed_dis.tcl
+source constraints/capcxl_cxl_physical.tcl
 
 # CapCXL does not instantiate the cardtest QSFPDD ports, so the golden QSFPDD
 # HSSI parameter assignments are intentionally omitted from this revision.
@@ -121,7 +122,10 @@ set_global_assignment -name SYSTEMVERILOG_FILE /root/cxl_type3_ssd/third_party/q
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_pkg.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capability_extension_unit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_access_control.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_sha256_block.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_hmac_sha256.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_spdm_engine.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_spdm_key_cdc.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_hdm_interceptor.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_sat_interceptor.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_axi_sram.sv
@@ -178,6 +182,9 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/cxl_ed_defines.svh.iv
 # CXL IP SDCs, which were generated for top-level refclk0/refclk1 ports.
 set_global_assignment -name SDC_FILE constraints/capcxl_refclk_alias.sdc
 set_global_assignment -name SDC_FILE constraints/capcxl_reset_contract.sdc
+set_global_assignment -name SDC_FILE constraints/capcxl_spdm_key_cdc.sdc
+set_global_assignment -name SDC_FILE constraints/capcxl_vendor_fifo_cdc.sdc
+set_global_assignment -name SDC_FILE constraints/capcxl_vendor_bar_cdc.sdc
 
 # CXLx16 two-PF hack: PF0/function 0 is CEU/SRAM, PF1/function 1 is Type3 memory.
 set_global_assignment -name QIP_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/ip/agi27dk_q24.3.1/cxl_type3/2slices/cxl_t3_2slice/cxl_t3_2slice_noipmeta.qip

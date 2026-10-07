@@ -32,6 +32,7 @@ module mc_top
   import ddr_mc_top_common_pkg::*;
   import hdm_axi_if_pkg::*;
 #(
+  parameter REG_ON_REQFIFO_INPUT_EN = ddr_mc_top_common_pkg::MCTOP_REG_ON_REQFIFO_INPUT_EN,
   // Note below FIFO plocalparams are not changing real fifo parameters.
   // To change real fifo parameters use IP Paremeter Editor
   // DATA WIDTH of REQFIFO (650) is set wider than actually needed, to avoid change of fifo IP settings
@@ -501,7 +502,7 @@ begin : GENFOR_CHAN_COUNT
   mc_single_chan_cdc_reqfifo
   #(
     .REG_ON_REQFIFO_OUTPUT_EN ( ddr_mc_top_common_pkg::MCTOP_REG_ON_REQFIFO_OUTPUT_EN ),
-    .REG_ON_REQFIFO_INPUT_EN  ( ddr_mc_top_common_pkg::MCTOP_REG_ON_REQFIFO_INPUT_EN  ),
+    .REG_ON_REQFIFO_INPUT_EN  ( REG_ON_REQFIFO_INPUT_EN ),
     .MC_RAM_INIT_W_ZERO_EN    ( ddr_mc_top_common_pkg::MCTOP_MC_RAM_INIT_W_ZERO_EN    ),
     .REQFIFO_DEPTH_WIDTH      ( REQFIFO_DEPTH_WIDTH ),
     .REQFIFO_DATA_WIDTH       ( REQFIFO_DATA_WIDTH  )
@@ -546,7 +547,7 @@ begin : GENFOR_CHAN_COUNT
   mc_single_chan_cdc_reqfifo_ver2
   #(
     .REG_ON_REQFIFO_OUTPUT_EN ( ddr_mc_top_common_pkg::MCTOP_REG_ON_REQFIFO_OUTPUT_EN ),
-    .REG_ON_REQFIFO_INPUT_EN  ( ddr_mc_top_common_pkg::MCTOP_REG_ON_REQFIFO_INPUT_EN  ),
+    .REG_ON_REQFIFO_INPUT_EN  ( REG_ON_REQFIFO_INPUT_EN ),
     .MC_RAM_INIT_W_ZERO_EN    ( ddr_mc_top_common_pkg::MCTOP_MC_RAM_INIT_W_ZERO_EN    ),
     .REQFIFO_DEPTH_WIDTH      ( REQFIFO_DEPTH_WIDTH ),
     .REQFIFO_DATA_WIDTH       ( REQFIFO_DATA_WIDTH  )
@@ -1077,7 +1078,10 @@ begin : GENFOR_CHAN_COUNT
   assign bchan_rspfifo_data_out_intf_ipclk[genvarChanCount] = ddr_mc_top_common_pkg::t_bchan_rspfifo_data'( bchan_rspfifo_data_out_ipclk[genvarChanCount][ddr_mc_top_common_pkg::MC_LOCAL_BHCAN_RSPFIFO_DATA_BW-1:0] );
 
   // ================================================================================================ responses to CXLIP
-  mc_single_chan_hdm2ip_axi_resp_chans   inst_hdm2ip_axi_resp_chans
+  // RMW uses response-register settings 0/0/1 above. Every asserted FIFO
+  // write enable therefore carries response_valid=1 on the same edge.
+  mc_single_chan_hdm2ip_axi_resp_chans #(.FIFO_VALID_BY_OCCUPANCY(1'b1))
+    inst_hdm2ip_axi_resp_chans
   (
     .ipclk    ( ipclk    ),
     .ipresetn ( ipresetn ),

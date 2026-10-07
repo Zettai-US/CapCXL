@@ -30,7 +30,11 @@
 
 module mc_single_chan_hdm2ip_axi_resp_chans
   import ddr_mc_top_common_pkg::*;
-(
+#(
+  // mc_top writes only valid response records. Enable this after validating
+  // that producer contract, so VALID need not traverse the FIFO data RAM.
+  parameter bit FIFO_VALID_BY_OCCUPANCY = 1'b0
+)(
   input logic ipclk,
   input logic ipresetn,  // active low
   input logic i_bchan_rspfifo_rdempty_ipclk,
@@ -64,19 +68,27 @@ module mc_single_chan_hdm2ip_axi_resp_chans
 // ================================================================================================
 /* handle the axi response channels ready signals
  */
-assign o_toMC_hdm2ip_axi_bready = ip2hdm_aximm_bready;
-assign o_toMC_hdm2ip_axi_rready = ip2hdm_aximm_rready;
+// The show-ahead FIFO transfers ownership into this output register. Pop
+// only when that register has room, independently of downstream READY when
+// it is empty. Once VALID is asserted, retain every field until acceptance.
+assign o_toMC_hdm2ip_axi_bready = ipresetn && (!hdm2ip_aximm_bvalid || ip2hdm_aximm_bready);
+assign o_toMC_hdm2ip_axi_rready = ipresetn && (!hdm2ip_aximm_rvalid || ip2hdm_aximm_rready);
 
 // ================================================================================================
 /* handle the axi response channels signals -> writes
  */
 always_ff @( posedge ipclk )
 begin
-    hdm2ip_aximm_bvalid <= (~ipresetn | i_bchan_rspfifo_rdempty_ipclk) ? 1'b0 : i_rspfifo2ip_new_write_resp_ipclk.write_resp_valid;
-	
-    hdm2ip_aximm_bid    <= i_rspfifo2ip_new_write_resp_ipclk.write_id[ddr_mc_top_common_pkg::MCTOP_MC_AXI_WRC_ID_BW-1:0];
-    hdm2ip_aximm_buser  <= i_rspfifo2ip_new_write_resp_ipclk.write_user;
-    hdm2ip_aximm_bresp  <= i_rspfifo2ip_new_write_resp_ipclk.write_axi_resp;
+    if (!ipresetn)
+        hdm2ip_aximm_bvalid <= 1'b0;
+    else if (o_toMC_hdm2ip_axi_bready)
+        hdm2ip_aximm_bvalid <= !i_bchan_rspfifo_rdempty_ipclk &&
+                              (FIFO_VALID_BY_OCCUPANCY || i_rspfifo2ip_new_write_resp_ipclk.write_resp_valid);
+    if (o_toMC_hdm2ip_axi_bready && !i_bchan_rspfifo_rdempty_ipclk) begin
+        hdm2ip_aximm_bid   <= i_rspfifo2ip_new_write_resp_ipclk.write_id[ddr_mc_top_common_pkg::MCTOP_MC_AXI_WRC_ID_BW-1:0];
+        hdm2ip_aximm_buser <= i_rspfifo2ip_new_write_resp_ipclk.write_user;
+        hdm2ip_aximm_bresp <= i_rspfifo2ip_new_write_resp_ipclk.write_axi_resp;
+    end
 end
 
 // ================================================================================================
@@ -84,14 +96,21 @@ end
  */
 always_ff @( posedge ipclk )
 begin
-    hdm2ip_aximm_rvalid <= (~ipresetn | i_rchan_rspfifo_rdempty_ipclk) ? 1'b0 : i_rspfifo2ip_new_read_resp_ipclk.read_resp_valid;
-    hdm2ip_aximm_rlast  <= (~ipresetn | i_rchan_rspfifo_rdempty_ipclk) ? 1'b0 : i_rspfifo2ip_new_read_resp_ipclk.read_resp_valid;
-    hdm2ip_aximm_ruser  <= (~ipresetn | i_rchan_rspfifo_rdempty_ipclk) ? 1'b0 : i_rspfifo2ip_new_read_resp_ipclk.read_poison;	
-	
-	
-    hdm2ip_aximm_rid    <= i_rspfifo2ip_new_read_resp_ipclk.read_id[ddr_mc_top_common_pkg::MCTOP_MC_AXI_RRC_ID_BW-1:0];
-    hdm2ip_aximm_rdata  <= i_rspfifo2ip_new_read_resp_ipclk.read_data;
-    hdm2ip_aximm_rresp  <= i_rspfifo2ip_new_read_resp_ipclk.read_axi_resp;
+    if (!ipresetn) begin
+        hdm2ip_aximm_rvalid <= 1'b0;
+        hdm2ip_aximm_rlast <= 1'b0;
+    end else if (o_toMC_hdm2ip_axi_rready) begin
+        hdm2ip_aximm_rvalid <= !i_rchan_rspfifo_rdempty_ipclk &&
+                              (FIFO_VALID_BY_OCCUPANCY || i_rspfifo2ip_new_read_resp_ipclk.read_resp_valid);
+        hdm2ip_aximm_rlast <= !i_rchan_rspfifo_rdempty_ipclk &&
+                             (FIFO_VALID_BY_OCCUPANCY || i_rspfifo2ip_new_read_resp_ipclk.read_resp_valid);
+    end
+    if (o_toMC_hdm2ip_axi_rready && !i_rchan_rspfifo_rdempty_ipclk) begin
+        hdm2ip_aximm_rid   <= i_rspfifo2ip_new_read_resp_ipclk.read_id[ddr_mc_top_common_pkg::MCTOP_MC_AXI_RRC_ID_BW-1:0];
+        hdm2ip_aximm_rdata <= i_rspfifo2ip_new_read_resp_ipclk.read_data;
+        hdm2ip_aximm_ruser <= i_rspfifo2ip_new_read_resp_ipclk.read_poison;
+        hdm2ip_aximm_rresp <= i_rspfifo2ip_new_read_resp_ipclk.read_axi_resp;
+    end
 end
 
 // ================================================================================================
