@@ -56,6 +56,9 @@ The IA-780i DDR pins are now connected at the board top. The build still uses `r
 
 ## Source Map
 
+Architecture diagrams: [CapCXL 系统框图](docs/CAPCXL_BLOCK_DIAGRAMS.md)
+(current board datapath, control/key paths, and standalone CHERI/FAM core).
+
 Core RTL:
 
 - `rtl/capcxl_pkg.sv`: shared parameters, MMIO offsets, CEU/SAT types.

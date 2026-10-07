@@ -1,0 +1,45 @@
+// dot -Tsvg docs/diagrams/capcxl-control.dot -o docs/diagrams/capcxl-control.svg
+digraph CapCXLControl {
+  graph [rankdir=LR, bgcolor="white", pad=0.28, nodesep=0.48, ranksep=0.52,
+         fontname="Droid Sans Fallback", fontsize=18, compound=true,
+         label="CapCXL · 当前配置与密钥通路", labelloc=t];
+  node [shape=box, style="rounded,filled", color="#43876D", fillcolor="#ECF7F1",
+        fontcolor="#193E30", fontname="Droid Sans Fallback", fontsize=13,
+        margin="0.17,0.14", penwidth=1.4];
+  edge [color="#43876D", fontcolor="#32614E", fontname="Droid Sans Fallback",
+        fontsize=11, penwidth=1.5, arrowsize=0.75];
+
+  ip [label="Intel CXL IP\n主机配置访问入口", fillcolor="#DCEBFA", color="#4676A9", fontcolor="#18324F"];
+
+  subgraph cluster_hdmclk {
+    label="ip2hdm_clk · 主机 BAR / 安全控制";
+    color="#B1CCC0"; style=rounded; margin=18;
+    pio [label="CXL.io / PIO bridge\nu_cxl_io_bridge"];
+    width [label="AVMM 256 → 64\nu_bar_width_adapter"];
+    bar [label="BAR CSR 路由\nu_bar_csr_router"];
+    ceu [label="Legacy CEU MMIO\nShadow / 撤销 / 状态\n+ 密钥输入", fillcolor="#FFF3DF", color="#C58A35"];
+    sat [label="SAT 配置 MMIO\n区域 / Host / 权限 / 状态"];
+    cdc [label="密钥 CDC mailbox\nu_spdm_key_cdc\n6-bit key + valid"];
+    pio -> width [label="BAR AVMM 256-bit"];
+    width -> bar [label="AVMM 64-bit"];
+    bar -> ceu [label="CEU CSR"];
+    bar -> sat [label="SAT CSR"];
+    cdc -> ceu [label="稳定密钥发布"];
+  }
+
+  subgraph cluster_csrclk {
+    label="ip2csr_avmm_clk"; color="#B1CCC0"; style=rounded; margin=18;
+    spdm [label="DOE / SPDM 原型\nu_spdm\nHMAC-SHA256 派生密钥"];
+  }
+  subgraph cluster_cafuclk {
+    label="ip2cafu_avmm_clk"; color="#B1CCC0"; style=rounded; margin=18;
+    cafu [label="Hard-IP CAFU 路由\nu_cafu_avmm_router"];
+    component [label="CXL Component / HDM CSR\n保留 CSR0 / HDM sideband 接口"];
+    cafu -> component [label="组件配置"];
+  }
+
+  ip -> pio [label="CXL.io RX / TX"];
+  ip -> spdm [label="ip2csr_avmm\nDOE mailbox"];
+  ip -> cafu [label="ip2cafu_avmm\n+ CSR0 sideband"];
+  spdm -> cdc [label="跨时钟域"];
+}

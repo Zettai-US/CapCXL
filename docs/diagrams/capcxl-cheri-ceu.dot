@@ -1,0 +1,38 @@
+// dot -Tsvg docs/diagrams/capcxl-cheri-ceu.dot -o docs/diagrams/capcxl-cheri-ceu.svg
+digraph CapCXLCHERICore {
+  graph [rankdir=LR, bgcolor="white", pad=0.28, nodesep=0.48, ranksep=0.55,
+         fontname="Droid Sans Fallback", fontsize=18, compound=true, newrank=true,
+         label="CHERI 检查 / FAM 硬件页表遍历 · 独立核心与待接入边界", labelloc=t];
+  node [shape=box, style="rounded,filled", color="#4676A9", fillcolor="#EDF5FF",
+        fontcolor="#18324F", fontname="Droid Sans Fallback", fontsize=13,
+        margin="0.18,0.14", penwidth=1.4];
+  edge [color="#356A9C", fontcolor="#34516E", fontname="Droid Sans Fallback",
+        fontsize=11, penwidth=1.5, arrowsize=0.75];
+
+  frontend [label="待接入：HDM 请求适配\n可信 context / capability 选择\n受保护元数据读取",
+            style="rounded,filled,dashed", color="#8795A4", fillcolor="#F3F5F7", fontcolor="#536172"];
+  metadata [label="待接入：板级元数据后端\n受保护 PTE 存储 / 协议适配\n带 ID 的请求与响应",
+            style="rounded,filled,dashed", color="#8795A4", fillcolor="#F3F5F7", fontcolor="#536172"];
+  backend [label="待实现 / 接入：后端准入\n物理页归属与权限授权\n成功后才发起数据访问",
+           style="rounded,filled,dashed", color="#8795A4", fillcolor="#F3F5F7", fontcolor="#536172"];
+
+  subgraph cluster_core {
+    label="capcxl_cheri_ceu · 已实现的独立 RTL\n尚未实例化到板级 HDM0";
+    labeljust=l;
+    style="rounded,filled"; color="#A9C2DF"; fillcolor="#F7FAFE"; margin=20;
+    latch [label="请求接收 / 上下文快照\nNPA + bytes + access\nroot / apertures / epoch"];
+    check [label="capcxl_cheri_check\ntag / sealed / epoch\n全部所需权限 / 完整字节边界"];
+    walker [label="capcxl_fam_page_walker\n四级 RTL FSM · NPA → FAMA\nPTE / 权限 / aperture / 超时\n4 KiB / 2 MiB / 1 GiB 叶项"];
+    result [label="结果提交 / SEND\n遍历完成时复核 epoch\nFAMA 或 fault + reason\nready/valid 背压保持"];
+    latch -> check [label="已解码 capability\n+ 请求"];
+    check -> walker [label="检查通过"];
+    latch -> walker [label="已锁存 root / apertures", color="#43876D", fontcolor="#32614E"];
+    check -> result [label="检查失败：不取 PTE", color="#B86246", fontcolor="#985039"];
+    walker -> result [label="翻译结果 / 页表错误"];
+  }
+
+  frontend -> latch [label="req_* / cap_* / cfg_*", style=dashed, color="#8795A4"];
+  walker -> metadata [xlabel="mem_req_* / mem_rsp_*", dir=both, style=dashed, color="#8795A4"];
+  result -> backend [label="仅 rsp_fault = 0\n可进入后端准入", style=dashed, color="#8795A4"];
+  {rank=same; walker; metadata;}
+}

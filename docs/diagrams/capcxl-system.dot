@@ -1,0 +1,50 @@
+// Render from the repository root:
+// dot -Tsvg docs/diagrams/capcxl-system.dot -o docs/diagrams/capcxl-system.svg
+digraph CapCXLSystem {
+  graph [rankdir=LR, bgcolor="white", pad=0.28, nodesep=0.42, ranksep=0.60,
+         fontname="Droid Sans Fallback", fontsize=18, compound=true, newrank=true,
+         label="CapCXL · 当前板级数据通路", labelloc=t];
+  node [shape=box, style="rounded,filled", color="#4676A9", fillcolor="#EDF5FF",
+        fontcolor="#18324F", fontname="Droid Sans Fallback", fontsize=13,
+        margin="0.18,0.14", penwidth=1.4];
+  edge [color="#356A9C", fontcolor="#34516E", fontname="Droid Sans Fallback",
+        fontsize=11, penwidth=1.5, arrowsize=0.75];
+
+  host [label="Host\nCPU / CXL Root Port", fillcolor="#E8EDF3", color="#6A7F95"];
+  ddr [label="DDR4 SODIMM\n板级 P1 · 64-bit DQ", fillcolor="#E7F5EF", color="#3D896F"];
+
+  subgraph cluster_fpga {
+    label="IA-780i FPGA · ia780i_golden_top → capcxl_g5x8x2_top";
+    color="#ACBDCF"; fontcolor="#34516E"; style=rounded; margin=20;
+    ip [label="Intel R-tile CXL IP\ncxl_t3_2slice\n单个 x16 Endpoint / 两个 PF", fillcolor="#DCEBFA"];
+
+    subgraph cluster_pf0 {
+      label="PF0 / HDM0 · Type2-like · legacy CEU";
+      color="#B7CDE5"; style="rounded,filled"; fillcolor="#F7FAFE";
+      p0 [label="HDM AXI 拦截器\ncapcxl_hdm_interceptor"];
+      ceu [label="Legacy CEU\ncapability_extension_unit\nToken / Shadow / C-bit / 撤销",
+           fillcolor="#FFF3DF", color="#C58A35"];
+      sram [label="片上 SRAM\ncapcxl_axi_sram\nPF0 数据后端", fillcolor="#E7F5EF", color="#3D896F"];
+      {rank=same; p0; ceu;}
+      p0 -> ceu [label="校验请求 / 判定", dir=both, color="#BA822D", fontcolor="#95651E"];
+      p0 -> sram [label="检查通过才转发\nAXI 512-bit", dir=both];
+    }
+
+    subgraph cluster_pf1 {
+      label="PF1 / HDM1 · Type3 · SAT 访问控制";
+      color="#A8CEC0"; style="rounded,filled"; fillcolor="#F5FBF8";
+      p1 [label="SAT AXI 拦截器\ncapcxl_sat_interceptor\n内含 capcxl_access_control"];
+      mc [label="内存控制器\nmc_top · channel 1\n请求队列 / 响应通路"];
+      emif [label="DDR4 EMIF\nmc_emif_avmm\n→ emif_ddr4", fillcolor="#E7F5EF", color="#3D896F"];
+      p1 -> mc [label="SAT 通过才转发\nAXI 512-bit", dir=both];
+      mc -> emif [label="Avalon-MM\n512-bit", dir=both];
+    }
+    {rank=same; p0; p1;}
+    {rank=same; sram; mc;}
+    ip -> p0 [label="HDM0\nAXI 512-bit", dir=both];
+    ip -> p1 [label="HDM1\nAXI 512-bit", dir=both];
+  }
+
+  host -> ip [label="CXL Gen5 x16", dir=both];
+  emif -> ddr [label="DDR4 PHY", dir=both];
+}
