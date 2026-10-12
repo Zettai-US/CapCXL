@@ -115,6 +115,12 @@ Reproduction
 Source pins plus file-level SHA256s are in upstream-manifest.json. Local
 upstream worktrees may contain the exact pinned file state independently
 of HEAD; every selected file must match before prepare_suite.py copies it.
+Damer's 33 agent_sharing files and one unused Splash header were untracked
+in their original local repositories: the repository HEAD alone cannot
+recreate those inputs. baseline-provenance.json identifies them. A local
+original-source bundle is preserved under build/workload-suite-20261012/
+with its SHA256 recorded there; it is not published to GitHub. Reproduction
+requires that exact local input state or bundle as well as this repository.
 The originals are never edited. Reviewed changes are in patches/; new
 adapters and measurement harnesses are adjacent to this document.
 
@@ -149,3 +155,14 @@ The interrupted v1 is diagnostic only: its Tigon checks covered shared
 copy boundaries but not logical accesses served by the local payload cache.
 Each job retains stdout/stderr, before.json, result.json, new-dmesg.log
 and rows.json; measurements.jsonl is the accepted aggregate.
+
+Audited statistical export after completion
+------------------------------------------
+  python3 sw/workloads/summarize_suite.py --input COPIED_EVIDENCE \
+    --output NEW_SUMMARY
+The exporter refuses incomplete matrices and verifies per-job guards, input
+binaries, samples, pair completeness and checksums. It writes summary.json,
+capability-overhead.csv, memory-tier.csv and hardware-audit.json. Intervals
+are exploratory 95% percentile bootstrap intervals (10,000 draws); seven
+repetitions and many configurations do not establish publication-grade
+significance. No multiple-comparison correction is claimed.
