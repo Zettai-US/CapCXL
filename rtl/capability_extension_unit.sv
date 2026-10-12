@@ -35,6 +35,7 @@
 
 module capability_extension_unit
   import capcxl_pkg::*;
+#(parameter bit PIPELINE_MMIO = 1'b0)
 (
   input  logic                          clk,
   input  logic                          rst_n,
@@ -73,12 +74,44 @@ module capability_extension_unit
   output logic                          fault_irq
 );
 
+  logic spdm_key_loaded;
+
+  // The board CSR port carries one registered command into the local CEU
+  // decode. The default standalone interface keeps its original latency.
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF; -name PRESERVE_REGISTER ON" *)
+  logic [15:0] csr_address;
+  logic [63:0] csr_writedata;
+  logic [7:0] csr_byteenable;
+  logic csr_read, csr_write;
+  if (PIPELINE_MMIO) begin : g_mmio_input
+    always_ff @(posedge clk) begin
+      csr_address <= avmm_address;
+      csr_writedata <= avmm_writedata;
+      csr_byteenable <= avmm_byteenable;
+    end
+    always_ff @(posedge clk or negedge rst_n) begin
+      if (!rst_n) begin csr_read <= 0; csr_write <= 0; end
+      else begin
+        csr_read <= avmm_read;
+        // Preserve provisioning priority on the acceptance edge as well as
+        // at commit: a coincident host write must not reappear one cycle later.
+        csr_write <= avmm_write && !(spdm_key_valid && !spdm_key_loaded);
+      end
+    end
+  end else begin : g_mmio_direct
+    assign csr_address = avmm_address;
+    assign csr_writedata = avmm_writedata;
+    assign csr_byteenable = avmm_byteenable;
+    assign csr_read = avmm_read;
+    assign csr_write = avmm_write;
+  end
+
+
   //--------------------------------------------------------------------------
   // Secret XOR key register (set by SPDM or trusted entity, not accessible to OS)
   //--------------------------------------------------------------------------
   logic [XOR_KEY_WIDTH-1:0] xor_secret_key;
   logic                     key_valid;
-  logic                     spdm_key_loaded;
 
   //--------------------------------------------------------------------------
   // Revocation bitmap: 1 bit per token value
@@ -101,9 +134,9 @@ module capability_extension_unit
 
   // 6-bit LFSR with taps at positions 6,5 (x^6 + x^5 + 1)
   assign lfsr_next = {lfsr_reg[CAP_TOKEN_WIDTH-2:0], lfsr_reg[CAP_TOKEN_WIDTH-1] ^ lfsr_reg[CAP_TOKEN_WIDTH-2]};
-  assign gen_token_cmd = avmm_write &&
-                         avmm_address == MMIO_CEU_CMD[15:0] &&
-                         avmm_writedata[3:0] == CEU_CMD_GEN_TOKEN;
+  assign gen_token_cmd = csr_write &&
+                         csr_address == MMIO_CEU_CMD[15:0] &&
+                         csr_writedata[3:0] == CEU_CMD_GEN_TOKEN;
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n)
@@ -359,28 +392,28 @@ module capability_extension_unit
   logic [SHADOW_REG_COUNT-1:0] shadow_direct_select;
   always_comb begin
     for (int idx = 0; idx < SHADOW_REG_COUNT; idx++) begin
-      shadow_direct_select[idx] = avmm_address[15:5] ==
+      shadow_direct_select[idx] = csr_address[15:5] ==
           (11'(MMIO_SHADOW_BASE >> 5) + 11'(idx));
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_CEU_CMD >> 5))
-        shadow_direct_select[idx] &= avmm_address != MMIO_CEU_CMD[15:0];
+        shadow_direct_select[idx] &= csr_address != MMIO_CEU_CMD[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_CEU_TOKEN_IN >> 5))
-        shadow_direct_select[idx] &= avmm_address != MMIO_CEU_TOKEN_IN[15:0];
+        shadow_direct_select[idx] &= csr_address != MMIO_CEU_TOKEN_IN[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_CEU_ADDR_IN >> 5))
-        shadow_direct_select[idx] &= avmm_address != MMIO_CEU_ADDR_IN[15:0];
+        shadow_direct_select[idx] &= csr_address != MMIO_CEU_ADDR_IN[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_CEU_ADDR_OUT >> 5))
-        shadow_direct_select[idx] &= avmm_address != MMIO_CEU_ADDR_OUT[15:0];
+        shadow_direct_select[idx] &= csr_address != MMIO_CEU_ADDR_OUT[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_REVOKE_BITMAP >> 5))
-        shadow_direct_select[idx] &= avmm_address != MMIO_REVOKE_BITMAP[15:0];
+        shadow_direct_select[idx] &= csr_address != MMIO_REVOKE_BITMAP[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_META_PAGE >> 5))
-        shadow_direct_select[idx] &= avmm_address != MMIO_META_PAGE[15:0];
+        shadow_direct_select[idx] &= csr_address != MMIO_META_PAGE[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_META_BASE >> 5))
-        shadow_direct_select[idx] &= avmm_address != MMIO_META_BASE[15:0];
+        shadow_direct_select[idx] &= csr_address != MMIO_META_BASE[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_META_BOUND >> 5))
-        shadow_direct_select[idx] &= avmm_address != MMIO_META_BOUND[15:0];
+        shadow_direct_select[idx] &= csr_address != MMIO_META_BOUND[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_META_CTRL >> 5))
-        shadow_direct_select[idx] &= avmm_address != MMIO_META_CTRL[15:0];
+        shadow_direct_select[idx] &= csr_address != MMIO_META_CTRL[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_META_CFG >> 5))
-        shadow_direct_select[idx] &= avmm_address != MMIO_META_CFG[15:0];
+        shadow_direct_select[idx] &= csr_address != MMIO_META_CFG[15:0];
     end
   end
 
@@ -389,17 +422,17 @@ module capability_extension_unit
     shadow_bound_we = '0;
     shadow_meta_we = '0;
     shadow_revoke = '0;
-    shadow_base_data = avmm_writedata;
-    shadow_bound_data = avmm_writedata;
-    shadow_meta_data = avmm_writedata;
-    if (avmm_write && !(spdm_key_valid && !spdm_key_loaded)) begin
+    shadow_base_data = csr_writedata;
+    shadow_bound_data = csr_writedata;
+    shadow_meta_data = csr_writedata;
+    if (csr_write && !(spdm_key_valid && !spdm_key_loaded)) begin
       for (int idx = 0; idx < SHADOW_REG_COUNT; idx++) begin
-        shadow_base_we[idx] = shadow_direct_select[idx] && avmm_address[4:3] == 0;
-        shadow_bound_we[idx] = shadow_direct_select[idx] && avmm_address[4:3] == 1;
-        shadow_meta_we[idx] = shadow_direct_select[idx] && avmm_address[4:3] == 2;
+        shadow_base_we[idx] = shadow_direct_select[idx] && csr_address[4:3] == 0;
+        shadow_bound_we[idx] = shadow_direct_select[idx] && csr_address[4:3] == 1;
+        shadow_meta_we[idx] = shadow_direct_select[idx] && csr_address[4:3] == 2;
       end
-      if (avmm_address == MMIO_CEU_CMD[15:0]) begin
-        case (ceu_cmd_t'(avmm_writedata[3:0]))
+      if (csr_address == MMIO_CEU_CMD[15:0]) begin
+        case (ceu_cmd_t'(csr_writedata[3:0]))
           CEU_CMD_SET_SHADOW: begin
             if (int'(mmio_token_in[19:16]) < SHADOW_REG_COUNT) begin
               shadow_base_we[mmio_token_in[19:16]] = 1'b1;
@@ -456,70 +489,118 @@ module capability_extension_unit
   // Decode the dedicated CSRs and shadow entries in parallel. Exclude a
   // dedicated address only from the shadow entry with which it overlaps.
   logic [SHADOW_REG_COUNT-1:0] shadow_read_select;
-  logic [63:0] shadow_read_data, mmio_read_data;
+  localparam int READ_BANK_SIZE = 4;
+  localparam int READ_BANK_COUNT = SHADOW_REG_COUNT / READ_BANK_SIZE;
+  localparam int READ_GROUP_SIZE = 4;
+  localparam int READ_GROUP_COUNT = READ_BANK_COUNT / READ_GROUP_SIZE;
+  logic [63:0] shadow_read_data, mmio_read_data, dedicated_read_data;
+  logic [63:0] read_bank_d [READ_BANK_COUNT];
+  logic [63:0] read_bank_q [READ_BANK_COUNT];
+  logic [63:0] read_group_d [READ_GROUP_COUNT];
+  logic [63:0] read_group_q [READ_GROUP_COUNT];
+  logic [63:0] dedicated_read_q, dedicated_group_q, pipeline_read_data;
+  logic read_bank_valid_q, read_group_valid_q;
   always_comb begin
     for (int idx = 0; idx < SHADOW_REG_COUNT; idx++) begin
-      shadow_read_select[idx] = avmm_address[15:5] ==
+      shadow_read_select[idx] = csr_address[15:5] ==
           (11'(MMIO_SHADOW_BASE >> 5) + 11'(idx));
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_CEU_CMD >> 5))
-        shadow_read_select[idx] &= avmm_address != MMIO_CEU_CMD[15:0];
+        shadow_read_select[idx] &= csr_address != MMIO_CEU_CMD[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_CEU_STATUS >> 5))
-        shadow_read_select[idx] &= avmm_address != MMIO_CEU_STATUS[15:0];
+        shadow_read_select[idx] &= csr_address != MMIO_CEU_STATUS[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_CEU_TOKEN_IN >> 5))
-        shadow_read_select[idx] &= avmm_address != MMIO_CEU_TOKEN_IN[15:0];
+        shadow_read_select[idx] &= csr_address != MMIO_CEU_TOKEN_IN[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_CEU_TOKEN_OUT >> 5))
-        shadow_read_select[idx] &= avmm_address != MMIO_CEU_TOKEN_OUT[15:0];
+        shadow_read_select[idx] &= csr_address != MMIO_CEU_TOKEN_OUT[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_CEU_ADDR_IN >> 5))
-        shadow_read_select[idx] &= avmm_address != MMIO_CEU_ADDR_IN[15:0];
+        shadow_read_select[idx] &= csr_address != MMIO_CEU_ADDR_IN[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_CEU_ADDR_OUT >> 5))
-        shadow_read_select[idx] &= avmm_address != MMIO_CEU_ADDR_OUT[15:0];
+        shadow_read_select[idx] &= csr_address != MMIO_CEU_ADDR_OUT[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_FAULT_ADDR >> 5))
-        shadow_read_select[idx] &= avmm_address != MMIO_FAULT_ADDR[15:0];
+        shadow_read_select[idx] &= csr_address != MMIO_FAULT_ADDR[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_FAULT_INFO >> 5))
-        shadow_read_select[idx] &= avmm_address != MMIO_FAULT_INFO[15:0];
+        shadow_read_select[idx] &= csr_address != MMIO_FAULT_INFO[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_REVOKE_BITMAP >> 5))
-        shadow_read_select[idx] &= avmm_address != MMIO_REVOKE_BITMAP[15:0];
+        shadow_read_select[idx] &= csr_address != MMIO_REVOKE_BITMAP[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_META_CFG >> 5))
-        shadow_read_select[idx] &= avmm_address != MMIO_META_CFG[15:0];
+        shadow_read_select[idx] &= csr_address != MMIO_META_CFG[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_META_PAGE >> 5))
-        shadow_read_select[idx] &= avmm_address != MMIO_META_PAGE[15:0];
+        shadow_read_select[idx] &= csr_address != MMIO_META_PAGE[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_META_BASE >> 5))
-        shadow_read_select[idx] &= avmm_address != MMIO_META_BASE[15:0];
+        shadow_read_select[idx] &= csr_address != MMIO_META_BASE[15:0];
       if ((11'(MMIO_SHADOW_BASE >> 5) + 11'(idx)) == 11'(MMIO_META_BOUND >> 5))
-        shadow_read_select[idx] &= avmm_address != MMIO_META_BOUND[15:0];
+        shadow_read_select[idx] &= csr_address != MMIO_META_BOUND[15:0];
     end
     shadow_read_data = '0;
-    for (int i = 0; i < SHADOW_REG_COUNT; i++) begin
-      shadow_read_data |= {64{shadow_read_select[i] && avmm_address[4:3] == 2'd0}} & shadow_reg_file[i].base;
-      shadow_read_data |= {64{shadow_read_select[i] && avmm_address[4:3] == 2'd1}} & shadow_reg_file[i].bound;
-      shadow_read_data |= {64{shadow_read_select[i] && avmm_address[4:3] == 2'd2}} &
-        {50'b0, shadow_reg_file[i].valid, shadow_reg_file[i].cbit, 3'b0,
-         shadow_reg_file[i].perms, shadow_reg_file[i].token};
+    for (int bank = 0; bank < READ_BANK_COUNT; bank++) begin
+      read_bank_d[bank] = '0;
+      for (int slot = 0; slot < READ_BANK_SIZE; slot++) begin
+        read_bank_d[bank] |= {64{shadow_read_select[bank*READ_BANK_SIZE+slot] && csr_address[4:3] == 2'd0}} & shadow_reg_file[bank*READ_BANK_SIZE+slot].base;
+        read_bank_d[bank] |= {64{shadow_read_select[bank*READ_BANK_SIZE+slot] && csr_address[4:3] == 2'd1}} & shadow_reg_file[bank*READ_BANK_SIZE+slot].bound;
+        read_bank_d[bank] |= {64{shadow_read_select[bank*READ_BANK_SIZE+slot] && csr_address[4:3] == 2'd2}} &
+          {50'b0, shadow_reg_file[bank*READ_BANK_SIZE+slot].valid,
+           shadow_reg_file[bank*READ_BANK_SIZE+slot].cbit, 3'b0,
+           shadow_reg_file[bank*READ_BANK_SIZE+slot].perms,
+           shadow_reg_file[bank*READ_BANK_SIZE+slot].token};
+      end
+      shadow_read_data |= read_bank_d[bank];
     end
-    mmio_read_data = shadow_read_data;
-    mmio_read_data |= {64{avmm_address == MMIO_CEU_CMD[15:0]}} & mmio_cmd_reg;
-    mmio_read_data |= {64{avmm_address == MMIO_CEU_STATUS[15:0]}} & mmio_status_reg;
-    mmio_read_data |= {64{avmm_address == MMIO_CEU_TOKEN_IN[15:0]}} & mmio_token_in;
-    mmio_read_data |= {64{avmm_address == MMIO_CEU_TOKEN_OUT[15:0]}} & mmio_token_out;
-    mmio_read_data |= {64{avmm_address == MMIO_CEU_ADDR_IN[15:0]}} & mmio_addr_in;
-    mmio_read_data |= {64{avmm_address == MMIO_CEU_ADDR_OUT[15:0]}} & mmio_addr_out;
-    mmio_read_data |= {64{avmm_address == MMIO_FAULT_ADDR[15:0]}} & fault_capture_addr;
-    mmio_read_data |= {64{avmm_address == MMIO_FAULT_INFO[15:0]}} & {28'b0, fault_count, fault_capture_reason};
-    mmio_read_data |= {64{avmm_address == MMIO_REVOKE_BITMAP[15:0]}} & {{(64-REVOKE_BITMAP_DEPTH){1'b0}}, revoke_bitmap};
-    mmio_read_data |= {64{avmm_address == MMIO_META_CFG[15:0]}} & {63'b0, tag_miss_pass};
-    mmio_read_data |= {64{avmm_address == MMIO_META_PAGE[15:0]}} & mmio_meta_page;
-    mmio_read_data |= {64{avmm_address == MMIO_META_BASE[15:0]}} & mmio_meta_base;
-    mmio_read_data |= {64{avmm_address == MMIO_META_BOUND[15:0]}} & mmio_meta_bound;
+
+    dedicated_read_data = 0;
+    dedicated_read_data |= {64{csr_address == MMIO_CEU_CMD[15:0]}} & mmio_cmd_reg;
+    dedicated_read_data |= {64{csr_address == MMIO_CEU_STATUS[15:0]}} & mmio_status_reg;
+    dedicated_read_data |= {64{csr_address == MMIO_CEU_TOKEN_IN[15:0]}} & mmio_token_in;
+    dedicated_read_data |= {64{csr_address == MMIO_CEU_TOKEN_OUT[15:0]}} & mmio_token_out;
+    dedicated_read_data |= {64{csr_address == MMIO_CEU_ADDR_IN[15:0]}} & mmio_addr_in;
+    dedicated_read_data |= {64{csr_address == MMIO_CEU_ADDR_OUT[15:0]}} & mmio_addr_out;
+    dedicated_read_data |= {64{csr_address == MMIO_FAULT_ADDR[15:0]}} & fault_capture_addr;
+    dedicated_read_data |= {64{csr_address == MMIO_FAULT_INFO[15:0]}} & {28'b0, fault_count, fault_capture_reason};
+    dedicated_read_data |= {64{csr_address == MMIO_REVOKE_BITMAP[15:0]}} & {{(64-REVOKE_BITMAP_DEPTH){1'b0}}, revoke_bitmap};
+    dedicated_read_data |= {64{csr_address == MMIO_META_CFG[15:0]}} & {63'b0, tag_miss_pass};
+    dedicated_read_data |= {64{csr_address == MMIO_META_PAGE[15:0]}} & mmio_meta_page;
+    dedicated_read_data |= {64{csr_address == MMIO_META_BASE[15:0]}} & mmio_meta_base;
+    dedicated_read_data |= {64{csr_address == MMIO_META_BOUND[15:0]}} & mmio_meta_bound;
+    mmio_read_data = shadow_read_data | dedicated_read_data;
+    pipeline_read_data = dedicated_group_q;
+    for (int group_index = 0; group_index < READ_GROUP_COUNT; group_index++) begin
+      read_group_d[group_index] = '0;
+      for (int bank = 0; bank < READ_GROUP_SIZE; bank++)
+        read_group_d[group_index] |= read_bank_q[group_index*READ_GROUP_SIZE+bank];
+      pipeline_read_data |= read_group_q[group_index];
+    end
   end
 
-  // MMIO Read: preserve response timing, reset, and inactive-data hold.
-  always_ff @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin
-      avmm_readdata <= '0;
-      avmm_readdatavalid <= 1'b0;
-    end else begin
-      avmm_readdatavalid <= avmm_read;
-      if (avmm_read) avmm_readdata <= mmio_read_data;
+  if (PIPELINE_MMIO) begin : g_mmio_read_pipeline
+    // Snapshot before writes commit on this clock, then reduce local groups.
+    // Payload runs freely; reset only cancels response validity.
+    always_ff @(posedge clk) begin
+      for (int bank = 0; bank < READ_BANK_COUNT; bank++) read_bank_q[bank] <= read_bank_d[bank];
+      for (int group_index = 0; group_index < READ_GROUP_COUNT; group_index++) read_group_q[group_index] <= read_group_d[group_index];
+      dedicated_read_q <= dedicated_read_data;
+      dedicated_group_q <= dedicated_read_q;
+    end
+    always_ff @(posedge clk or negedge rst_n) begin
+      if (!rst_n) begin
+        read_bank_valid_q <= 0;
+        read_group_valid_q <= 0;
+        avmm_readdatavalid <= 0;
+        avmm_readdata <= 0;
+      end else begin
+        read_bank_valid_q <= csr_read;
+        read_group_valid_q <= read_bank_valid_q;
+        avmm_readdatavalid <= read_group_valid_q;
+        if (read_group_valid_q) avmm_readdata <= pipeline_read_data;
+      end
+    end
+  end else begin : g_mmio_read_direct
+    always_ff @(posedge clk or negedge rst_n) begin
+      if (!rst_n) begin
+        avmm_readdata <= '0;
+        avmm_readdatavalid <= 1'b0;
+      end else begin
+        avmm_readdatavalid <= csr_read;
+        if (csr_read) avmm_readdata <= mmio_read_data;
+      end
     end
   end
 
@@ -550,11 +631,11 @@ module capability_extension_unit
       xor_secret_key  <= spdm_derived_key;
       key_valid       <= 1'b1;
       spdm_key_loaded <= 1'b1;
-    end else if (avmm_write) begin
-      case (avmm_address)
+    end else if (csr_write) begin
+      case (csr_address)
         MMIO_CEU_CMD[15:0]: begin
-          mmio_cmd_reg <= avmm_writedata;
-          case (ceu_cmd_t'(avmm_writedata[3:0]))
+          mmio_cmd_reg <= csr_writedata;
+          case (ceu_cmd_t'(csr_writedata[3:0]))
             CEU_CMD_GEN_TOKEN: begin
               // Generate a new token, skip revoked values
               automatic logic [CAP_TOKEN_WIDTH-1:0] new_token = lfsr_next;
@@ -611,25 +692,25 @@ module capability_extension_unit
             end
           endcase
         end
-        MMIO_CEU_TOKEN_IN[15:0]:  mmio_token_in  <= avmm_writedata;
-        MMIO_CEU_ADDR_IN[15:0]:   mmio_addr_in   <= avmm_writedata;
-        MMIO_CEU_ADDR_OUT[15:0]:  mmio_addr_out  <= avmm_writedata;
-        MMIO_REVOKE_BITMAP[15:0]: revoke_bitmap   <= avmm_writedata[REVOKE_BITMAP_DEPTH-1:0];
-        MMIO_META_PAGE[15:0]:  mmio_meta_page  <= avmm_writedata;
-        MMIO_META_BASE[15:0]:  mmio_meta_base  <= avmm_writedata;
-        MMIO_META_BOUND[15:0]: mmio_meta_bound <= avmm_writedata;
+        MMIO_CEU_TOKEN_IN[15:0]:  mmio_token_in  <= csr_writedata;
+        MMIO_CEU_ADDR_IN[15:0]:   mmio_addr_in   <= csr_writedata;
+        MMIO_CEU_ADDR_OUT[15:0]:  mmio_addr_out  <= csr_writedata;
+        MMIO_REVOKE_BITMAP[15:0]: revoke_bitmap   <= csr_writedata[REVOKE_BITMAP_DEPTH-1:0];
+        MMIO_META_PAGE[15:0]:  mmio_meta_page  <= csr_writedata;
+        MMIO_META_BASE[15:0]:  mmio_meta_base  <= csr_writedata;
+        MMIO_META_BOUND[15:0]: mmio_meta_bound <= csr_writedata;
         MMIO_META_CTRL[15:0]: begin
-          automatic int idx = int'(avmm_writedata[META_IDX_WIDTH-1:0]);
+          automatic int idx = int'(csr_writedata[META_IDX_WIDTH-1:0]);
           meta_obj_base[idx]  <= mmio_meta_base;
           meta_obj_bound[idx] <= mmio_meta_bound;
           meta_ctrl[idx]      <= {mmio_meta_page[63:12],
                                   2'b00,
-                                  avmm_writedata[29:24],
-                                  avmm_writedata[18:16],
-                                  avmm_writedata[15]};
+                                  csr_writedata[29:24],
+                                  csr_writedata[18:16],
+                                  csr_writedata[15]};
           mmio_status_reg <= {60'b0, CEU_STS_OK};
         end
-        MMIO_META_CFG[15:0]:   tag_miss_pass <= avmm_writedata[0];
+        MMIO_META_CFG[15:0]:   tag_miss_pass <= csr_writedata[0];
         default: begin
           // Shadow storage updates use the parallel decoder above.
         end

@@ -38,8 +38,9 @@ set_global_assignment -name VERILOG_MACRO "CAPCXL_AXI_DATA_WIDTH_512=1"
 set_global_assignment -name VERILOG_MACRO "CAPCXL_TYPE2_SHADOW_CBIT=1"
 set_global_assignment -name VERILOG_MACRO "CAPCXL_TYPE3_DDR_EXPANDER=1"
 set_global_assignment -name VERILOG_MACRO "CAPCXL_USE_CXL_T3_2PF_HACK=1"
+set_global_assignment -name VERILOG_MACRO "CAPCXL_NATIVE_MEMORY=1"
 set_global_assignment -name VERILOG_MACRO "IA780I=1"
-set_global_assignment -name SEED 5
+set_global_assignment -name SEED 10
 
 # The generated EMIF1 reset state is placed around X259/Y4. Without an anchor
 # assignment the Fitter placed its synchronous reset-release source at X125/Y289,
@@ -127,6 +128,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_hmac_sha256.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_spdm_engine.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_spdm_key_cdc.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_hdm_interceptor.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_cheri_check.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_sat_interceptor.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_axi_sram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cxl_type2_accelerator.sv
@@ -135,6 +137,10 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_reset_sync.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_avmm_256to64.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_cxl_io_bridge.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_cafu_avmm_router.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_csr_cdc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_csr_guard.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_csr_arbiter.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_csr_fabric.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/capcxl_g5x8x2_top.sv
 # mc_top RTL - packages first
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/ddr_mc_top_common_pkg.sv
@@ -183,10 +189,11 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/mc_top/cxl_ed_defines.svh.iv
 set_global_assignment -name SDC_FILE constraints/capcxl_refclk_alias.sdc
 set_global_assignment -name SDC_FILE constraints/capcxl_reset_contract.sdc
 set_global_assignment -name SDC_FILE constraints/capcxl_spdm_key_cdc.sdc
+set_global_assignment -name SDC_FILE constraints/capcxl_csr_cdc.sdc
 set_global_assignment -name SDC_FILE constraints/capcxl_vendor_fifo_cdc.sdc
 set_global_assignment -name SDC_FILE constraints/capcxl_vendor_bar_cdc.sdc
 
-# CXLx16 two-PF hack: PF0/function 0 is CEU/SRAM, PF1/function 1 is Type3 memory.
+# CXLx16: PF0 is the native Type3 memory function; PF1 is management.
 set_global_assignment -name QIP_FILE /root/cxl_type3_ssd/third_party/qts/ips/cxl_mem_expansion_0.3.1/source/ip/agi27dk_q24.3.1/cxl_type3/2slices/cxl_t3_2slice/cxl_t3_2slice_noipmeta.qip
 set_global_assignment -name QIP_FILE /root/cxl_t2_dual_port/hardware_test_design/common/intel_reset_release/intel_reset_release/intel_reset_release.qip
 set_global_assignment -name QIP_FILE rtl/mc_top/emif_ddr4_gen/emif_ddr4/emif_ddr4.qip
@@ -195,3 +202,6 @@ set_global_assignment -name QIP_FILE rtl/mc_top/emif_ddr4_gen/emif_ddr4/emif_ddr
 set_global_assignment -name SEARCH_PATH rtl/mc_top
 set_global_assignment -name FAMILY "Agilex 7"
 set_global_assignment -name DEVICE AGIB023R18A1E2VR0
+
+# Reviewed native-memory physical closure, 2026-10-11 (450 MHz, seed 10).
+source constraints/capcxl_cam_retiming_narrow.tcl

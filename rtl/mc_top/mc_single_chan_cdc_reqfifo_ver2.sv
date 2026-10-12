@@ -78,6 +78,9 @@ module mc_single_chan_cdc_reqfifo_ver2
 );
 
 // ================================================================================================
+// Keep the explicit input stage separate from the M20K input register. The
+// native address mux must not be retimed directly into the distant RAM port.
+(* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
 ddr_mc_top_common_pkg::t_reqfifo_data  cdc_reqfifo_din_intf_ipclk;
 ddr_mc_top_common_pkg::t_reqfifo_data  cdc_reqfifo_din_intf_comb;
 ddr_mc_top_common_pkg::t_reqfifo_data  cdc_reqfifo_dout_intf_comb;
@@ -215,8 +218,24 @@ reqfifo  reqfifo_inst
 );
 
 
-assign reqfifo_wrfull_ipclk = reqfifo_wrfull_ipclk_tmp
-                            | ( reqfifo_wrusedw_ipclk >= 'd62 );
+// Register the occupancy comparison before its wide input-stage enable.
+// Reserve one extra FIFO entry for this clock of warning latency. The hard
+// full flag and initialization/base-valid gates still take effect immediately,
+// and both payload and valid continue to hold whenever the stage stalls.
+// Keep the legacy combinational threshold in the unstaged profile.
+generate if (REG_ON_REQFIFO_INPUT_EN == 1) begin : gen_registered_full_warning
+  localparam int ALMOST_FULL_LEVEL = (1 << REQFIFO_DEPTH_WIDTH) - 3;
+  (* maxfan = 32, altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+  logic almost_full_q;
+  always_ff @(posedge ipclk) begin
+    if (!ipresetn) almost_full_q <= 1'b0;
+    else almost_full_q <= reqfifo_wrusedw_ipclk >= ALMOST_FULL_LEVEL;
+  end
+  assign reqfifo_wrfull_ipclk = reqfifo_wrfull_ipclk_tmp | almost_full_q;
+end else begin : gen_combinational_full_warning
+  assign reqfifo_wrfull_ipclk = reqfifo_wrfull_ipclk_tmp
+                              | (reqfifo_wrusedw_ipclk >= 'd62);
+end endgenerate
 
 assign o_cdc_reqfifo_full_ipclk = reqfifo_wrfull_ipclk;
 

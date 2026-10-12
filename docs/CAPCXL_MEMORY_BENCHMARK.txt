@@ -1,0 +1,105 @@
+Native-memory benchmark protocol
+===============================
+Status: measurement tool prepared and self-tested on ordinary DRAM.
+No native CapCXL physical bandwidth or latency measurement is established.
+
+Build
+-----
+cc -O2 -Wall -Wextra -Werror -o capcxl-memory-bench sw/driver/capcxl_memory_bench.c
+
+The tool is x86-specific (64-byte cache lines and CLFLUSH). It destructively
+overwrites the selected range. The preceding native-memory procedure must
+establish the actual FPGA identity, both DDR-ready states, decoder mapping,
+SAT/CEU readback, exclusive offline devdax ownership and data correctness.
+An advisory flock does not exclude another process that ignores the lock.
+Do not use a live application allocation or System RAM region.
+
+Invocation after those prerequisites
+-----------------------------------
+./capcxl-memory-bench /dev/daxN.M BYTES REPEATS CPU SEED fresh-journal.jsonl > results.jsonl
+./capcxl-memory-bench --dram BYTES REPEATS CPU SEED fresh-dram-journal.jsonl > dram-results.jsonl
+
+BYTES is 4 KiB..4 GiB, a multiple of 64. The DAX mapping is rounded up to
+2 MiB and must fit device capacity. REPEATS is 3..31. CPU must be available
+to the process. Pinning happens before first touch. Ordinary DRAM allocation
+still follows the process's NUMA policy; pinning alone does not certify
+local placement. Each journal must be a new file.
+
+What is timed
+-------------
+1. cold_scalar_read: volatile 64-bit reads of every word plus checksum
+   accumulation, after CLFLUSH of the entire range. GB/s counts useful bytes.
+2. cached_store_and_writeback: scalar cached stores followed by CLFLUSH and
+   MFENCE. This includes cache ownership, write allocation and writeback;
+   it is not a posted-write or raw-link bandwidth result. Checksum readback
+   follows the timed region.
+3. cold_dependent_loads_with_bounds_check: a random full-cycle permutation
+   of cache lines, with one dependent 64-bit load per line. Initialization,
+   complete link readback and cache flush precede timing. Bounds checks and
+   loop overhead are included. The result is elapsed time divided by the
+   number of dependent loads, not individual-load latency samples.
+
+CLOCK_MONOTONIC_RAW supplies elapsed nanoseconds. Pattern construction,
+permutation allocation, cache preparation and journal fsync are outside each
+timed region, except the explicitly named writeback portion of kernel 2.
+Hardware prefetcher settings are not changed. Both stripes are accessed.
+The tool does not estimate link traffic, LLC-miss count, queue occupancy,
+media latency, per-access p99, or the latency of faulting accesses.
+
+Summarize a completed run
+------------------------
+python3 tools/summarize_capcxl_memory_bench.py --results results.jsonl \
+  --journal fresh-journal.jsonl --output summary.json
+
+The summary requires all iterations and their success journal records,
+recomputes rates from elapsed time and byte counts, and reports per-run
+values plus median/minimum/maximum across runs. A median of run means is
+not a tail-latency statistic. It does not verify that the DAX device belongs
+to CapCXL; attach the independent identity/decoder/grant evidence.
+
+Experiment controls for a paper result
+-------------------------------------
+- Record SOF/RBF hashes, RTL snapshot, driver hashes, boot ID, PCI identity,
+  CXL/PCIe negotiated modes, decoder HPA/DPA, SAT/CEU state and kernel errors.
+- Record CPU model, selected core/socket, CPU frequency and governor, cache
+  sizes, NUMA policy and verified page placement for the DRAM comparison.
+- Run on an otherwise idle allocated host. Use identical compiler flags,
+  kernels, affinity, seeds and sizes. Sweep working sets below and above LLC
+  capacity, up to the validated device capacity. Use multiple recorded seeds.
+- Preserve every run and explain exclusions. Report repeated-run dispersion;
+  do not manufacture confidence intervals from deterministic simulations.
+- A DRAM comparison measures a different memory path. To attribute overhead
+  specifically to authorization, additionally measure matched native board
+  configurations with equal clocks, link settings, backend and traffic.
+- Measure multi-thread scaling and application workloads separately. This
+  single-thread tool cannot establish peak CXL bandwidth or application gain.
+- Policy-update cost requires separate host-quiescence/cache, device-drain,
+  CSR-programming/readback and resume measurements. These are not included.
+
+Executed self-check
+-------------------
+build/memory-complete-20261010/benchmark-selftest-final/ contains a 4 MiB,
+three-repeat ordinary-DRAM run. It only validates tool execution while the
+build host is busy; it is not a publication baseline. Summary negative
+controls reject missing samples, duplicate iteration IDs and altered rates.
+
+Accepted native run, 2026-10-12
+------------------------------
+The SPD-corrected native image passed a real Flash coldboot on 6787p, followed
+by the CEU-audited driver, four-pattern correctness through all 4 GiB and a
+paired 1 GiB / CPU 2 / NUMA 0 / one-thread / five-repeat benchmark.
+
+Kernel                              CapCXL median        DRAM median
+Cold scalar read                     1.044577 GB/s        7.349669 GB/s
+Cached store plus writeback           0.417536 GB/s        1.012141 GB/s
+Dependent loads incl. bounds check      504.083 ns           192.533 ns
+
+The outer acceptance report establishes native identity and the actual
+decoder/SAT/CEU route. The generic kernel summarizer deliberately does not
+make that identity claim itself. No AER counter changes or new hardware
+errors occurred. Raw samples and min/max are retained at:
+  build/native-ddr-20261011/hardware-spd-s10/spd-s10-cold-ceu-accept/result.json
+
+App workloads and their scope are recorded in docs/CAPCXL_ALLOCATOR.txt.
+The FPGA vendor's final timing model/full signoff remains unavailable;
+these are controlled laboratory measurements.

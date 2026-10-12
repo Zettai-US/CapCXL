@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Run explicit real-DAX/DRAM application comparisons; never reboot or flash."""
+import argparse,hashlib,json,os,random,re,subprocess,time
+from pathlib import Path
+p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--reps',type=int,default=7);p.add_argument('--families',nargs='+',default=['graph','pgas','memcached','arvm','tigon']);p.add_argument('--resume',action='store_true');a=p.parse_args()
+r=a.root.resolve();o=a.output.resolve();o.mkdir(parents=True,exist_ok=a.resume);assert 5<=a.reps<=15
+cases=[]
+def add(name,family,backend,threads,cmd,**extra):cases.append(dict(name=name,family=family,backend=backend,threads=threads,cmd=list(map(str,cmd)),**extra))
+for backend in ['dax','dram']:
+ if 'graph' in a.families:
+  for n in [4096,65536,524288]:
+   for alg in ['bfs','pr','sssp','cc','tc']:
+    for t in ([1] if alg in ['sssp','cc'] else [1,4]):add(f'{backend}-graph-{alg}-n{n}-t{t}','graph',backend,t,[r/'graph-bench',r/'node.conf',n,8,a.reps,alg])
+ if 'pgas' in a.families:
+  for b in [64,4096,32768]:
+   for op in ['get','put','atomic']:
+    if op=='atomic' and b!=64:continue
+    add(f'{backend}-pgas-{op}-b{b}','pgas',backend,1,[r/'pgas-bench',r/'node.conf',b,a.reps,op])
+ if 'memcached' in a.families:
+  for b,keys in [(128,4096),(4096,4096),(32768,8192)]:
+   for pct in [100,95,50,0]:add(f'{backend}-mc-b{b}-r{pct}','memcached',backend,1,[r/'memcached-bench',r/'node.conf',keys,b,pct,10000,a.reps])
+ if 'arvm' in a.families:
+  for cap in [4096,65536,1048576]:
+   for kind in ['read','search','append','mixed']:
+    for w in [1,2,4]:
+     name=f'{backend}-arvm-{kind}-b{cap}-w{w}'
+     add(name,'arvm',backend,4,['/usr/bin/python3',r/'sources/damer/workloads/agent_sharing/arvm_bench.py','--output',o/(name+'-data'),'--workers',w,'--capacity',cap,'--steps',50,'--reps',a.reps,'--kind',kind])
+ if 'tigon' in a.families:
+  for keys in [4096,65536]:
+   for pct in [100,95,50,0]:
+    for workers in [1,4]:
+     for rep in range(a.reps):
+      for j in range(2):
+       mode=(rep+j)%2;name=f'{backend}-tigon-rmw-k{keys}-r{pct}-w{workers}-rep{rep}-m{mode}'
+       add(name,'tigon',backend,8,[r/'build/tigon-final/bench_ycsb','--logtostderr=1','--id=0','--servers=127.0.0.1:19812',f'--threads={workers}','--io=1','--partition_num=1','--protocol=TwoPLPasha','--query=rmw',f'--keys={keys}',f'--read_write_ratio={pct}','--read_only_ratio=0','--cross_ratio=0','--cxl_backend=dax','--cxl_memory_resource=/dev/dax0.0','--pre_migrate=All','--enable_scc=1','--scc_mechanism=NoOP','--migration_policy=Eagerly','--use_cxl_transport=1','--time_to_run=7','--time_to_warmup=2','--cpu_affinity=0'],app_check=mode,rep=rep,keys=keys,read_pct=pct,workers=workers)
+# Alternate modes are already paired within each graph/API/agent process.
+# Keep Tigon's matched repetitions adjacent; randomize groups, not individual modes.
+groups={}
+for c in cases:groups.setdefault(re.sub(r'-m[01]$','',c['name']),[]).append(c)
+order=list(groups.values());random.Random(9917).shuffle(order);cases=[c for g in order for c in g]
+manifest=dict(reps=a.reps,cases=cases,hardware_switch=False,reboot=False,binary_sha256={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [r/'graph-bench',r/'pgas-bench',r/'memcached-bench',r/'build/tigon-final/bench_ycsb'] if p.exists()})
+if a.resume:assert json.loads((o/'manifest.json').read_text())==manifest
+else:(o/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+results=[]
+for index,c in enumerate(cases):
+ if a.resume and (o/c['name']/'rows.json').exists():
+  rows=json.loads((o/c['name']/'rows.json').read_text());assert json.loads((o/c['name']/'result.json').read_text())['passed'];results.extend(rows);continue
+ print(f'{index+1}/{len(cases)} {c["name"]}',flush=True)
+ cmd=['python3',str(r/'run_guarded.py'),'--out',str(o/c['name']),'--backend',c['backend'],'--threads',str(c['threads']),'--app-check',str(c.get('app_check',1)),*c['cmd']]
+ run=subprocess.run(cmd,capture_output=True,text=True);(o/(c['name']+'-guard.log')).write_text(run.stdout+run.stderr)
+ if run.returncode:raise RuntimeError('Failed case '+c['name'])
+ stdout=(o/c['name']/'stdout').read_text();stderr=(o/c['name']/'stderr').read_text()
+ if c['family']=='tigon':
+  assert 'CAPCXL_YCSB_CONTENT_PASS' in stderr
+  stats=json.loads(re.findall(r'CAPCXL_TIGON (\{[^\n]+\})',stderr)[-1]);throughput=float(re.findall(r'average commit: ([0-9.e+]+)',stderr)[-1]);assert throughput>0 and stats['scc_reads']>0
+  rows=[dict(family='tigon-ycsb',ns=1e9/throughput,throughput=throughput,app_check=c['app_check'],rep=c['rep'],keys=c['keys'],read_pct=c['read_pct'],workers=c['workers'],verified=True,**{k:v for k,v in stats.items() if k!='app_check'})]
+ else:
+  rows=[json.loads(line[7:]) for line in stdout.splitlines() if line.startswith('RESULT ')]
+  assert len(rows)==2*a.reps and all(x['verified'] and x['ns']>0 for x in rows)
+  for rep in range(a.reps):
+   pair=[x for x in rows if x['rep']==rep];assert len(pair)==2 and pair[0]['checksum']==pair[1]['checksum']
+ for row in rows:row.update(backend=c['backend'],case=c['name']);results.append(row)
+ (o/c['name']/'rows.json').write_text(json.dumps(rows)+'\n')
+ with (o/'measurements.jsonl').open('w') as f:
+  for row in results:f.write(json.dumps(row)+'\n')
+ (o/'progress.json').write_text(json.dumps(dict(completed=index+1,total=len(cases),measurements=len(results),last=c['name']))+'\n')
+(o/'DONE.json').write_text(json.dumps(dict(passed=True,cases=len(cases),measurements=len(results)))+'\n')

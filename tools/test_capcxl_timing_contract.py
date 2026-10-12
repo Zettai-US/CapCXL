@@ -37,17 +37,16 @@ class CapcxlTimingContractTest(unittest.TestCase):
                 rf's{stream}_crd_type_fifo\s*\(',
             )
 
-    def test_sat_cfg_write_uses_registered_onehot_select(self):
+    def test_sat_cfg_write_uses_banked_registered_field_enables(self):
         rtl = ACCESS_CONTROL.read_text()
 
-        self.assertIn("cfg_write_select_q", rtl)
-        self.assertIn("cfg_write_field_q", rtl)
-        self.assertIn(
-            "cfg_write_select_q[{~cfg_address[12], cfg_address[11:5]}]", rtl
-        )
-        self.assertNotIn("cfg_write_address_q", rtl)
+        self.assertIn("cfg_local_address [CFG_READ_BANK_COUNT]", rtl)
+        self.assertIn("cfg_writedata_q [CFG_READ_BANK_COUNT]", rtl)
+        self.assertIn("cfg_local_write[bank]", rtl)
+        for field in ("meta", "base", "size", "limit_base", "limit_size"):
+            self.assertIn(f"cfg_{field}_we_q[ENTRY] <= selected", rtl)
+            self.assertIn(f"if (cfg_{field}_we_q[i])", rtl)
         self.assertIn("sat_dcd_region_size", rtl)
-        self.assertIn("if (cfg_write_select_q[i])", rtl)
         self.assertNotIn("sat_entry_t sat_table", rtl)
 
     def test_sat_lookup_has_registered_compare_and_reduction_stages(self):
@@ -61,10 +60,12 @@ class CapcxlTimingContractTest(unittest.TestCase):
         self.assertNotRegex(rtl, r"s1_perm_ok\s*<=\s*perm_ok")
 
     def test_board_sat_uses_single_cacheline_mc_contract(self):
-        self.assertRegex(
-            TOP.read_text(),
-            r"capcxl_sat_interceptor\s*#\(\.MC_SINGLE_BEAT\(1'b1\)\)\s*u_p1_interceptor",
-        )
+        for channel in (0, 1):
+            self.assertRegex(
+                TOP.read_text(),
+                r"capcxl_sat_interceptor\s*#\(\.MC_SINGLE_BEAT\(1'b1\),\s*"
+                rf"\.MEMORY_POLICY\(1'b1\)\)\s*u_p{channel}_interceptor",
+            )
 
     def test_sat_payload_is_not_reset_but_valid_bits_fail_closed(self):
         rtl = ACCESS_CONTROL.read_text()
@@ -79,7 +80,9 @@ class CapcxlTimingContractTest(unittest.TestCase):
             "sat_permissions",
         ):
             self.assertNotRegex(rtl, rf"{field}\[i\]\s*<=\s*'0")
-        self.assertRegex(rtl, r"sat_valid\[i\]\s*<=\s*1'b0")
+        self.assertRegex(rtl, r"if \(!cfg_valid_reset_n\[bank\]\) begin\s*"
+                         r"for \(int slot = 0; slot < CFG_READ_BANK_SIZE; slot\+\+\)\s*"
+                         r"sat_valid\[bank\*CFG_READ_BANK_SIZE\+slot\]\s*<=\s*1'b0")
 
     def test_custom_logic_uses_synchronously_released_reset(self):
         self.assertTrue(RESET_SYNC.is_file())

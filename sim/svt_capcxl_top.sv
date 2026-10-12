@@ -1,0 +1,1700 @@
+`timescale 1 ns / 1 ps
+
+`include "svt_cxl_subsystem_user_defines.svi"
+
+module svt_capcxl_top;
+  timeunit `SVT_CXL_SUBSYSTEM_TIMEUNIT_VALUE;
+  timeprecision `SVT_CXL_SUBSYSTEM_TIMEPRECISION_VALUE;
+
+  import uvm_pkg::*;
+  `include "uvm_macros.svh"
+  `include "import_cxl_subsystem_uvm_pkgs.svi"
+  import svt_cxl_subsystem_ts_env_pkg::*;
+
+  parameter string PARENT_COMPONENT_FOR_PRIMARY_PCIE_UNIFIED_BASE_TEST = "uvm_test_top";
+  integer highest_link_num = 1;
+  bit reset;
+  bit SystemClock;
+  bit SystemReset = 1'b1;
+  localparam int NUM_LINKS = 2;
+  localparam int LANES_PER_LINK = 8;
+
+  `include `SVC_SOURCE_MAP_SUITE_UTIL_V(pcie_svc,PCIE,latest,svc_util_parms)
+  `include `SVC_SOURCE_MAP_INCLUDE_V(pcie_svc,PCIE,latest,pciesvc_parms)
+  `include "hdl_interconnect_macros.sv"
+
+  `SVT_PCIE_ICM_CREATE_PORT_INST(0,0)
+  `SVT_PCIE_ICM_CREATE_PORT_INST(1,1)
+  `SVT_PCIE_ICM_CREATE_PORT_INST(0,2)
+  `SVT_PCIE_ICM_CREATE_PORT_INST(1,3)
+
+  defparam SVT_PCIE_TEST_SUITE_NUM_PHYSICAL_LANES_P0 = LANES_PER_LINK;
+  defparam SVT_PCIE_TEST_SUITE_NUM_PHYSICAL_LANES_P1 = LANES_PER_LINK;
+  defparam SVT_PCIE_TEST_SUITE_NUM_PHYSICAL_LANES_P2 = LANES_PER_LINK;
+  defparam SVT_PCIE_TEST_SUITE_NUM_PHYSICAL_LANES_P3 = LANES_PER_LINK;
+  defparam SVT_PCIE_TEST_SUITE_MPIPE_P0 = 0;
+  defparam SVT_PCIE_TEST_SUITE_MPIPE_P1 = 0;
+  defparam SVT_PCIE_TEST_SUITE_MPIPE_P2 = 0;
+  defparam SVT_PCIE_TEST_SUITE_MPIPE_P3 = 0;
+  defparam SVT_PCIE_TEST_SUITE_DEVICE_IS_ROOT_P0 = 1;
+  defparam SVT_PCIE_TEST_SUITE_DEVICE_IS_ROOT_P1 = 1;
+  defparam SVT_PCIE_TEST_SUITE_DEVICE_IS_ROOT_P2 = 0;
+  defparam SVT_PCIE_TEST_SUITE_DEVICE_IS_ROOT_P3 = 0;
+  defparam SVT_PCIE_TEST_SUITE_HIERARCHY_NUMBER_P0 = 0;
+  defparam SVT_PCIE_TEST_SUITE_HIERARCHY_NUMBER_P1 = 1;
+  defparam SVT_PCIE_TEST_SUITE_HIERARCHY_NUMBER_P2 = 0;
+  defparam SVT_PCIE_TEST_SUITE_HIERARCHY_NUMBER_P3 = 1;
+  defparam SVT_PCIE_TEST_SUITE_ENABLE_SHADOW_MEMORY_CHECKING_P0 = 0;
+  defparam SVT_PCIE_TEST_SUITE_ENABLE_SHADOW_MEMORY_CHECKING_P1 = 0;
+  defparam SVT_PCIE_TEST_SUITE_ENABLE_SHADOW_MEMORY_CHECKING_P2 = 0;
+  defparam SVT_PCIE_TEST_SUITE_ENABLE_SHADOW_MEMORY_CHECKING_P3 = 0;
+  defparam SVT_PCIE_TEST_SUITE_CONNECT_ACTIVE_VIP_P2 = 0;
+  defparam SVT_PCIE_TEST_SUITE_CONNECT_ACTIVE_VIP_P3 = 0;
+
+  pciesvc_global_shadow #(.DISPLAY_NAME("global_shadow0.")) global_shadow0();
+  defparam global_shadow0.MAX_CFG_CPT_TBL_ENTRIES = 512;
+  defparam global_shadow0.HIERARCHY_NUMBER = 0;
+
+  // Signals matching every pcie8x8x top-level port. VCS requires all .* ports to exist.
+  logic clk_clk;
+  logic intel_pcie_rtile_mcdma_0_refclk0_clk;
+  logic intel_pcie_rtile_mcdma_0_refclk1_clk;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in0;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in1;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in2;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in3;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in4;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in5;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in6;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in7;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in8;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in9;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in10;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in11;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in12;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in13;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in14;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in15;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in0;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in1;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in2;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in3;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in4;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in5;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in6;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in7;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in8;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in9;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in10;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in11;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in12;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in13;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in14;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in15;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out0;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out1;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out2;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out3;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out4;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out5;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out6;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out7;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out8;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out9;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out10;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out11;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out12;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out13;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out14;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out15;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out0;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out1;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out2;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out3;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out4;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out5;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out6;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out7;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out8;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out9;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out10;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out11;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out12;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out13;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out14;
+  logic intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out15;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_p0_lane_rst_n;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_p1_lane_rst_n;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l0_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l1_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l2_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l3_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l4_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l5_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l6_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l7_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l8_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l9_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l10_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l11_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l12_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l13_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l14_pipe_clk;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_l15_pipe_clk;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_pclkchangeack_o;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_messagebus_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_pclk_rate_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_powerdown_o;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rate_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxstandby_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxwidth_o;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdata_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdatavalid_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdetectrx_loopback_o;
+  logic [3:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txelecidle_o;
+  logic [1:0] intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_width_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxelecidle_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txcmnmode_disable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxtermination_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_srisenable_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_pclkchangeack_o;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_pclkchangeok_i;
+  logic [7:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_messagebus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_phystatus_i;
+  logic [39:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxdata_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxelecidle_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxstandbystatus_i;
+  logic [2:0] intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxstatus_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxvalid_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx0_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx1_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx2_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx3_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx4_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx5_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx6_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx7_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx8_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx9_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx10_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx11_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx12_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx13_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx14_clk_i;
+  logic intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx15_clk_i;
+  logic intel_pcie_rtile_mcdma_0_pin_perst_reset_n;
+  logic reset_reset;
+
+  initial begin
+    $timeformat(-9, 3, "ns", 8);
+    SystemClock = 1'b0;
+    forever #2ns SystemClock = ~SystemClock;
+  end
+
+  initial begin
+    reset = 1'b1;
+    SystemReset = 1'b0;
+    #10us;
+    reset = 1'b0;
+    SystemReset = 1'b1;
+  end
+
+  assign clk_clk = SystemClock;
+  assign reset_reset = reset;
+  assign intel_pcie_rtile_mcdma_0_refclk0_clk = SystemClock;
+  assign intel_pcie_rtile_mcdma_0_refclk1_clk = SystemClock;
+  assign intel_pcie_rtile_mcdma_0_pin_perst_reset_n = ~reset;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in0 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in0 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in1 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in1 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in2 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in2 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in3 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in3 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in4 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in4 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in5 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in5 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in6 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in6 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in7 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in7 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in8 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in8 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in9 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in9 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in10 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in10 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in11 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in11 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in12 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in12 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in13 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in13 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in14 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in14 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in15 = 1'b0;
+  assign intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in15 = 1'b0;
+
+  assign spd_0.vip_port_if.pipe5_if.reset = reset;
+  assign spd_1.vip_port_if.pipe5_if.reset = reset;
+  assign spd_2.vip_port_if.pipe5_if.reset = reset;
+  assign spd_3.vip_port_if.pipe5_if.reset = reset;
+  assign spd_0.vip_port_if.pipe5_if.serdes_arch = 1'b1;
+  assign spd_1.vip_port_if.pipe5_if.serdes_arch = 1'b1;
+  assign spd_2.vip_port_if.pipe5_if.serdes_arch = 1'b1;
+  assign spd_3.vip_port_if.pipe5_if.serdes_arch = 1'b1;
+
+  function automatic void configure_svt_cxl_io();
+    `SVT_CXL_SUBSYSTEM_TEST_CONFIGURATION_TYPE capcxl_cfg;
+
+    capcxl_cfg = `SVT_CXL_SUBSYSTEM_TEST_CONFIGURATION_TYPE::type_id::create("capcxl_cfg");
+    capcxl_cfg.num_subsystem_links = NUM_LINKS;
+    capcxl_cfg.set_dut_type(
+      `SVT_CXL_SUBSYSTEM_TEST_CONFIGURATION_TYPE::`SVT_CXL_SUBSYSTEM_SNPS_DUT_TYPE,
+      svt_cxl_subsystem_configuration::DEVICE_SUBSYSTEM
+    );
+    capcxl_cfg.set_cxl_subsystem_env_host_cfg(
+      0,
+      svt_cxl_subsystem_configuration::PCIE_IO_FULL_STACK,
+      svt_cxl_subsystem_types::DEFAULT_IF,
+      1'b0
+    );
+    capcxl_cfg.set_cxl_subsystem_env_device_cfg(
+      1,
+      svt_cxl_subsystem_configuration::PCIE_IO_FULL_STACK,
+      svt_cxl_subsystem_types::DEFAULT_IF,
+      1'b0
+    );
+    capcxl_cfg.host_cfg.create_sub_cfgs(NUM_LINKS, 1, 0, 0, 0, 1'b0, 1);
+    capcxl_cfg.device_cfg.create_sub_cfgs(NUM_LINKS, 1, 0, 0, 0, 1'b0, 1);
+    capcxl_cfg.host_cfg.if_type = new[NUM_LINKS](capcxl_cfg.host_cfg.if_type);
+    capcxl_cfg.device_cfg.if_type = new[NUM_LINKS](capcxl_cfg.device_cfg.if_type);
+    for (int link = 0; link < NUM_LINKS; link++) begin
+      capcxl_cfg.host_cfg.if_type[link] = svt_cxl_subsystem_types::DEFAULT_IF;
+      capcxl_cfg.device_cfg.if_type[link] = svt_cxl_subsystem_types::DEFAULT_IF;
+    end
+    capcxl_cfg.set_cxl_subsystem_env_cxl_io_cfg(capcxl_cfg.host_cfg);
+    capcxl_cfg.set_cxl_subsystem_env_cxl_io_cfg(capcxl_cfg.device_cfg);
+    $display("CAPCXL_SVT_CFG host_num_cxl_io=%0d host_cxl_io_size=%0d host_if_type_size=%0d device_num_cxl_io=%0d device_cxl_io_size=%0d device_if_type_size=%0d",
+      capcxl_cfg.host_cfg.num_cxl_io,
+      capcxl_cfg.host_cfg.cxl_io_cfg.size(),
+      capcxl_cfg.host_cfg.if_type.size(),
+      capcxl_cfg.device_cfg.num_cxl_io,
+      capcxl_cfg.device_cfg.cxl_io_cfg.size(),
+      capcxl_cfg.device_cfg.if_type.size()
+    );
+    svt_config_object_db#(`SVT_CXL_SUBSYSTEM_TEST_CONFIGURATION_TYPE)::set(
+      uvm_root::get(),
+      PARENT_COMPONENT_FOR_PRIMARY_PCIE_UNIFIED_BASE_TEST,
+      "svt_cxl_subsystem_cust_cfg",
+      capcxl_cfg
+    );
+    svt_config_int_db#(bit)::set(
+      uvm_root::get(),
+      PARENT_COMPONENT_FOR_PRIMARY_PCIE_UNIFIED_BASE_TEST,
+      "disable_topology_update_via_base_test",
+      1'b1
+    );
+  endfunction
+
+  initial begin
+    string mon_parent_path;
+    string mon_parent_path_2;
+    mon_parent_path = {PARENT_COMPONENT_FOR_PRIMARY_PCIE_UNIFIED_BASE_TEST, ".env."};
+    mon_parent_path_2 = "";
+    spd_0.update_if_variables(4'h0, 0, PARENT_COMPONENT_FOR_PRIMARY_PCIE_UNIFIED_BASE_TEST, {mon_parent_path, mon_parent_path_2}, 1, 0);
+    spd_2.update_if_variables(4'h1, 0, PARENT_COMPONENT_FOR_PRIMARY_PCIE_UNIFIED_BASE_TEST, {mon_parent_path, mon_parent_path_2}, 1, 0);
+    mon_parent_path = {PARENT_COMPONENT_FOR_PRIMARY_PCIE_UNIFIED_BASE_TEST, ".secondary_tests[1].env."};
+    mon_parent_path_2 = "";
+    spd_1.update_if_variables(4'h0, 1, PARENT_COMPONENT_FOR_PRIMARY_PCIE_UNIFIED_BASE_TEST, {mon_parent_path, mon_parent_path_2}, 1, 0);
+    spd_3.update_if_variables(4'h1, 1, PARENT_COMPONENT_FOR_PRIMARY_PCIE_UNIFIED_BASE_TEST, {mon_parent_path, mon_parent_path_2}, 1, 0);
+    uvm_config_db#(integer)::set(uvm_root::get(), PARENT_COMPONENT_FOR_PRIMARY_PCIE_UNIFIED_BASE_TEST, "highest_link_num", highest_link_num);
+    configure_svt_cxl_io();
+    if ($test$plusargs("UVM_TESTNAME")) run_test();
+    else run_test("cxl_io_random_mem_wr_rd");
+  end
+
+  `include "cxl_io_testlist.svi"
+
+  pcie8x8x pcie_ed_sim (
+    .clk_clk(clk_clk),
+    .intel_pcie_rtile_mcdma_0_refclk0_clk(intel_pcie_rtile_mcdma_0_refclk0_clk),
+    .intel_pcie_rtile_mcdma_0_refclk1_clk(intel_pcie_rtile_mcdma_0_refclk1_clk),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in0(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in0),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in1(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in1),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in2(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in2),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in3(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in3),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in4(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in4),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in5(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in5),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in6(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in6),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in7(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in7),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in8(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in8),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in9(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in9),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in10(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in10),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in11(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in11),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in12(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in12),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in13(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in13),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in14(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in14),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in15(intel_pcie_rtile_mcdma_0_hip_serial_rx_n_in15),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in0(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in0),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in1(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in1),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in2(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in2),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in3(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in3),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in4(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in4),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in5(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in5),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in6(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in6),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in7(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in7),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in8(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in8),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in9(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in9),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in10(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in10),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in11(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in11),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in12(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in12),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in13(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in13),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in14(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in14),
+    .intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in15(intel_pcie_rtile_mcdma_0_hip_serial_rx_p_in15),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out0(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out0),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out1(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out1),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out2(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out2),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out3(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out3),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out4(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out4),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out5(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out5),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out6(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out6),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out7(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out7),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out8(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out8),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out9(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out9),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out10(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out10),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out11(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out11),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out12(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out12),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out13(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out13),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out14(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out14),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out15(intel_pcie_rtile_mcdma_0_hip_serial_tx_n_out15),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out0(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out0),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out1(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out1),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out2(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out2),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out3(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out3),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out4(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out4),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out5(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out5),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out6(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out6),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out7(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out7),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out8(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out8),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out9(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out9),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out10(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out10),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out11(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out11),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out12(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out12),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out13(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out13),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out14(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out14),
+    .intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out15(intel_pcie_rtile_mcdma_0_hip_serial_tx_p_out15),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_p0_lane_rst_n(intel_pcie_rtile_mcdma_0_fastp_pcie_p0_lane_rst_n),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_p1_lane_rst_n(intel_pcie_rtile_mcdma_0_fastp_pcie_p1_lane_rst_n),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l0_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l0_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l1_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l1_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l2_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l2_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l3_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l3_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l4_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l4_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l5_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l5_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l6_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l6_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l7_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l7_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l8_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l8_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l9_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l9_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l10_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l10_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l11_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l11_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l12_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l12_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l13_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l13_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l14_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l14_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_l15_pipe_clk(intel_pcie_rtile_mcdma_0_fastp_pcie_l15_pipe_clk),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_messagebus_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_messagebus_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_pclk_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_pclk_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_powerdown_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_powerdown_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rate_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rate_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxstandby_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxstandby_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxwidth_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxwidth_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdata_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdata_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdatavalid_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdatavalid_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdetectrx_loopback_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdetectrx_loopback_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txelecidle_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txelecidle_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_width_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_width_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxelecidle_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxelecidle_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txcmnmode_disable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txcmnmode_disable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxtermination_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxtermination_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_srisenable_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_srisenable_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_pclkchangeack_o(intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_pclkchangeack_o),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_pclkchangeok_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_pclkchangeok_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_messagebus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_messagebus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_phystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_phystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxdata_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxdata_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxelecidle_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxelecidle_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxstandbystatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxstandbystatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxstatus_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxstatus_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxvalid_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxvalid_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx0_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx0_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx1_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx1_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx2_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx2_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx3_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx3_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx4_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx4_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx5_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx5_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx6_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx6_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx7_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx7_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx8_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx8_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx9_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx9_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx10_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx10_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx11_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx11_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx12_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx12_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx13_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx13_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx14_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx14_clk_i),
+    .intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx15_clk_i(intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx15_clk_i),
+    .intel_pcie_rtile_mcdma_0_pin_perst_reset_n(intel_pcie_rtile_mcdma_0_pin_perst_reset_n),
+    .reset_reset(reset_reset)
+  );
+
+  // Map Intel R-Tile fast PIPE lanes 0-7 to SVT root port 0 and lanes 8-15 to SVT root port 1.
+
+  // Global lane 0 -> SVT port 0 lane 0
+  assign spd_0.vip_port_if.pipe5_if.pclk_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_l0_pipe_clk;
+  assign spd_0.vip_port_if.pipe5_if.pipe_reset_n_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_p0_lane_rst_n;
+  assign spd_0.vip_port_if.pipe5_if.m2p_message_bus_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_messagebus_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_rate_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_pclk_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.power_down_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_powerdown_o;
+  assign spd_0.vip_port_if.pipe5_if.rate_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_standby_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxstandby_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_width_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxwidth_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_0[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdata_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_0[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_0[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdata_o[8]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_0[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_sync_header_0 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdata_o[29]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_valid_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdatavalid_o;
+  assign spd_0.vip_port_if.pipe5_if.txdetectrx_loopback_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txdetectrx_loopback_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_elec_idle_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txelecidle_o;
+  assign spd_0.vip_port_if.pipe5_if.width_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_width_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_eidetect_disable_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxelecidle_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_commonmode_disable_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_txcmnmode_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_termination_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxtermination_o;
+  assign spd_0.vip_port_if.pipe5_if.sris_enable_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_srisenable_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_change_ack_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_messagebus_i = spd_0.vip_port_if.pipe5_if.p2m_message_bus_0;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_phystatus_i = spd_0.vip_port_if.pipe5_if.phy_status_0;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxdata_i = spd_0.vip_port_if.pipe5_if.rx_data_0[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxelecidle_i = spd_0.vip_port_if.pipe5_if.rx_elec_idle_0;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxstandbystatus_i = spd_0.vip_port_if.pipe5_if.rx_standby_status_0;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxstatus_i = spd_0.vip_port_if.pipe5_if.rx_status_0;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_rxvalid_i = spd_0.vip_port_if.pipe5_if.rx_valid_0;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch0_ch0_pclkchangeok_i = spd_0.vip_port_if.pipe5_if.pclk_change_ok_0;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx0_clk_i = spd_0.vip_port_if.pipe5_if.rxclk_0;
+
+  // Global lane 1 -> SVT port 0 lane 1
+  assign spd_0.vip_port_if.pipe5_if.pclk_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_l1_pipe_clk;
+  assign spd_0.vip_port_if.pipe5_if.pipe_reset_n_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_p0_lane_rst_n;
+  assign spd_0.vip_port_if.pipe5_if.m2p_message_bus_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_messagebus_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_rate_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_pclk_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.power_down_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_powerdown_o;
+  assign spd_0.vip_port_if.pipe5_if.rate_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_standby_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxstandby_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_width_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxwidth_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_1[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdata_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_1[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_1[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdata_o[8]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_1[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_sync_header_1 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdata_o[29]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_valid_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdatavalid_o;
+  assign spd_0.vip_port_if.pipe5_if.txdetectrx_loopback_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txdetectrx_loopback_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_elec_idle_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txelecidle_o;
+  assign spd_0.vip_port_if.pipe5_if.width_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_width_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_eidetect_disable_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxelecidle_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_commonmode_disable_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_txcmnmode_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_termination_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxtermination_o;
+  assign spd_0.vip_port_if.pipe5_if.sris_enable_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_srisenable_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_change_ack_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_messagebus_i = spd_0.vip_port_if.pipe5_if.p2m_message_bus_1;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_phystatus_i = spd_0.vip_port_if.pipe5_if.phy_status_1;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxdata_i = spd_0.vip_port_if.pipe5_if.rx_data_1[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxelecidle_i = spd_0.vip_port_if.pipe5_if.rx_elec_idle_1;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxstandbystatus_i = spd_0.vip_port_if.pipe5_if.rx_standby_status_1;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxstatus_i = spd_0.vip_port_if.pipe5_if.rx_status_1;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_rxvalid_i = spd_0.vip_port_if.pipe5_if.rx_valid_1;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch1_ch1_pclkchangeok_i = spd_0.vip_port_if.pipe5_if.pclk_change_ok_1;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx1_clk_i = spd_0.vip_port_if.pipe5_if.rxclk_1;
+
+  // Global lane 2 -> SVT port 0 lane 2
+  assign spd_0.vip_port_if.pipe5_if.pclk_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_l2_pipe_clk;
+  assign spd_0.vip_port_if.pipe5_if.pipe_reset_n_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_p0_lane_rst_n;
+  assign spd_0.vip_port_if.pipe5_if.m2p_message_bus_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_messagebus_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_rate_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_pclk_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.power_down_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_powerdown_o;
+  assign spd_0.vip_port_if.pipe5_if.rate_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_standby_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxstandby_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_width_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxwidth_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_2[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdata_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_2[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_2[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdata_o[8]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_2[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_sync_header_2 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdata_o[29]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_valid_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdatavalid_o;
+  assign spd_0.vip_port_if.pipe5_if.txdetectrx_loopback_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txdetectrx_loopback_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_elec_idle_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txelecidle_o;
+  assign spd_0.vip_port_if.pipe5_if.width_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_width_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_eidetect_disable_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxelecidle_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_commonmode_disable_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_txcmnmode_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_termination_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxtermination_o;
+  assign spd_0.vip_port_if.pipe5_if.sris_enable_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_srisenable_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_change_ack_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_messagebus_i = spd_0.vip_port_if.pipe5_if.p2m_message_bus_2;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_phystatus_i = spd_0.vip_port_if.pipe5_if.phy_status_2;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxdata_i = spd_0.vip_port_if.pipe5_if.rx_data_2[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxelecidle_i = spd_0.vip_port_if.pipe5_if.rx_elec_idle_2;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxstandbystatus_i = spd_0.vip_port_if.pipe5_if.rx_standby_status_2;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxstatus_i = spd_0.vip_port_if.pipe5_if.rx_status_2;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_rxvalid_i = spd_0.vip_port_if.pipe5_if.rx_valid_2;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch2_ch2_pclkchangeok_i = spd_0.vip_port_if.pipe5_if.pclk_change_ok_2;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx2_clk_i = spd_0.vip_port_if.pipe5_if.rxclk_2;
+
+  // Global lane 3 -> SVT port 0 lane 3
+  assign spd_0.vip_port_if.pipe5_if.pclk_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_l3_pipe_clk;
+  assign spd_0.vip_port_if.pipe5_if.pipe_reset_n_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_p0_lane_rst_n;
+  assign spd_0.vip_port_if.pipe5_if.m2p_message_bus_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_messagebus_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_rate_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_pclk_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.power_down_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_powerdown_o;
+  assign spd_0.vip_port_if.pipe5_if.rate_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_standby_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxstandby_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_width_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxwidth_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_3[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdata_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_3[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_3[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdata_o[8]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_3[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_sync_header_3 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdata_o[29]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_valid_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdatavalid_o;
+  assign spd_0.vip_port_if.pipe5_if.txdetectrx_loopback_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txdetectrx_loopback_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_elec_idle_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txelecidle_o;
+  assign spd_0.vip_port_if.pipe5_if.width_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_width_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_eidetect_disable_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxelecidle_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_commonmode_disable_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_txcmnmode_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_termination_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxtermination_o;
+  assign spd_0.vip_port_if.pipe5_if.sris_enable_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_srisenable_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_change_ack_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_messagebus_i = spd_0.vip_port_if.pipe5_if.p2m_message_bus_3;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_phystatus_i = spd_0.vip_port_if.pipe5_if.phy_status_3;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxdata_i = spd_0.vip_port_if.pipe5_if.rx_data_3[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxelecidle_i = spd_0.vip_port_if.pipe5_if.rx_elec_idle_3;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxstandbystatus_i = spd_0.vip_port_if.pipe5_if.rx_standby_status_3;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxstatus_i = spd_0.vip_port_if.pipe5_if.rx_status_3;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_rxvalid_i = spd_0.vip_port_if.pipe5_if.rx_valid_3;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch3_ch3_pclkchangeok_i = spd_0.vip_port_if.pipe5_if.pclk_change_ok_3;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx3_clk_i = spd_0.vip_port_if.pipe5_if.rxclk_3;
+
+  // Global lane 4 -> SVT port 0 lane 4
+  assign spd_0.vip_port_if.pipe5_if.pclk_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_l4_pipe_clk;
+  assign spd_0.vip_port_if.pipe5_if.pipe_reset_n_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_p0_lane_rst_n;
+  assign spd_0.vip_port_if.pipe5_if.m2p_message_bus_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_messagebus_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_rate_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_pclk_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.power_down_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_powerdown_o;
+  assign spd_0.vip_port_if.pipe5_if.rate_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_standby_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxstandby_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_width_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxwidth_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_4[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdata_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_4[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_4[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdata_o[8]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_4[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_sync_header_4 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdata_o[29]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_valid_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdatavalid_o;
+  assign spd_0.vip_port_if.pipe5_if.txdetectrx_loopback_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txdetectrx_loopback_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_elec_idle_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txelecidle_o;
+  assign spd_0.vip_port_if.pipe5_if.width_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_width_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_eidetect_disable_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxelecidle_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_commonmode_disable_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_txcmnmode_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_termination_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxtermination_o;
+  assign spd_0.vip_port_if.pipe5_if.sris_enable_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_srisenable_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_change_ack_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_messagebus_i = spd_0.vip_port_if.pipe5_if.p2m_message_bus_4;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_phystatus_i = spd_0.vip_port_if.pipe5_if.phy_status_4;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxdata_i = spd_0.vip_port_if.pipe5_if.rx_data_4[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxelecidle_i = spd_0.vip_port_if.pipe5_if.rx_elec_idle_4;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxstandbystatus_i = spd_0.vip_port_if.pipe5_if.rx_standby_status_4;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxstatus_i = spd_0.vip_port_if.pipe5_if.rx_status_4;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_rxvalid_i = spd_0.vip_port_if.pipe5_if.rx_valid_4;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch4_ch4_pclkchangeok_i = spd_0.vip_port_if.pipe5_if.pclk_change_ok_4;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx4_clk_i = spd_0.vip_port_if.pipe5_if.rxclk_4;
+
+  // Global lane 5 -> SVT port 0 lane 5
+  assign spd_0.vip_port_if.pipe5_if.pclk_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_l5_pipe_clk;
+  assign spd_0.vip_port_if.pipe5_if.pipe_reset_n_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_p0_lane_rst_n;
+  assign spd_0.vip_port_if.pipe5_if.m2p_message_bus_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_messagebus_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_rate_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_pclk_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.power_down_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_powerdown_o;
+  assign spd_0.vip_port_if.pipe5_if.rate_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_standby_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxstandby_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_width_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxwidth_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_5[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdata_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_5[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_5[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdata_o[8]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_5[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_sync_header_5 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdata_o[29]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_valid_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdatavalid_o;
+  assign spd_0.vip_port_if.pipe5_if.txdetectrx_loopback_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txdetectrx_loopback_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_elec_idle_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txelecidle_o;
+  assign spd_0.vip_port_if.pipe5_if.width_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_width_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_eidetect_disable_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxelecidle_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_commonmode_disable_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_txcmnmode_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_termination_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxtermination_o;
+  assign spd_0.vip_port_if.pipe5_if.sris_enable_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_srisenable_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_change_ack_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_messagebus_i = spd_0.vip_port_if.pipe5_if.p2m_message_bus_5;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_phystatus_i = spd_0.vip_port_if.pipe5_if.phy_status_5;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxdata_i = spd_0.vip_port_if.pipe5_if.rx_data_5[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxelecidle_i = spd_0.vip_port_if.pipe5_if.rx_elec_idle_5;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxstandbystatus_i = spd_0.vip_port_if.pipe5_if.rx_standby_status_5;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxstatus_i = spd_0.vip_port_if.pipe5_if.rx_status_5;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_rxvalid_i = spd_0.vip_port_if.pipe5_if.rx_valid_5;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch5_ch5_pclkchangeok_i = spd_0.vip_port_if.pipe5_if.pclk_change_ok_5;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx5_clk_i = spd_0.vip_port_if.pipe5_if.rxclk_5;
+
+  // Global lane 6 -> SVT port 0 lane 6
+  assign spd_0.vip_port_if.pipe5_if.pclk_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_l6_pipe_clk;
+  assign spd_0.vip_port_if.pipe5_if.pipe_reset_n_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_p0_lane_rst_n;
+  assign spd_0.vip_port_if.pipe5_if.m2p_message_bus_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_messagebus_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_rate_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_pclk_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.power_down_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_powerdown_o;
+  assign spd_0.vip_port_if.pipe5_if.rate_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_standby_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxstandby_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_width_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxwidth_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_6[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdata_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_6[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_6[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdata_o[8]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_6[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_sync_header_6 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdata_o[29]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_valid_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdatavalid_o;
+  assign spd_0.vip_port_if.pipe5_if.txdetectrx_loopback_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txdetectrx_loopback_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_elec_idle_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txelecidle_o;
+  assign spd_0.vip_port_if.pipe5_if.width_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_width_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_eidetect_disable_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxelecidle_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_commonmode_disable_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_txcmnmode_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_termination_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxtermination_o;
+  assign spd_0.vip_port_if.pipe5_if.sris_enable_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_srisenable_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_change_ack_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_messagebus_i = spd_0.vip_port_if.pipe5_if.p2m_message_bus_6;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_phystatus_i = spd_0.vip_port_if.pipe5_if.phy_status_6;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxdata_i = spd_0.vip_port_if.pipe5_if.rx_data_6[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxelecidle_i = spd_0.vip_port_if.pipe5_if.rx_elec_idle_6;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxstandbystatus_i = spd_0.vip_port_if.pipe5_if.rx_standby_status_6;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxstatus_i = spd_0.vip_port_if.pipe5_if.rx_status_6;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_rxvalid_i = spd_0.vip_port_if.pipe5_if.rx_valid_6;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch6_ch6_pclkchangeok_i = spd_0.vip_port_if.pipe5_if.pclk_change_ok_6;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx6_clk_i = spd_0.vip_port_if.pipe5_if.rxclk_6;
+
+  // Global lane 7 -> SVT port 0 lane 7
+  assign spd_0.vip_port_if.pipe5_if.pclk_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_l7_pipe_clk;
+  assign spd_0.vip_port_if.pipe5_if.pipe_reset_n_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_p0_lane_rst_n;
+  assign spd_0.vip_port_if.pipe5_if.m2p_message_bus_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_messagebus_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_rate_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_pclk_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.power_down_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_powerdown_o;
+  assign spd_0.vip_port_if.pipe5_if.rate_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rate_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_standby_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxstandby_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_width_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxwidth_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_7[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdata_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_7[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_7[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdata_o[8]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_k_7[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_0.vip_port_if.pipe5_if.tx_sync_header_7 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdata_o[29]};
+  assign spd_0.vip_port_if.pipe5_if.tx_data_valid_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdatavalid_o;
+  assign spd_0.vip_port_if.pipe5_if.txdetectrx_loopback_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txdetectrx_loopback_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_elec_idle_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txelecidle_o;
+  assign spd_0.vip_port_if.pipe5_if.width_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_width_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_eidetect_disable_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxelecidle_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.tx_commonmode_disable_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_txcmnmode_disable_o;
+  assign spd_0.vip_port_if.pipe5_if.rx_termination_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxtermination_o;
+  assign spd_0.vip_port_if.pipe5_if.sris_enable_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_srisenable_o;
+  assign spd_0.vip_port_if.pipe5_if.pclk_change_ack_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_messagebus_i = spd_0.vip_port_if.pipe5_if.p2m_message_bus_7;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_phystatus_i = spd_0.vip_port_if.pipe5_if.phy_status_7;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxdata_i = spd_0.vip_port_if.pipe5_if.rx_data_7[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxelecidle_i = spd_0.vip_port_if.pipe5_if.rx_elec_idle_7;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxstandbystatus_i = spd_0.vip_port_if.pipe5_if.rx_standby_status_7;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxstatus_i = spd_0.vip_port_if.pipe5_if.rx_status_7;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_rxvalid_i = spd_0.vip_port_if.pipe5_if.rx_valid_7;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch7_ch7_pclkchangeok_i = spd_0.vip_port_if.pipe5_if.pclk_change_ok_7;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx7_clk_i = spd_0.vip_port_if.pipe5_if.rxclk_7;
+
+  // Global lane 8 -> SVT port 1 lane 0
+  assign spd_1.vip_port_if.pipe5_if.pclk_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_l8_pipe_clk;
+  assign spd_1.vip_port_if.pipe5_if.pipe_reset_n_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_p1_lane_rst_n;
+  assign spd_1.vip_port_if.pipe5_if.m2p_message_bus_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_messagebus_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_rate_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_pclk_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.power_down_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_powerdown_o;
+  assign spd_1.vip_port_if.pipe5_if.rate_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_standby_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxstandby_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_width_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxwidth_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_0[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdata_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_0[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_0[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdata_o[8]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_0[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_sync_header_0 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdata_o[29]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_valid_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdatavalid_o;
+  assign spd_1.vip_port_if.pipe5_if.txdetectrx_loopback_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txdetectrx_loopback_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_elec_idle_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txelecidle_o;
+  assign spd_1.vip_port_if.pipe5_if.width_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_width_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_eidetect_disable_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxelecidle_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_commonmode_disable_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_txcmnmode_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_termination_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_rxtermination_o;
+  assign spd_1.vip_port_if.pipe5_if.sris_enable_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_srisenable_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_change_ack_0 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch8_ch8_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_messagebus_i = spd_1.vip_port_if.pipe5_if.p2m_message_bus_0;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_phystatus_i = spd_1.vip_port_if.pipe5_if.phy_status_0;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxdata_i = spd_1.vip_port_if.pipe5_if.rx_data_0[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxelecidle_i = spd_1.vip_port_if.pipe5_if.rx_elec_idle_0;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxstandbystatus_i = spd_1.vip_port_if.pipe5_if.rx_standby_status_0;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxstatus_i = spd_1.vip_port_if.pipe5_if.rx_status_0;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_rxvalid_i = spd_1.vip_port_if.pipe5_if.rx_valid_0;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch8_ch8_pclkchangeok_i = spd_1.vip_port_if.pipe5_if.pclk_change_ok_0;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx8_clk_i = spd_1.vip_port_if.pipe5_if.rxclk_0;
+
+  // Global lane 9 -> SVT port 1 lane 1
+  assign spd_1.vip_port_if.pipe5_if.pclk_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_l9_pipe_clk;
+  assign spd_1.vip_port_if.pipe5_if.pipe_reset_n_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_p1_lane_rst_n;
+  assign spd_1.vip_port_if.pipe5_if.m2p_message_bus_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_messagebus_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_rate_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_pclk_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.power_down_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_powerdown_o;
+  assign spd_1.vip_port_if.pipe5_if.rate_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_standby_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxstandby_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_width_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxwidth_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_1[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdata_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_1[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_1[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdata_o[8]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_1[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_sync_header_1 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdata_o[29]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_valid_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdatavalid_o;
+  assign spd_1.vip_port_if.pipe5_if.txdetectrx_loopback_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txdetectrx_loopback_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_elec_idle_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txelecidle_o;
+  assign spd_1.vip_port_if.pipe5_if.width_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_width_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_eidetect_disable_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxelecidle_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_commonmode_disable_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_txcmnmode_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_termination_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_rxtermination_o;
+  assign spd_1.vip_port_if.pipe5_if.sris_enable_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_srisenable_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_change_ack_1 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch9_ch9_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_messagebus_i = spd_1.vip_port_if.pipe5_if.p2m_message_bus_1;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_phystatus_i = spd_1.vip_port_if.pipe5_if.phy_status_1;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxdata_i = spd_1.vip_port_if.pipe5_if.rx_data_1[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxelecidle_i = spd_1.vip_port_if.pipe5_if.rx_elec_idle_1;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxstandbystatus_i = spd_1.vip_port_if.pipe5_if.rx_standby_status_1;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxstatus_i = spd_1.vip_port_if.pipe5_if.rx_status_1;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_rxvalid_i = spd_1.vip_port_if.pipe5_if.rx_valid_1;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch9_ch9_pclkchangeok_i = spd_1.vip_port_if.pipe5_if.pclk_change_ok_1;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx9_clk_i = spd_1.vip_port_if.pipe5_if.rxclk_1;
+
+  // Global lane 10 -> SVT port 1 lane 2
+  assign spd_1.vip_port_if.pipe5_if.pclk_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_l10_pipe_clk;
+  assign spd_1.vip_port_if.pipe5_if.pipe_reset_n_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_p1_lane_rst_n;
+  assign spd_1.vip_port_if.pipe5_if.m2p_message_bus_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_messagebus_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_rate_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_pclk_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.power_down_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_powerdown_o;
+  assign spd_1.vip_port_if.pipe5_if.rate_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_standby_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxstandby_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_width_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxwidth_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_2[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdata_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_2[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_2[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdata_o[8]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_2[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_sync_header_2 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdata_o[29]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_valid_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdatavalid_o;
+  assign spd_1.vip_port_if.pipe5_if.txdetectrx_loopback_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txdetectrx_loopback_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_elec_idle_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txelecidle_o;
+  assign spd_1.vip_port_if.pipe5_if.width_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_width_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_eidetect_disable_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxelecidle_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_commonmode_disable_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_txcmnmode_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_termination_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_rxtermination_o;
+  assign spd_1.vip_port_if.pipe5_if.sris_enable_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_srisenable_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_change_ack_2 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch10_ch10_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_messagebus_i = spd_1.vip_port_if.pipe5_if.p2m_message_bus_2;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_phystatus_i = spd_1.vip_port_if.pipe5_if.phy_status_2;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxdata_i = spd_1.vip_port_if.pipe5_if.rx_data_2[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxelecidle_i = spd_1.vip_port_if.pipe5_if.rx_elec_idle_2;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxstandbystatus_i = spd_1.vip_port_if.pipe5_if.rx_standby_status_2;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxstatus_i = spd_1.vip_port_if.pipe5_if.rx_status_2;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_rxvalid_i = spd_1.vip_port_if.pipe5_if.rx_valid_2;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch10_ch10_pclkchangeok_i = spd_1.vip_port_if.pipe5_if.pclk_change_ok_2;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx10_clk_i = spd_1.vip_port_if.pipe5_if.rxclk_2;
+
+  // Global lane 11 -> SVT port 1 lane 3
+  assign spd_1.vip_port_if.pipe5_if.pclk_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_l11_pipe_clk;
+  assign spd_1.vip_port_if.pipe5_if.pipe_reset_n_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_p1_lane_rst_n;
+  assign spd_1.vip_port_if.pipe5_if.m2p_message_bus_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_messagebus_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_rate_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_pclk_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.power_down_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_powerdown_o;
+  assign spd_1.vip_port_if.pipe5_if.rate_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_standby_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxstandby_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_width_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxwidth_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_3[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdata_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_3[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_3[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdata_o[8]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_3[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_sync_header_3 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdata_o[29]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_valid_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdatavalid_o;
+  assign spd_1.vip_port_if.pipe5_if.txdetectrx_loopback_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txdetectrx_loopback_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_elec_idle_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txelecidle_o;
+  assign spd_1.vip_port_if.pipe5_if.width_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_width_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_eidetect_disable_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxelecidle_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_commonmode_disable_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_txcmnmode_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_termination_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_rxtermination_o;
+  assign spd_1.vip_port_if.pipe5_if.sris_enable_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_srisenable_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_change_ack_3 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch11_ch11_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_messagebus_i = spd_1.vip_port_if.pipe5_if.p2m_message_bus_3;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_phystatus_i = spd_1.vip_port_if.pipe5_if.phy_status_3;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxdata_i = spd_1.vip_port_if.pipe5_if.rx_data_3[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxelecidle_i = spd_1.vip_port_if.pipe5_if.rx_elec_idle_3;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxstandbystatus_i = spd_1.vip_port_if.pipe5_if.rx_standby_status_3;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxstatus_i = spd_1.vip_port_if.pipe5_if.rx_status_3;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_rxvalid_i = spd_1.vip_port_if.pipe5_if.rx_valid_3;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch11_ch11_pclkchangeok_i = spd_1.vip_port_if.pipe5_if.pclk_change_ok_3;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx11_clk_i = spd_1.vip_port_if.pipe5_if.rxclk_3;
+
+  // Global lane 12 -> SVT port 1 lane 4
+  assign spd_1.vip_port_if.pipe5_if.pclk_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_l12_pipe_clk;
+  assign spd_1.vip_port_if.pipe5_if.pipe_reset_n_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_p1_lane_rst_n;
+  assign spd_1.vip_port_if.pipe5_if.m2p_message_bus_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_messagebus_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_rate_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_pclk_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.power_down_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_powerdown_o;
+  assign spd_1.vip_port_if.pipe5_if.rate_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_standby_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxstandby_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_width_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxwidth_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_4[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdata_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_4[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_4[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdata_o[8]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_4[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_sync_header_4 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdata_o[29]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_valid_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdatavalid_o;
+  assign spd_1.vip_port_if.pipe5_if.txdetectrx_loopback_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txdetectrx_loopback_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_elec_idle_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txelecidle_o;
+  assign spd_1.vip_port_if.pipe5_if.width_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_width_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_eidetect_disable_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxelecidle_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_commonmode_disable_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_txcmnmode_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_termination_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_rxtermination_o;
+  assign spd_1.vip_port_if.pipe5_if.sris_enable_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_srisenable_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_change_ack_4 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch12_ch12_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_messagebus_i = spd_1.vip_port_if.pipe5_if.p2m_message_bus_4;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_phystatus_i = spd_1.vip_port_if.pipe5_if.phy_status_4;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxdata_i = spd_1.vip_port_if.pipe5_if.rx_data_4[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxelecidle_i = spd_1.vip_port_if.pipe5_if.rx_elec_idle_4;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxstandbystatus_i = spd_1.vip_port_if.pipe5_if.rx_standby_status_4;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxstatus_i = spd_1.vip_port_if.pipe5_if.rx_status_4;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_rxvalid_i = spd_1.vip_port_if.pipe5_if.rx_valid_4;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch12_ch12_pclkchangeok_i = spd_1.vip_port_if.pipe5_if.pclk_change_ok_4;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx12_clk_i = spd_1.vip_port_if.pipe5_if.rxclk_4;
+
+  // Global lane 13 -> SVT port 1 lane 5
+  assign spd_1.vip_port_if.pipe5_if.pclk_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_l13_pipe_clk;
+  assign spd_1.vip_port_if.pipe5_if.pipe_reset_n_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_p1_lane_rst_n;
+  assign spd_1.vip_port_if.pipe5_if.m2p_message_bus_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_messagebus_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_rate_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_pclk_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.power_down_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_powerdown_o;
+  assign spd_1.vip_port_if.pipe5_if.rate_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_standby_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxstandby_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_width_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxwidth_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_5[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdata_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_5[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_5[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdata_o[8]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_5[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_sync_header_5 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdata_o[29]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_valid_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdatavalid_o;
+  assign spd_1.vip_port_if.pipe5_if.txdetectrx_loopback_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txdetectrx_loopback_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_elec_idle_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txelecidle_o;
+  assign spd_1.vip_port_if.pipe5_if.width_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_width_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_eidetect_disable_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxelecidle_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_commonmode_disable_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_txcmnmode_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_termination_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_rxtermination_o;
+  assign spd_1.vip_port_if.pipe5_if.sris_enable_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_srisenable_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_change_ack_5 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch13_ch13_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_messagebus_i = spd_1.vip_port_if.pipe5_if.p2m_message_bus_5;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_phystatus_i = spd_1.vip_port_if.pipe5_if.phy_status_5;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxdata_i = spd_1.vip_port_if.pipe5_if.rx_data_5[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxelecidle_i = spd_1.vip_port_if.pipe5_if.rx_elec_idle_5;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxstandbystatus_i = spd_1.vip_port_if.pipe5_if.rx_standby_status_5;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxstatus_i = spd_1.vip_port_if.pipe5_if.rx_status_5;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_rxvalid_i = spd_1.vip_port_if.pipe5_if.rx_valid_5;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch13_ch13_pclkchangeok_i = spd_1.vip_port_if.pipe5_if.pclk_change_ok_5;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx13_clk_i = spd_1.vip_port_if.pipe5_if.rxclk_5;
+
+  // Global lane 14 -> SVT port 1 lane 6
+  assign spd_1.vip_port_if.pipe5_if.pclk_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_l14_pipe_clk;
+  assign spd_1.vip_port_if.pipe5_if.pipe_reset_n_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_p1_lane_rst_n;
+  assign spd_1.vip_port_if.pipe5_if.m2p_message_bus_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_messagebus_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_rate_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_pclk_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.power_down_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_powerdown_o;
+  assign spd_1.vip_port_if.pipe5_if.rate_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_standby_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxstandby_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_width_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxwidth_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_6[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdata_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_6[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_6[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdata_o[8]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_6[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_sync_header_6 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdata_o[29]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_valid_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdatavalid_o;
+  assign spd_1.vip_port_if.pipe5_if.txdetectrx_loopback_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txdetectrx_loopback_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_elec_idle_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txelecidle_o;
+  assign spd_1.vip_port_if.pipe5_if.width_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_width_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_eidetect_disable_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxelecidle_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_commonmode_disable_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_txcmnmode_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_termination_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_rxtermination_o;
+  assign spd_1.vip_port_if.pipe5_if.sris_enable_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_srisenable_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_change_ack_6 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch14_ch14_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_messagebus_i = spd_1.vip_port_if.pipe5_if.p2m_message_bus_6;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_phystatus_i = spd_1.vip_port_if.pipe5_if.phy_status_6;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxdata_i = spd_1.vip_port_if.pipe5_if.rx_data_6[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxelecidle_i = spd_1.vip_port_if.pipe5_if.rx_elec_idle_6;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxstandbystatus_i = spd_1.vip_port_if.pipe5_if.rx_standby_status_6;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxstatus_i = spd_1.vip_port_if.pipe5_if.rx_status_6;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_rxvalid_i = spd_1.vip_port_if.pipe5_if.rx_valid_6;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch14_ch14_pclkchangeok_i = spd_1.vip_port_if.pipe5_if.pclk_change_ok_6;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx14_clk_i = spd_1.vip_port_if.pipe5_if.rxclk_6;
+
+  // Global lane 15 -> SVT port 1 lane 7
+  assign spd_1.vip_port_if.pipe5_if.pclk_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_l15_pipe_clk;
+  assign spd_1.vip_port_if.pipe5_if.pipe_reset_n_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_p1_lane_rst_n;
+  assign spd_1.vip_port_if.pipe5_if.m2p_message_bus_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_messagebus_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_rate_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_pclk_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.power_down_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_powerdown_o;
+  assign spd_1.vip_port_if.pipe5_if.rate_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rate_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_standby_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxstandby_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_width_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxwidth_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_7[39:0] = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdata_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_7[`SVT_PCIE_PIPE_DATA_WIDTH-1:40] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_7[3:0] = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdata_o[38], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdata_o[28], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdata_o[18], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdata_o[8]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_k_7[`SVT_PCIE_PIPE_DATAK_WIDTH-1:4] = '0;
+  assign spd_1.vip_port_if.pipe5_if.tx_sync_header_7 = {intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdata_o[39], intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdata_o[29]};
+  assign spd_1.vip_port_if.pipe5_if.tx_data_valid_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdatavalid_o;
+  assign spd_1.vip_port_if.pipe5_if.txdetectrx_loopback_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txdetectrx_loopback_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_elec_idle_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txelecidle_o;
+  assign spd_1.vip_port_if.pipe5_if.width_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_width_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_eidetect_disable_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxelecidle_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.tx_commonmode_disable_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_txcmnmode_disable_o;
+  assign spd_1.vip_port_if.pipe5_if.rx_termination_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_rxtermination_o;
+  assign spd_1.vip_port_if.pipe5_if.sris_enable_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_srisenable_o;
+  assign spd_1.vip_port_if.pipe5_if.pclk_change_ack_7 = intel_pcie_rtile_mcdma_0_fastp_pcie_mac_phy_ch15_ch15_pclkchangeack_o;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_messagebus_i = spd_1.vip_port_if.pipe5_if.p2m_message_bus_7;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_phystatus_i = spd_1.vip_port_if.pipe5_if.phy_status_7;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxdata_i = spd_1.vip_port_if.pipe5_if.rx_data_7[39:0];
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxelecidle_i = spd_1.vip_port_if.pipe5_if.rx_elec_idle_7;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxstandbystatus_i = spd_1.vip_port_if.pipe5_if.rx_standby_status_7;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxstatus_i = spd_1.vip_port_if.pipe5_if.rx_status_7;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_rxvalid_i = spd_1.vip_port_if.pipe5_if.rx_valid_7;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_ch15_ch15_pclkchangeok_i = spd_1.vip_port_if.pipe5_if.pclk_change_ok_7;
+  assign intel_pcie_rtile_mcdma_0_fastp_pcie_phy_mac_rx15_clk_i = spd_1.vip_port_if.pipe5_if.rxclk_7;
+
+endmodule

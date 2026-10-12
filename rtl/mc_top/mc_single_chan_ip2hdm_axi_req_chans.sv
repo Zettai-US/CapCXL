@@ -147,69 +147,31 @@ assign hdm2ip_aximm_wready  = cxlmem_ready_delay1_ipclk; //cxlmem_ready_ipclk;
 // ================================================================================================
 /* Forward the AXI4 request channels to the cdc_reqFifo with with *NO* staging
  */
-always_comb
-begin
+// Address selection is independent of ready; only read/write authorize a
+// FIFO insertion. Avoid a second zero-data mux controlled by global readiness.
+logic [ddr_mc_top_common_pkg::MCTOP_MC_AXI_WAC_ADDR_BW-1:0] selected_address;
+assign selected_address = ip2hdm_aximm_awvalid ? ip2hdm_aximm_awaddr : ip2hdm_aximm_araddr;
+always_comb begin
     o_ip2reqfifo_new_req_ipclk = '0;
-    // Only WRITE consumes this payload. Keep admission/VALID control out of
-    // the 512-bit data path into the request FIFO's existing input register.
+    o_ip2reqfifo_new_req_ipclk.write = cxlmem_ready_delay1_ipclk && ip2hdm_aximm_awvalid;
+    o_ip2reqfifo_new_req_ipclk.read = cxlmem_ready_delay1_ipclk && !ip2hdm_aximm_awvalid && ip2hdm_aximm_arvalid;
     o_ip2reqfifo_new_req_ipclk.writedata = ip2hdm_aximm_wdata;
-
-    if( cxlmem_ready_delay1_ipclk  // the memory controller is ready for new requests
-      & ip2hdm_aximm_awvalid       // write request in (awwready tied to cxlmem_ready
-      )
-	begin
-      o_ip2reqfifo_new_req_ipclk.write         = 1'b1;
-      o_ip2reqfifo_new_req_ipclk.partial_write = ~( ip2hdm_aximm_wstrb == '1 );
-      o_ip2reqfifo_new_req_ipclk.read          = 1'b0;
-      o_ip2reqfifo_new_req_ipclk.wr_id         = {1'b1, ip2hdm_aximm_awid};  // 12 bits. wr_id_in[8]=1 to uniquify rmw_wr_id_mclk for use as ARID for read during
-      o_ip2reqfifo_new_req_ipclk.rd_id         =  '0;
-      o_ip2reqfifo_new_req_ipclk.req_mdata     =  '0;
-      o_ip2reqfifo_new_req_ipclk.write_ras_sbe = 1'b0;
-      o_ip2reqfifo_new_req_ipclk.write_ras_dbe = 1'b0;
-      o_ip2reqfifo_new_req_ipclk.write_poison  = ip2hdm_aximm_wuser;
-      o_ip2reqfifo_new_req_ipclk.byteenable    = ip2hdm_aximm_wstrb;
-
-
-      `ifdef INTEL_ONLY_CXLIPDEV  // This mode is not intended for customer use and may result in unexpected behaviour if set.
-         o_ip2reqfifo_new_req_ipclk.address = ip2hdm_aximm_awaddr[(ddr_mc_top_common_pkg::MCTOP_CXLIP_FULL_ADDR_MSB):(ddr_mc_top_common_pkg::MCTOP_CXLIP_FULL_ADDR_LSB)];  // address aliasing needed for multi-slice & emif
+    o_ip2reqfifo_new_req_ipclk.partial_write = ip2hdm_aximm_awvalid && !(ip2hdm_aximm_wstrb == '1);
+    o_ip2reqfifo_new_req_ipclk.wr_id = {1'b1, ip2hdm_aximm_awid};
+    o_ip2reqfifo_new_req_ipclk.rd_id = {1'b0, ip2hdm_aximm_arid};
+    o_ip2reqfifo_new_req_ipclk.write_poison = ip2hdm_aximm_awvalid && ip2hdm_aximm_wuser;
+    o_ip2reqfifo_new_req_ipclk.byteenable = ip2hdm_aximm_wstrb;
+    `ifdef INTEL_ONLY_CXLIPDEV
+      o_ip2reqfifo_new_req_ipclk.address = selected_address[MCTOP_CXLIP_FULL_ADDR_MSB:MCTOP_CXLIP_FULL_ADDR_LSB];
+    `else
+      `ifdef ENABLE_1_SLICE
+        o_ip2reqfifo_new_req_ipclk.address = selected_address[MCTOP_CXLIP_CHAN_ADDR_MSB:MCTOP_CXLIP_CHAN_ADDR_LSB];
+      `elsif ENABLE_4_SLICE
+        o_ip2reqfifo_new_req_ipclk.address = {2'b00, selected_address[MCTOP_CXLIP_CHAN_ADDR_MSB:MCTOP_CXLIP_CHAN_ADDR_LSB]};
       `else
-        `ifdef ENABLE_1_SLICE
-           o_ip2reqfifo_new_req_ipclk.address = ip2hdm_aximm_awaddr[(ddr_mc_top_common_pkg::MCTOP_CXLIP_CHAN_ADDR_MSB):(ddr_mc_top_common_pkg::MCTOP_CXLIP_CHAN_ADDR_LSB)];
-        `elsif ENABLE_4_SLICE
-           o_ip2reqfifo_new_req_ipclk.address = {2'b00, ip2hdm_aximm_awaddr[(ddr_mc_top_common_pkg::MCTOP_CXLIP_CHAN_ADDR_MSB):(ddr_mc_top_common_pkg::MCTOP_CXLIP_CHAN_ADDR_LSB)]};
-        `else
-           o_ip2reqfifo_new_req_ipclk.address = {1'b0, ip2hdm_aximm_awaddr[(ddr_mc_top_common_pkg::MCTOP_CXLIP_CHAN_ADDR_MSB):(ddr_mc_top_common_pkg::MCTOP_CXLIP_CHAN_ADDR_LSB)]};
-        `endif
+        o_ip2reqfifo_new_req_ipclk.address = {1'b0, selected_address[MCTOP_CXLIP_CHAN_ADDR_MSB:MCTOP_CXLIP_CHAN_ADDR_LSB]};
       `endif
-	end
-	else if( cxlmem_ready_delay1_ipclk  // the memory controller is ready for new requests
-	       & ip2hdm_aximm_arvalid       // read request in (arwready tied to cxlmem_ready
-           )
-	begin          
-      o_ip2reqfifo_new_req_ipclk.write         = 1'b0;
-      o_ip2reqfifo_new_req_ipclk.partial_write =  '0;
-      o_ip2reqfifo_new_req_ipclk.read          = 1'b1;
-      o_ip2reqfifo_new_req_ipclk.wr_id         =  '0;
-      o_ip2reqfifo_new_req_ipclk.rd_id         = {1'b0, ip2hdm_aximm_arid};
-      o_ip2reqfifo_new_req_ipclk.req_mdata     =  '0;
-      o_ip2reqfifo_new_req_ipclk.write_ras_sbe = 1'b0;
-      o_ip2reqfifo_new_req_ipclk.write_ras_dbe = 1'b0;
-      o_ip2reqfifo_new_req_ipclk.write_poison  = 1'b0;
-      o_ip2reqfifo_new_req_ipclk.byteenable    =  '0;
-
-          
-      `ifdef INTEL_ONLY_CXLIPDEV  // This mode is not intended for customer use and may result in unexpected behaviour if set.
-         o_ip2reqfifo_new_req_ipclk.address = ip2hdm_aximm_araddr[(ddr_mc_top_common_pkg::MCTOP_CXLIP_FULL_ADDR_MSB):(ddr_mc_top_common_pkg::MCTOP_CXLIP_FULL_ADDR_LSB)];  // address aliasing needed for multi-slice & emif
-      `else
-        `ifdef ENABLE_1_SLICE
-           o_ip2reqfifo_new_req_ipclk.address = ip2hdm_aximm_araddr[(ddr_mc_top_common_pkg::MCTOP_CXLIP_CHAN_ADDR_MSB):(ddr_mc_top_common_pkg::MCTOP_CXLIP_CHAN_ADDR_LSB)];
-        `elsif ENABLE_4_SLICE
-           o_ip2reqfifo_new_req_ipclk.address = {2'b00, ip2hdm_aximm_araddr[(ddr_mc_top_common_pkg::MCTOP_CXLIP_CHAN_ADDR_MSB):(ddr_mc_top_common_pkg::MCTOP_CXLIP_CHAN_ADDR_LSB)]};
-        `else
-           o_ip2reqfifo_new_req_ipclk.address = {1'b0, ip2hdm_aximm_araddr[(ddr_mc_top_common_pkg::MCTOP_CXLIP_CHAN_ADDR_MSB):(ddr_mc_top_common_pkg::MCTOP_CXLIP_CHAN_ADDR_LSB)]};
-        `endif
-      `endif
-	end  
+    `endif
 end
 
 // ================================================================================================

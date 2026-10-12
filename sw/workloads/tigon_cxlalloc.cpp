@@ -1,0 +1,75 @@
+/* Single-process Tigon adapter to the already validated Kaustav allocator.
+ * Object capabilities are checked at SCC data-copy boundaries, not on every
+ * C++ dereference. Cross-host persistence and original Rust allocator costs
+ * are outside this experiment. */
+#include "cxlalloc.h"
+#include <shm_alloc.h>
+#include <shm_cap.h>
+#include <atomic>
+#include <map>
+#include <mutex>
+#include <cstring>
+#include <cstdio>
+#include <cstdlib>
+#include <cassert>
+#include <shared_mutex>
+#include <x86intrin.h>
+struct Obj {uint64_t id;size_t size;shm_cap_t cap;};
+static shm_region_t *region;
+static std::once_flag once;
+static std::map<uintptr_t,Obj> objects;
+static std::shared_timed_mutex mutex;
+static void *roots[64];
+static bool checking;
+static std::atomic<uint64_t> read_calls{0},write_calls{0},read_bytes{0},write_bytes{0};
+static void insist(bool b){if(!b){std::fputs("CAPCXL_TIGON_CHECK_FAILED\n",stderr);abort();}}
+struct ThreadStats {uint64_t reads=0,writes=0,rbytes=0,wbytes=0;~ThreadStats(){read_calls+=reads;write_calls+=writes;read_bytes+=rbytes;write_bytes+=wbytes;}};
+static thread_local ThreadStats stats;
+static void report(){std::fprintf(stderr,"CAPCXL_TIGON {\"app_check\":%d,\"scc_reads\":%lu,\"scc_writes\":%lu,\"read_bytes\":%lu,\"write_bytes\":%lu,\"objects\":%zu}\n",checking,read_calls.load(),write_calls.load(),read_bytes.load(),write_bytes.load(),objects.size());}
+extern "C" {
+void cxlalloc_init_backend(const char *b){insist(!strcmp(b,"mmap")||!strcmp(b,"shm"));}
+void cxlalloc_set_log(const char*){}
+void cxlalloc_init(const char*,size_t size,uint8_t,uint8_t,uint8_t pid,uint8_t hosts){
+ insist(pid==0 && hosts==1);
+ std::call_once(once,[&]{
+  const char *b=getenv("CAPCXL_BACKEND"),*c=getenv("CAPCXL_APP_CHECK");insist(b&&c&&(!strcmp(b,"dax")||!strcmp(b,"dram"))&&(!strcmp(c,"0")||!strcmp(c,"1")));checking=c[0]=='1';
+  bool dax=!strcmp(b,"dax");shm_region_open_opts_t opts{};opts.backend=dax?SHM_BACKEND_DAX:SHM_BACKEND_POSIX;opts.flags=SHM_OPEN_CREATE;opts.dir_capacity=1048576;opts.mode=0600;
+  insist(shm_region_open(dax?"/dev/dax0.0":"/capcxl-tigon-suite",size,&opts,&region)==0);
+  fprintf(stderr,"CAPCXL_TIGON_MAPPING backend=%s bytes=%zu base=%p\n",b,size,shm_region_base(region));atexit(report);
+ });
+}
+bool cxlalloc_is_clean(void){return true;}
+void cxlalloc_init_thread(size_t){}
+void *cxlalloc_malloc(size_t size){
+ insist(region && size);uint64_t id;shm_off_t off;
+ insist(shm_alloc(region,size,nullptr,42,SHM_PERM_DEFAULT,0,&id,&off)==0);
+ auto cap=shm_cap_derive(region,off,42,SHM_PERM_DEFAULT,SHM_PERM_READ|SHM_PERM_WRITE);
+ void *p=shm_cap_deref(region,cap,SHM_PERM_WRITE);insist(p);
+ std::unique_lock<std::shared_timed_mutex> g(mutex);objects[(uintptr_t)p]=Obj{id,size,cap};return p;
+}
+void cxlalloc_link(void*){}
+void cxlalloc_unlink(void*){}
+void cxlalloc_free(void *p){if(!p)return;std::unique_lock<std::shared_timed_mutex> g(mutex);auto i=objects.find((uintptr_t)p);insist(i!=objects.end());insist(!shm_free(region,i->second.id,42,SHM_PERM_DEFAULT));objects.erase(i);}
+void *cxlalloc_realloc(void *p,size_t size){if(!p)return cxlalloc_malloc(size);size_t old;{std::shared_lock<std::shared_timed_mutex> g(mutex);auto i=objects.find((uintptr_t)p);insist(i!=objects.end());old=i->second.size;}void*q=cxlalloc_malloc(size);memcpy(q,p,old<size?old:size);cxlalloc_free(p);return q;}
+void *cxlalloc_memalign(size_t size,size_t align){void*p=cxlalloc_malloc(size);insist((uintptr_t)p%align==0);return p;}
+void *cxlalloc_get_root(size_t i){insist(i<64);std::shared_lock<std::shared_timed_mutex> g(mutex);return roots[i];}
+void cxlalloc_set_root(size_t i,void*p){insist(i<64);std::unique_lock<std::shared_timed_mutex> g(mutex);roots[i]=p;}
+void cxlalloc_close(void){if(region){shm_region_close(region,false);region=nullptr;}}
+bool cxlalloc_pointer_to_offset(const void*p,uint64_t*off){uintptr_t base=(uintptr_t)shm_region_base(region),addr=(uintptr_t)p;if(addr<base || addr-base>=1UL<<30)return false;*off=addr-base;return true;}
+void *cxlalloc_offset_to_pointer(uint64_t off){insist(off<(1UL<<30));return (char*)shm_region_base(region)+off;}
+void capcxl_tigon_check(const void *p,size_t bytes,unsigned perms){
+ if(perms==1){stats.reads++;stats.rbytes+=bytes;}else{stats.writes++;stats.wbytes+=bytes;}
+ if(!checking)return;
+ uintptr_t addr=(uintptr_t)p;std::shared_lock<std::shared_timed_mutex> g(mutex);auto i=objects.upper_bound(addr);insist(i!=objects.begin());--i;
+ insist(addr-i->first<=i->second.size && bytes<=i->second.size-(addr-i->first));
+ insist(shm_cap_deref(region,i->second.cap,perms)==(void*)i->first);
+}
+void* capcxl_tigon_memcpy(void *dst,const void *src,size_t bytes){
+ uintptr_t base=region?(uintptr_t)shm_region_base(region):0;
+ auto inside=[&](const void*p){return region && (uintptr_t)p>=base && (uintptr_t)p-base<(1UL<<30);};
+ if(inside(src))capcxl_tigon_check(src,bytes,1);
+ if(inside(dst))capcxl_tigon_check(dst,bytes,2);
+ return std::memcpy(dst,src,bytes);
+}
+
+}

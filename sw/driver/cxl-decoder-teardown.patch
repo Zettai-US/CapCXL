@@ -1,0 +1,43 @@
+--- a/core/hdm.c
++++ b/core/hdm.c
+@@ -996,7 +996,7 @@
+ 	if ((cxld->flags & CXL_DECODER_F_ENABLE) == 0)
+ 		return;
+ 
+-	if (test_bit(CXL_DECODER_F_LOCK, &cxld->flags))
++	if (cxld->flags & CXL_DECODER_F_LOCK)
+ 		return;
+ 
+ 	if (port->commit_end == id)
+--- a/core/region.c
++++ b/core/region.c
+@@ -281,7 +281,9 @@
+ 		}
+ 
+ endpoint_reset:
+-		cxled->cxld.reset(&cxled->cxld);
++		/* Fixed DVSEC decoders have no hardware reset operation. */
++		if (cxled->cxld.reset)
++			cxled->cxld.reset(&cxled->cxld);
+ 		set_bit(CXL_REGION_F_NEEDS_RESET, &cxlr->flags);
+ 	}
+ 
+@@ -338,7 +340,8 @@
+ 					cxld->reset(cxld);
+ 			}
+ 
+-			cxled->cxld.reset(&cxled->cxld);
++			if (cxled->cxld.reset)
++				cxled->cxld.reset(&cxled->cxld);
+ 			goto err;
+ 		}
+ 	}
+@@ -1083,7 +1086,7 @@
+ static void cxl_region_set_lock(struct cxl_region *cxlr,
+ 				struct cxl_decoder *cxld)
+ {
+-	if (!test_bit(CXL_DECODER_F_LOCK, &cxld->flags))
++	if (!(cxld->flags & CXL_DECODER_F_LOCK))
+ 		return;
+ 
+ 	set_bit(CXL_REGION_F_LOCK, &cxlr->flags);

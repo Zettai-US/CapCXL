@@ -241,16 +241,97 @@ module capcxl_access_control
   //--------------------------------------------------------------------------
   // Allows management software to program the SAT table.
   //--------------------------------------------------------------------------
-  logic [SAT_TABLE_DEPTH-1:0] cfg_write_select_q;
-  // Local copies avoid broadcasting one field/data register across all 256
-  // entries. The one-hot write select qualifies these unreset payload stages.
-  (* DONT_MERGE = "TRUE" *) logic [1:0] cfg_write_field_q [SAT_BANK_COUNT];
-  (* DONT_MERGE = "TRUE" *) logic [63:0] cfg_writedata_q [SAT_BANK_COUNT];
-
+  // Decode fields before the register, with separate local enables for the
+  // base/size payload and cached limit. An entry-wide select otherwise drives
+  // all 228 payload bits and a second field decoder on the critical route.
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF; -name MAX_FANOUT 32; -name DONT_MERGE_REGISTER ON" *)
+  logic [SAT_TABLE_DEPTH-1:0] cfg_meta_we_q, cfg_base_we_q, cfg_size_we_q;
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF; -name MAX_FANOUT 32; -name DONT_MERGE_REGISTER ON" *)
+  logic [SAT_TABLE_DEPTH-1:0] cfg_limit_base_we_q, cfg_limit_size_we_q;
   assign cfg_waitrequest = 1'b0;
 
   localparam int CFG_READ_BANK_SIZE = 4;
   localparam int CFG_READ_BANK_COUNT = SAT_TABLE_DEPTH / CFG_READ_BANK_SIZE;
+  localparam int CFG_GROUP_COUNT = 4;
+  localparam int CFG_BANKS_PER_GROUP = CFG_READ_BANK_COUNT / CFG_GROUP_COUNT;
+  // Distribute the board CSR request through two registered tiers. Each
+  // four-entry bank sees its own address/data copy. Read and write commands
+  // take exactly the same two cycles, preserving read-before-write ordering.
+  // There is still one accepted command per cycle and no payload reset.
+  (* altera_attribute = "-name DONT_MERGE_REGISTER ON; -name ALLOW_REGISTER_RETIMING OFF" *)
+  logic [15:0] cfg_local_address [CFG_READ_BANK_COUNT];
+  (* altera_attribute = "-name DONT_MERGE_REGISTER ON; -name ALLOW_REGISTER_RETIMING OFF" *)
+  logic [63:0] cfg_local_data [CFG_READ_BANK_COUNT];
+  logic [CFG_READ_BANK_COUNT-1:0] cfg_local_read, cfg_local_write;
+  logic [CFG_READ_BANK_COUNT-1:0] cfg_enable_reset_n, cfg_valid_reset_n;
+  (* altera_attribute = "-name DONT_MERGE_REGISTER ON" *)
+  logic [63:0] cfg_writedata_q [CFG_READ_BANK_COUNT];
+
+  if (PIPELINE_CFG_READ) begin : g_cfg_distribution
+    (* altera_attribute = "-name DONT_MERGE_REGISTER ON; -name ALLOW_REGISTER_RETIMING OFF" *)
+    logic [15:0] address_q [CFG_GROUP_COUNT];
+    (* altera_attribute = "-name DONT_MERGE_REGISTER ON; -name ALLOW_REGISTER_RETIMING OFF" *)
+    logic [63:0] data_q [CFG_GROUP_COUNT];
+    (* altera_attribute = "-name DONT_MERGE_REGISTER ON; -name ALLOW_REGISTER_RETIMING OFF" *)
+    logic [CFG_GROUP_COUNT-1:0] read_q, write_q;
+    (* altera_attribute = "-name PRESERVE_REGISTER ON; -name DONT_MERGE_REGISTER ON" *)
+    logic [CFG_GROUP_COUNT-1:0] group_reset_n;
+    (* altera_attribute = "-name PRESERVE_REGISTER ON; -name DONT_MERGE_REGISTER ON" *)
+    logic [CFG_READ_BANK_COUNT-1:0] bank_reset_n;
+    always_ff @(posedge clk) begin
+      for (int group_index = 0; group_index < CFG_GROUP_COUNT; group_index++) begin
+        address_q[group_index] <= cfg_address;
+        data_q[group_index] <= cfg_writedata;
+      end
+      for (int bank = 0; bank < CFG_READ_BANK_COUNT; bank++) begin
+        cfg_local_address[bank] <= address_q[bank/CFG_BANKS_PER_GROUP];
+        cfg_local_data[bank] <= data_q[bank/CFG_BANKS_PER_GROUP];
+      end
+    end
+    always_ff @(posedge clk or negedge rst_n) begin
+      if (!rst_n) begin
+        read_q <= '0;
+        write_q <= '0;
+        group_reset_n <= '0;
+      end else begin
+        read_q <= {CFG_GROUP_COUNT{cfg_read}};
+        write_q <= {CFG_GROUP_COUNT{cfg_write}};
+        group_reset_n <= '1;
+      end
+    end
+    for (genvar bank = 0; bank < CFG_READ_BANK_COUNT; bank++) begin : g_bank
+      wire group_run_n = group_reset_n[bank/CFG_BANKS_PER_GROUP];
+      always_ff @(posedge clk or negedge group_run_n) begin
+        if (!group_run_n) begin
+          bank_reset_n[bank] <= 1'b0;
+          cfg_local_read[bank] <= 1'b0;
+          cfg_local_write[bank] <= 1'b0;
+        end else begin
+          bank_reset_n[bank] <= 1'b1;
+          cfg_local_read[bank] <= read_q[bank/CFG_BANKS_PER_GROUP];
+          cfg_local_write[bank] <= write_q[bank/CFG_BANKS_PER_GROUP];
+        end
+      end
+    end
+    // Local enables release before the first distributed command reaches
+    // them, including a command accepted on the first post-reset clock.
+    assign cfg_enable_reset_n = bank_reset_n;
+    assign cfg_valid_reset_n = bank_reset_n;
+  end else begin : g_cfg_direct
+    (* altera_attribute = "-name PRESERVE_REGISTER ON; -name DONT_MERGE_REGISTER ON" *)
+    logic [CFG_READ_BANK_COUNT-1:0] bank_reset_n;
+    always_ff @(posedge clk or negedge rst_n)
+      if (!rst_n) bank_reset_n <= '0;
+      else bank_reset_n <= '1;
+    for (genvar bank = 0; bank < CFG_READ_BANK_COUNT; bank++) begin : g_bank
+      assign cfg_local_address[bank] = cfg_address;
+      assign cfg_local_data[bank] = cfg_writedata;
+      assign cfg_local_read[bank] = cfg_read;
+      assign cfg_local_write[bank] = cfg_write;
+    end
+    assign cfg_enable_reset_n = {CFG_READ_BANK_COUNT{rst_n}};
+    assign cfg_valid_reset_n = bank_reset_n;
+  end
   // Config reads: snapshot four-entry local banks at acceptance, then combine
   // the bank results. One-hot decode avoids a device-wide 256:1 payload mux.
   // Both stages accept one read per cycle; readdatavalid follows the extra
@@ -264,11 +345,16 @@ module capcxl_access_control
   logic [63:0] cfg_read_bank_d [CFG_READ_BANK_COUNT];
   logic [63:0] cfg_read_bank_q [CFG_READ_BANK_COUNT];
   logic [CFG_READ_BANK_COUNT-1:0] cfg_read_bank_select_d, cfg_read_bank_select_q;
-  localparam int CFG_READ_GROUP_SIZE = 8;
+  localparam int CFG_READ_GROUP_SIZE = 4;
   localparam int CFG_READ_GROUP_COUNT = CFG_READ_BANK_COUNT / CFG_READ_GROUP_SIZE;
   logic [63:0] cfg_read_group_d [CFG_READ_GROUP_COUNT];
   logic [63:0] cfg_read_group_q [CFG_READ_GROUP_COUNT];
   logic cfg_read_group_valid_q;
+  localparam int CFG_READ_ROOT_SIZE = 4;
+  localparam int CFG_READ_ROOT_COUNT = CFG_READ_GROUP_COUNT / CFG_READ_ROOT_SIZE;
+  logic [63:0] cfg_read_root_d [CFG_READ_ROOT_COUNT];
+  logic [63:0] cfg_read_root_q [CFG_READ_ROOT_COUNT];
+  logic cfg_read_root_valid_q;
   logic [63:0] cfg_read_result;
   logic [63:0] cfg_readdata_q;
   logic cfg_read_bank_valid_q;
@@ -279,15 +365,15 @@ module capcxl_access_control
       // alongside the first payload snapshot. Keep the wide bank address
       // decode out of the first-stage data mux without moving the snapshot.
       cfg_read_select[i] = PIPELINE_CFG_READ ?
-        cfg_address[6:5] == 2'(i % CFG_READ_BANK_SIZE) :
-        cfg_address[15:5] == (11'h080 + 11'(i));
-      cfg_read_meta_select[i] = cfg_read_select[i] && cfg_address[4:3] == 2'd0;
-      cfg_read_base_select[i] = cfg_read_select[i] && cfg_address[4:3] == 2'd1;
-      cfg_read_size_select[i] = cfg_read_select[i] && cfg_address[4:3] == 2'd2;
+        cfg_local_address[i/CFG_READ_BANK_SIZE][6:5] == 2'(i % CFG_READ_BANK_SIZE) :
+        cfg_local_address[i/CFG_READ_BANK_SIZE][15:5] == (11'h080 + 11'(i));
+      cfg_read_meta_select[i] = cfg_read_select[i] && cfg_local_address[i/CFG_READ_BANK_SIZE][4:3] == 2'd0;
+      cfg_read_base_select[i] = cfg_read_select[i] && cfg_local_address[i/CFG_READ_BANK_SIZE][4:3] == 2'd1;
+      cfg_read_size_select[i] = cfg_read_select[i] && cfg_local_address[i/CFG_READ_BANK_SIZE][4:3] == 2'd2;
     end
 
     for (int bank = 0; bank < CFG_READ_BANK_COUNT; bank++) begin
-      cfg_read_bank_select_d[bank] = cfg_address[15:7] == (9'h020 + 9'(bank));
+      cfg_read_bank_select_d[bank] = cfg_local_address[bank][15:7] == (9'h020 + 9'(bank));
       cfg_read_bank_meta_d[bank] = '0;
       cfg_read_bank_base_d[bank] = '0;
       cfg_read_bank_size_d[bank] = '0;
@@ -319,10 +405,15 @@ module capcxl_access_control
         cfg_read_group_d[group_index] |= cfg_read_bank_q[group_index*CFG_READ_GROUP_SIZE+bank] &
           {64{cfg_read_bank_select_q[group_index*CFG_READ_GROUP_SIZE+bank]}};
     end
+    for (int root = 0; root < CFG_READ_ROOT_COUNT; root++) begin
+      cfg_read_root_d[root] = '0;
+      for (int group_index = 0; group_index < CFG_READ_ROOT_SIZE; group_index++)
+        cfg_read_root_d[root] |= cfg_read_group_q[root*CFG_READ_ROOT_SIZE+group_index];
+    end
     cfg_read_result = '0;
     if (PIPELINE_CFG_READ) begin
-      for (int group_index = 0; group_index < CFG_READ_GROUP_COUNT; group_index++)
-        cfg_read_result |= cfg_read_group_q[group_index];
+      for (int root = 0; root < CFG_READ_ROOT_COUNT; root++)
+        cfg_read_result |= cfg_read_root_q[root];
     end else begin
       for (int bank = 0; bank < CFG_READ_BANK_COUNT; bank++)
         cfg_read_result |= cfg_read_bank_q[bank];
@@ -337,6 +428,8 @@ module capcxl_access_control
       cfg_read_bank_q[bank] <= cfg_read_bank_d[bank];
     for (int group_index = 0; group_index < CFG_READ_GROUP_COUNT; group_index++)
       cfg_read_group_q[group_index] <= cfg_read_group_d[group_index];
+    for (int root = 0; root < CFG_READ_ROOT_COUNT; root++)
+      cfg_read_root_q[root] <= cfg_read_root_d[root];
     cfg_readdata_q <= cfg_read_result;
   end
 
@@ -349,44 +442,48 @@ module capcxl_access_control
       cfg_readdatavalid <= 1'b0;
       cfg_read_bank_valid_q <= 1'b0;
       cfg_read_group_valid_q <= 1'b0;
+      cfg_read_root_valid_q <= 1'b0;
     end else begin
-      cfg_read_bank_valid_q <= cfg_read;
+      cfg_read_bank_valid_q <= cfg_local_read[0];
       cfg_read_group_valid_q <= cfg_read_bank_valid_q;
-      cfg_readdatavalid <= PIPELINE_CFG_READ ? cfg_read_group_valid_q : cfg_read_bank_valid_q;
+      cfg_read_root_valid_q <= cfg_read_group_valid_q;
+      cfg_readdatavalid <= PIPELINE_CFG_READ ? cfg_read_root_valid_q : cfg_read_bank_valid_q;
     end
   end
 
-  // Decode the entry into a registered one-hot select before touching the SAT
-  // payload. This confines each payload write enable to one local select bit.
-  always_ff @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin
-      cfg_write_select_q <= '0;
-    end else begin
-      cfg_write_select_q <= '0;
-      if (cfg_write && cfg_address >= 16'h1000 &&
-          cfg_address < 16'h3000) begin
-        cfg_write_select_q[{~cfg_address[12], cfg_address[11:5]}] <= 1'b1;
+  // Entry enables and valid bits share a nearby four-entry reset leaf. No
+  // global release net drives the thousands of duplicated write-enable FFs.
+  for (genvar bank = 0; bank < CFG_READ_BANK_COUNT; bank++) begin : g_cfg_commit_bank
+    always_ff @(posedge clk) cfg_writedata_q[bank] <= cfg_local_data[bank];
+    for (genvar slot = 0; slot < CFG_READ_BANK_SIZE; slot++) begin : g_entry
+      localparam int ENTRY = bank*CFG_READ_BANK_SIZE + slot;
+      wire selected = cfg_local_write[bank] &&
+        cfg_local_address[bank][15:5] == (11'h080 + 11'(ENTRY));
+      always_ff @(posedge clk or negedge cfg_enable_reset_n[bank]) begin
+        if (!cfg_enable_reset_n[bank]) begin
+          cfg_meta_we_q[ENTRY] <= 1'b0;
+          cfg_base_we_q[ENTRY] <= 1'b0;
+          cfg_size_we_q[ENTRY] <= 1'b0;
+          cfg_limit_base_we_q[ENTRY] <= 1'b0;
+          cfg_limit_size_we_q[ENTRY] <= 1'b0;
+        end else begin
+          cfg_meta_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd0;
+          cfg_base_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd1;
+          cfg_size_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd2;
+          cfg_limit_base_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd1;
+          cfg_limit_size_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd2;
+        end
       end
     end
-  end
-
-  always_ff @(posedge clk) begin
-    for (int bank = 0; bank < SAT_BANK_COUNT; bank++) begin
-      cfg_write_field_q[bank] <= cfg_address[4:3];
-      cfg_writedata_q[bank] <= cfg_writedata;
-    end
-  end
-
-  // A cleared valid bitmap makes every entry fail closed after reset. The SAT
-  // payload does not need reset values because it is ignored while valid=0.
-  always_ff @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin
-      for (int i = 0; i < SAT_TABLE_DEPTH; i++)
-        sat_valid[i] <= 1'b0;
-    end else begin
-      for (int i = 0; i < SAT_TABLE_DEPTH; i++) begin
-        if (cfg_write_select_q[i] && cfg_write_field_q[i/SAT_BANK_SIZE] == 2'd0)
-          sat_valid[i] <= cfg_writedata_q[i/SAT_BANK_SIZE][28];
+    always_ff @(posedge clk or negedge cfg_valid_reset_n[bank]) begin
+      if (!cfg_valid_reset_n[bank]) begin
+        for (int slot = 0; slot < CFG_READ_BANK_SIZE; slot++)
+          sat_valid[bank*CFG_READ_BANK_SIZE+slot] <= 1'b0;
+      end else begin
+        for (int slot = 0; slot < CFG_READ_BANK_SIZE; slot++) begin
+          if (cfg_meta_we_q[bank*CFG_READ_BANK_SIZE+slot])
+            sat_valid[bank*CFG_READ_BANK_SIZE+slot] <= cfg_writedata_q[bank][28];
+        end
       end
     end
   end
@@ -396,26 +493,21 @@ module capcxl_access_control
   // the corresponding valid bit.
   always_ff @(posedge clk) begin
     for (int i = 0; i < SAT_TABLE_DEPTH; i++) begin
-      if (cfg_write_select_q[i]) begin
-        case (cfg_write_field_q[i/SAT_BANK_SIZE])
-          0: begin
-            sat_host_id[i]     <= cfg_writedata_q[i/SAT_BANK_SIZE][63:48];
-            sat_group_id[i]    <= cfg_writedata_q[i/SAT_BANK_SIZE][47:32];
-            sat_permissions[i] <= cfg_writedata_q[i/SAT_BANK_SIZE][31:29];
-          end
-          1: begin
-            sat_dcd_region_base[i] <= cfg_writedata_q[i/SAT_BANK_SIZE];
-            sat_dcd_region_limit[i] <=
-              {1'b0, cfg_writedata_q[i/SAT_BANK_SIZE]} + {1'b0, sat_dcd_region_size[i]};
-          end
-          2: begin
-            sat_dcd_region_size[i] <= cfg_writedata_q[i/SAT_BANK_SIZE];
-            sat_dcd_region_limit[i] <=
-              {1'b0, sat_dcd_region_base[i]} + {1'b0, cfg_writedata_q[i/SAT_BANK_SIZE]};
-          end
-          default: begin end
-        endcase
+      if (cfg_meta_we_q[i]) begin
+        sat_host_id[i]     <= cfg_writedata_q[i/CFG_READ_BANK_SIZE][63:48];
+        sat_group_id[i]    <= cfg_writedata_q[i/CFG_READ_BANK_SIZE][47:32];
+        sat_permissions[i] <= cfg_writedata_q[i/CFG_READ_BANK_SIZE][31:29];
       end
+      if (cfg_base_we_q[i])
+        sat_dcd_region_base[i] <= cfg_writedata_q[i/CFG_READ_BANK_SIZE];
+      if (cfg_size_we_q[i])
+        sat_dcd_region_size[i] <= cfg_writedata_q[i/CFG_READ_BANK_SIZE];
+      if (cfg_limit_base_we_q[i])
+        sat_dcd_region_limit[i] <=
+          {1'b0, cfg_writedata_q[i/CFG_READ_BANK_SIZE]} + {1'b0, sat_dcd_region_size[i]};
+      else if (cfg_limit_size_we_q[i])
+        sat_dcd_region_limit[i] <=
+          {1'b0, sat_dcd_region_base[i]} + {1'b0, cfg_writedata_q[i/CFG_READ_BANK_SIZE]};
     end
   end
 

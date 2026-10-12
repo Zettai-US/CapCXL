@@ -118,12 +118,15 @@ logic calbus_clk;   // emif_cal_0:calbus_clk -> [emif_fm_0:calbus_clk, emif_fm_1
            .mem_dq               (mem_dq[chanCount]        ), //   inout,    width = 64,                   .mem_dq
            .mem_dbi_n            (mem_dbi_n[chanCount]     ), //   inout,     width = 8,                   .mem_dbi_n
            .pll_ref_clk          (mem_refclk[chanCount]    ), //   input,     width = 1,        pll_ref_clk.clk
+           .pll_locked           (pll_locked[chanCount]    ),
            .local_reset_done     (local_reset_done[chanCount]  ), //  output, width = 1, local_reset_status.local_reset_done
            .local_cal_success    (local_cal_success[chanCount] ), //  output, width = 1,             status.local_cal_success
            .local_cal_fail       (local_cal_fail[chanCount]    ), //  output, width = 1,                   .local_cal_fail
            .emif_usr_reset_n     (emif_usr_reset_n[chanCount]  ), //  output, width = 1,   emif_usr_reset_n.reset_n
            .emif_usr_clk         (emif_usr_clk[chanCount]      ), //  output, width = 1,       emif_usr_clk.clk
-           .amm_address_0        (emif_amm_address[chanCount] ),
+           // The fitted 16 GiB DIMM has a 28-bit cacheline address.
+           // Retain the 26-bit MC aperture; select its low 4 GiB explicitly.
+           .amm_address_0        ({2'b00, emif_amm_address[chanCount]}),
            .amm_read_0           (emif_amm_read[chanCount]          ), //   input,  width = 1,   .read
            .amm_write_0          (emif_amm_write[chanCount]         ), //   input,  width = 1,   .write
            .amm_writedata_0      (emif_amm_writedata[chanCount]     ), //   input,  width = 512, .writedata
@@ -142,8 +145,7 @@ logic calbus_clk;   // emif_cal_0:calbus_clk -> [emif_fm_0:calbus_clk, emif_fm_1
            .calbus_clk           (calbus_clk)                       //   input,     width = 1,   emif_calbus_clk.clk
         );
 
-        // IA-780i generated emif_ddr4 does not expose a top-level pll_locked port.
-        assign pll_locked[chanCount] = local_reset_done[chanCount];
+        // Export the actual EMIF PLL lock; reset completion is not a proxy.
   end
   endgenerate
 
@@ -364,6 +366,12 @@ end
 else begin : GEN_CAL_TWO_MEM_CHANNELS
         emif_cal_two_ch  emif_cal_two_ch_inst 
         (
+            // Match the vendor example's first-channel user clock/reset.
+            // Despite its name, the exported reset port has active-high role
+            // "reset"; its generated wrapper inverts it for the internal
+            // active-low calibration bridge and drives JTAG reset directly.
+            .cal_debug_clk_clk      (emif_usr_clk[0]),
+            .cal_debug_reset_n_reset(~emif_usr_reset_n[0]),
             .calbus_clk             (calbus_clk              ),  //  output,     width = 1, emif_calbus_clk.clk
 
             .calbus_read_0          (calbus_read[0]          ),  //  output,     width = 1,   emif_calbus_0.calbus_read

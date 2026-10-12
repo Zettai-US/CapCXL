@@ -2,6 +2,7 @@
 		.local_reset_req      (_connected_to_local_reset_req_),      //   input,     width = 1,    local_reset_req.local_reset_req
 		.local_reset_done     (_connected_to_local_reset_done_),     //  output,     width = 1, local_reset_status.local_reset_done
 		.pll_ref_clk          (_connected_to_pll_ref_clk_),          //   input,     width = 1,        pll_ref_clk.clk
+		.pll_locked           (_connected_to_pll_locked_),           //  output,     width = 1,         pll_locked.pll_locked
 		.oct_rzqin            (_connected_to_oct_rzqin_),            //   input,     width = 1,                oct.oct_rzqin
 		.mem_ck               (_connected_to_mem_ck_),               //  output,     width = 1,                mem.mem_ck
 		.mem_ck_n             (_connected_to_mem_ck_n_),             //  output,     width = 1,                   .mem_ck_n
@@ -26,7 +27,7 @@
 		.amm_ready_0          (_connected_to_amm_ready_0_),          //  output,     width = 1,         ctrl_amm_0.waitrequest_n
 		.amm_read_0           (_connected_to_amm_read_0_),           //   input,     width = 1,                   .read
 		.amm_write_0          (_connected_to_amm_write_0_),          //   input,     width = 1,                   .write
-		.amm_address_0        (_connected_to_amm_address_0_),        //   input,    width = 26,                   .address
+		.amm_address_0        (_connected_to_amm_address_0_),        //   input,    width = 28,                   .address
 		.amm_readdata_0       (_connected_to_amm_readdata_0_),       //  output,   width = 512,                   .readdata
 		.amm_writedata_0      (_connected_to_amm_writedata_0_),      //   input,   width = 512,                   .writedata
 		.amm_burstcount_0     (_connected_to_amm_burstcount_0_),     //   input,     width = 7,                   .burstcount

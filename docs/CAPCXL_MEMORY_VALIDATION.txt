@@ -1,0 +1,130 @@
+CapCXL hardware memory validation — 2026-10-09
+
+RESULT: FULL MEMORY FUNCTIONALITY NOT VALIDATED / NOT READY.
+PF0 control-register transactions work on the flashed image. Enabling the
+repository driver's memory mode fails before memdev creation. There is no
+usable CXL region or DAX device on which to run the requested DDR data tests.
+No CPU read or write was issued to an unverified CXL host-physical address.
+
+Hardware and software under test
+  Host: 6787p, kernel 6.18.0-rc5
+  PCI functions: 0000:3b:00.0 (120000 rev02), 0000:3b:00.1 (050210 rev01)
+  FPGA: IA-780I serial 9100125
+  Persistent image: capcxl_csrfix_agib023_450mhz.rbf
+  RBF SHA256: a66cc32799fdbc1779d932fd6abc81aecd9e1234c991712b093ad2c12f58d63d
+  Image source snapshot: build/sof-csrfix-20261009/seed6/board/
+  Driver: /home/victoryang00/cxl/drivers/cxl/cxl_type2_accel.ko on 6787p
+  Driver srcversion: 67286CC03FB8949CB265D91
+  Starting host boot ID: f253e60e-b372-4da1-bd15-a5f0e2a66011
+
+Executed tests
+  PASS: Both functions enumerate and bind in strict CSR-only mode.
+  FAIL: Rebinding PF1 with enable_memdev=1 returns ENODEV. Cache remains off,
+        and allow_uncommitted_hdm remains off. The failure occurs at
+        capcxl_require_rch(), before the driver's HDM commit routine.
+  PASS: Independent PF0 SAT control test covers all 128 entries reachable
+        through the current 4 KiB BAR window. Two distinct pattern passes
+        exercise each entry's metadata, 64-bit base and 64-bit size. All
+        entries are written before checking them, detecting index aliasing.
+        Original metadata/base/size values are restored and read back.
+        All valid bits remain zero throughout; no authority is granted.
+        1,540 reads and 1,152 writes, including identity/CEU status checks.
+  PASS: Independent PF0 HDM control test programs base 0x180000000000 and
+        size 0x100000000 (4 GiB) using 32-bit accesses. Readback returns
+        global control 0x2 and decoder control 0x1600, with exact base/size.
+        27 reads and 12 writes, including disabling/clearing afterward.
+  FAIL: HDM decommit does not clear COMMITTED. Writing zero to decoder
+        control at PF0 BAR0+0x151f20 returns 0x400. Global enable and range
+        were cleared, then a normal shutdown/cold power-up was used to
+        clear this sticky state. The control test records this behavior;
+        its PASS line is not a claim that decommit works.
+  PASS: During these tests, the boot ID remained unchanged, AER counters
+        did not change, and no new fatal CXL/PCIe, kernel panic or timeout
+        was observed. The earlier PF1 raw BAR access was not repeated.
+
+Blocked tests — none should be reported as passed
+  memdev / endpoint / region / DAX registration
+  DDR calibration and actual CXL.mem payload transfer
+  Single-cacheline and page read/write round trips
+  Address-alias, walking-bit, random-pattern and full-capacity sweeps
+  Cache-flushed readback, concurrent accesses and bandwidth/latency tests
+  SAT allow/deny/bounds/revocation enforcement on physical CXL.mem traffic
+  PF0 capability-authorized memory operations
+
+Confirmed blockers and relevant source findings
+
+1. RCH / VH topology mismatch in the repository kernel stack.
+   cxl_acpi is already loaded with rch_parent_uid=3. Its boot log confirms
+   that pci0000:3b (UID 2, with no CHBS) is aliased to the VH dport with UID 3.
+   add_host_bridge_dport() inserts the existing VH dport into the lookup
+   table as an alias; it does not create a distinct RCH dport. The CapCXL
+   driver calls cxl_pci_find_port() and insists on dport->rch being true.
+   Hence the log incorrectly suggests setting a parameter that is already
+   set. Both the model and its caller need to agree on the actual topology;
+   simply removing the check is not a validated topology fix.
+
+2. The driver's fixed HPA has no firmware CXL window.
+   CAPCXL_HPA_BASE is 0x180000000000 (24 TiB). No current root decoder
+   contains its 4 GiB range. The last firmware window ends at
+   0x17ffffffffff. Synthetic windows are disabled (rch_hpa_size=0); enabling
+   one would only create software topology, not CPU SAD routing.
+   The UID 3 volatile window, decoder0.0, advertises type2=1 / type3=0.
+   Its start, 0x2080000000, overlaps current System RAM, which extends to
+   0x4075ffffff. Reusing the older 0x2080000000 base would be unsafe.
+   A future data test must use a firmware-routed, non-overlapping aperture
+   with compatible endpoint and root-decoder memory types.
+
+3. The HDM CSR shim is not a verified physical memory decoder.
+   capcxl_cafu_avmm_router.sv keeps base/size/control locally and immediately
+   synthesizes COMMITTED from a COMMIT write, without backend confirmation.
+   Those base/size registers are only referenced inside the CSR router;
+   the exported configuration sideband carries enable/capability/status,
+   not the programmed base/size. Therefore this test proves register
+   latching, not hard-IP HPA-to-DPA routing or DDR response. The exact native
+   hard-IP decode path still needs verification before payload testing.
+   At line 193, ctrl_write[9] | hdm_ctrl[10] also makes COMMITTED sticky,
+   directly explaining the observed failed decommit.
+
+4. SAT control aperture only exposes half the declared table.
+   capcxl_pkg.sv declares 256 entries, each 32 bytes. The router exposes
+   0x1c1000..0x1c1fff and rewrites local addresses to 0x1xxx, which reaches
+   entries 0..127. The core requires local 0x2000..0x2fff for entries
+   128..255, but that half is not routed. The passing hardware test is
+   explicitly limited to the 128 reachable entries.
+
+5. Memory authorization integration is incomplete.
+   PF1's p1_host_id is hardwired to 16'h0001 in the image, so the board does
+   not establish authenticated, distinct requester identities for the SAT.
+   PF0 zero-extends its 52-bit HDM address into the legacy CEU interface,
+   while that checker expects token bits 62:57. The missing trusted
+   capability-metadata transport is documented in
+   docs/CAPCXL_PF0_METADATA_CONTRACT.md. Do not disable checks or invent
+   identity/tag bits to turn this into a claimed passing memory test.
+
+Next validation gates
+  Resolve the topology mismatch and select an actual firmware-routed HPA.
+  Verify physical HDM decode, DDR readiness, and correct channel selection.
+  Correct HDM decommit, then test commit/decommit/recommit in simulation and
+  on hardware. Expose the remaining SAT entries if 256 are required.
+  Register memdev/region/devdax while keeping memory offline, provision a
+  bounded SAT grant through PF0, and start with one flushed cacheline.
+  Expand to pages, distinct-address tests, capacity, concurrency and access
+  control enforcement only after the preceding stages pass.
+
+Evidence and final restored state
+  build/memory-validation-20261009/
+  Key files: enable-memdev.log, topology-probe.log, hpa-audit.json,
+  sat-accesses.log, hdm-accesses.log, control-health.json, rtl-audit.json,
+  actions.jsonl, memory-validation.json, final-state.log.
+  Final boot ID: fe62bb08-e58b-48a1-b9c9-27371bbb77d5.
+  After cold power-up, BMC again identified the persistent CapCXL image.
+  The matching repository stack was loaded in strict CSR-only mode. Another
+  138 reads verified HDM global/base/size/control are zero, all 128 reachable
+  SAT valid bits are clear, and CEU status/fault registers are zero.
+  Both PFs are bound; no memdev, region or DAX exists and no CXL memory was
+  onlined. No new-boot hardware error was recorded. SSH, Docker, k3s and
+  libvirtd are active. The extra diagnostic next_entry was cleared after
+  verification; the permanent GRUB default is unchanged.
+  Earlier flash/CSR evidence remains in build/flash-capcxl-20261009/.
+  No FPGA image, permanent driver installation, or boot default was changed
+  by this validation run. Existing vendor timing/signoff limitations remain.

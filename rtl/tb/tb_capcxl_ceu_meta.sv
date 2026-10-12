@@ -49,7 +49,12 @@ module tb_capcxl_ceu_meta;
     tb_hash = addr[51:40] ^ addr[39:28] ^ addr[27:16];
   endfunction
 
-  capability_extension_unit dut (.*);
+`ifdef CAPCXL_PIPELINE_CEU
+  localparam bit PIPELINED = 1;
+`else
+  localparam bit PIPELINED = 0;
+`endif
+  capability_extension_unit #(.PIPELINE_MMIO(PIPELINED)) dut (.*);
 
   initial clk = 1'b0;
   always #5 clk = ~clk;
@@ -71,6 +76,10 @@ module tb_capcxl_ceu_meta;
     @(posedge clk);
     @(negedge clk);
     avmm_write = 1'b0;
+    if (PIPELINED) begin
+      avmm_address = '1; avmm_writedata = '1;
+      @(posedge clk); #1;
+    end
   endtask
 
   // Issue one LAM-tagged access; returns fault + status + rsp_addr.

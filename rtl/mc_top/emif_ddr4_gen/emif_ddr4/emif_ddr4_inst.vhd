@@ -3,6 +3,7 @@
 			local_reset_req      : in    std_logic                       := 'X';             -- local_reset_req
 			local_reset_done     : out   std_logic;                                          -- local_reset_done
 			pll_ref_clk          : in    std_logic                       := 'X';             -- clk
+			pll_locked           : out   std_logic;                                          -- pll_locked
 			oct_rzqin            : in    std_logic                       := 'X';             -- oct_rzqin
 			mem_ck               : out   std_logic_vector(0 downto 0);                       -- mem_ck
 			mem_ck_n             : out   std_logic_vector(0 downto 0);                       -- mem_ck_n
@@ -27,7 +28,7 @@
 			amm_ready_0          : out   std_logic;                                          -- waitrequest_n
 			amm_read_0           : in    std_logic                       := 'X';             -- read
 			amm_write_0          : in    std_logic                       := 'X';             -- write
-			amm_address_0        : in    std_logic_vector(25 downto 0)   := (others => 'X'); -- address
+			amm_address_0        : in    std_logic_vector(27 downto 0)   := (others => 'X'); -- address
 			amm_readdata_0       : out   std_logic_vector(511 downto 0);                     -- readdata
 			amm_writedata_0      : in    std_logic_vector(511 downto 0)  := (others => 'X'); -- writedata
 			amm_burstcount_0     : in    std_logic_vector(6 downto 0)    := (others => 'X'); -- burstcount
@@ -48,6 +49,7 @@
 			local_reset_req      => CONNECTED_TO_local_reset_req,      --    local_reset_req.local_reset_req
 			local_reset_done     => CONNECTED_TO_local_reset_done,     -- local_reset_status.local_reset_done
 			pll_ref_clk          => CONNECTED_TO_pll_ref_clk,          --        pll_ref_clk.clk
+			pll_locked           => CONNECTED_TO_pll_locked,           --         pll_locked.pll_locked
 			oct_rzqin            => CONNECTED_TO_oct_rzqin,            --                oct.oct_rzqin
 			mem_ck               => CONNECTED_TO_mem_ck,               --                mem.mem_ck
 			mem_ck_n             => CONNECTED_TO_mem_ck_n,             --                   .mem_ck_n

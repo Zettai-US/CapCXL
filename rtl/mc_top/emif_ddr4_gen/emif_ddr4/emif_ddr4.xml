@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <deploy
- date="2026.06.07.18:30:20"
- outputDirectory="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/">
+ date="2026.10.12.01:20:24"
+ outputDirectory="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/">
  <perimeter>
   <parameter
      name="AUTO_GENERATION_ID"
@@ -107,6 +107,12 @@
    <property name="ptfSchematicName" value="" />
    <port name="pll_ref_clk" direction="input" role="clk" width="1" />
   </interface>
+  <interface name="pll_locked" kind="conduit" start="0">
+   <property name="associatedClock" value="" />
+   <property name="associatedReset" value="" />
+   <property name="prSafe" value="false" />
+   <port name="pll_locked" direction="output" role="pll_locked" width="1" />
+  </interface>
   <interface name="oct" kind="conduit" start="0">
    <property name="associatedClock" value="" />
    <property name="associatedReset" value="" />
@@ -167,7 +173,7 @@
   <interface name="ctrl_amm_0" kind="avalon" start="0">
    <property name="addressAlignment" value="DYNAMIC" />
    <property name="addressGroup" value="0" />
-   <property name="addressSpan" value="4294967296" />
+   <property name="addressSpan" value="17179869184" />
    <property name="addressUnits" value="WORDS" />
    <property name="alwaysBurstMaxBurst" value="false" />
    <property name="associatedClock" value="emif_usr_clk" />
@@ -221,7 +227,7 @@
    <port name="amm_ready_0" direction="output" role="waitrequest_n" width="1" />
    <port name="amm_read_0" direction="input" role="read" width="1" />
    <port name="amm_write_0" direction="input" role="write" width="1" />
-   <port name="amm_address_0" direction="input" role="address" width="26" />
+   <port name="amm_address_0" direction="input" role="address" width="28" />
    <port name="amm_readdata_0" direction="output" role="readdata" width="512" />
    <port name="amm_writedata_0" direction="input" role="writedata" width="512" />
    <port name="amm_burstcount_0" direction="input" role="burstcount" width="7" />
@@ -278,17 +284,16 @@
   <parameter name="AUTO_CTRL_AMM_0_CPU_INFO_ID" value="" />
   <generatedFiles>
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/synth/emif_ddr4.v"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/synth/emif_ddr4.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/synth/emif_ddr4.v"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/synth/emif_ddr4.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </childGeneratedFiles>
   <sourceFiles>
-   <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4.ip" />
+   <file path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4.ip" />
   </sourceFiles>
   <childSourceFiles>
    <file
@@ -298,14 +303,14 @@
   </childSourceFiles>
   <messages>
    <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4"</message>
-   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_fm_277_vplb4li"</message>
-   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_arch_fm_191_uiclwki"</message>
+   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_fm_277_67jezga"</message>
+   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_arch_fm_191_aoee6ja"</message>
   </messages>
  </entity>
  <entity
    kind="altera_emif_fm"
    version="2.7.7"
-   name="emif_ddr4_altera_emif_fm_277_vplb4li">
+   name="emif_ddr4_altera_emif_fm_277_67jezga">
   <parameter name="PHY_DDRT_IO_VOLTAGE" value="1.2" />
   <parameter name="BOARD_QDR4_USE_DEFAULT_SLEW_RATES" value="true" />
   <parameter name="CTRL_QDR4_WAR_TURNAROUND_DELAY_CYC" value="11" />
@@ -521,7 +526,7 @@
   <parameter name="DIAG_LPDDR3_USER_USE_SIM_MEMORY_VALIDATION_TG" value="true" />
   <parameter name="DIAG_DDR3_SIM_MEMORY_PRELOAD_SEC_EMIF_FILE" value="" />
   <parameter name="EX_DESIGN_GUI_RLD2_GEN_SIM" value="true" />
-  <parameter name="MEM_DDR4_FORMAT_ENUM" value="MEM_FORMAT_UDIMM" />
+  <parameter name="MEM_DDR4_FORMAT_ENUM" value="MEM_FORMAT_SODIMM" />
   <parameter name="MEM_DDRT_TRCD_NS" value="15.0" />
   <parameter name="PHY_DDR3_USER_DATA_IN_MODE_ENUM" value="unset" />
   <parameter name="PHY_QDR4_HPS_ENABLE_EARLY_RELEASE" value="false" />
@@ -561,7 +566,7 @@
   <parameter name="BOARD_DDR4_BRD_SKEW_WITHIN_DQS_NS" value="0.02" />
   <parameter
      name="DIAG_DDR4_EXPORT_SEQ_AVALON_SLAVE"
-     value="CAL_DEBUG_EXPORT_MODE_DISABLED" />
+     value="CAL_DEBUG_EXPORT_MODE_JTAG" />
   <parameter name="PHY_QDR2_DEFAULT_IO" value="true" />
   <parameter name="MEM_DDR3_TTL_DM_WIDTH" value="1" />
   <parameter name="PHY_RLD2_CONFIG_ENUM" value="CONFIG_PHY_AND_SOFT_CTRL" />
@@ -782,7 +787,7 @@
   <parameter name="DIAG_DDR3_USE_NEW_EFFMON_S10" value="false" />
   <parameter name="DIAG_DDRT_AC_PARITY_ERR" value="false" />
   <parameter name="MEM_QDR2_BWS_N_PER_DEVICE" value="4" />
-  <parameter name="MEM_DDR4_READ_DBI" value="true" />
+  <parameter name="MEM_DDR4_READ_DBI" value="false" />
   <parameter name="MEM_DDRT_NUM_OF_PHYSICAL_RANKS" value="1" />
   <parameter name="MEM_DDR3_TTL_CK_WIDTH" value="1" />
   <parameter name="EX_DESIGN_GUI_DDR4_TARGET_DEV_KIT" value="TARGET_DEV_KIT_NONE" />
@@ -1030,7 +1035,7 @@
   <parameter name="MEM_DDR4_ALERT_N_AC_LANE" value="0" />
   <parameter name="PHY_DDR3_DATA_IO_STD_ENUM" value="unset" />
   <parameter name="DIAG_RLD2_TG2_TEST_DURATION" value="SHORT" />
-  <parameter name="PHY_DDR4_USER_REF_CLK_FREQ_MHZ" value="-1.0" />
+  <parameter name="PHY_DDR4_USER_REF_CLK_FREQ_MHZ" value="33.333" />
   <parameter name="MEM_LPDDR3_CS_WIDTH" value="1" />
   <parameter name="PHY_QDR2_USER_DATA_IN_MODE_ENUM" value="unset" />
   <parameter name="MEM_DDRT_W_ODT0_2X2" value="on,off" />
@@ -1049,7 +1054,7 @@
   <parameter name="DIAG_RLD3_CA_DESKEW_EN" value="true" />
   <parameter name="BOARD_DDR4_USER_RCLK_SLEW_RATE" value="8.0" />
   <parameter name="DIAG_DDRT_USER_USE_SIM_MEMORY_VALIDATION_TG" value="true" />
-  <parameter name="MEM_DDR4_ROW_ADDR_WIDTH" value="15" />
+  <parameter name="MEM_DDR4_ROW_ADDR_WIDTH" value="17" />
   <parameter name="EMIF_11_CONN_TO_CALIP" value="CALIP_0" />
   <parameter name="CTRL_DDRT_POISON_DETECTION_EN" value="false" />
   <parameter name="EMIF_0_REF_CLK_SHARING" value="EXPORTED" />
@@ -1207,7 +1212,7 @@
      value="AVAIL_EX_DESIGNS_GEN_DESIGN" />
   <parameter name="MEM_DDR4_READ_PREAMBLE_TRAINING" value="false" />
   <parameter name="BOARD_QDR4_RCLK_ISI_NS" value="0.0" />
-  <parameter name="PHY_REF_CLK_FREQ_MHZ" value="300.0" />
+  <parameter name="PHY_REF_CLK_FREQ_MHZ" value="33.333" />
   <parameter name="MEM_DDR3_HIDE_ADV_MR_SETTINGS" value="true" />
   <parameter name="DIAG_DDR4_INTERFACE_ID" value="0" />
   <parameter name="PHY_QDR2_CK_MODE_ENUM" value="unset" />
@@ -1218,7 +1223,7 @@
   <parameter name="DIAG_RLD3_INTERFACE_ID" value="0" />
   <parameter name="DIAG_LPDDR3_SIM_VERBOSE" value="true" />
   <parameter name="BOARD_RLD3_WCLK_SLEW_RATE" value="4.0" />
-  <parameter name="MEM_FORMAT_ENUM" value="MEM_FORMAT_UDIMM" />
+  <parameter name="MEM_FORMAT_ENUM" value="MEM_FORMAT_SODIMM" />
   <parameter name="BOARD_DDR3_AC_SLEW_RATE" value="2.0" />
   <parameter name="PHY_DDR4_USER_AC_DEEMPHASIS_ENUM" value="unset" />
   <parameter name="DIAG_DDR3_SEPARATE_READ_WRITE_ITFS" value="false" />
@@ -1531,7 +1536,7 @@
   <parameter name="MEM_DDRT_CFG_GEN_SBE" value="false" />
   <parameter name="MEM_DDR3_W_ODT1_4X4" value="off,on,off,on" />
   <parameter name="MEM_DDR3_W_ODT1_4X2" value="on,on,off,off" />
-  <parameter name="DIAG_EXPORT_PLL_LOCKED" value="false" />
+  <parameter name="DIAG_EXPORT_PLL_LOCKED" value="true" />
   <parameter name="MEM_DDRT_TEMP_CONTROLLED_RFSH_ENA" value="false" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_PS_GUI_8" value="0.0" />
   <parameter name="MEM_RLD2_TCKDK_MAX_NS" value="0.3" />
@@ -1768,7 +1773,7 @@
   <parameter
      name="EX_DESIGN_GUI_QDR4_SEL_DESIGN"
      value="AVAIL_EX_DESIGNS_GEN_DESIGN" />
-  <parameter name="PHY_DDR4_REF_CLK_FREQ_MHZ" value="300.0" />
+  <parameter name="PHY_DDR4_REF_CLK_FREQ_MHZ" value="33.333" />
   <parameter name="PHY_RLD3_USER_AC_DEEMPHASIS_ENUM" value="unset" />
   <parameter name="MEM_QDR2_THA_NS" value="0.18" />
   <parameter name="DIAG_DDR3_SIM_VERBOSE" value="true" />
@@ -1951,11 +1956,11 @@
   <parameter name="CTRL_DDR4_POST_REFRESH_EN" value="false" />
   <parameter name="PLL_EXTRA_CLK_DESIRED_PHASE_GUI_8" value="0.0" />
   <parameter name="MEM_DDR4_SPD_141_DRAM_VREFDQ_R1" value="29" />
-  <parameter name="MEM_DDR4_MR5" value="332896" />
+  <parameter name="MEM_DDR4_MR5" value="328800" />
   <parameter name="MEM_DDR4_MR4" value="264192" />
   <parameter
      name="DIAG_EXPORT_SEQ_AVALON_SLAVE"
-     value="CAL_DEBUG_EXPORT_MODE_DISABLED" />
+     value="CAL_DEBUG_EXPORT_MODE_JTAG" />
   <parameter name="PHY_QDR2_CORE_CLKS_SHARING_EXPOSE_SLAVE_OUT" value="false" />
   <parameter
      name="DIAG_QDR4_EXPORT_TG_CFG_AVALON_SLAVE"
@@ -2042,7 +2047,7 @@
   <parameter name="BOARD_DDRT_TIS_DERATING_PS" value="0" />
   <parameter name="MEM_RLD3_SPEEDBIN_ENUM" value="RLD3_SPEEDBIN_093E" />
   <parameter name="MEM_DDRT_TQSH_CYC" value="0.38" />
-  <parameter name="MEM_DDR4_TRFC_NS" value="260.0" />
+  <parameter name="MEM_DDR4_TRFC_NS" value="550.0" />
   <parameter name="MEM_QDR4_SKIP_ODT_SWEEPING" value="true" />
   <parameter name="MEM_QDR4_TRL_CYC" value="8" />
   <parameter name="MEM_DDR3_NUM_OF_DIMMS" value="1" />
@@ -2519,7 +2524,7 @@
   <parameter name="DIAG_DDR3_CA_LEVEL_EN" value="true" />
   <parameter name="MEM_DDRT_TWTR_S_CYC" value="3" />
   <parameter name="MEM_DDR4_W_ODT1_2X2" value="off,on" />
-  <parameter name="MEM_DDR4_TRFC_CYC" value="312" />
+  <parameter name="MEM_DDR4_TRFC_CYC" value="660" />
   <parameter name="MEM_DDRT_TCCD_S_CYC" value="4" />
   <parameter name="PLL_EXTRA_CLK_DESIRED_FREQ_MHZ_GUI_5" value="0.0" />
   <parameter name="MEM_LPDDR3_NUM_OF_PHYSICAL_RANKS" value="1" />
@@ -2785,7 +2790,7 @@
   <parameter
      name="PHY_USER_PERIODIC_OCT_RECAL_ENUM"
      value="PERIODIC_OCT_RECAL_AUTO" />
-  <parameter name="PHY_DDR4_DEFAULT_REF_CLK_FREQ" value="true" />
+  <parameter name="PHY_DDR4_DEFAULT_REF_CLK_FREQ" value="false" />
   <parameter name="CTRL_DDRT_ADDR_INTERLEAVING" value="COARSE" />
   <parameter name="MEM_DDRT_HIDE_ADV_MR_SETTINGS" value="true" />
   <parameter name="MEM_DDRT_DB_DQ_DRV_ENUM" value="DDRT_DB_DRV_STR_RZQ_7" />
@@ -2854,12 +2859,12 @@
   <parameter name="MEM_DDRT_W_ODT0_4X4" value="on,on,off,off" />
   <generatedFiles>
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_fm_277/synth/emif_ddr4_altera_emif_fm_277_vplb4li.v"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_fm_277/synth/emif_ddr4_altera_emif_fm_277_67jezga.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_fm_277/synth/emif_ddr4_altera_emif_fm_277_vplb4li.v"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_fm_277/synth/emif_ddr4_altera_emif_fm_277_67jezga.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </childGeneratedFiles>
   <sourceFiles>
@@ -2872,14 +2877,14 @@
   </childSourceFiles>
   <instantiator instantiator="emif_ddr4" as="emif_ddr4" />
   <messages>
-   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_fm_277_vplb4li"</message>
-   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_arch_fm_191_uiclwki"</message>
+   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_fm_277_67jezga"</message>
+   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_arch_fm_191_aoee6ja"</message>
   </messages>
  </entity>
  <entity
    kind="altera_emif_arch_fm"
    version="19.1"
-   name="emif_ddr4_altera_emif_arch_fm_191_uiclwki">
+   name="emif_ddr4_altera_emif_arch_fm_191_aoee6ja">
   <parameter name="SEC_HMC_CFG_DBC1_REORDER_RDATA" value="enable" />
   <parameter name="SEC_HMC_CFG_WR_TO_WR_DIFF_CHIP" value="3" />
   <parameter name="CTRL_QDR4_WAR_TURNAROUND_DELAY_CYC" value="11" />
@@ -3067,7 +3072,7 @@
   <parameter name="PORT_MEM_RAS_N_PINLOC_1" value="0" />
   <parameter
      name="DIAG_DDR4_EXPORT_SEQ_AVALON_SLAVE"
-     value="CAL_DEBUG_EXPORT_MODE_DISABLED" />
+     value="CAL_DEBUG_EXPORT_MODE_JTAG" />
   <parameter name="MEM_DDR3_TTL_DM_WIDTH" value="1" />
   <parameter name="PRI_HMC_CFG_MEM_AUTO_PD_CYCLES" value="0" />
   <parameter name="PHY_TARGET_SPEEDGRADE" value="E2V" />
@@ -3234,7 +3239,7 @@
   <parameter name="DIAG_DDR3_USER_USE_SIM_MEMORY_VALIDATION_TG" value="true" />
   <parameter name="BOARD_RLD3_PKG_BRD_SKEW_WITHIN_QK_NS" value="0.02" />
   <parameter name="DIAG_DDR4_SIM_VERBOSE" value="true" />
-  <parameter name="MEM_DDR4_READ_DBI" value="true" />
+  <parameter name="MEM_DDR4_READ_DBI" value="false" />
   <parameter name="DIAG_LPDDR3_USE_NEW_EFFMON_S10" value="false" />
   <parameter name="PORT_AFI_LBK1_N_WIDTH" value="1" />
   <parameter name="DIAG_DDR3_EX_DESIGN_SEPARATE_RZQS" value="true" />
@@ -3367,14 +3372,14 @@
   <parameter name="DIAG_SIM_MEMORY_PRELOAD_SEC_EMIF_FILE" value="" />
   <parameter name="EX_DESIGN_GUI_DDR3_GEN_CDC" value="false" />
   <parameter name="PHY_LPDDR3_USER_CK_SLEW_RATE_ENUM" value="unset" />
-  <parameter name="DBI_RD_ENABLE" value="dbi_rd_ena" />
+  <parameter name="DBI_RD_ENABLE" value="dbi_rd_dis" />
   <parameter name="PLL_C_CNT_PHASE_PS_STR_7" value="0 ps" />
   <parameter name="PLL_VCO_CLK_FREQ_MHZ" value="1200.0" />
   <parameter name="PLL_C_CNT_PHASE_PS_STR_8" value="0 ps" />
   <parameter name="DIAG_DDR3_CA_DESKEW_EN" value="true" />
   <parameter name="PLL_C_CNT_PHASE_PS_STR_5" value="0 ps" />
   <parameter name="PLL_C_CNT_PHASE_PS_STR_6" value="0 ps" />
-  <parameter name="SEC_HMC_CFG_ARF_TO_VALID" value="157" />
+  <parameter name="SEC_HMC_CFG_ARF_TO_VALID" value="331" />
   <parameter name="PORT_MEM_RWB_N_PINLOC_AUTOGEN_WCNT" value="1" />
   <parameter name="SEC_WDATA_TILE_INDEX" value="1" />
   <parameter name="MEM_DDR4_TCCD_L_CYC" value="6" />
@@ -3427,7 +3432,7 @@
   <parameter name="DIAG_DDR3_ENABLE_USER_MODE" value="true" />
   <parameter name="PHY_DDR3_DATA_IO_STD_ENUM" value="unset" />
   <parameter name="DIAG_RLD2_TG2_TEST_DURATION" value="SHORT" />
-  <parameter name="PHY_DDR4_USER_REF_CLK_FREQ_MHZ" value="-1.0" />
+  <parameter name="PHY_DDR4_USER_REF_CLK_FREQ_MHZ" value="33.333" />
   <parameter name="MEM_LPDDR3_CS_WIDTH" value="1" />
   <parameter name="MEM_DDRT_W_ODT0_2X2" value="on,off" />
   <parameter name="SEC_HMC_CFG_WR_AP_TO_VALID" value="27" />
@@ -3574,7 +3579,7 @@
   <parameter name="MEM_DDR3_TTL_BANK_ADDR_WIDTH" value="3" />
   <parameter name="SEC_HMC_CFG_SB_CG_DISABLE" value="disable" />
   <parameter name="HPRX_CTLE_EN" value="on" />
-  <parameter name="MEM_FORMAT_ENUM" value="MEM_FORMAT_UDIMM" />
+  <parameter name="MEM_FORMAT_ENUM" value="MEM_FORMAT_SODIMM" />
   <parameter name="DIAG_DDR3_SEPARATE_READ_WRITE_ITFS" value="false" />
   <parameter name="SEC_HMC_CFG_DBC0_SLOT_OFFSET" value="2" />
   <parameter name="BOARD_RLD3_USE_DEFAULT_SLEW_RATES" value="true" />
@@ -3664,7 +3669,7 @@
   <parameter name="PHY_RLD2_RZQ_IO_STD_ENUM" value="unset" />
   <parameter name="MEM_DDRT_CAL_MODE" value="0" />
   <parameter name="DIAG_LPDDR3_SIM_CAL_MODE_ENUM" value="SIM_CAL_MODE_SKIP" />
-  <parameter name="SEC_HMC_CFG_ROW_ADDR_WIDTH" value="row_width_15" />
+  <parameter name="SEC_HMC_CFG_ROW_ADDR_WIDTH" value="row_width_17" />
   <parameter name="BOARD_DDR4_PKG_BRD_SKEW_WITHIN_DQS_NS" value="0.02" />
   <parameter name="MEM_RLD3_TDH_DC_MV" value="100" />
   <parameter name="PORT_AFI_RM_WIDTH" value="1" />
@@ -3925,7 +3930,7 @@
   <parameter name="MEM_LPDDR3_W_ODT2_4X4" value="off,off,off,off" />
   <parameter name="UNUSED_MEM_PINS_PINLOC_AUTOGEN_WCNT" value="129" />
   <parameter name="PHY_DDR4_USER_AC_MODE_ENUM" value="unset" />
-  <parameter name="SEC_HMC_CFG_SB_DDR4_MR5" value="5216" />
+  <parameter name="SEC_HMC_CFG_SB_DDR4_MR5" value="1120" />
   <parameter name="SEC_HMC_CFG_SB_DDR4_MR4" value="264192" />
   <parameter name="MEM_DDRT_TTL_NUM_OF_PHYSICAL_RANKS" value="1" />
   <parameter name="BOARD_LPDDR3_USER_RCLK_SLEW_RATE" value="4.0" />
@@ -3997,7 +4002,7 @@
      value="CAL_DEBUG_EXPORT_MODE_DISABLED" />
   <parameter name="MEM_LPDDR3_DM_EN" value="true" />
   <parameter name="PORT_MEM_QKB_N_PINLOC_AUTOGEN_WCNT" value="6" />
-  <parameter name="PHY_DDR4_REF_CLK_FREQ_MHZ" value="300.0" />
+  <parameter name="PHY_DDR4_REF_CLK_FREQ_MHZ" value="33.333" />
   <parameter name="PHY_RLD3_USER_AC_DEEMPHASIS_ENUM" value="unset" />
   <parameter name="MEM_QDR2_THA_NS" value="0.18" />
   <parameter name="DIAG_DDR3_SIM_VERBOSE" value="true" />
@@ -4013,7 +4018,7 @@
   <parameter name="EMIF_5_REF_CLK_SHARING" value="EXPORTED" />
   <parameter name="MEM_DDR3_CKE_WIDTH" value="1" />
   <parameter name="EX_DESIGN_GUI_QDR2_GEN_BSI" value="false" />
-  <parameter name="PLL_REF_CLK_FREQ_PS_STR" value="3336 ps" />
+  <parameter name="PLL_REF_CLK_FREQ_PS_STR" value="30024 ps" />
   <parameter name="PHY_DDRT_AC_SLEW_RATE_ENUM" value="unset" />
   <parameter name="BOARD_QDR4_DK_TO_CK_SKEW_NS" value="-0.02" />
   <parameter name="MEM_DDR4_CTRL_CFG_WRITE_ODT_RANK" value="0" />
@@ -4130,13 +4135,13 @@
   <parameter name="DIAG_USE_BOARD_DELAY_MODEL" value="false" />
   <parameter name="DIAG_LPDDR3_EFFICIENCY_MONITOR" value="EFFMON_MODE_DISABLED" />
   <parameter name="CTRL_DDR3_AUTO_POWER_DOWN_EN" value="false" />
-  <parameter name="PLL_CP_SETTING" value="pll_cp_setting7" />
+  <parameter name="PLL_CP_SETTING" value="pll_cp_setting12" />
   <parameter name="MEM_QDR4_TQH_CYC" value="0.4" />
   <parameter name="MEM_RLD2_REFRESH_INTERVAL_US" value="0.24" />
   <parameter name="PRI_HMC_CFG_READ_ODT_CHIP" value="0" />
   <parameter name="SEC_HMC_CFG_SRF_TO_VALID" value="513" />
   <parameter name="MEM_DDR4_SPD_141_DRAM_VREFDQ_R1" value="29" />
-  <parameter name="MEM_DDR4_MR5" value="332896" />
+  <parameter name="MEM_DDR4_MR5" value="328800" />
   <parameter name="MEM_DDR4_MR4" value="264192" />
   <parameter name="PLL_C_CNT_OUT_EN_8" value="false" />
   <parameter
@@ -4547,7 +4552,7 @@
   <parameter
      name="MEM_DDR4_INTEL_DEFAULT_RTT_PARK_ENUM_DISP"
      value="RZQ/4 (60 Ohm)" />
-  <parameter name="PLL_REF_CLK_FREQ_PS" value="3336" />
+  <parameter name="PLL_REF_CLK_FREQ_PS" value="30024" />
   <parameter name="BOARD_DDR3_USE_DEFAULT_SLEW_RATES" value="true" />
   <parameter name="PRI_HMC_CFG_WR_TO_PCH" value="18" />
   <parameter name="PHY_QDR2_USER_PING_PONG_EN" value="false" />
@@ -4815,7 +4820,7 @@
   <parameter name="MEM_QDR4_QK_WIDTH" value="4" />
   <parameter name="PHY_RLD3_USER_PING_PONG_EN" value="false" />
   <parameter name="MEM_DDR4_TDIVW_TOTAL_UI" value="0.2" />
-  <parameter name="PHY_DDR4_DEFAULT_REF_CLK_FREQ" value="true" />
+  <parameter name="PHY_DDR4_DEFAULT_REF_CLK_FREQ" value="false" />
   <parameter name="BOARD_QDR2_RCLK_ISI_NS" value="0.0" />
   <parameter name="BOARD_QDR4_USER_WCLK_SLEW_RATE" value="4.0" />
   <parameter name="PRI_HMC_MEM_IF_TRRD" value="0" />
@@ -4952,7 +4957,7 @@
   <parameter name="MEM_QDR4_TCKQK_MAX_PS" value="225" />
   <parameter
      name="SEQ_PT_SIM_CONTENT"
-     value="00024c400000000000000101000927c0010c1208400808010102110802000101001401000803033400000000000000000d20e08100b0000000000000000000004077d58000c40707016000d40000012300001e780000010400000000000000080814040c000b0a091003020100001211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b000000090800000000443424147464540445352515756555054636261676665606131211101b1a1918232221202b2a2928333231303b3a3938434241404b4a4948030201000b0a0908535251505b5a5958636261606b6a6968737271707b7a79780000084000010001000200180003020000040800000514600006080f" />
+     value="00024c400000000000000301000927c0010c1208400808010102110802000101001401000803033400000000000000000d20e08100b0000000000000000000005077d58000c40707016000d40000012300001e780000022600000000000000080814040c000b0a091003020100001211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b000000090800000000443424147464540445352515756555054636261676665606131211101b1a1918232221202b2a2928333231303b3a3938434241404b4a4948030201000b0a0908535251505b5a5958636261606b6a6968737271707b7a79780000084000010001000200180003020000040800000504600006080f" />
   <parameter name="PORT_MEM_RM_PINLOC_4" value="0" />
   <parameter name="PORT_MEM_DQS_PINLOC_0" value="16781320" />
   <parameter name="PORT_AFI_CS_N_WIDTH" value="1" />
@@ -5022,7 +5027,7 @@
   <parameter name="PHY_RLD3_USER_CK_MODE_ENUM" value="unset" />
   <parameter name="DIAG_LPDDR3_USER_USE_SIM_MEMORY_VALIDATION_TG" value="true" />
   <parameter name="DIAG_DDR3_SIM_MEMORY_PRELOAD_SEC_EMIF_FILE" value="" />
-  <parameter name="MEM_DDR4_FORMAT_ENUM" value="MEM_FORMAT_UDIMM" />
+  <parameter name="MEM_DDR4_FORMAT_ENUM" value="MEM_FORMAT_SODIMM" />
   <parameter name="PHY_DDR3_USER_DATA_IN_MODE_ENUM" value="unset" />
   <parameter name="PRI_HMC_CFG_SRF_ENTRY_EXIT_BLOCK" value="0" />
   <parameter name="MEM_DDR3_TFAW_CYC" value="27" />
@@ -5056,7 +5061,7 @@
   <parameter name="PORT_MEM_DM_PINLOC_6" value="0" />
   <parameter name="PORT_MEM_DM_PINLOC_9" value="0" />
   <parameter name="PORT_MEM_DM_PINLOC_8" value="0" />
-  <parameter name="PLL_M_CNT_LOW" value="2" />
+  <parameter name="PLL_M_CNT_LOW" value="18" />
   <parameter name="PHY_QDR2_CK_SLEW_RATE_ENUM" value="unset" />
   <parameter name="BOARD_DDR4_BRD_SKEW_WITHIN_DQS_NS" value="0.02" />
   <parameter name="PHY_QDR2_DEFAULT_IO" value="true" />
@@ -5101,7 +5106,7 @@
   <parameter name="MEM_DDR4_SPEEDBIN_ENUM" value="DDR4_SPEEDBIN_2400" />
   <parameter name="CTRL_LPDDR3_SELF_REFRESH_EN" value="false" />
   <parameter name="CTRL_DDRT_ECC_STATUS_EN" value="true" />
-  <parameter name="PLL_REF_CLK_FREQ_MHZ_STR" value="300.0 MHz" />
+  <parameter name="PLL_REF_CLK_FREQ_MHZ_STR" value="33.333 MHz" />
   <parameter name="BOARD_RLD3_SKEW_WITHIN_AC_NS" value="0.0" />
   <parameter name="SEC_HMC_CFG_RD_ODT_ON" value="5" />
   <parameter name="PORT_MEM_D_PINLOC_0" value="0" />
@@ -5439,7 +5444,7 @@
   <parameter name="MEM_DDR4_MIRROR_ADDRESSING_EN" value="true" />
   <parameter name="PRI_HMC_CFG_SIDEBAND_OFFSET" value="1" />
   <parameter name="PHY_QDR4_DATA_OUT_MODE_ENUM" value="unset" />
-  <parameter name="PLL_M_CNT_HIGH" value="2" />
+  <parameter name="PLL_M_CNT_HIGH" value="18" />
   <parameter name="PORT_MEM_QKB_PINLOC_5" value="0" />
   <parameter name="PORT_AFI_RRANK_WIDTH" value="1" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_DUTY_CYCLE_7" value="50.0" />
@@ -5496,7 +5501,7 @@
   <parameter name="DIAG_RLD3_CA_DESKEW_EN" value="true" />
   <parameter name="BOARD_DDR4_USER_RCLK_SLEW_RATE" value="8.0" />
   <parameter name="DIAG_DDRT_USER_USE_SIM_MEMORY_VALIDATION_TG" value="true" />
-  <parameter name="MEM_DDR4_ROW_ADDR_WIDTH" value="15" />
+  <parameter name="MEM_DDR4_ROW_ADDR_WIDTH" value="17" />
   <parameter name="EMIF_11_CONN_TO_CALIP" value="CALIP_0" />
   <parameter name="PRI_HMC_CID_ADDR_WIDTH" value="0" />
   <parameter name="EMIF_0_REF_CLK_SHARING" value="EXPORTED" />
@@ -5620,7 +5625,7 @@
   <parameter name="MEM_DDR4_READ_PREAMBLE_TRAINING" value="false" />
   <parameter name="BOARD_QDR4_RCLK_ISI_NS" value="0.0" />
   <parameter name="SEC_HMC_CFG_MPS_EXIT_CS_TO_CKE" value="5" />
-  <parameter name="PHY_REF_CLK_FREQ_MHZ" value="300.0" />
+  <parameter name="PHY_REF_CLK_FREQ_MHZ" value="33.333" />
   <parameter name="PLL_SIM_PHYCLK_FB_FREQ_PS" value="3360" />
   <parameter name="PRI_HMC_CFG_CTRL_ENABLE_ECC" value="disable" />
   <parameter name="PHY_QDR2_CK_MODE_ENUM" value="unset" />
@@ -5735,7 +5740,7 @@
   <parameter name="MEM_LPDDR3_NUM_OF_LOGICAL_RANKS" value="1" />
   <parameter name="MEM_DDRT_DM_EN" value="false" />
   <parameter name="DIAG_ADD_READY_PIPELINE" value="true" />
-  <parameter name="PRI_HMC_CFG_ROW_ADDR_WIDTH" value="row_width_15" />
+  <parameter name="PRI_HMC_CFG_ROW_ADDR_WIDTH" value="row_width_17" />
   <parameter name="PRI_HMC_CFG_DBC0_ENABLE_ECC" value="disable" />
   <parameter name="PHY_CONFIG_ENUM" value="CONFIG_PHY_AND_HARD_CTRL" />
   <parameter name="SEC_HMC_MEM_IF_TWR" value="0" />
@@ -5894,7 +5899,7 @@
   <parameter name="PORT_MEM_DQA_PINLOC_44" value="0" />
   <parameter name="MEM_DDR3_W_ODT1_4X4" value="off,on,off,on" />
   <parameter name="MEM_DDR3_W_ODT1_4X2" value="on,on,off,off" />
-  <parameter name="DIAG_EXPORT_PLL_LOCKED" value="false" />
+  <parameter name="DIAG_EXPORT_PLL_LOCKED" value="true" />
   <parameter name="PORT_MEM_DQA_PINLOC_47" value="0" />
   <parameter name="PRI_HMC_CFG_ADDR_ORDER" value="addr_order_cs_row_ba_col" />
   <parameter name="PORT_MEM_DQA_PINLOC_48" value="0" />
@@ -6041,7 +6046,7 @@
      value="DDRT_AC_PARITY_LATENCY_DISABLE" />
   <parameter
      name="SEQ_PT_SYN_CONTENT"
-     value="00024c400000000000000101000927c0010c1208400808010102110802000101001401000803033400000000000000000d00c08100b0000000000000000000004066008000c40707016000d40000012300001e780000010400000000000000080814040c000b0a091003020100001211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b000000090800000000443424147464540445352515756555054636261676665606131211101b1a1918232221202b2a2928333231303b3a3938434241404b4a4948030201000b0a0908535251505b5a5958636261606b6a6968737271707b7a79780000084000010001000200180003020000040800000514600006080f" />
+     value="00024c400000000000000301000927c0010c1208400808010102110802000101001401000803033400000000000000000d00c08100b0000000000000000000005066008000c40707016000d40000012300001e780000022600000000000000080814040c000b0a091003020100001211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b000000090800000000443424147464540445352515756555054636261676665606131211101b1a1918232221202b2a2928333231303b3a3938434241404b4a4948030201000b0a0908535251505b5a5958636261606b6a6968737271707b7a79780000084000010001000200180003020000040800000504600006080f" />
   <parameter name="PORT_MEM_RPS_N_PINLOC_0" value="0" />
   <parameter
      name="DIAG_QDR2_USER_SIM_MEMORY_PRELOAD_PRI_EMIF_FILE"
@@ -6210,7 +6215,7 @@
   <parameter name="CTRL_DDRT_WR_TO_RD_DIFF_CHIP_DELTA_CYCS" value="0" />
   <parameter name="MEM_DDR4_IDEAL_VREF_OUT_PCT" value="70.0" />
   <parameter name="MEM_LPDDR3_BANK_ADDR_WIDTH" value="3" />
-  <parameter name="PRI_HMC_CFG_ARF_TO_VALID" value="157" />
+  <parameter name="PRI_HMC_CFG_ARF_TO_VALID" value="331" />
   <parameter name="PHY_QDR4_AC_MODE_ENUM" value="unset" />
   <parameter
      name="DIAG_QDR2_EXPORT_TG_CFG_AVALON_SLAVE"
@@ -6285,7 +6290,7 @@
   <parameter name="PLL_EXTRA_CLK_DESIRED_PHASE_GUI_8" value="0.0" />
   <parameter
      name="DIAG_EXPORT_SEQ_AVALON_SLAVE"
-     value="CAL_DEBUG_EXPORT_MODE_DISABLED" />
+     value="CAL_DEBUG_EXPORT_MODE_JTAG" />
   <parameter name="PHY_QDR2_CORE_CLKS_SHARING_EXPOSE_SLAVE_OUT" value="false" />
   <parameter name="MEM_DDRT_TTL_BANK_GROUP_WIDTH" value="2" />
   <parameter name="PHY_RLD2_DATA_IN_MODE_ENUM" value="unset" />
@@ -6365,9 +6370,9 @@
   <parameter name="SEC_HMC_MEM_IF_TWTR_L_CRC_DM" value="0" />
   <parameter name="PHY_DDR4_ALLOW_72_DQ_WIDTH" value="false" />
   <parameter name="BOARD_DDRT_TIS_DERATING_PS" value="0" />
-  <parameter name="PORT_CTRL_AMM_ADDRESS_WIDTH" value="26" />
+  <parameter name="PORT_CTRL_AMM_ADDRESS_WIDTH" value="28" />
   <parameter name="MEM_RLD3_SPEEDBIN_ENUM" value="RLD3_SPEEDBIN_093E" />
-  <parameter name="MEM_DDR4_TRFC_NS" value="260.0" />
+  <parameter name="MEM_DDR4_TRFC_NS" value="550.0" />
   <parameter name="MEM_QDR4_SKIP_ODT_SWEEPING" value="true" />
   <parameter name="MEM_QDR4_TRL_CYC" value="8" />
   <parameter name="EMIF_11_STORED_PARAM" value="" />
@@ -6452,7 +6457,7 @@
   <parameter name="MEM_RLD3_DEPTH_EXPANDED" value="false" />
   <parameter name="MEM_DDRT_CTRL_CFG_WRITE_ODT_CHIP" value="0" />
   <parameter name="PRI_HMC_CFG_SB_DDR4_MR4" value="264192" />
-  <parameter name="PRI_HMC_CFG_SB_DDR4_MR5" value="5216" />
+  <parameter name="PRI_HMC_CFG_SB_DDR4_MR5" value="1120" />
   <parameter name="PRI_HMC_CFG_SB_DDR4_MR3" value="197120" />
   <parameter
      name="PHY_DDR3_CORE_CLKS_SHARING_ENUM"
@@ -6885,7 +6890,7 @@
   <parameter name="PORT_MEM_Q_PINLOC_18" value="0" />
   <parameter name="PORT_MEM_Q_PINLOC_19" value="0" />
   <parameter name="MEM_DDR4_W_ODT1_2X2" value="off,on" />
-  <parameter name="MEM_DDR4_TRFC_CYC" value="312" />
+  <parameter name="MEM_DDR4_TRFC_CYC" value="660" />
   <parameter name="MEM_DDRT_TCCD_S_CYC" value="4" />
   <parameter name="UNUSED_MEM_PINS_PINLOC_47" value="0" />
   <parameter name="BOARD_QDR2_USER_AC_ISI_NS" value="0.0" />
@@ -7171,299 +7176,299 @@
   <parameter name="MEM_DDRT_W_ODT1_2X2" value="off,on" />
   <parameter name="EX_DESIGN_GUI_LPDDR3_GEN_SIM" value="true" />
   <parameter name="MEM_DDRT_TTL_CK_WIDTH" value="1" />
-  <parameter name="PLL_BW_CTRL" value="pll_bw_res_setting3" />
+  <parameter name="PLL_BW_CTRL" value="pll_bw_res_setting4" />
   <parameter name="MEM_DDRT_I2C_DIMM_0_SA" value="0" />
   <parameter name="SEC_HMC_MEM_IF_RD_PREAMBLE" value="0" />
   <generatedFiles>
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_top.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_top.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_bufs.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_bufs.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_ufis.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_ufis.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_ufi_wrapper.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_ufi_wrapper.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_se_i.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_se_i.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_se_o.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_se_o.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_df_i.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_df_i.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_df_o.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_df_o.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_cp_i.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_cp_i.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_bdir_df.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_bdir_df.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_bdir_se.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_bdir_se.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_unused.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_unused.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_cal_counter.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_cal_counter.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_pll.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_pll.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_pll_fast_sim.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_pll_fast_sim.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_pll_extra_clks.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_pll_extra_clks.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_oct.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_oct.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_core_clks_rsts.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_core_clks_rsts.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hps_clks_rsts.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hps_clks_rsts.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_local_reset.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_local_reset.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_io_tiles_wrap.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_io_tiles_wrap.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_io_tiles.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_io_tiles.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_io_lane_remap.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_io_lane_remap.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_avl_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_avl_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_sideband_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_sideband_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_mmr_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_mmr_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_amm_data_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_amm_data_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_phylite_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_phylite_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_ast_data_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_ast_data_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_afi_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_afi_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_seq_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_seq_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_regs.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_regs.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_std_synchronizer_nocut.v"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_std_synchronizer_nocut.v"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_ip_parameters.dat"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_ip_parameters.dat"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_spice_files.zip"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_spice_files.zip"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_ip_parameters.tcl"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_ip_parameters.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_utils.tcl"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_utils.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_parameters.tcl"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_parameters.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_pin_map.tcl"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_pin_map.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_report_io_timing.tcl"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_report_io_timing.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_report_timing.tcl"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_report_timing.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_report_timing_core.tcl"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_report_timing_core.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki.sdc"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja.sdc"
        attributes="NO_AUTO_INSTANCE_DISCOVERY NO_SDC_PROMOTION" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_seq_params_synth.hex"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_seq_params_synth.hex"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_seq_params_synth.txt"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_seq_params_synth.txt"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_seq_params_sim.txt"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_seq_params_sim.txt"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_readme.txt"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_readme.txt"
        attributes="" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_top.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_top.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_bufs.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_bufs.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_ufis.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_ufis.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_ufi_wrapper.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_ufi_wrapper.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_se_i.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_se_i.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_se_o.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_se_o.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_df_i.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_df_i.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_df_o.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_df_o.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_cp_i.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_udir_cp_i.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_bdir_df.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_bdir_df.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_bdir_se.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_bdir_se.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_unused.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_buf_unused.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_cal_counter.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_cal_counter.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_pll.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_pll.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_pll_fast_sim.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_pll_fast_sim.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_pll_extra_clks.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_pll_extra_clks.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_oct.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_oct.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_core_clks_rsts.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_core_clks_rsts.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hps_clks_rsts.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hps_clks_rsts.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_local_reset.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_local_reset.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_io_tiles_wrap.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_io_tiles_wrap.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_io_tiles.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_io_tiles.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_io_lane_remap.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_io_lane_remap.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_avl_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_avl_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_sideband_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_sideband_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_mmr_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_mmr_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_amm_data_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_amm_data_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_phylite_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_phylite_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_ast_data_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_hmc_ast_data_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_afi_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_afi_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_seq_if.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_seq_if.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_regs.sv"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_regs.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_std_synchronizer_nocut.v"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_std_synchronizer_nocut.v"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_ip_parameters.dat"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_ip_parameters.dat"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_spice_files.zip"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_spice_files.zip"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_ip_parameters.tcl"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_ip_parameters.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_utils.tcl"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_utils.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_parameters.tcl"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_parameters.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_pin_map.tcl"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_pin_map.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_report_io_timing.tcl"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_report_io_timing.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_report_timing.tcl"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_report_timing.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_report_timing_core.tcl"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_report_timing_core.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki.sdc"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja.sdc"
        attributes="NO_AUTO_INSTANCE_DISCOVERY NO_SDC_PROMOTION" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_seq_params_synth.hex"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_seq_params_synth.hex"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_seq_params_synth.txt"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_seq_params_synth.txt"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_seq_params_sim.txt"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_seq_params_sim.txt"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_readme.txt"
+       path="/root/CapCXL/rtl/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_aoee6ja_readme.txt"
        attributes="" />
   </childGeneratedFiles>
   <sourceFiles>
@@ -7471,9 +7476,9 @@
        path="/opt/altera_pro/25.1/ip/altera/emif/ip_arch_fm/altera_emif_arch_fm_hw.tcl" />
   </sourceFiles>
   <childSourceFiles/>
-  <instantiator instantiator="emif_ddr4_altera_emif_fm_277_vplb4li" as="arch" />
+  <instantiator instantiator="emif_ddr4_altera_emif_fm_277_67jezga" as="arch" />
   <messages>
-   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_arch_fm_191_uiclwki"</message>
+   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_arch_fm_191_aoee6ja"</message>
   </messages>
  </entity>
 </deploy>

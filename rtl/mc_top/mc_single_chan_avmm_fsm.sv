@@ -109,7 +109,7 @@ begin
   /* if something is on from_mceccreq_new_req_emifclk.read or from_mceccreq_new_req_emifclk.write
 	 then emif_avmm_mem_ready was provided, so push onto the interface.
      emif_avmm_mem_ready will go low, hold the interface until it goes high but immed. pull it.
-     But need to pull the wr_id and rd_id enables immediately.
+     Read IDs are queued on launch; write completions wait for target acceptance.
   */
   case( avmm_state )
     AVMM_IDLE :
@@ -130,7 +130,7 @@ begin
 	  else if( from_mceccreq_new_req_emifclk.write )
 	  begin
 		                 internal_mem_ready = 1'b0;	 
-	        to_avmm_rsp_valid_wr_id_emifclk = from_mceccreq_new_req_emifclk.write;
+	        to_avmm_rsp_valid_wr_id_emifclk = from_mceccreq_new_req_emifclk.write && from_emif_avmm_mem_ready_emifclk;
 		         to_emif_avmm_write_emifclk = from_mceccreq_new_req_emifclk.write;
 		     to_emif_avmm_writedata_emifclk = from_mceccreq_new_req_emifclk.writedata;
 		       to_emif_avmm_address_emifclk = from_mceccreq_new_req_emifclk.address;
@@ -161,6 +161,11 @@ begin
 
     AVMM_WR_WAIT :
     begin
+      // A posted Avalon write completes only when the target accepts it.
+      // Earlier acknowledgement let policy revocation finish while a write
+      // was still stalled upstream of DDR.
+      to_avmm_rsp_valid_wr_id_emifclk = from_mceccreq_new_req_emifclk.write && from_emif_avmm_mem_ready_emifclk;
+      to_avmm_rsp_wr_id_emifclk = from_mceccreq_new_req_emifclk.wr_id;
 		            internal_mem_ready = 1'b0;
 		    to_emif_avmm_write_emifclk = from_mceccreq_new_req_emifclk.write;
 		to_emif_avmm_writedata_emifclk = from_mceccreq_new_req_emifclk.writedata;

@@ -41,9 +41,15 @@ module capcxl_avmm_256to64 (
   } state_t;
 
   state_t state;
+  // Keep lane selection and the request snapshot on this side of the CSR
+  // boundary; retiming the snapshot pulled vendor request decode into it.
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
   logic [1:0] lane_q;
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
   logic [21:0] address_q;
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
   logic [63:0] writedata_q;
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
   logic [7:0] byteenable_q;
 
   logic [3:0] lane_used;

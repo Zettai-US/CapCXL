@@ -1,0 +1,55 @@
+CapCXL persistent flash and cold-boot validation, 2026-10-09
+
+Result: FLASHED_COLD_BOOT_PF0_CONTROL_VALIDATED.
+The IA-780I card (serial 9100125) now powers up using
+capcxl_csrfix_agib023_450mhz.rbf, priority 0. Factory cardtest remains in
+flash at priority 1, with original priorities 6 and 7 also retained.
+This is persistent flash programming, not USB streaming.
+
+The older capcxl_agib023_450mhz.rbf entry was replaced at 0x0b6ca000;
+its old allocation plus adjacent free space accommodates the new image.
+The new image ends at 0x0c3d4000, before the next image at 0x0c9cf000.
+All 15 other image names, sizes, offsets and slots were preserved.
+Only factory cardtest's boot priority changed from 0 to 1.
+The CXL NIC flash image was preserved. Current NIC traffic was zero and
+its drivers/cache provider were normally unbound before this maintenance.
+
+New RBF SHA256 (verified against flash):
+a66cc32799fdbc1779d932fd6abc81aecd9e1234c991712b093ad2c12f58d63d
+Old CapCXL backup SHA256 (matched to its original flash contents):
+f46da9f9aa8f611e4c85a637577f3b8e39f98d13cb9c8cf09205098dd2cb0041
+Old backup: /root/CapCXL/build/bringup-6787p/capcxl_agib023_450mhz.rbf
+Also backed up on shu: /home/shu/capcxl-flash-20261009/capcxl_agib023_450mhz.rbf
+New SOF/RBF on shu: /home/shu/capcxl-csrfix-20261009/
+
+The server was normally shut down. IPMI confirmed power off and the card's
+USB devices disappeared. On power up, without any stream/load command, the
+BMC identified the new flash image and Configured Normal. The diagnostic
+6.18.0-rc5 kernel booted with both expected PCI functions present. Current
+host boot ID: f253e60e-b372-4da1-bd15-a5f0e2a66011.
+
+Both PFs bind the matching repository cxl_type2_accel driver. Its parameters:
+capcxl_only=1, enable_cache=0, enable_memdev=0, allow_uncommitted_hdm=0.
+PF0 identity, capabilities, CEU status/fault info, SAT entry 0 and HDM read
+layout all matched expected values. Two complementary 64-bit values were
+written to the passive CEU ADDR_IN staging register at PF0 BAR0+0x1c0020,
+read back exactly, then restored to its original zero. No CEU command,
+secret key, SAT permission or HDM commit was written.
+18 reads and 3 writes completed; no boot hardware errors, new kernel errors
+or AER counter changes were observed. SSH, Docker, k3s and libvirtd are active.
+
+Scope: persistent FPGA boot and control-register operation work. This does
+not validate CXL cache/memory traffic, DAX, HDM commits or application-level
+capability enforcement. The earlier PF1 raw BAR0+0x1c0ff0 fatal failure remains
+unresolved and was not retried. Full hardware/vendor signoff remains false.
+
+The repository driver was loaded manually during a one-shot diagnostic boot;
+no permanent module installation or automatic driver service was configured.
+The temporary extra recovery boot entry was cleared after tests. The permanent
+OS boot default is unchanged; FPGA flash boot priority is now CapCXL first.
+
+Evidence: deployment.json, flash-before.json, flash-after-program.json,
+flash-final.json, program.log, new-flash-hash.txt, current-after-cold-boot.json,
+card-after-cold-boot.json, hardware-reads.jsonl, hardware-writes.jsonl,
+hardware-validation.json, final-state.json and dmesg-final.log.
+SDK container on shu: 6cd012e194ba, using actual USB device /dev/bus/usb/001/041.

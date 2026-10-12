@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Exercise both board CSR ingresses, real CEU/SAT, CDC, HDM and watchdogs."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from bench_capcxl_core import ROOT, execute
+from check_capcxl_core_correctness import compile_top
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--simulator', choices=['verilator', 'vcs'], default='verilator')
+    parser.add_argument('--build-dir', type=Path, required=True)
+    parser.add_argument('--pipeline-config-read', action='store_true')
+    parser.add_argument('--negative-control', action='store_true')
+    parser.add_argument('--native-memory', action='store_true')
+    args = parser.parse_args()
+    if args.native_memory and args.negative_control:
+        parser.error('Native memory cannot use the legacy disconnected control')
+    build = args.build_dir.resolve()
+    sources = ['rtl/capcxl_pkg.sv', 'rtl/capcxl_reset_sync.sv',
+               'rtl/capcxl_avmm_256to64.sv', 'rtl/capcxl_cafu_avmm_router.sv',
+               'rtl/capcxl_csr_cdc.sv', 'rtl/capcxl_csr_guard.sv', 'rtl/capcxl_csr_arbiter.sv', 'rtl/capcxl_csr_fabric.sv',
+               'rtl/capability_extension_unit.sv', 'rtl/capcxl_access_control.sv',
+               'rtl/tb/tb_capcxl_csr_fabric.sv']
+    defines = []
+    if args.pipeline_config_read:
+        defines.append('+define+CAPCXL_PIPELINE_CFG_READ')
+    if args.negative_control:
+        defines.append('+define+LEGACY_CAFU_DISCONNECTED')
+    if args.native_memory:
+        defines.append('+define+CAPCXL_NATIVE_MEMORY_TEST')
+    if args.simulator == 'verilator':
+        # Verilator 5.032 can split the coroutine containing fork/join and
+        # lose VlForkSync state in this larger integrated testbench. Keep
+        # that coroutine intact; assertions and all concurrent tests stay on.
+        defines.extend(['--output-split', '0', '--output-split-cfuncs', '0'])
+    guard_sources = ['rtl/capcxl_reset_sync.sv', 'rtl/capcxl_csr_guard.sv',
+                     'rtl/tb/tb_capcxl_csr_guard.sv']
+    checked_sources = sorted(set(sources + guard_sources))
+    hashes = {s: hashlib.sha256((ROOT / s).read_bytes()).hexdigest() for s in checked_sources}
+    binary = compile_top(args.simulator, build, 'tb_capcxl_csr_fabric', sources, defines)
+    code, output, _ = execute([binary], build, build / 'run.log', 120)
+    passed = code == 0 and 'CSR_FABRIC_PASS:' in output and 'Fatal:' not in output
+    guard_passed = None
+    if not args.negative_control:
+        guard_build = build / 'guard-boundaries'
+        guard_binary = compile_top(args.simulator, guard_build, 'tb_capcxl_csr_guard', guard_sources)
+        guard_code, guard_output, _ = execute([guard_binary], guard_build, guard_build / 'run.log', 60)
+        guard_passed = guard_code == 0 and 'CSR_GUARD_PASS:' in guard_output and 'Fatal:' not in guard_output
+        passed = passed and guard_passed
+        output += guard_output
+    expectation_met = ((code != 0 or 'Fatal:' in output) and
+                       'CAFU response timeout at 1c0008' in output and
+                       'CSR_FABRIC_PASS:' not in output) if args.negative_control else passed
+    if hashes != {s: hashlib.sha256((ROOT / s).read_bytes()).hexdigest() for s in checked_sources}:
+        raise RuntimeError('RTL changed during CSR regression')
+    report = dict(passed=passed, expectation_met=expectation_met,
+                  negative_control=args.negative_control, simulator=args.simulator,
+                  pipeline_config_read=args.pipeline_config_read,
+                  native_memory=args.native_memory,
+                  guard_boundary_passed=guard_passed,
+                  simulator_exit_code=code, source_sha256=hashes,
+                  evidence=[line for line in output.splitlines() if 'CSR_' in line or 'timeout' in line],
+                  scope='Actual shared CSR fabric/adapter/CEU/SAT; unrelated digital clocks. Vendor hard-IP routing and physical CDC/timing require board validation.')
+    (build / 'csr-fabric.json').write_text(json.dumps(report, indent=2) + '\n')
+    print(output)
+    return int(not expectation_met)
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

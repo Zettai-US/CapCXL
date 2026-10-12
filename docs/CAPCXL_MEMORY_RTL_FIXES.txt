@@ -1,0 +1,101 @@
+CapCXL memory RTL fixes — 2026-10-10
+
+RESULT: TARGETED RTL SIMULATION PASSED; HARDWARE MEMORY STILL UNVALIDATED.
+
+Requirement
+  Preserve SAT and CEU enforcement while making memory usable. The user's
+  request for a bypass does not authorize removing either checker. This
+  change introduces no alternate payload path or unconditional grant.
+
+Implemented changes relative to the flashed 2026-10-09 source snapshot
+
+1. HDM decommit in rtl/capcxl_cafu_avmm_router.sv.
+   The old expression COMMIT | previous_COMMITTED held COMMITTED high after
+   software cleared COMMIT. A regression reproduced the hardware observation:
+   control readback remained 0x400 after writing zero.
+   COMMITTED now follows COMMIT in this existing CSR shim. Tests cover
+   decommit, recommit, byte-lane writes and ignoring software attempts to set
+   read-only COMMITTED directly. The byte-lane merge logic is retained.
+   This fixes shim register behavior; it does not add a physical HDM decoder
+   or a backend commit acknowledgement.
+
+2. Complete SAT register aperture in the same router.
+   The table contains 256 entries of 32 bytes, requiring 8 KiB. The old
+   4 KiB route exposed only entries 0..127. Both aliases now cover 8 KiB:
+     Host:   0x1c1000 <= address < 0x1c3000
+     Legacy: 0x001000 <= address < 0x003000
+   Local SAT addresses preserve bits 13:0, including the second table page.
+   The CEU aperture and CapCXL identity addresses are unchanged.
+
+Validation (Verilator 5.032)
+  Evidence root: build/memory-rtl-20261010/
+
+  hdm-before-fix/run.log
+    Expected pre-fix failure: CAFU 181020 returned 0x400, expected zero.
+    The runner reports failure because this intentionally ran a new positive
+    regression against the broken RTL; it was not invoked in negative mode.
+
+  csr-pipelined/csr-fabric.json and csr-unpipelined/csr-fabric.json
+    PASS in both SAT configuration-read modes.
+    Each run: 960 PIO and 722 CAFU transactions; 4 guard boundary completions.
+    All 256 entries are populated before checking readback, with distinct
+    values and invalid grants. Checks cover both aliases, the 127/128 page
+    boundary, the final entry and exclusive-end accesses that must not wrap.
+    HDM commit/decommit/recommit and partial-byte status behavior pass.
+    Existing real CEU/SAT state sharing, concurrent masters, resets, timeout
+    quarantine and late-response protection also pass.
+
+  sat-csr-backend/backend.json
+    PASS with actual CSR router, SAT interceptor and mc_top RTL.
+    The new --sat --csr mode provisions entry 255 through the host CSR alias.
+    1,815 successful payload transactions, including 720 partial writes;
+    1,555 backend stall cycles and 781 merged-write stall cycles; 4 resets.
+    Across three epochs, quiesced grant revocation rejects both a read and
+    a write with SLVERR and the original transaction ID. Neither request
+    reaches the memory backend. Regrant/readback verifies unchanged data.
+    This is not an atomic revocation test under outstanding host traffic.
+    Channel 1 is the SAT-protected path; channel 0 is a direct mc_top test
+    channel. This harness does not instantiate the board's CEU data path.
+
+  ceu/ceu.json
+    PASS: tb_capcxl_ceu_shadow_write and tb_capcxl_ceu_meta.
+    These exercise the existing CEU directly, including test-supplied token
+    metadata. They do not establish physical capability metadata transport.
+
+Reproduce
+  python3 tools/check_capcxl_csr_fabric.py --pipeline-config-read \
+    --build-dir build/memory-rtl-20261010/csr-pipelined
+  python3 tools/check_capcxl_csr_fabric.py \
+    --build-dir build/memory-rtl-20261010/csr-unpipelined
+  python3 tools/check_capcxl_mc_backend.py --sat --csr \
+    --build-dir build/memory-rtl-20261010/sat-csr-backend
+  python3 tools/check_capcxl_ceu.py \
+    --build-dir build/memory-rtl-20261010/ceu
+
+Limits and remaining integration work
+  The payload regression uses functional FIFO and Avalon RAM models with
+  shortened initialization. It does not validate DDR PHY calibration, ECC,
+  analog CDC behavior, vendor CXL hard-IP routing or CPU CXL.mem traffic.
+
+  The deployed image has NOT been changed by this work. A new Quartus fit,
+  timing review, SOF/RBF generation and hardware validation are still needed.
+  Exposing the upper 128 SAT entries can increase synthesized resources;
+  the previous image's 450 MHz timing result does not apply to this change.
+
+  docs/CAPCXL_MEMORY_VALIDATION.txt records the remaining hardware blockers:
+  RCH/VH topology mismatch, the fixed HPA outside firmware-routed windows,
+  and unverified native HDM base/size routing. A CSR readback is not proof of
+  a working physical memory decoder. FPGA RTL cannot by itself create the
+  missing CPU-side host-physical address route.
+
+  The active HDM0 interface also lacks the trusted metadata expected by the
+  CEU; zero-extending its 52-bit address cannot supply token bits 62:57.
+  SAT's hardwired requester ID is still a single-host prototype assumption.
+  No tags or authenticated requester identities have been invented here.
+  See docs/CAPCXL_PF0_METADATA_CONTRACT.md for the transport choices and
+  acceptance gates. This patch does not select or implement a new transport.
+
+  Whether a requested bypass should use a PCIe BAR-to-DDR path or retain
+  transparent CPU CXL.mem access remains an architectural choice. Both
+  require preserving the applicable authorization checks; BAR access alone
+  would not validate ordinary CPU CXL.mem or fix firmware routing.

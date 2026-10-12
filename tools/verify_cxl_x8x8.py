@@ -355,6 +355,15 @@ def check_ip_topology(repo):
             return Result(FAIL, "Intel CXL IP topology", "Missing cxl_t3_2slice synthesized wrapper %s" % synth, evidence)
         if not sim_text:
             return Result(FAIL, "Intel CXL IP topology", "Missing cxl_t3_2slice simulation wrapper %s" % sim, evidence)
+        native = 'CAPCXL_NATIVE_MEMORY=1' in read_text(os.path.join(repo, 'ia780i_golden_top_bbrev1.qsf'))
+        if native:
+            expected = {0: {'RID': '00000011', 'PI': '00010000', 'SUBCC': '00000010', 'BCC': '00000101'},
+                        1: {'RID': '00000011', 'PI': '00000000', 'SUBCC': '00000000', 'BCC': '00010010'}}
+            good = all(re.search(rf"\.PF{pf}_CCRID_{field}\s+\(8'b{value}\)", body)
+                       for body in (synth_text, sim_text) for pf, fields in expected.items()
+                       for field, value in fields.items())
+            return Result(PASS if good else FAIL, "Intel CXL IP topology",
+                          "Native memory requires PF0 Type3 and PF1 management, both revision 3, in both wrappers.", evidence)
         pf0_type2_needles = [
             ".PF0_CCRID_RID               (8'b00000010)",
             ".PF0_CCRID_PI                (8'b00000000)",
@@ -633,7 +642,7 @@ def check_cxl_io_user_path(repo):
         return Result(FAIL, "CXL.io user completion path", "Missing %s" % top)
 
     evidence = []
-    evidence.extend(line_matches(top, r"u_cxl_io_bridge|u_bar_width_adapter|u_bar_csr_router|bar_avmm_", 14))
+    evidence.extend(line_matches(top, r"u_cxl_io_bridge|u_bar_width_adapter|u_csr_fabric|bar_avmm_", 14))
     evidence.extend(line_matches(bridge, r"capcxl_cxl_pio_ed_top|bar_avmm_", 12))
     evidence.extend(line_matches(pio_top, r"module capcxl_cxl_pio_ed_top|pio_rx_pfnum|bam_(address|read|write)|bar_avmm_", 10))
     evidence.extend(line_matches(bam, r"address_out_of_range|bam_burstcount_o|avmm_write_advance", 8))
@@ -657,12 +666,11 @@ def check_cxl_io_user_path(repo):
     if not text_has_all(top_text, [
         "capcxl_cxl_io_bridge u_cxl_io_bridge",
         "capcxl_avmm_256to64 u_bar_width_adapter",
-        "capcxl_cafu_avmm_router u_bar_csr_router",
         ".bar_avmm_address",
         ".m_address",
         "bar_csr_address",
-    ]):
-        missing.append("top-level BAR bridge/adapter/private-router chain")
+    ]) or not has_csr_fabric(top_text):
+        missing.append("top-level BAR bridge/adapter/shared CSR fabric chain")
     if not text_has_all(bridge_text, [
         "capcxl_cxl_pio_ed_top",
         "bar_avmm_address",
@@ -719,9 +727,17 @@ def check_cxl_io_user_path(repo):
     return Result(
         PASS,
         "CXL.io user completion path",
-        "UIO completions use the local 256-bit PIO, and its full 2 MiB BAR master reaches the private 64-bit CapCXL CSR router through a checked adapter.",
+        "UIO completions use the local 256-bit PIO, and its full 2 MiB BAR master reaches the shared 64-bit CSR fabric through a checked adapter.",
         evidence,
     )
+
+
+def has_csr_fabric(text):
+    return re.search(r'\bcapcxl_csr_fabric(?:\s*#\s*\([^;]*?\))?\s+u_csr_fabric\s*\(', text or '') is not None
+
+
+def native_memory_profile(repo):
+    return 'CAPCXL_NATIVE_MEMORY=1' in (read_text(os.path.join(repo, 'ia780i_golden_top_bbrev1.qsf')) or '')
 
 
 def check_capcxl_identity_contract(repo):
@@ -736,7 +752,7 @@ def check_capcxl_identity_contract(repo):
     )
     evidence.extend(line_matches(
         top,
-        r"u_cxl_io_bridge|u_bar_width_adapter|u_bar_csr_router|bar_csr_address",
+        r"u_cxl_io_bridge|u_bar_width_adapter|u_csr_fabric|bar_csr_address",
         10,
     ))
     missing = []
@@ -746,8 +762,8 @@ def check_capcxl_identity_contract(repo):
         "64'h43415043584C0001",
         "64'h000000000000000F",
         "!capcxl_id_sel && !capcxl_caps_sel",
-        "SAT_CFG_BASE",
-        "write32[12]",
+        "SAT_CFG_BYTES",
+        "ctrl_write[12]",
     ):
         if marker not in text:
             missing.append(marker)
@@ -762,11 +778,12 @@ def check_capcxl_identity_contract(repo):
     if not text_has_all(top_text, [
         "capcxl_cxl_io_bridge u_cxl_io_bridge",
         "capcxl_avmm_256to64 u_bar_width_adapter",
-        "capcxl_cafu_avmm_router u_bar_csr_router",
         ".m_address              (bar_csr_address)",
-        ".ip_address             (bar_csr_address)",
-    ]):
+        ".pio_address            (bar_csr_address)",
+    ]) or not has_csr_fabric(top_text):
         missing.append("BAR connection from CXL.io PIO through adapter to identity router")
+    if native_memory_profile(repo) and not text_has_all(text, ["64'h43415043584c0002", "64'h1f", "memory_cap", "dvsec_sel"]):
+        missing.append("native ABI-2 identity and memory policy/DVSEC implementation")
 
     if missing:
         return Result(
@@ -859,6 +876,9 @@ def check_cafu_hdm_csr_path(repo):
     top_text = read_text(top)
     router_text = read_text(router)
     qsf_text = read_text(qsf)
+    fabric_text = read_text(os.path.join(repo, "rtl", "capcxl_csr_fabric.sv")) or ""
+    cdc_text = read_text(os.path.join(repo, "rtl", "capcxl_csr_cdc.sv")) or ""
+    arbiter_text = read_text(os.path.join(repo, "rtl", "capcxl_csr_arbiter.sv")) or ""
 
     evidence = []
     evidence.extend(line_matches(top, r"capcxl_cafu_avmm_router|cafu2ip_csr0_cfg_if|ceu_avmm_|sat_cfg_", 12))
@@ -882,13 +902,29 @@ def check_cafu_hdm_csr_path(repo):
     if qsf_text is None or "rtl/capcxl_cafu_avmm_router.sv" not in qsf_text:
         missing.append("QSF does not include rtl/capcxl_cafu_avmm_router.sv")
 
+    for filename in ("capcxl_csr_fabric.sv", "capcxl_csr_cdc.sv", "capcxl_csr_guard.sv", "capcxl_csr_arbiter.sv"):
+        if "rtl/" + filename not in (qsf_text or ""):
+            missing.append("QSF missing " + filename)
+    if "constraints/capcxl_csr_cdc.sdc" not in (qsf_text or ""):
+        missing.append("QSF missing CSR mailbox physical constraints")
+    if not text_has_all(fabric_text, ["u_cafu_cdc", "u_cafu_guard", "u_arbiter", "u_router",
+                                     "cafu_local_address", "hdm_enable_sync_q",
+                                     ".ceu_readdata, .ceu_readdatavalid",
+                                     ".sat_readdata, .sat_readdatavalid"]):
+        missing.append("CAFU/PIO do not share real CEU/SAT routing and HDM state")
+    if not text_has_all(cdc_text, ["request_hold_q", "response_hold_q", "request_sync_q",
+                                  "acknowledge_sync_q", "TIMEOUT_CYCLES"]):
+        missing.append("CAFU mailbox CDC/watchdog missing")
+    if not text_has_all(arbiter_text, ["owner_q", "WAIT_DATA", "TIMEOUT_CYCLES"]):
+        missing.append("CSR response ownership/watchdog missing")
+
     if top_text is None:
         missing.append("missing rtl/capcxl_g5x8x2_top.sv")
     else:
         if re.search(r"assign\s+cafu2ip_csr0_cfg_if\s*=\s*(?:'0|96'b0|96'h0)", top_text):
             missing.append("top still ties cafu2ip_csr0_cfg_if to zero")
-        if "capcxl_cafu_avmm_router u_cafu_avmm_router" not in top_text:
-            missing.append("top does not instantiate the CAFU AVMM router")
+        if not has_csr_fabric(top_text):
+            missing.append("top does not instantiate the shared CSR fabric")
         direct_ceu = re.search(
             r"\.avmm_(?:address|read|write|writedata|byteenable)\s*\(\s*ip2cafu_avmm_",
             top_text,
@@ -914,7 +950,7 @@ def check_cafu_hdm_csr_path(repo):
     return Result(
         PASS,
         "CAFU HDM CSR path",
-        "CAFU AVMM traffic is routed through a host-facing CSR shim that exposes component capability-array and HDM decoder registers before CEU/SAT private MMIO.",
+        "CAFU crosses a request/response mailbox into the shared PIO/CAFU arbiter and real CEU/SAT router; local HDM offsets and sideband are translated/synchronized.",
         evidence,
     )
 
@@ -937,6 +973,15 @@ def check_top_wrapper(repo):
 
 
 def check_type2_sram_backend(repo):
+    if native_memory_profile(repo):
+        from pathlib import Path
+        from check_capcxl_board_backend import check_native_wiring
+        try:
+            result = check_native_wiring(Path(repo))
+        except ValueError as exc:
+            return Result(FAIL, "Native two-channel DDR wiring", str(exc))
+        return Result(PASS, "Native two-channel DDR wiring",
+                      "%d AXI ports connect both protected stripes to DDR; physical retention is checked separately." % result['axi_ports_checked'])
     top = os.path.join(repo, "rtl", "capcxl_g5x8x2_top.sv")
     sram = os.path.join(repo, "rtl", "capcxl_axi_sram.sv")
     qsf = os.path.join(repo, "ia780i_golden_top_bbrev1.qsf")
@@ -968,6 +1013,17 @@ def check_type2_sram_backend(repo):
 
 
 def check_type2_sram_resource_guard(repo):
+    if native_memory_profile(repo):
+        from pathlib import Path
+        from check_capcxl_board_backend import check_backend
+        if not Path(repo, 'output_files/ia780i_golden_top_bbrev1.syn.rpt').exists():
+            return Result(WARN, "Native DDR/SAT/CEU retention", "A full-board synthesis report is required.")
+        try:
+            result = check_backend(Path(repo))
+        except ValueError as exc:
+            return Result(FAIL, "Native DDR/SAT/CEU retention", str(exc))
+        return Result(PASS if result['passed'] else FAIL, "Native DDR/SAT/CEU retention",
+                      "Both protected slices and their complete DDR payload FIFOs must survive synthesis.")
     sram = os.path.join(repo, "rtl", "capcxl_axi_sram.sv")
     syn_rpt = os.path.join(repo, "output_files", "ia780i_golden_top_bbrev1.syn.rpt")
     sram_text = read_text(sram) or ""
@@ -1450,7 +1506,9 @@ def main(argv):
         check_hdm_ports(repo),
         check_cxl_io_user_path(repo),
         check_capcxl_identity_contract(repo),
-        check_capcxl_driver_contract(os.path.abspath(args.kernel_tree) if args.kernel_tree else None),
+        (Result(INFO, "Native memory driver", "ABI 2 uses sw/driver/capcxl_memory.c; its matching-kernel build and hardware probe are validated separately.")
+         if native_memory_profile(repo) else
+         check_capcxl_driver_contract(os.path.abspath(args.kernel_tree) if args.kernel_tree else None)),
         check_cafu_hdm_csr_path(repo),
         check_top_wrapper(repo),
         check_type2_sram_backend(repo),

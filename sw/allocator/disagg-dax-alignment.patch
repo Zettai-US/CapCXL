@@ -1,0 +1,155 @@
+diff --git a/src/shm_alloc.c b/src/shm_alloc.c
+index 1dfaaa1..73cfa0c 100644
+--- a/src/shm_alloc.c
++++ b/src/shm_alloc.c
+@@ -34,6 +34,7 @@
+ #include <string.h>
+ #include <sys/mman.h>
+ #include <sys/stat.h>
++#include <sys/sysmacros.h>
+ #include <unistd.h>
+ 
+ /* ═══════════════════════════════════════════════════════════════════════════
+@@ -428,6 +429,41 @@ static void region_unlock(shm_region_t *r)
+  *  Public API: region lifecycle
+  * ═══════════════════════════════════════════════════════════════════════════ */
+ 
++/* Linux device-DAX mappings must cover a multiple of the device alignment.
++ * Keep the requested allocator region size independent of that mapping size.
++ */
++static int dax_limits(int fd, size_t *alignment, size_t *capacity)
++{
++    struct stat st;
++    if (fstat(fd, &st)) return errno;
++    if (S_ISREG(st.st_mode) && st.st_size > 0) {
++        *alignment = (size_t)sysconf(_SC_PAGESIZE);
++        *capacity = (size_t)st.st_size;
++        return 0;
++    }
++    if (!S_ISCHR(st.st_mode)) return ENODEV;
++    const char *attrs[] = { "align", "size" };
++    size_t *values[] = { alignment, capacity };
++    for (unsigned i = 0; i < 2; i++) {
++        char path[128];
++        snprintf(path, sizeof(path), "/sys/dev/char/%u:%u/%s",
++                 major(st.st_rdev), minor(st.st_rdev), attrs[i]);
++        FILE *f = fopen(path, "r");
++        if (!f) return errno;
++        char text[64], *end;
++        if (!fgets(text, sizeof(text), f)) { fclose(f); return EIO; }
++        fclose(f);
++        errno = 0;
++        unsigned long long value = strtoull(text, &end, 0);
++        if (errno || end == text || (*end && *end != '\n') ||
++            value == 0 || value > SIZE_MAX) return EINVAL;
++        *values[i] = (size_t)value;
++    }
++    if (*alignment < 4096 || (*alignment & (*alignment - 1)) ||
++        (*capacity % *alignment)) return EINVAL;
++    return 0;
++}
++
+ int shm_region_open(const char                   *name_or_path,
+                     size_t                        size,
+                     const shm_region_open_opts_t *opts,
+@@ -441,6 +477,10 @@ int shm_region_open(const char                   *name_or_path,
+     uint32_t      dir_cap  = opts ? opts->dir_capacity : 0u;
+     mode_t        mode     = opts ? opts->mode        : 0;
+     bool          creating = (flags & SHM_OPEN_CREATE) != 0;
++    size_t        alignment = 1, capacity = SIZE_MAX;
++
++    if (backend != SHM_BACKEND_POSIX && backend != SHM_BACKEND_DAX)
++        return EINVAL;
+ 
+     if (dir_cap == 0) dir_cap = DIR_CAP_DEFAULT;
+     if (mode    == 0) mode    = 0660;
+@@ -488,13 +528,12 @@ int shm_region_open(const char                   *name_or_path,
+             free(reg->name); free(reg);
+             return err;
+         }
+-        if (size < 4096) {
+-            struct stat st;
+-            if (fstat(reg->fd, &st) == 0 && st.st_size > 0)
+-                size = (size_t)st.st_size;
+-            else
+-                size = 2u << 20;
+-        }
++        int err = dax_limits(reg->fd, &alignment, &capacity);
++        if (err) { close(reg->fd); free(reg->name); free(reg); return err; }
++        /* An open with size 0 discovers the logical size from the header.
++         * Mapping the device does not touch or initialize its whole capacity.
++         */
++        if (!size) size = creating ? (2u << 20) : capacity;
+     }
+ 
+     if (size < 4096) {
+@@ -504,7 +543,14 @@ int shm_region_open(const char                   *name_or_path,
+         return EINVAL;
+     }
+ 
+-    reg->base = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, reg->fd, 0);
++    if (size > capacity || size > SIZE_MAX - (alignment - 1)) {
++        close(reg->fd); free(reg->name); free(reg); return EOVERFLOW;
++    }
++    reg->mapped_size = shm_align_up(size, alignment);
++    if (reg->mapped_size > capacity) {
++        close(reg->fd); free(reg->name); free(reg); return EOVERFLOW;
++    }
++    reg->base = mmap(NULL, reg->mapped_size, PROT_READ | PROT_WRITE, MAP_SHARED, reg->fd, 0);
+     if (reg->base == MAP_FAILED) {
+         int err = errno;
+         close(reg->fd);
+@@ -519,15 +565,20 @@ int shm_region_open(const char                   *name_or_path,
+     if (creating) {
+         region_init(reg, size, backend, dir_cap, name_or_path);
+     } else {
+-        if (rh->magic != SHM_ALLOC_MAGIC_REGION || rh->version != SHM_ALLOC_VERSION) {
+-            munmap(reg->base, reg->size);
++        if (rh->magic != SHM_ALLOC_MAGIC_REGION || rh->version != SHM_ALLOC_VERSION ||
++            rh->region_size < 4096 || rh->region_size > size ||
++            rh->data_offset >= rh->region_size ||
++            rh->dir_offset < sizeof(*rh) || rh->dir_offset > rh->data_offset ||
++            rh->dir_capacity > (rh->data_offset - rh->dir_offset) / sizeof(shm_obj_entry_t)) {
++            munmap(reg->base, reg->mapped_size);
+             close(reg->fd); free(reg->name); free(reg);
+             return ENOENT;
+         }
++        reg->size = rh->region_size;
+         if ((flags & SHM_OPEN_ENFORCE_NS) && rh->ns_inode != 0) {
+             uint64_t my_ns = shm_ns_ipc_inode();
+             if (my_ns != 0 && my_ns != rh->ns_inode) {
+-                munmap(reg->base, reg->size);
++                munmap(reg->base, reg->mapped_size);
+                 close(reg->fd); free(reg->name); free(reg);
+                 return EPERM;
+             }
+@@ -535,7 +586,7 @@ int shm_region_open(const char                   *name_or_path,
+         if ((flags & SHM_OPEN_ENFORCE_CGROUP) && rh->cgroup_hash != 0) {
+             uint64_t my_cg = shm_ns_cgroup_hash();
+             if (my_cg != 0 && my_cg != rh->cgroup_hash) {
+-                munmap(reg->base, reg->size);
++                munmap(reg->base, reg->mapped_size);
+                 close(reg->fd); free(reg->name); free(reg);
+                 return EPERM;
+             }
+@@ -564,7 +615,7 @@ void shm_region_close(shm_region_t *region, bool unlink_name)
+             shm_drain();
+         }
+         region_unlock(region);
+-        munmap(region->base, region->size);
++        munmap(region->base, region->mapped_size);
+     }
+     if (region->fd >= 0)
+         close(region->fd);
+diff --git a/src/shm_internal.h b/src/shm_internal.h
+index 00b930a..fbd1f58 100644
+--- a/src/shm_internal.h
++++ b/src/shm_internal.h
+@@ -112,6 +112,7 @@ struct shm_region {
+     int            fd;        /* file descriptor from shm_open or open        */
+     void          *base;      /* mmap base pointer                            */
+     size_t         size;      /* total mapping length in bytes                */
++    size_t         mapped_size; /* device alignment may exceed logical size  */
+     bool           creator;   /* true if this process created the region      */
+     shm_backend_t  backend;   /* which backend was used                       */
+ };

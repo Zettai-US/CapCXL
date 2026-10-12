@@ -1,0 +1,632 @@
+--- a/src/libpgas/CMakeLists.txt
++++ b/src/libpgas/CMakeLists.txt
+@@ -26,6 +26,7 @@
+ # Source files
+ set(PGAS_SOURCES
+     src/pgas.c
++    src/pgas_capability.c
+     src/cxl_memory.c
+     src/pgas_workload.c
+     src/cxlmemsim_client.c
+@@ -39,6 +40,7 @@
+ # Header files (for installation)
+ set(PGAS_HEADERS
+     include/pgas/pgas.h
++    include/pgas/pgas_capability.h
+     include/pgas/cxl_memory.h
+     include/pgas/pgas_workload.h
+     include/pgas/cxlmemsim_client.h
+--- a/src/libpgas/src/cxl_memory.c
++++ b/src/libpgas/src/cxl_memory.c
+@@ -50,26 +50,14 @@
+     *handle = calloc(1, sizeof(cxl_handle_t));
+     if (!*handle) return -1;
+ 
+-    // Discover CXL devices
+-    if (cxl_enumerate_devices(*handle) < 0) {
+-        fprintf(stderr, "Warning: No CXL devices found, using emulated memory\n");
+-
+-        // Create emulated CXL memory region
+-        (*handle)->num_devices = 1;
+-        (*handle)->devices = calloc(1, sizeof(cxl_device_info_t));
+-        if (!(*handle)->devices) {
+-            free(*handle);
+-            return -1;
+-        }
+-
+-        strcpy((*handle)->devices[0].device_path, "/dev/shm/cxl_emulated");
+-        (*handle)->devices[0].type = CXL_DEV_TYPE_3;
+-        (*handle)->devices[0].total_size = 1ULL << 30;  // 1GB emulated
+-        (*handle)->devices[0].available_size = (*handle)->devices[0].total_size;
+-        (*handle)->devices[0].supports_volatile = true;
+-        (*handle)->devices[0].numa_node = 0;
+-    }
+-
++    const char *backend=getenv("CAPCXL_BACKEND");
++    if(!backend || (strcmp(backend,"dax") && strcmp(backend,"dram"))) return -1;
++    (*handle)->num_devices=1;
++    (*handle)->devices=calloc(1,sizeof(cxl_device_info_t));
++    if(!(*handle)->devices)return -1;
++    strcpy((*handle)->devices[0].device_path,strcmp(backend,"dax")?"/dev/shm/capcxl-suite-dram":"/dev/dax0.0");
++    (*handle)->devices[0].total_size=1ULL<<30;
++    (*handle)->devices[0].available_size=1ULL<<30;
+     // Create default region - limit size for testing (max 4GB for safety)
+     size_t region_size = (*handle)->devices[0].total_size;
+     if (region_size > (4ULL << 30)) {
+@@ -311,53 +299,17 @@
+     return 0;
+ }
+ 
+-int cxl_map_region(cxl_handle_t* handle, cxl_region_t* region) {
+-    if (!handle || !region) return -1;
+-    if (region->is_mapped) return 0;
+-
+-    printf("Attempting to map region: size=%zu\n", region->size);
+-
+-    // Try to map DAX device first
+-    if (handle->num_devices > 0 && handle->devices[0].device_path[0] != '\0') {
+-        printf("Trying DAX device: %s\n", handle->devices[0].device_path);
+-        int fd = open(handle->devices[0].device_path, O_RDWR);
+-        if (fd >= 0) {
+-            printf("Opened DAX device fd=%d, attempting mmap of %zu bytes\n", fd, region->size);
+-            region->virt_addr = mmap(NULL, region->size,
+-                                     PROT_READ | PROT_WRITE,
+-                                     MAP_SHARED, fd, 0);
+-            if (region->virt_addr != MAP_FAILED) {
+-                region->dax_fd = fd;
+-                region->is_mapped = true;
+-                printf("Successfully mapped DAX device at %p\n", region->virt_addr);
+-                return 0;
+-            }
+-            printf("mmap failed: %s (errno=%d)\n", strerror(errno), errno);
+-            close(fd);
+-        } else {
+-            printf("Failed to open DAX device: %s (errno=%d)\n", strerror(errno), errno);
+-        }
+-    }
+-
+-    // Fallback: use anonymous memory (emulation)
+-    region->virt_addr = mmap(NULL, region->size,
+-                             PROT_READ | PROT_WRITE,
+-                             MAP_PRIVATE | MAP_ANONYMOUS | MAP_HUGETLB,
+-                             -1, 0);
+-
+-    if (region->virt_addr == MAP_FAILED) {
+-        // Try without huge pages
+-        region->virt_addr = mmap(NULL, region->size,
+-                                 PROT_READ | PROT_WRITE,
+-                                 MAP_PRIVATE | MAP_ANONYMOUS,
+-                                 -1, 0);
+-    }
+-
+-    if (region->virt_addr == MAP_FAILED) {
+-        return -1;
+-    }
+-
+-    region->is_mapped = true;
++int cxl_map_region(cxl_handle_t* handle,cxl_region_t* region) {
++    const char *backend=getenv("CAPCXL_BACKEND");
++    const int dram=backend && !strcmp(backend,"dram");
++    int fd=open(handle->devices[0].device_path,O_RDWR|(dram?O_CREAT|O_TRUNC:0),0600);
++    if(fd<0)return -1;
++    if(dram && ftruncate(fd,region->size)){close(fd);return -1;}
++    struct stat st;if(fstat(fd,&st) || (!dram && !S_ISCHR(st.st_mode))){close(fd);return -1;}
++    region->virt_addr=mmap(NULL,region->size,PROT_READ|PROT_WRITE,MAP_SHARED,fd,0);
++    if(region->virt_addr==MAP_FAILED){close(fd);return -1;}
++    region->dax_fd=fd;region->is_mapped=true;
++    printf("SUITE_MAPPING backend=%s path=%s bytes=%zu base=%p\n",backend,handle->devices[0].device_path,region->size,region->virt_addr);
+     return 0;
+ }
+ 
+--- a/src/libpgas/src/pgas.c
++++ b/src/libpgas/src/pgas.c
+@@ -1,5 +1,6 @@
+ #define _GNU_SOURCE
+ #include "pgas.h"
++#include "pgas_capability.h"
+ #include "cxl_memory.h"
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -213,6 +214,8 @@
+         return -1;
+     }
+     ctx->cxl_handle = cxl_handle;
++    if(ctx->num_nodes != 1 || ctx->local_node_id != 0) abort();
++    suite_cap_init();
+ 
+     // Update local node's cxl_base to the actual virtual address
+     // This is needed because each process has its own virtual address space
+@@ -309,7 +312,7 @@
+             result.node_id = node_id;
+             result.segment_id = 0;  // Default segment
+             result.offset = (uint64_t)ptr - ctx->nodes[node_id].cxl_base;
+-            result.flags = 0;
++            result.flags = suite_cap_issue(result.offset,size);
+         }
+     } else {
+         // Remote allocation - send request to target node
+@@ -349,6 +352,7 @@
+     if (ptr.node_id == ctx->local_node_id) {
+         void* local_ptr = translate_address(ctx, ptr);
+         if (local_ptr) {
++            suite_cap_revoke(ptr.flags);
+             cxl_free((cxl_handle_t*)ctx->cxl_handle, local_ptr);
+         }
+     } else {
+@@ -373,6 +377,7 @@
+ }
+ 
+ int pgas_get(pgas_context_t* ctx, void* dest, pgas_ptr_t src, size_t size) {
++    if(!suite_cap_check(src.flags,src.offset,size,1))return -1;
+     internal_stats_t* stats = get_stats(ctx);
+ 
+     if (pgas_is_local(ctx, src)) {
+@@ -426,6 +431,7 @@
+ }
+ 
+ int pgas_put(pgas_context_t* ctx, pgas_ptr_t dest, const void* src, size_t size) {
++    if(!suite_cap_check(dest.flags,dest.offset,size,2))return -1;
+     internal_stats_t* stats = get_stats(ctx);
+ 
+     if (pgas_is_local(ctx, dest)) {
+@@ -479,6 +485,7 @@
+ }
+ 
+ uint64_t pgas_atomic_fetch_add(pgas_context_t* ctx, pgas_ptr_t ptr, uint64_t value) {
++    if(!suite_cap_check(ptr.flags,ptr.offset,8,3) || (ptr.offset&7))abort();
+     internal_stats_t* stats = get_stats(ctx);
+     uint64_t result;
+ 
+@@ -512,6 +519,7 @@
+ }
+ 
+ uint64_t pgas_atomic_cas(pgas_context_t* ctx, pgas_ptr_t ptr, uint64_t expected, uint64_t desired) {
++    if(!suite_cap_check(ptr.flags,ptr.offset,8,3) || (ptr.offset&7))abort();
+     internal_stats_t* stats = get_stats(ctx);
+     uint64_t result;
+ 
+@@ -819,7 +827,7 @@
+ 
+     struct sockaddr_in addr = {0};
+     addr.sin_family = AF_INET;
+-    addr.sin_addr.s_addr = INADDR_ANY;
++    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+     addr.sin_port = htons(port);
+ 
+     if (bind(comm->listen_fd, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
+@@ -861,6 +869,10 @@
+ static void comm_finalize(pgas_context_t* ctx) {
+     comm_handle_t* comm = (comm_handle_t*)ctx->comm_handle;
+     if (!comm) return;
++
++    // Stop accept before freeing listener context (single-node experiment).
++    pthread_cancel(comm->listener_thread);
++    pthread_join(comm->listener_thread,NULL);
+ 
+     // Close all connections
+     for (int i = 0; i < ctx->num_nodes; i++) {
+@@ -1263,3 +1275,8 @@
+ 
+     return (void*)(ctx->nodes[ptr.node_id].cxl_base + ptr.offset);
+ }
++
++void* pgas_local_checked(pgas_context_t* ctx,pgas_ptr_t ptr,size_t size,unsigned perms){
++ if(!suite_cap_check(ptr.flags,ptr.offset,size,perms))abort();
++ return translate_address(ctx,ptr);
++}
+--- a/src/libpgas/include/pgas/pgas.h
++++ b/src/libpgas/include/pgas/pgas.h
+@@ -85,6 +85,7 @@
+ 
+ // Memory access - local operations
+ void* pgas_local_ptr(pgas_context_t* ctx, pgas_ptr_t gptr);
++void* pgas_local_checked(pgas_context_t* ctx, pgas_ptr_t ptr, size_t size, unsigned perms);
+ bool pgas_is_local(pgas_context_t* ctx, pgas_ptr_t gptr);
+ 
+ // Memory access - remote operations
+--- a/src/gapbs-cxl-pgas/include/pgas_algorithms.h
++++ b/src/gapbs-cxl-pgas/include/pgas_algorithms.h
+@@ -74,7 +74,7 @@
+                     if (graph_.IsLocal(u)) {
+                         // Local vertex - direct access
+                         for (NodeID v : graph_.OutNeighbors(u)) {
+-                            if (result.parent[v] == -1) {
++                            if (__atomic_load_n(&result.parent[v],__ATOMIC_RELAXED) == -1) {
+                                 NodeID expected = -1;
+                                 if (__sync_bool_compare_and_swap(&result.parent[v], expected, u)) {
+                                     result.depth[v] = depth + 1;
+@@ -86,7 +86,7 @@
+                         // Remote vertex - fetch neighbors
+                         auto neighbors = graph_.GetRemoteNeighbors(u);
+                         for (NodeID v : neighbors) {
+-                            if (result.parent[v] == -1) {
++                            if (__atomic_load_n(&result.parent[v],__ATOMIC_RELAXED) == -1) {
+                                 NodeID expected = -1;
+                                 if (__sync_bool_compare_and_swap(&result.parent[v], expected, u)) {
+                                     result.depth[v] = depth + 1;
+@@ -217,7 +217,7 @@
+ // Distributed SSSP using Bellman-Ford
+ class PGASSSSP {
+ public:
+-    PGASSSSP(PGASGraph<WeightedEdge<>>& graph) : graph_(graph) {}
++    PGASSSSP(PGASGraph<NodeID>& graph) : graph_(graph) {}
+ 
+     SSSPResult Run(NodeID source) {
+         SSSPResult result;
+@@ -243,8 +243,8 @@
+                 if (result.dist[u] == INF) continue;
+ 
+                 for (auto edge : graph_.OutNeighbors(u)) {
+-                    NodeID v = edge.dest;
+-                    int64_t new_dist = result.dist[u] + (int64_t)edge.weight;
++                    NodeID v = edge;
++                    int64_t new_dist = result.dist[u] + int64_t(1);
+ 
+                     if (new_dist < result.dist[v]) {
+                         result.dist[v] = new_dist;
+@@ -266,7 +266,7 @@
+     }
+ 
+ private:
+-    PGASGraph<WeightedEdge<>>& graph_;
++    PGASGraph<NodeID>& graph_;
+ };
+ 
+ // Distributed Connected Components using Shiloach-Vishkin
+--- a/src/gapbs-cxl-pgas/include/pgas_graph.h
++++ b/src/gapbs-cxl-pgas/include/pgas_graph.h
+@@ -99,6 +99,15 @@
+         pgas_barrier(pgas_ctx_);
+     }
+ 
++    void FlushGraph() {
++        const auto& p=partitions_[local_node_];
++        for(auto pair : {std::make_pair(p.index_ptr,(size_t)((LocalCount()+1)*sizeof(SGOffset))),std::make_pair(p.neighbors_ptr,(size_t)(p.num_local_edges*sizeof(DestT)))}){
++            auto b=(char*)pgas_local_ptr(pgas_ctx_,pair.first);
++            uintptr_t first=(uintptr_t)b & ~uintptr_t(63);
++            for(uintptr_t x=first;x<(uintptr_t)b+pair.second;x+=64)_mm_clflush((void*)x);
++        }
++        _mm_mfence();
++    }
+     // Access methods
+     NodeID num_nodes() const { return num_nodes_; }
+     EdgeID num_edges() const { return num_edges_; }
+@@ -131,7 +140,9 @@
+     int64_t OutDegree(NodeID v) const {
+         if (IsLocal(v)) {
+             NodeID local_v = v - LocalStart();
+-            return local_index_[local_v + 1] - local_index_[local_v];
++            auto p=pgas_ptr_add(partitions_[local_node_].index_ptr,local_v*sizeof(SGOffset));
++            auto ix=(const SGOffset*)pgas_local_checked(pgas_ctx_,p,2*sizeof(SGOffset),1);
++            return ix[1]-ix[0];
+         } else {
+             // Remote access
+             return GetRemoteDegree(v);
+@@ -169,10 +180,11 @@
+             return Neighborhood(nullptr, nullptr);
+         }
+         NodeID local_v = v - LocalStart();
+-        return Neighborhood(
+-            &local_neighbors_[local_index_[local_v]],
+-            &local_neighbors_[local_index_[local_v + 1]]
+-        );
++        auto p=pgas_ptr_add(partitions_[local_node_].index_ptr,local_v*sizeof(SGOffset));
++        auto ix=(const SGOffset*)pgas_local_checked(pgas_ctx_,p,2*sizeof(SGOffset),1);
++        auto n=pgas_ptr_add(partitions_[local_node_].neighbors_ptr,ix[0]*sizeof(DestT));
++        auto first=(DestT*)pgas_local_checked(pgas_ctx_,n,(ix[1]-ix[0])*sizeof(DestT),1);
++        return Neighborhood(first,first+(ix[1]-ix[0]));
+     }
+ 
+     // Get neighbors of remote vertex (fetches from remote node)
+@@ -410,35 +422,28 @@
+                      local_neighbors_.begin() + local_index_[v + 1]);
+         }
+ 
+-        // Store index and neighbors at well-known offsets in CXL memory
+-        // This allows remote nodes to access our data without needing pointer exchange
++        // Allocate this single-node CSR through the local PGAS allocator.
+         size_t index_size = (local_count + 1) * sizeof(SGOffset);
+         size_t neighbors_size = total_local_edges * sizeof(DestT);
+ 
+-        // Create PGAS pointers at well-known offsets
+-        partitions_[local_node_].index_ptr.node_id = local_node_;
+-        partitions_[local_node_].index_ptr.segment_id = 0;
+-        partitions_[local_node_].index_ptr.flags = 0;
+-        partitions_[local_node_].index_ptr.offset = GRAPH_INDEX_OFFSET;
+-
+-        partitions_[local_node_].neighbors_ptr.node_id = local_node_;
+-        partitions_[local_node_].neighbors_ptr.segment_id = 0;
+-        partitions_[local_node_].neighbors_ptr.flags = 0;
+-        partitions_[local_node_].neighbors_ptr.offset = GRAPH_NEIGHBORS_OFFSET;
+-
++        partitions_[local_node_].index_ptr=pgas_alloc(pgas_ctx_,index_size,PGAS_AFFINITY_LOCAL);
++        partitions_[local_node_].neighbors_ptr=pgas_alloc(pgas_ctx_,neighbors_size,PGAS_AFFINITY_LOCAL);
++        if(pgas_ptr_is_null(partitions_[local_node_].index_ptr)||pgas_ptr_is_null(partitions_[local_node_].neighbors_ptr))abort();
+         // Copy to CXL memory using pgas_put (which handles local puts efficiently)
+         std::cout << "  Writing index array (" << index_size << " bytes) to offset 0x"
+-                  << std::hex << GRAPH_INDEX_OFFSET << std::dec << std::endl;
++                  << std::hex << partitions_[local_node_].index_ptr.offset << std::dec << std::endl;
+         pgas_put(pgas_ctx_, partitions_[local_node_].index_ptr,
+                 local_index_.data(), index_size);
+         std::cout << "  Index array written successfully" << std::endl;
+ 
+         std::cout << "  Writing neighbors array (" << neighbors_size << " bytes) to offset 0x"
+-                  << std::hex << GRAPH_NEIGHBORS_OFFSET << std::dec << std::endl;
++                  << std::hex << partitions_[local_node_].neighbors_ptr.offset << std::dec << std::endl;
+         pgas_put(pgas_ctx_, partitions_[local_node_].neighbors_ptr,
+                 local_neighbors_.data(), neighbors_size);
+         std::cout << "  Neighbors array written successfully" << std::endl;
+ 
++        std::vector<SGOffset>().swap(local_index_);
++        std::vector<DestT>().swap(local_neighbors_);
+         partitions_[local_node_].local_count = local_count;
+         partitions_[local_node_].num_local_edges = total_local_edges;
+     }
+--- a/src/memcached-cxl-pgas/src/memcached_interceptor.c
++++ b/src/memcached-cxl-pgas/src/memcached_interceptor.c
+@@ -296,6 +296,23 @@
+ 
+     new_entry->key_hash = key_hash;
+     new_entry->meta_ptr = meta_ptr;
++    // Replace the exact existing key; keeping the old entry leaks values and
++    // makes DELETE resurrect stale versions. Both benchmark modes use this fix.
++    mc_hash_entry_t **link=&interceptor->hash_table[bucket];
++    while(*link){
++        mc_hash_entry_t *old=*link;
++        if(old->key_hash==key_hash){
++            mc_item_meta_t previous;
++            if(pgas_get(interceptor->pgas_ctx,&previous,old->meta_ptr,sizeof(previous)))abort();
++            if(previous.key_len==req->key_len){
++                char *keycopy=malloc(req->key_len);if(!keycopy)abort();
++                if(pgas_get(interceptor->pgas_ctx,keycopy,previous.data_ptr,req->key_len))abort();
++                int equal=!memcmp(keycopy,req->key,req->key_len);free(keycopy);
++                if(equal){*link=old->next;pgas_free(interceptor->pgas_ctx,previous.data_ptr);pgas_free(interceptor->pgas_ctx,old->meta_ptr);free(old);break;}
++            }
++        }
++        link=&old->next;
++    }
+     new_entry->next = interceptor->hash_table[bucket];
+     interceptor->hash_table[bucket] = new_entry;
+ 
+--- a/workloads/tigon/bench_ycsb.cpp
++++ b/workloads/tigon/bench_ycsb.cpp
+@@ -84,10 +84,36 @@
+ 
+ 	star::ycsb::Database db;
+ 	db.initialize(context);
++        auto verify_rows = [&](bool shared) {
++            uint64_t hash=1469598103934665603ULL;
++            CHECK(context.partition_num==1);
++            std::atomic<uint64_t> accesses{0};
++            for(int i=0;i<context.keysPerPartition;i++){
++                star::ycsb::ycsb::key key(i);star::ycsb::ycsb::value value;
++                auto row=db.find_table(0,0)->search(&key);
++                CHECK(std::get<0>(row)!=nullptr);
++                if(shared)star::twopl_pasha_global_helper->read(row,&value,sizeof(value),accesses);
++                else std::memcpy(&value,std::get<1>(row),sizeof(value));
++                static_assert(sizeof(value)==1010,"Expected ten 101-byte fields");
++                const unsigned char *b=(const unsigned char*)&value;
++                for(size_t j=0;j<sizeof(value);j++){
++                    if(j%101==100)CHECK(b[j]==0);
++                    else CHECK((b[j]>='0'&&b[j]<='9')||(b[j]>='a'&&b[j]<='z')||(b[j]>='A'&&b[j]<='Z'));
++                    hash=(hash^b[j])*1099511628211ULL;
++                }
++            }
++            return hash;
++        };
++        uint64_t initial_hash=verify_rows(false);
++
+ 
+ 	do_tid_check = false;
+ 	star::Coordinator c(FLAGS_id, db, context);
+ 	c.connectToPeers();
+ 	c.start();
++        uint64_t final_hash=verify_rows(true);
++        if(FLAGS_read_write_ratio==100)CHECK(initial_hash==final_hash);
++        LOG(INFO)<<"CAPCXL_YCSB_CONTENT_PASS keys="<<context.keysPerPartition<<" checksum="<<final_hash;
++
+ 	return 0;
+ }
+--- a/workloads/tigon/CMakeLists.txt
++++ b/workloads/tigon/CMakeLists.txt
+@@ -1,5 +1,9 @@
+ cmake_minimum_required(VERSION 3.2)
+ project(tigon)
++set(CAPCXL_ALLOCATOR_ROOT "" CACHE PATH "Prepared Kaustav allocator root")
++if(NOT EXISTS "${CAPCXL_ALLOCATOR_ROOT}/bin/shm_alloc.o")
++  message(FATAL_ERROR "Set CAPCXL_ALLOCATOR_ROOT to the validated allocator build")
++endif()
+ 
+ set(CMAKE_C_COMPILER /usr/bin/clang-15)
+ set(CMAKE_CXX_COMPILER /usr/bin/clang++-15)
+@@ -29,16 +33,19 @@
+ 
+ # TPCC benchmark
+ add_executable(bench_tpcc bench_tpcc.cpp)
+-target_link_libraries(bench_tpcc misc_cpp ${CMAKE_SOURCE_DIR}/dependencies/cxlalloc/libcxlalloc_static.a ${jemalloc_lib} glog gflags)
++target_link_libraries(bench_tpcc misc_cpp capcxl_alloc ${CAPCXL_ALLOCATOR_ROOT}/bin/shm_alloc.o ${CAPCXL_ALLOCATOR_ROOT}/bin/shm_cap.o ${CAPCXL_ALLOCATOR_ROOT}/bin/shm_ns.o ${jemalloc_lib} glog gflags)
+ 
+ # YCSB benchmark
+ add_executable(bench_ycsb bench_ycsb.cpp)
+-target_link_libraries(bench_ycsb misc_cpp ${CMAKE_SOURCE_DIR}/dependencies/cxlalloc/libcxlalloc_static.a ${jemalloc_lib} glog gflags)
++target_link_libraries(bench_ycsb misc_cpp capcxl_alloc ${CAPCXL_ALLOCATOR_ROOT}/bin/shm_alloc.o ${CAPCXL_ALLOCATOR_ROOT}/bin/shm_cap.o ${CAPCXL_ALLOCATOR_ROOT}/bin/shm_ns.o ${jemalloc_lib} glog gflags)
+ 
+ # # SmallBank benchmark
+ # add_executable(bench_smallbank bench_smallbank.cpp)
+-# target_link_libraries(bench_smallbank misc_cpp ${CMAKE_SOURCE_DIR}/dependencies/cxlalloc/libcxlalloc_static.a ${jemalloc_lib} glog gflags)
++# target_link_libraries(bench_smallbank misc_cpp capcxl_alloc ${CAPCXL_ALLOCATOR_ROOT}/bin/shm_alloc.o ${CAPCXL_ALLOCATOR_ROOT}/bin/shm_cap.o ${CAPCXL_ALLOCATOR_ROOT}/bin/shm_ns.o ${jemalloc_lib} glog gflags)
+ 
+ # # TATP benchmark
+ # add_executable(bench_tatp bench_tatp.cpp)
+-# target_link_libraries(bench_tatp misc_cpp ${CMAKE_SOURCE_DIR}/dependencies/cxlalloc/libcxlalloc_static.a ${jemalloc_lib} glog gflags)
++# target_link_libraries(bench_tatp misc_cpp capcxl_alloc ${CAPCXL_ALLOCATOR_ROOT}/bin/shm_alloc.o ${CAPCXL_ALLOCATOR_ROOT}/bin/shm_cap.o ${CAPCXL_ALLOCATOR_ROOT}/bin/shm_ns.o ${jemalloc_lib} glog gflags)
++
++add_library(capcxl_alloc STATIC dependencies/cxlalloc/capcxl_allocator.cpp)
++target_include_directories(capcxl_alloc PRIVATE ${CAPCXL_ALLOCATOR_ROOT}/upstream/include)
+--- a/workloads/tigon/common/CXLMemory.h
++++ b/workloads/tigon/common/CXLMemory.h
+@@ -38,7 +38,7 @@
+                 MISC_FREE
+         };
+ 
+-        static constexpr uint64_t default_cxl_mem_size = (64 * 1024 * 1024);  // 128MB
++        static constexpr uint64_t default_cxl_mem_size = (1024ULL * 1024 * 1024);  // Explicit 1 GiB experiment arena
+ 
+         static constexpr uint64_t cxl_transport_root_index = 0;
+         static constexpr uint64_t cxl_data_migration_root_index = 1;
+--- a/workloads/tigon/core/Coordinator.h
++++ b/workloads/tigon/core/Coordinator.h
+@@ -123,6 +123,7 @@
+ 
+ 	void measure_round_trip()
+ 	{
++                if(context.coordinator_num<2)return; // No peer exists in single-host mode.
+ 		auto init_message = [](Message *message, std::size_t coordinator_id, std::size_t dest_node_id) {
+ 			message->set_source_node_id(coordinator_id);
+ 			message->set_dest_node_id(dest_node_id);
+@@ -636,13 +637,14 @@
+ 
+ 	void pin_thread_to_core(std::thread &t)
+ 	{
+-		static std::atomic<uint64_t> core_id{ 0 };
+-		LOG(INFO) << "pinned thread to core " << core_id;
+-		cpu_set_t cpuset;
+-		CPU_ZERO(&cpuset);
+-		CPU_SET(core_id++, &cpuset);
+-		int rc = pthread_setaffinity_np(t.native_handle(), sizeof(cpu_set_t), &cpuset);
+-		CHECK(rc == 0);
++                static std::atomic<unsigned> next{0};
++                cpu_set_t allowed,chosen; CPU_ZERO(&allowed);CPU_ZERO(&chosen);
++                CHECK(sched_getaffinity(0,sizeof(allowed),&allowed)==0);
++                unsigned count=CPU_COUNT(&allowed),nth=next++%count;int cpu=-1;
++                for(int i=0;i<CPU_SETSIZE;i++)if(CPU_ISSET(i,&allowed)){if(nth--==0){cpu=i;break;}}
++                CHECK(cpu>=0);CPU_SET(cpu,&chosen);
++                CHECK(pthread_setaffinity_np(t.native_handle(),sizeof(chosen),&chosen)==0);
++                LOG(INFO)<<"pinned thread to allowed core "<<cpu;
+ 	}
+ 
+     private:
+--- a/workloads/tigon/core/Executor.h
++++ b/workloads/tigon/core/Executor.h
+@@ -43,7 +43,7 @@
+ 		, n_complete_workers(n_complete_workers)
+ 		, n_started_workers(n_started_workers)
+ 		, partitioner(PartitionerFactory::create_partitioner(context.partitioner, coordinator_id, context.coordinator_num))
+-		, random(reinterpret_cast<uint64_t>(this))
++		, random(9917ULL+id*1000000007ULL)
+ 		, protocol(db, context, *partitioner)
+ 		, workload(coordinator_id, db, random, *partitioner)
+ 		, delay(std::make_unique<SameDelay>(coordinator_id, context.coordinator_num, context.delay_time))
+--- a/workloads/tigon/benchmark/tpcc/Workload.h
++++ b/workloads/tigon/benchmark/tpcc/Workload.h
+@@ -50,7 +50,8 @@
+ 
+ 		static std::atomic<uint64_t> tid_cnt(0);
+ 		long long transactionId = tid_cnt.fetch_add(1);
+-		auto random_seed = Time::now();
++		static thread_local uint64_t sequence=0;
++                auto random_seed = 9917ULL + worker_id*1000000007ULL + sequence++*0x9e3779b97f4a7c15ULL;
+ 
+ 		std::string transactionType;
+ 		random.set_seed(random_seed);
+--- a/workloads/tigon/benchmark/ycsb/Workload.h
++++ b/workloads/tigon/benchmark/ycsb/Workload.h
+@@ -49,7 +49,8 @@
+ 
+ 		static std::atomic<uint64_t> tid_cnt(0);
+ 		long long transactionId = tid_cnt.fetch_add(1);
+-		auto random_seed = Time::now();
++		static thread_local uint64_t sequence=0;
++                auto random_seed = 9917ULL + worker_id*1000000007ULL + sequence++*0x9e3779b97f4a7c15ULL;
+ 
+                 std::string transactionType;
+ 		random.set_seed(random_seed);
+--- a/workloads/tigon/protocol/Pasha/SCCNoOP.h
++++ b/workloads/tigon/protocol/Pasha/SCCNoOP.h
+@@ -7,6 +7,7 @@
+ #include <cstring>
+ #include "protocol/Pasha/SCCManager.h"
+ 
++extern "C" void* capcxl_tigon_memcpy(void*,const void*,size_t);
+ namespace star
+ {
+ 
+@@ -17,12 +18,12 @@
+ 
+         void do_read(void *scc_meta, std::size_t cur_host_id, void *dst, const void *src, uint64_t size)
+         {
+-                std::memcpy(dst, src, size);
++                capcxl_tigon_memcpy(dst, src, size);
+         }
+ 
+         void do_write(void *scc_meta, std::size_t cur_host_id, void *dst, const void *src, uint64_t size)
+         {
+-                std::memcpy(dst, src, size);
++                capcxl_tigon_memcpy(dst, src, size);
+         }
+ };
+ 
+--- a/workloads/tigon/protocol/TwoPLPasha/TwoPLPashaHelper.h
++++ b/workloads/tigon/protocol/TwoPLPasha/TwoPLPashaHelper.h
+@@ -23,6 +23,7 @@
+ 
+ #include <boost/interprocess/offset_ptr.hpp>
+ 
++extern "C" void* capcxl_tigon_memcpy(void*,const void*,size_t);
+ namespace star
+ {
+ 
+@@ -334,7 +335,7 @@
+                 DCHECK(lmeta->is_valid == true);
+                 if (lmeta->is_migrated == false) {
+ 		        void *src = std::get<1>(row);
+-		        std::memcpy(dest, src, size);
++		        capcxl_tigon_memcpy(dest, src, size);
+                         tid_ = lmeta->tid;
+                 } else {
+                         // statistics
+@@ -371,7 +372,7 @@
+                 DCHECK(lmeta->is_valid == true);
+                 if (lmeta->is_migrated == false) {
+                         void *data_ptr = std::get<1>(row);
+-                        std::memcpy(data_ptr, value, value_size);
++                        capcxl_tigon_memcpy(data_ptr, value, value_size);
+                         lmeta->is_data_modified_since_moved_out = true;
+                 } else {
+                         TwoPLPashaMetadataShared *smeta = reinterpret_cast<TwoPLPashaMetadataShared *>(lmeta->migrated_row);
+@@ -554,7 +555,7 @@
+                         success = true;
+ 
+                         // read the data
+-                        std::memcpy(dest, src, size);
++                        capcxl_tigon_memcpy(dest, src, size);
+                 } else {
+                         TwoPLPashaMetadataShared *smeta = reinterpret_cast<TwoPLPashaMetadataShared *>(lmeta->migrated_row);
+                         TwoPLPashaSharedDataSCC *scc_data = smeta->get_scc_data();
+@@ -612,7 +613,7 @@
+                         success = true;
+ 
+                         // read the data from the local copy
+-                        memcpy(dest, src, size);
++                        capcxl_tigon_memcpy(dest, src, size);
+ 
+                         smeta->unlock();
+                 }
+@@ -821,7 +822,7 @@
+                         success = true;
+ 
+                         // read the data
+-                        std::memcpy(dest, src, size);
++                        capcxl_tigon_memcpy(dest, src, size);
+                 } else {
+                         TwoPLPashaMetadataShared *smeta = reinterpret_cast<TwoPLPashaMetadataShared *>(lmeta->migrated_row);
+                         TwoPLPashaSharedDataSCC *scc_data = smeta->get_scc_data();
+@@ -879,7 +880,7 @@
+                         success = true;
+ 
+                         // read the data from the local copy
+-                        memcpy(dest, src, size);
++                        capcxl_tigon_memcpy(dest, src, size);
+ 
+                         smeta->unlock();
+                 }

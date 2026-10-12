@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+#include "capcxl_policy.h"
+#include <assert.h>
+#include <stdio.h>
+
+int main(void)
+{
+        struct capcxl_policy_snapshot reset = {
+                .status = 27, .capacity = 1ULL << 32,
+                .hpa = 0x4080000000ULL, .size = 1ULL << 32,
+                .diagnostic = 0x20261011000103deULL,
+        }, good, bad;
+        assert(capcxl_check_policy(&reset) == CAPCXL_CHECK_DISARMED);
+        good = reset;
+        good.status = 26;
+        good.cap[0] = good.hpa;
+        good.cap[1] = good.hpa + good.size;
+        good.cap[2] = 0x200000002ULL;
+        good.cap[3] = 0x16;
+        good.sat_live = 1;
+        good.sat_meta = (1ULL << 48) | (3ULL << 29) | (1ULL << 28);
+        good.sat_base = good.hpa;
+        good.sat_size = good.size;
+        assert(capcxl_check_policy(&good) == CAPCXL_CHECK_READY);
+        good.status = 24; /* live traffic need not be idle */
+        assert(capcxl_check_policy(&good) == CAPCXL_CHECK_READY);
+        good.status = 27;
+        assert(capcxl_check_policy(&good) == CAPCXL_CHECK_PAUSED);
+        good.status = 26;
+#define REJECT(change) do { bad = good; change; assert(capcxl_check_policy(&bad) == CAPCXL_CHECK_INVALID); } while (0)
+        REJECT(bad.status = ~0ULL);
+        REJECT(bad.status |= 4);
+        REJECT(bad.status &= ~8ULL);
+        REJECT(bad.status &= ~16ULL);
+        REJECT(bad.status = 25); /* paused but not drained */
+        REJECT(bad.diagnostic ^= 1);
+        REJECT(bad.diagnostic ^= 1ULL << 6);
+        REJECT(bad.diagnostic ^= 1ULL << 16);
+        REJECT(bad.capacity = 0);
+        REJECT(bad.size += 64);
+        REJECT(bad.hpa = ~63ULL);
+        REJECT(bad.hpa++);
+        REJECT(bad.cap[0]--);
+        REJECT(bad.cap[1]++);
+        REJECT(bad.cap[2] ^= 2); /* revoked epoch */
+        REJECT(bad.cap[3] ^= 1); /* upper current-epoch bit */
+        REJECT(bad.cap[3] &= ~16ULL); /* invalid tag */
+        REJECT(bad.cap[3] |= 32); /* sealed */
+        REJECT(bad.cap[3] |= 8); /* execute permission not granted by driver */
+        REJECT(bad.sat_live = 2);
+        REJECT(bad.sat_live = 0);
+        REJECT(bad.sat_meta ^= 1ULL << 48);
+        REJECT(bad.sat_base--);
+        REJECT(bad.sat_size++);
+        bad = reset; bad.cap[3] = 16;
+        assert(capcxl_check_policy(&bad) == CAPCXL_CHECK_INVALID);
+        puts("PASS: disarmed, paused, active, busy and 25 malformed/revoked policy cases");
+        return 0;
+}

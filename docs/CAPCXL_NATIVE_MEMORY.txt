@@ -1,0 +1,191 @@
+CapCXL native memory profile (ABI 2)
+=================================
+
+Implementation and validation work in progress, 2026-10-10.
+Evidence root: build/memory-complete-20261010/.
+Do not infer hardware success from simulation or from memdev enumeration.
+
+Architecture
+------------
+The Intel two-slice CXL IP exposes two cache-line stripes of one memory
+endpoint. Address bit 6 chooses HDM0 or HDM1; these are not PCI functions.
+Both paths now contain SAT and capcxl_cheri_check before their corresponding
+mc_top DDR channel. Both channels must report calibration and RAM-init ready.
+The advertised capacity is 4 GiB. Each stripe receives HPA - decoder_base;
+mc_top removes the stripe/cache-line bits for the actual DDR address.
+
+PF0: 8086:0ddb, class 050210, revision 03, native memory/control function.
+PF1: 8086:0ddb, class 120000, revision 03, management function.
+These class/revision settings are applied to both generated Intel wrappers
+in the isolated board snapshot. The vendor source directory is not changed.
+PF0 BAR0 identity at 0x1c0ff0 is 0x43415043584c0002; capabilities at +8 are
+0x1f (the existing CEU/SAT/shared-HDM/identity contract plus native policy).
+Native Device DVSEC is implemented at PCI config offset 0xf00 and is linked
+from the Intel capability chain. It advertises memory and I/O, not cache.
+The standard component HDM capability remains at BAR0+0x151f00, with the
+0x181f00 reference alias and the vendor CAFU address translation retained.
+
+Trust and access checks
+-----------------------
+ABI 2 binds one physical host to SAT host ID 1. Root-owned management CSRs
+supply a bounded context descriptor to the real capability-check hardware.
+Every accepted cache line must pass all three independent checks:
+  1. Enabled HDM range covering the whole line and valid DDR readiness.
+  2. A valid SAT entry for host 1 covering the line with required permissions.
+  3. Valid, unsealed context metadata, equal epochs, matching permissions,
+     and capability bounds covering the whole line.
+SAT matches form a union of grants, with host ID 0xffff as wildcard. A
+restrictive overlap is not a deny override; remove every covering grant
+when revoking SAT authority. Native requests classify read/write only; the
+execute bit cannot distinguish instruction fetches on this interface.
+Denied requests return an error and do not reach mc_top.
+
+This is trusted single-host/context/range authorization. The descriptor's
+valid/tag bit is supplied by privileged management metadata; it is not a
+native CHERI tag transported by an x86 pointer. AXI transaction IDs do not
+authenticate processes or tenants. The legacy token CEU remains available
+through its existing CSRs but no longer authorizes ordinary HDM addresses,
+which do not contain its bits-62:57 token. The separate CHERI page walker is
+not on this direct-HPA memory path. No unconditional grant or software page
+walker replaces SAT/CEU checks.
+
+Policy register ABI (PF0 BAR0)
+-----------------------------
+0x1c3000: control/status
+  bit 0: pause admission (RW, reset 1)
+  bit 1: both slices drained (RO)
+  bit 2: rejected policy-update error (RO, write 1 to clear)
+  bit 3: both DDR slices ready (RO)
+  bit 4: effective memory decoder enabled (RO)
+0x1c3008: fixed physical capacity, bytes (RO)
+0x1c3010: effective HPA base (RO)
+0x1c3018: effective decoded size (RO)
+0x1c3020..0x1c303f: packed 256-bit context descriptor, little endian
+  bits 63:0: base HPA
+  bits 128:64: exclusive top (65 bits)
+  bits 160:129: capability epoch
+  bits 192:161: current epoch
+  bits 195:193: load/store/execute permissions
+  bit 196: trusted metadata valid/tag
+  bit 197: sealed
+  bits 255:198: reserved, write zero
+0x1c3040: read-only DDR diagnostics (revision 1, image marker 0x20261011)
+  bits 63:32: image marker; bits 31:16: diagnostics revision
+  bits 4:0: channel 0 status; bits 9:5: channel 1 status
+  each channel: bit 0 calibration failed, 1 calibration succeeded,
+    2 reset complete, 3 actual EMIF PLL locked, 4 RAM initialization done
+  ready channel value is 0x1e. This register does not force readiness.
+0x1c3048: read-only last accepted CAFU request
+  bits 63:32: transaction count (wraps modulo 2^32)
+  bit 23 write, bit 22 read, bits 21:0 original CAFU address
+  Capture occurs in the existing mailbox destination clock domain.
+0x1c1000..0x1c2fff: all 256 SAT entries, 32 bytes each
+  +0: host ID [63:48], group [47:32], permissions [31:29], valid [28]
+  +8: base HPA; +16: size in bytes; +24: reserved
+
+SAT, descriptor, and component HDM updates require pause=1 and drained=1.
+Rejected updates are ignored and set the sticky error. Always verify readback.
+Reset clears all grants and leaves admission paused. Write responses now
+wait for Avalon DDR acceptance, so an outstanding stalled write cannot make
+the slice appear drained. Host software must first stop users and flush
+dirty CPU cache lines: device drain cannot flush host caches or prevent
+cache hits from serving old data after revocation.
+
+HDM commit requires 256 MiB alignment, nonzero size no larger than capacity,
+a range within 52-bit HPA space, one way, granularity encoding zero, and
+DPA skip zero. Unsupported values set COMMIT_ERROR. COMMITTED is read-only;
+base/size/DPA are immutable while committed. Decommit clears COMMITTED unless
+lock-on-commit is set. Device DVSEC ConfigLock is honored, never bypassed.
+
+Driver and management tools
+---------------------------
+sw/driver/capcxl_memory.c is an external module built against the matching
+repository CXL stack on 6787p. It verifies ABI 2 before touching policy state.
+enable_memory=0 provides control access only. enable_memory=1 requires both
+DDR slices ready and admission paused/drained, then registers real capacity
+and real component HDM registers with the CXL core. It allows the core's
+existing RCiEP-to-VH parent alias but does not fabricate a root window, force
+an HPA, ignore ConfigLock, or pretend an uncommitted decoder works.
+There is no standard mailbox implementation in this profile; unsupported
+mailbox commands return EOPNOTSUPP rather than calling an absent callback.
+
+capcxl_memory_ctl.c provides status, pause, revoke and grant operations.
+Grant requires its bounds to equal the actual active decoder range. It
+clears previous SAT grants, installs an R/W descriptor and SAT entry 255,
+verifies all readbacks, then resumes. Pause/revoke leave admission paused.
+Use only when clients are quiesced and caches flushed. The tool journals each
+MMIO intent durably before the actual access and only addresses PF0 BAR0.
+
+capcxl_memory_test.c destructively tests an exclusively allocated devdax
+region that has not been onlined as System RAM. It supports both stripes,
+walking-bit/complement patterns, unique address-dependent patterns, cache
+flush/readback, multiple threads and subword/neighbor preservation. Timed
+rates include flushing or checking overhead. Anonymous-memory self-tests
+and deliberately corrupted-data tests verify the tester, not the FPGA.
+
+Validation already executed
+---------------------------
+Verilator and VCS: identical extended native-backend results, 2,097 allowed
+and 114 denied transactions (2,211 total), 776 partial writes, 1,849 backend
+reads, 2,056 backend writes, four resets. The additional 36-case matrix
+checks both stripes: SAT invalid/host/rights/bounds, CEU selective rights
+and bounds, and independent HDM upper-range denial. Allowed neighbours and
+63/64-byte range boundaries prevent an always-rejecting path from passing.
+A 56-line sparse 4 GiB sweep checks high address bits, the last line and
+partial writes; a deliberate bit-31 truncation fails in both simulators.
+This is not dense capacity testing or physical-memory evidence.
+Evidence: native-capacity/backend.json and vcs/native-capacity/backend.json.
+The earlier native-matrix profile is preserved as intermediate evidence.
+Both stripes use nonzero HPA and real mc_top request/response/RMW logic.
+SAT, CEU tag/sealed/permissions/epoch/bounds, and disabled HDM independently
+deny reads/writes without backend side effects. Both stripes reject policy
+changes during a deliberately stalled DDR write and resume after drain.
+The memory-control unit covers HDM invalid/valid commits, immutable committed
+fields, decommit/recommit, decoder lock, DVSEC ConfigLock, and busy updates.
+A separate write-completion test reproduces the old early-ACK bug before
+the fix and passes stalled/unstalled cases after it.
+
+Functional FIFO/Avalon RAM models and shortened initialization are used in
+simulation. This does not prove DDR PHY, metastability, ECC, CPU routing,
+firmware enumeration, or physical SAT/CEU rejection behavior. The full-board
+Quartus run, SOF generation, flashing and CPU memory validation must each be
+recorded separately when completed. Quartus 25.1's non-final device model
+and existing vendor signoff limitations remain applicable.
+
+DDR bring-up candidate, 2026-10-11
+--------------------------------
+Evidence directory: build/native-ddr-20261011/. Hardware validation is pending.
+The prior image had no native Device DVSEC visible at PCI configuration f00
+and did not assert both-channel readiness. The vendor CAFU CSR adapter uses
+address bit 21 to identify configuration operations. Normalize that bit only
+for the native Device DVSEC window 0x200f00..0x200f3f; other tagged accesses
+must remain unmapped. The regression reproduces the old zero-read failure
+and verifies both dwords, byte enables, Mem Enable and unrelated addresses.
+
+The prior generated EMIF expected a 300 MHz reference. The observed card BMC
+clock configuration provides 33.333 MHz outputs, consistent with the IA-780I
+NIC project. Regenerate EMIF for 33.333 MHz and export its actual PLL lock
+signal; retain 1200 MHz DDR, 64 DQ, eight DQS and both channels. Regenerate the
+two-channel calibration IP for AGIB023R18A1E2VR0 rather than the stale AGIB027
+metadata. The exact IP parameter differences and old generated trees are
+preserved with the evidence. Physical calibration remains to be measured.
+
+The installed BittWare IA-780I board description independently identifies
+both DRAM reference clocks as 33.33 MHz (bmc-card-description.txt).
+Twenty source-matched functional reports pass, including the Verilator/VCS
+native backend with 2,113 allowed and 114 denied transactions. The separate
+full-initialization test accepts all 67,108,864 zero-filled cache lines per
+channel, including backpressure on the final line, with the production
+initialization width. This checks initialization control, not physical DRAM.
+
+The matching 6.18.0-rc5 kernel source still contains the decoder teardown
+bugs previously observed during NIC testing: CXL_DECODER_F_LOCK is a mask,
+not a test_bit index, and fixed DVSEC decoders have no reset callback.
+sw/driver/cxl-decoder-teardown.patch fixes those two lock checks and guards
+both endpoint reset calls. Apply from a private copy of drivers/cxl and
+build against the matching kernel. This task stages the result at
+/root/capcxl-ddr-20261011/kernel-cxl on 6787p; all 124 exported symbol CRCs
+are unchanged. The original kernel sources and installed modules remain
+unchanged. Use load_capcxl_native.py --cxl-modules with this directory so
+the loader's recorded srcversion/hash checks cover the repaired stack.
+Live registration and teardown still require the new image hardware test.

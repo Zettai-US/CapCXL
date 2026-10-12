@@ -1,0 +1,482 @@
+Selected physical closure, 2026-10-11 08:06 UTC
+------------------------------------------------
+The selected frozen candidate is iter4-narrow-mcready-board (seed 10).
+All five corners have zero setup/hold/recovery/removal violating pairs;
+worst margins are +0.004 / 0.000 / +0.455 / +0.091 ns at 450 MHz.
+Minimum pulse width, DDR timing, data delay, skew and metastability summaries
+pass. CSR mailbox and both Mem Enable directions, SPDM, 24 repaired FIFO
+crossings and sixteen BAR-valid bounds/interstage checks pass.
+Both DDR channels, both native CEUs and 256 SAT entries in each slice remain.
+CAM additional reset cycles are zero; core requires five and the CapCXL
+release extension is sixteen. This does not prove all vendor internal resets.
+The matched functional manifest has 17 passing reports and 53 RTL sources.
+MC occupancy-warning RTL and its test, the narrow CAM retiming constraint,
+and seed 10 are now promoted to the working tree, preserving earlier changes.
+Deployment result, 2026-10-11
+-----------------------------
+The selected native ABI-2 image is now in flash and running on 6787p after
+a confirmed off/on cold boot. BMC serial 9100125 reports Configured Normal.
+Flash SHA256 and the staged SOF/RBF were verified. The matching 6.18.0-rc5
+CapCXL driver is bound to PF0 in control-only mode.
+
+Hardware control acceptance PASS: native identity/capabilities, 256 SAT
+entries and four native CEU context words written/read/restored, and 780
+read-only accesses to twelve CEU registers including the prior failing status
+path. The host remains responsive. PF0 OS AER counters stayed zero and the
+continuous kernel log has no new fatal/MCE/AER error records during these
+tests. Firmware retains error reporting ownership, so this is bounded
+observational evidence, not proof of complete error coverage.
+
+Full native memory acceptance FAIL / payload not tested. Policy status is
+0x3: paused/drained, media-ready=0, HDM-enable=0. Device DVSEC f00..f2c returns
+zero despite e00 pointing to f00. The exact config routing and DDR readiness
+causes are not yet proven. The parent UID-3 firmware volatile window is
+type2-only and overlaps System RAM; no usable native endpoint/region/DAX
+allocation has been established. No DDR-ready override, synthetic HPA or
+SAT/CEU bypass was used. All tested policy values are restored.
+
+Images, driver, tools and evidence are on 6787p at
+  /root/capcxl-native-20261011/
+Current detailed record:
+  build/native-timing-20261011/deployment/hardware-acceptance.json
+Human-readable gates and rollback instructions:
+  build/native-timing-20261011/deployment/ACCEPTANCE.txt
+The one-shot diagnostic kernel was consumed; the permanent boot default was
+not changed. Full vendor signoff remains FALSE as detailed below.
+
+This is approved for controlled laboratory hardware acceptance only.
+Full signoff remains FALSE: Quartus 25.1 non-final device model, 343 hard-IP
+No Clock nodes, and unwaived native vendor CDC/reset findings. BAR delay
+bounds alone do not prove its reset-gated synchronizer protection. Mem Enable
+management roundtrip alone does not prove the encrypted consumer works.
+No timing exception was relaxed for these physical closure iterations.
+The 4 ps setup margin is not production timing qualification.
+
+Assembly completed in build/sof-native-20261011. Exact inputs and limitations:
+build/native-timing-20261011/deployment/selected-acceptance-review.json.
+Programming and cold boot passed; native payload acceptance remains blocked.
+
+Earlier iteration history (superseded results below)
+====================================================
+
+Native-memory timing repair, 2026-10-11
+=====================================
+
+Latest results and next builds, 2026-10-11 05:25 UTC
+--------------------------------------------------
+Iteration 3 main: complete fit, STA and all audits; NOT READY TO FLASH.
+Setup -0.037 ns, hold 0.000 ns, recovery +0.508 ns, removal +0.094 ns;
+180 corner-specific violating pairs. This improves the preceding iteration's
+-0.314 ns setup, -0.086 ns recovery and 63,208 violating pairs. There are no
+remaining SAT-table or legacy-CEU destination violations in the main fit.
+Remaining setup groups: P1 interceptor -0.037, CSR arbiter fault -0.035,
+P0 request entry -0.029, vendor CXL -0.018 and MC FIFO -0.012 ns.
+Core reset extension requirement remains 5, CAM remains 2; the latter is
+not covered by the external CapCXL reset extension.
+
+Main CSR CDC now passes: all four three-stage chains retained, 795 payload
+checks, minimum delay margin +1.660 ns and skew +0.361 ns. SPDM and all FIFO
+checks pass. BAR's 80 input and 80 interstage checks have +0.776/+1.343 ns
+minimum margins, but its strict aggregate fails on a newly reported vendor
+CDC-50004 transfer from gpf_rstprep_quiesce_handler_int|dcoh_ccl_ext to the
+CAM-domain phub|lunit|dmi1|extinstat[*]. This is not one of the sixteen BAR
+paths. The finding is retained without a waiver; the aggregate remains FAIL.
+No Clock remains 343 hard-IP nodes, with zero clock fan-in and 3,057 direct
+asynchronous edges, none disabled. Five EMIF alias names move from channel 1
+to channel 0 relative to iteration 2; raw inventories are preserved.
+
+The broad CAM guard removes the extra CAM cycles, but its final setup is
+-0.160 ns with 8,325 pairs. Its worst path is in the core-clock CXL.io parser,
+which the broad hierarchy restriction unnecessarily prevented from retiming.
+It is not a release candidate. The broad-guard MC-ready comparison also
+fails setup at -0.207 ns (5,748 pairs), with its worst path in the same
+core-clock parser; reset-cycle coverage passes. Neither may be programmed.
+
+Three new immutable builds are running:
+  iter4-narrow-board: main iteration-3 RTL, seed 9.
+  iter4-narrow-mcready-board: validated MC-warning RTL, seed 10.
+  iter4-narrow-seed11-board: main iteration-3 RTL, seed 11.
+All restrict retiming only in cxl_io_wrapper_inst, avmm_interconnect_inst,
+cxl_reset_ctrl and gen_clkrst, where the CAM register inventory resides.
+The core-clock sibling parser can retime again. All request eight physical
+copies of memory_pause to address its measured long-distance setup path
+without adding an admission/pause cycle. Source is cam-retiming-narrow.tcl.
+Clock periods, SDC exceptions, SAT/CEU capacity and DDR channels are unchanged.
+These are physical experiments, not passing timing evidence. The seed-10
+comparison cannot attribute any physical improvement solely to the MC change.
+The second main-RTL seed is a bounded placement comparison for the residual
+tens-of-picoseconds routes, not a change to functionality or timing limits.
+All three finished synthesis (979/966/969 seconds respectively) and passed
+backend-retention and frozen implementation-source checks. Fitting started
+at approximately 05:19, 05:20 and 05:25 UTC. No implementation source differs
+from its snapshot; exported QSF/SOPC metadata changes remain listed for review.
+
+No new SOF/RBF has been assembled, programmed or booted. 6787p remains on its
+old image. Driver/tools, rollback, diagnostic-boot fragment and source-bound
+functional evidence are staged; physical acceptance is still outstanding.
+
+Iteration 3 in progress, updated 2026-10-11 02:55 UTC
+---------------------------------------------------
+Full-board synthesis started at 01:54:56 UTC in
+build/native-timing-20261011/iter3-board, seed 9, eight jobs, 450 MHz.
+The immutable snapshot retains both DDR channels, both native CEUs and
+256 SAT entries per slice. No timing exception or clock period was changed.
+Timing/CDC acceptance is PENDING, not passed; no new SOF/RBF was assembled
+or programmed. The last completed physical result remains iteration 2 below.
+
+This iteration distributes SAT configuration through two registered tiers
+(four roots, 64 local four-entry banks) with local reset release. Pipelined
+configuration reads gain two clocks and writes gain two clocks; the memory
+admission datapath is unchanged. The legacy CEU gains a board-only input
+register and a registered 4-way shadow-read reduction. HDM comparisons are
+split into high/low comparisons inside the existing policy pipeline. CSR
+payload and arbiter response boundaries receive stronger preservation.
+
+Mem Enable now makes a real management-domain round trip before readiness
+is reported. A stopped management clock prevents a newly enabled decoder
+from becoming ready; clearing Mem Enable disables it immediately. This is
+an acknowledgement from the management clock domain, not proof of an
+acknowledgement or retained consumer inside the encrypted vendor CXL IP.
+The routed CSR audit requires all four three-stage synchronizer chains,
+including the new return chain; their physical retention is still pending.
+
+Fourteen accepted reports have matching source hashes: nine VCS suites,
+four Verilator suites and the nine-experiment control formal report.
+Verification: build/native-timing-20261011/verify-iter3-functional.py.
+Manifest: iter3-functional-evidence.json; verified sources:
+iter3-verified-sources.tar.gz. Earlier missing-dependency/forward-declaration
+compile failures and the obsolete read-latency expectation remain in the
+evidence tree and are excluded from acceptance. Correctness reports have
+33 board-profile and 32 ordinary-AXI cases; all pass individually.
+
+The primary runner performs synthesis, fit, STA, exhaustive timing coverage
+and CSR/native CDC. Post-fit SPDM/FIFO/BAR/control audits are queued. The
+post-fit runner's initial startup race was repaired and its failed startup
+record retained; the active runner waits for the actual primary PID.
+
+Synthesis completed at 02:09:33 UTC and the main candidate entered fitting.
+Two isolated physical comparisons are also running, at the same seed/clock:
+  iter3-camguard-board: prohibit retiming within the vendor CXL.io configuration,
+    reset-control and clock/reset-generation hierarchies. The baseline CAM
+    endpoint inventory lies in these three hierarchies. The purpose is to
+    remove the extra CAM reset-cycle requirement; only the fitted reset table
+    can establish that it worked. No clock or SDC exception is changed.
+  iter3-mcready-board: additionally register the MC request-FIFO occupancy
+    warning, reserving one additional entry for the warning clock. Hard-full,
+    initialization and base-valid gating remain immediate. Staged payload and
+    valid still hold through stalls. The unstaged profile is unchanged.
+    This RTL exists in mc-ready-candidate and its board snapshot; it has not
+    replaced the main workspace version before physical comparison.
+
+The MC candidate passes VCS stage/headroom/native suites and Verilator
+stage/warning/headroom/native checks. The aggregate acceptance manifest uses
+only the final stage-warning and native Verilator runs; earlier standalone
+stage/headroom runs predate the final testbench edit and remain historical.
+Seventeen accepted reports match 53 source files in the MC candidate; rerun
+verify-mcready-functional.py to reproduce iter3-mcready-functional-evidence.json.
+Native transaction/counter evidence is
+identical to the main candidate. The extracted actual payload/valid stage is
+proved inductively for arbitrary stalls, and deliberately removing payload
+hold fails. A separate finite credit model explores 137 states/548 transitions
+with maximum FIFO occupancy 59; an early-warning negative control fails.
+That model assumes exact used-count feedback and stable init/base validity
+between resets; it is not a CDC primitive or DDR PHY proof. Evidence is under
+mc-ready-candidate/build and mc-ready-candidate/vcs. Physical timing for all
+three candidates remains pending.
+
+All three candidates have completed synthesis and backend retention checks.
+Fit started at 02:09:33 (main), 02:32:41 (CAM guard), and 02:41:07 (MC ready).
+The previous vendor-request path probe found 2.504 ns data delay, including
+1.970 ns interconnect delay (79%), four logic levels, and -0.275 ns setup
+slack at slow vid2 100C. This identifies a physical routing problem in that
+old fit, not a result or waiver for any candidate currently fitting.
+
+6787p deployment preparation is staged at /root/capcxl-native-20261011.
+The ABI-2 driver and control/test/benchmark tools compile. All eight CXL/DAX
+modules match the repository's 6.18.0-rc5 symbol versions. The host currently
+runs 7.0.0-38-generic, so actual loading requires the matching diagnostic boot.
+Tester self-test, deliberate corruption rejection and ordinary-DRAM benchmark
+smoke checks pass; none is FPGA memory evidence. The card still runs the
+old capcxl_csrfix image; its flash SHA256 matches the October 9 backup.
+The USB SDK container on shu is capcxl-native-20261011-usb076. Boot selection,
+driver binding, FPGA configuration and payload memory remain unchanged.
+The one-shot diagnostic GRUB entry is prepared and syntax checked but is
+not installed or selected. Both the strict loader and the control utility
+reject the currently installed ABI-1 PCI class before MMIO or module changes.
+The staged rollback RBF on shu matches the current flash hash. Deployment
+conditions are in build/native-timing-20261011/deployment/ACCEPTANCE.txt.
+
+Completed iteration 2 status (historical)
+-----------------------------------------
+State updated 2026-10-11 01:04:46 UTC: iteration 2 synthesis, full
+placement/routing, STA and all scheduled CDC audits are complete.
+Result: NOT CLOSED.
+Worst setup is -0.314 ns and recovery is -0.086 ns. Hold/removal pass.
+All seven VCS regression suites pass. Verilator native and CSR regressions
+pass on matching final sources; reset regression also passes. Ten accepted
+functional reports and their current source/generated-fixture hashes were
+rechecked in iter2-logs/status-source-verification.json. The nine control
+formal checks pass and their source hashes also match.
+The final aggregate in iter2-logs/post-fit-audits.json is CHECKS_FAILED.
+A passing functional regression is not timing closure.
+No assembly, programming, reboot, or host-memory test belongs to this run.
+
+Iteration 2 measured result
+---------------------------
+Fit completed 2026-10-11 00:53:49 UTC (8,186 seconds); STA completed at
+00:56:23 UTC. Primary audit collection completed at 01:00:05 UTC.
+Setup improves from iteration 1's -0.404 ns to -0.314 ns. Across all five
+corners, setup violating start/end-pair records fall from 70,600 to 63,208.
+These are summed corner-specific records, not unique physical paths.
+Recovery regresses from +0.388 ns to -0.086 ns, with 3,386 violating pairs
+in slow_vid2_100c. Hold is 0.000 ns, removal +0.153 ns and minimum pulse
+width +0.132 ns; all three have no reported violations.
+
+All remaining setup groups (destination hierarchy), worst slack in ns:
+  CSR fabric / target address hold      -0.314       6,480 pair records
+  P0 SAT / configuration distribution  -0.313      17,853
+  Legacy CEU CSR                       -0.296       5,906
+  P1 SAT / cached-limit update         -0.296      15,835
+  P1 interceptor / HDM check           -0.291       5,249
+  P0 interceptor / admission pause     -0.280         668
+  CXL IP internal requests/responses   -0.278      10,591
+  MC request FIFO input                -0.190         586
+  BAR width adapter                   -0.178          40
+
+Recovery groups, worst slack in ns:
+  P1 SAT / field-decoded write enables -0.086       3,010 pair records
+  P1 interceptor / response control    -0.076         319
+  P0 SAT / field-decoded write enables -0.019          55
+  P0 interceptor / admission state     -0.001           2
+
+The worst CSR path still crosses an IDLE-state enable and a bypassed payload
+register after fitting, despite the accepted no-retiming assignments. The
+P0 SAT write-data path has zero logic levels: distribution/routing is the
+limiting factor. Reset release_q[4] drives the new P1 SAT enable planes and
+response control over a long route; the field-enable restructuring has not
+closed reset recovery. These require actual implementation changes and a
+fresh fit, not additional timing exceptions.
+
+CAFU mailbox data-delay and skew checks pass at +1.593 ns / +0.158 ns,
+with 795 checked data-delay pairs and both three-stage handshake chains
+retained. The CSR CDC aggregate still FAILS: hdm_enable_sync_q has zero
+retained nodes instead of three. Its vendor-sideband integration must still
+be resolved; the absent chain is not silently waived. The completed control
+probe finds five Mem Enable fanouts, all on coreclkout_hip, with no retained
+vendor-IP destination. This does not establish the vendor-sideband contract.
+
+SPDM, repaired FIFO and BAR focused checks pass. Their worst checked slacks
+are respectively +1.729 ns data delay / +0.795 ns skew, +1.165 ns FIFO skew
+(24 crossings, 120 corner checks), and +0.556 ns BAR input delay / +1.469 ns
+register-stage setup (16 crossings across five corners). The native audit
+reports no explicitly named custom high-severity endpoints. Vendor findings
+remain: CDC-50001 1,222; CDC-50012 698; RES-50001 130; RES-50002 30;
+CDC-50011 3. These focused passes do not clear the vendor/model signoff
+limits below. No pending iteration 2 audit remains.
+
+Authoritative iteration 2 results: iter2-board/timing_audit/summary.json,
+iter2-board/csr_cdc_audit/summary.json and iter2-logs/post-fit-audits.json
+under build/native-timing-20261010. Both DDR backends, both native CEUs and
+all 256 SAT entries per slice remain retained. No usable, timing-closed SOF
+has been produced from this iteration.
+
+Iteration 2 changes and evidence
+--------------------------------
+Board: build/native-timing-20261010/iter2-board, seed 8, eight jobs, 450 MHz.
+Started 22:22:49 UTC; synthesis ended 22:37:23 UTC and fit began 22:37:25 UTC.
+Runner PID is recorded in iter2-logs/runner.pid.
+The pipeline runs synthesis, full fit, STA, all-corner path enumeration,
+CSR/native CDC, then SPDM, FIFO, BAR and control-fanout audits. Failed timing
+still collects the remaining audits. Tool exit zero is never a closure gate.
+
+1. Preserve IP address/footprint capture, CSR target payload, and BAR lane/
+   payload boundaries against retiming across their wide control cones.
+2. In single-beat board mode, buffer B/R responses and register the backend
+   response credits. This removes receiver READY feedback into mc_top and
+   moves denied-read zeroing before the IP-facing data register. The allowed
+   response gains one clock of latency. Multi-beat denied reads currently
+   have one refill cycle between responses. Slot ownership, pause/drain and
+   same-edge next admission use the actual buffered IP response handshake.
+   The ordinary AXI streaming profile is unchanged.
+3. Register CEU/SAT target command strobes instead of combinationally gating
+   target write enables with the global reset. Payload still freezes through
+   target stalls and quarantined timeouts.
+4. Decode SAT write fields before the enable registers and separate base,
+   size, metadata and cached-limit enables, with a local fanout bound. The
+   write commit cycle and same-edge read/write semantics are unchanged.
+5. Distribute reset through one preserved extension chain per leaf. Release
+   stays on the exact original third/nineteenth edge. The existing raw-reset
+   clear exception follows the renamed extension flops; all synchronous data
+   paths and reset paths to functional consumers remain timed.
+
+Sources and diff: iter2-initial-sources and iter2-rtl-timing-fixes.patch.
+Functional evidence: iter2-functional-evidence.json, iter2-vcs/build,
+iter2-tests-final/native, iter2-tests-final/csr and iter2-tests/reset.
+The early CSR run correctly rejected source changes during compilation;
+final matching-source runs replace it. Earlier reports with nonmatching
+hashes are retained as history and excluded from final acceptance.
+
+Native regressions complete 2,113 allowed and 114 denied transactions plus
+8 deliberately reset-cancelled responses. The new reset matrix covers held
+allowed/denied reads/writes on both slices, rejects grant updates before
+response retirement, proves no response replay after reset, and checks fresh
+post-reset data roundtrips. Both VCS and Verilator pass this matrix.
+VCS also passes 33 board and 32 ordinary AXI correctness cases, 13,102 MC
+input-stage admissions, 963 PIO and 728 CAFU accesses, all 256 SAT entries,
+and the direct/BAR readback and reset-release tests. These remain functional
+models, not DDR PHY, hardware capacity, or physical timing evidence.
+
+Matched performance check: iter2-vcs/build/response-pipeline-cost.json.
+Twelve read/write/mixed, stalled/unstalled profiles differ only in interceptor
+source. Unstalled allowed responses gain exactly one clock, with unchanged
+retirement/admission overlap and idle-cycle counts. The minimal responder's
+throughput falls about 12.50% at zero extra backend delay and 2.50% with 32
+extra backend cycles. This is a core-model cost, not a measured DDR/hardware
+performance change. Physical 450 MHz operation is still unproven.
+
+Control proof: iter2-formal-owned/formal.json proves the admission/ownership
+invariants inductively, with only initial sampled reset assumed. SAT decisions
+are abstracted; this is not a policy proof. It also reaches forwarded reads/
+writes and all four same-edge retirement/admission combinations, and detects
+three deliberately broken fairness/retirement variants. New response-credit
+ownership facts are assertions proved from reset, not added assumptions.
+The earlier iter2-formal and iter2-formal-final attempts record, respectively,
+a conversion error and insufficient induction invariants; neither is counted
+as a passing proof. The final run preserves the original properties.
+
+Iteration 1 measured result
+---------------------------
+Worst setup slack improves from -0.668 to -0.404 ns. Setup violating
+start/end-pair records across all corners fall from 299,450 to 70,600 (these
+are not unique physical paths). The slowest corner still has 36,450 violating
+pairs and 13,798 failing endpoints, so this is not a marginal closure miss.
+Hold: 0.000 ns with zero violations; recovery: +0.388 ns, zero violations
+(baseline -0.006 ns, one violation); removal: +0.158 ns, zero violations.
+Both DDR backends, both native CEUs and all 256 SAT entries per slice survive.
+
+Remaining setup groups, worst slack in ns across all corners:
+  P1 interceptor / policy request       -0.404
+  CSR fabric / target address hold      -0.374
+  CXL IP / response and request paths   -0.372
+  P0 interceptor / policy request       -0.364
+  MC / response handshake               -0.360
+  P1 SAT / configuration write enable   -0.359
+  Legacy CEU                            -0.325
+  BAR width adapter                     -0.127
+  Core reset-release distribution       -0.088
+  CXL I/O bridge                        -0.044
+The new worst path runs from the vendor slice-1 AW request state to
+g_memory_ceu.policy_end_q[37], with two logic levels and 2.597 ns data delay.
+
+SPDM, repaired FIFO, and BAR CDC focused checks pass. Their worst checked
+slacks are respectively +1.741 ns data delay / +0.794 ns skew, +1.225 ns
+FIFO skew, and +0.680 ns BAR input delay / +1.478 ns register-stage setup.
+CAFU mailbox delay/skew passes at +1.658 / +0.355 ns, but its aggregate CSR
+audit fails because hdm_enable_sync_q is absent. The completed new control
+probe records 11 fanouts, all on coreclkout_hip, with no cross-clock fanout;
+the vendor external-sideband integration question remains unresolved.
+
+Other signoff gates remain: 343 No Clock nodes, high-severity vendor Design
+Assistant findings, two required CAM reset-extension cycles not proven by the
+current reset contract, and the non-final device timing model. Compilation
+success and the passing focused CDC reports do not clear these gates.
+Authoritative results: iter1-board/timing_audit/summary.json and
+iter1-logs/post-fit-audits.json beneath the evidence root below.
+
+Baseline and unchanged requirements
+-----------------------------------
+Baseline: build/memory-complete-20261010/cxl116.
+Worst setup slack -0.668 ns; worst recovery slack -0.006 ns. Hold/removal have
+no violating pairs. All corner-specific violating pairs remain recorded in
+that build's timing_audit/violating_pairs.tsv (not a unique physical-path count).
+
+Keep the two DDR channels, both 256-entry SATs, both native CEU checks, the
+legacy CEU CSR interface, CXL IP 1.16, and 450 MHz board clock. Existing clock
+periods and timing exceptions are unchanged by this RTL repair.
+
+Changes in iteration 1
+----------------------
+1. CSR arbiter payload registers sample in IDLE without asynchronous reset or
+   the global accept/fault enable. Control/valid state still resets.
+2. Register requests at the CEU and SAT target boundaries. Preserve target
+   waitrequest/read-valid handling, and acknowledge writes after delayed
+   commit before any following configuration read or admission resume.
+3. Replace eight-way SAT read-bank groups with four-way groups and another
+   registered four-way reduction. Pipelined direct SAT read latency increases
+   from three to four cycles, with one read accepted per cycle. Snapshot and
+   same-edge read/write ordering are preserved; reset flushes validity.
+4. Give each 16-entry SAT-valid bank a local, preserved reset-release register.
+   Assertion remains asynchronous and release gains one synchronous cycle.
+   Recovery/removal from these registers to the validity bits remains timed.
+5. Register the selected native CEU/HDM request before comparison. Its result
+   remains available within the existing SAT decision pipeline. HPA-to-DPA
+   subtraction now runs from the address buffer while authorization is pending.
+6. Remove readiness-dependent payload zeroing in the MC frontend. The actual
+   read/write enqueue qualifiers and write priority are unchanged. Protect the
+   existing request-FIFO input register against retiming into the M20K boundary.
+
+Functional evidence
+-------------------
+Root: build/native-timing-20261010.
+Both Verilator and VCS pass:
+  - native memory: 2,097 allowed, 114 denied requests, 776 partial writes,
+    36 independent permission/bounds denial cases, and 56 sparse lines spanning
+    the 4 GiB address range; pause/drain waits for stalled backend writes;
+  - CSR fabric: 963 PIO and 728 CAFU accesses, all 256 SAT entries, reset,
+    backpressure, timeout and late-response tests;
+  - direct SAT readback plus BAR adapter/router readback, including accepted
+    snapshots, same-edge read/write collisions, continuous reads and resets;
+  - MC queue headroom: 13,102 accepted requests, 13,056 emitted, 46 explicitly
+    cancelled by reset, and 3,436 admission-stall cycles, without request loss.
+An additional 33 VCS board-frontend protocol/fairness/revocation cases pass.
+Source hashes are in the individual reports and repair-evidence.json.
+The initial BAR test failed its old latency assertion; the corrected latency
+expectation passes. Its data/order checks were retained. The intermediate
+failure is preserved in iter1-readback; the final result is iter1-readback-final.
+
+These are digital functional tests, not physical CDC, dense memory-capacity,
+DDR PHY, host CXL routing, or hardware benchmark evidence.
+
+Baseline CDC diagnosis completed during the compile
+---------------------------------------------------
+The previous CSR audit aborted on a missing Mem Enable synchronizer. The new
+audit preserves that failure while continuing to collect all other evidence.
+Baseline mailbox: 795 data-delay paths across five corners, worst slack
++1.626 ns; request/response max-skew worst slack +0.434 ns. Both three-stage
+handshake chains are retained and compliant. No unsafe fabric CDC topology
+is reported. The 24 repaired vendor FIFO crossings pass all 120 measured
+corner checks, with worst skew slack +1.178 ns.
+
+The fitted Mem Enable source has 12 reported fanouts across its original and
+duplicated register, all local readback/control/HDM policy endpoints; the
+focused asynchronous-transfer report is empty. No hdm_enable_sync register or
+its reset cone survives. This does not prove the external vendor sideband
+contract works. That integration question remains open, not waived or replaced
+with artificial loads merely to retain a register.
+
+Full native high-severity findings are entirely within the reported CXL IP
+hierarchy: CDC-50001 1,226; CDC-50012 694; RES-50001 130; RES-50002 30;
+CDC-50011 3. All 13 enabled rule reports are complete and have zero waivers.
+There are no explicitly reported custom-logic high-severity endpoints in this
+baseline audit. These observations do not clear the vendor findings.
+Evidence: baseline-audit/csr_cdc_audit and baseline-control-probe.
+
+Physical run and acceptance
+------------------------------
+Board snapshot: build/native-timing-20261010/iter1-board, seed 7, eight jobs.
+Primary logs: iter1-logs/run-build.py and /tmp/capcxl-native-timing-iter1-runner.log.
+The primary pipeline runs synthesis, fit, STA, all-corner timing enumeration,
+and CSR/native CDC reports. Missing node counts do not abort evidence collection.
+iter1-logs/post-fit-audits.py then checks SPDM, FIFO and BAR CDC and records the
+new Mem Enable fanout. Failed timing does not skip CDC collection.
+
+Read board-build.json, timing_audit/summary.json, csr_cdc_audit/summary.json,
+key_cdc_audit/summary.json, key_cdc_audit/fifo-cdc.json,
+bar_cdc_audit/summary.json, and iter1-logs/post-fit-audits.json together.
+Tool exit code zero alone is not a closure decision. The timing summarizer now
+accepts audit-stage manifests only when syn, fit and STA all completed with
+exit code zero; its existing 29 evidence-validation tests pass.
+
+The non-final Quartus 25.1 device timing model, vendor no-clock/CDC findings,
+and unverified vendor CAM retiming reset-extension requirement remain separate
+signoff limits. A new successful fit must not silently clear those limits.

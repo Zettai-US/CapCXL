@@ -1,0 +1,88 @@
+CapCXL physical DDR configuration review — 2026-10-12
+
+State: parameter mismatches reproduced and corrected in iter8-spd-board.
+Full synthesis, fitting and hardware acceptance are still in progress.
+Neither DDR-ready status nor a passing parameter check proves memory works.
+
+Physical evidence
+  Card serial: 9100125, IA-780i in host 6787p, BMC USB access through shu.
+  BMC PLDM I2C bus 3, 7-bit SPD addresses 0x57 and 0x56.
+  The SDK's absent bus selection had defaulted to bus 0, causing earlier
+  SPD failures. Both 512-byte dumps were obtained through bus 3. The volatile
+  page selector was restored to page 0; no EEPROM data was programmed.
+
+  Both modules: Samsung M471A2G43CB2-CWE, 16 GiB, 1Rx8, non-ECC SO-DIMM.
+  Geometry: row 17, column 10, 2 bank bits, 2 bank-group bits, 64-bit bus.
+  Both base CRCs: 0xa989. Both module-specific block CRCs: 0x4c30.
+  Independent upstream i2c-tools decode-dimms agrees with the local checker.
+
+Proven configuration errors
+  MEM_DDR4_FORMAT_ENUM:      MEM_FORMAT_UDIMM -> MEM_FORMAT_SODIMM
+  MEM_DDR4_ROW_ADDR_WIDTH:   15 -> 17
+  MEM_DDR4_TRFC_NS:          260.0 -> 550.0
+
+  The controller uses fixed 1x refresh. These DIMMs require tRFC1 >= 550 ns;
+  260 ns is their 4x-refresh value. Reducing the host-visible capacity does
+  not reduce the physical DRAM device's refresh recovery requirement.
+
+Candidate configuration
+  DDR clock 1200 MHz, reference 33.333 MHz, quarter-rate user interface.
+  Read/write DBI disabled; CL18, CWL12. SPD permits CL18 at this frequency.
+  Existing tRCD/tRP 15 ns, tRAS32 ns and other checked minima are sufficient.
+  tREFI7.8 us assumes normal-temperature operation (DRAM case <=85 C).
+  The wider 28-bit EMIF cacheline port receives an explicit two-bit zero
+  extension of the existing 26-bit MC address. Host-visible capacity stays
+  at 4 GiB; this does not expose or validate the full physical 32 GiB.
+  SAT/CEU and the 450 MHz core remain enabled. Debug reset polarity retains
+  the independently checked active-high exported calibration reset contract.
+
+Evidence and reproduction
+  build/native-ddr-20261011/data-diagnostic/dimm{0,1}-spd-page{0,1}.bin
+  build/native-ddr-20261011/data-diagnostic/dimm{0,1}-decode-dimms.txt
+  build/native-ddr-20261011/data-diagnostic/old-config-spd-mismatches.json
+  build/native-ddr-20261011/iter8-spd-logs/spd-contract.json
+
+  python3 tools/check_capcxl_ddr_spd.py \
+    --spd-dir build/native-ddr-20261011/data-diagnostic \
+    --ip build/native-ddr-20261011/iter8-spd-board/rtl/mc_top/emif_ddr4_gen/emif_ddr4.ip \
+    --output /tmp/capcxl-spd-check.json
+
+  Both channels pass the corrected parameter check. The previous IP fails
+  exactly the three fields listed above. Corrupted geometry, timing, module
+  CRC and truncated captures are rejected by the checker.
+  Field reference: upstream i2c-tools eeprom/decode-dimms,
+  https://kernel.googlesource.com/pub/scm/utils/i2c-tools/i2c-tools/+/refs/heads/master/eeprom/decode-dimms
+
+Completed hardware acceptance (2026-10-12)
+  Seed-10 image: capcxl_spd_20261012_s10_agib023_450mhz.
+  All five timing corners have zero violating pairs (worst setup +0.005 ns).
+  Scoped custom CDC checks pass. Full vendor signoff remains false because
+  Quartus 25.1 uses a non-final device model and vendor high/NoClock findings
+  are not waived. This is controlled laboratory acceptance, not full signoff.
+
+  SOF SHA256: 3f64614d179f38f70c135c598a8529573c3278bf9426dec3110324e6b1dfd497
+  RBF SHA256: 6937307aee136e79e661d66cfd97dca464b48799ea68de79c259d295b75be668
+  Flash readback matched; priority 0 selected. Factory fallback retained.
+  All other image payloads retained; inactive capcxl_22 was relocated with
+  hash verification to make room for the larger native image.
+  A real chassis off/on boot loaded the named image automatically.
+  Accepted boot: 7ad55272-1ffb-44bb-9d7c-da434dd497c5, kernel 6.18.0-rc5.
+
+  Both channels report raw status 30: calibration, PLL, reset and full RAM
+  initialization complete; calibration failure clear. Native SAT/CEU remain
+  active. Driver CEU audit is ready, one R/W context, HPA 0x4080000000.
+  Correctness passed at 128 B, 2 MiB, 256 MiB, 1 GiB and all 4 GiB, including
+  four data patterns and subword-neighbor checks. No AER changes or new
+  hardware errors. Both volatile-load and persistent coldboot runs passed.
+
+  Coldboot 1 GiB, CPU 2 / NUMA 0, one-thread, five-repeat medians:
+    useful scalar read bandwidth: 1.044577 GB/s
+    cached store plus writeback:  0.417536 GB/s
+    dependent load incl. bounds:  504.083 ns
+  These are software-kernel results, not peak link bandwidth or tail latency.
+
+  Evidence: build/native-ddr-20261011/hardware-spd-s10/spd-s10-cold-ceu-accept/
+  Flash:    build/native-ddr-20261011/deployment/spd-s10-flash/
+  Coldboot: build/native-ddr-20261011/deployment/spd-s10-coldboot/
+  Package:  build/sof-native-spd-20261012-s10/
+  Application compatibility and performance: docs/CAPCXL_ALLOCATOR.txt

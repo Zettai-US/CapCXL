@@ -1,0 +1,159 @@
+CapCXL signoff fixes — completed validation 2026-10-02
+
+CURRENT STATUS
+The selected project is build/signoff-fixes-20261001/iteration-31, with the
+expanded BAR constraints applied and fully re-audited on its unchanged routed
+netlist. Actual device: AGIB023R18A1E2VR0; CXL core: 450 MHz; seed: 5.
+
+All five timing corners pass. Worst setup/hold/recovery/removal slack:
+  setup +0.017 ns; hold 0.000 ns; recovery +0.492 ns; removal +0.151 ns.
+There are zero violating setup/hold/recovery/removal pairs. The setup margin
+is only 17 ps, so this is tight closure under the installed model. Minimum
+pulse/period margin is +0.132 ns. Retiming needs five core reset
+cycles; the board provides 16. All 128 programmable SAT entries and both
+Avalon FIFO payloads remain retained (39,808 / 133,120 block-memory bits).
+
+Custom CEU/mailbox high-severity CDC findings: zero. The mailbox has three
+request/acknowledge register stages, +1.719 ns data-delay and +0.791 ns skew
+margin. The native vendor findings, no-clock primitives and preliminary device
+timing model below still prevent full signoff. No waivers or invented clocks
+were added, and no FPGA was programmed.
+
+Evidence: build/signoff-fixes-20261001/final-audit-31.json
+          build/signoff-fixes-20261001/iteration-31/timing_audit/summary.json
+          build/signoff-fixes-20261001/iteration-31/final-source-integrity.json
+The original fit inputs/reports are retained under iteration-31/before-expanded-bar.
+The final source audit checks 656 original workspace inputs and 8,076 snapshot
+files; only the expanded BAR bounds, NUM_PARALLEL_PROCESSORS=8, and Quartus's eight
+SOPC-info hierarchy-placeholder substitutions differ. All fitted logic is unchanged.
+
+KEY DERIVATION
+The previous XOR/mix expression collapsed to an identically-zero session key.
+capcxl_spdm_engine now waits for iterative HMAC-SHA256 over the KEY_EXCHANGE
+host nonce followed by the device nonce. It publishes the result only on
+completion and holds it until reset, preserving the CDC mailbox contract.
+The old same-edge nonce/result capture also used the stale CHALLENGE nonce.
+
+The DOE request is protected during the GO handoff, short nonce requests are
+rejected, and the 16-entry request counter no longer wraps on a full mailbox.
+CHALLENGE and KEY_EXCHANGE responses now contain a header and all four device
+nonce words. The former key-XOR-secret placeholder response field is removed.
+This changes the prototype wire response: a caller must read five 64-bit words.
+Nonce word order remains least-significant 64-bit word first.
+
+This remains a prototype using SPDM message codes, a public development key,
+and an LFSR nonce. It does not implement certificate validation, ECDHE,
+transcript authentication, or a TRNG. Correct HMAC does not supply those missing
+properties, and the existing six-bit CEU token is not cryptographically strong.
+
+Validation:
+  - Verilator and VCS: 197 HMAC vectors, including RFC 4231 cases 1–4,
+    every supported message length 0–64, and 128 seeded random cases.
+  - 40 complete DOE sessions match Python hmac/hashlib with 40 distinct keys.
+  - Busy input mutation, reset cancellation, short requests, overflow, response
+    nonce words, stale challenge nonce, and held outputs are checked.
+  - The real producer's held-key contract passes unbounded induction with an
+    unconstrained KDF abstraction. This proves the publishing contract, not SHA.
+  - Forced-zero digest and stale-nonce mutations are rejected by the tests.
+Evidence: build/signoff-fixes-20261001/crypto-verilator/crypto.json
+          build/signoff-fixes-20261001/vcs-evidence/build/crypto/crypto.json
+          build/signoff-fixes-20261001/producer-proof/proof.json
+
+FIFO GRAY-POINTER CROSSINGS
+24 CDC-50007 findings came from generated skew bounds based on the source
+period when the destination could run faster. capcxl_vendor_fifo_cdc.sdc adds
+bounds of 0.8 * min(source period, destination period) for the exact registered
+Gray-pointer/first-synchronizer pairs. Existing net-delay constraints remain.
+No paths are cut and no CDC findings are waived.
+
+On the selected routed design, all 24 findings clear and all 120 checks
+(24 bounds x five corners) pass; worst skew margin is +1.249 ns.
+Evidence: build/signoff-fixes-20261001/iteration-31/key_cdc_audit/fifo-cdc.json
+
+PF1 BAR-VALID CROSSINGS
+CDC-50004 findings lacked input data-delay bounds on PF1 BAR-valid signals.
+Their reset-gated first registers can be classified as MUX-type or mixed-clock
+CDCs. The affected endpoints differ between fits, so constraining only the
+three original baseline endpoints was insufficient. The final SDC covers all
+16 explicit BAR0-3/parser0-3 crossings at one destination period.
+
+All 80 input-bound checks pass across five corners, with worst +0.336 ns margin.
+All 80 physical first-to-second register checks pass, with worst +1.385 ns.
+The SDC requires both register stages to remain present. Chain length is never
+reduced. CDC-50004 is zero, and CDC-50102 advisories remain visible. This does
+not establish safe reset gating or resolve the mixed-clock vendor findings.
+Seven negative controls reject incomplete corners/paths, wrong parser nodes,
+negative margins, shortened native chains and truncated native reports.
+Evidence: build/signoff-fixes-20261001/iteration-31/bar_cdc_audit/summary.json
+          build/signoff-fixes-20261001/bar-expanded-negative-controls.json
+
+VENDOR IP CONFIGURATION
+The recovered CXL IP 1.15 bundle was generated for AGIB027R29A1E1VB, speed grade
+1. The board compile itself correctly selected AGIB023R18A1E2VR0, speed grade 2.
+The installed Quartus 25.1 generator provides CXL IP 1.16.0. The selected
+project regenerates it for the actual board part, keeping 450 MHz and two
+slices. All 829 top-level ports retain their names, directions and widths.
+The generated top also enables the new CXL2P0_COMPLIANCE parameter.
+The existing PF0 identity patch is reapplied in synthesis and simulation.
+
+The reproducible generation tool is tools/regenerate_capcxl_cxl_ip.py. Its
+output cxl-root is accepted by tools/characterize_capcxl_board.py --cxl-root.
+The board preparation tool resolves the generated version's physical settings.
+The imported external bundle and root QSF's legacy vendor reference are not
+rewritten; select the regenerated root explicitly when preparing the candidate.
+Evidence: build/signoff-fixes-20261001/vendor-reproducer-equivalence.json
+          build/signoff-fixes-20261001/prepare-upgraded-equivalence.json
+
+REMAINING BLOCKERS
+The selected project has 2,081 native high-severity findings:
+  CDC-50001  1234   Unsynchronized one-bit asynchronous transfers
+  CDC-50012   684   Multiple source clocks driving a synchronizer
+  RES-50001   130   Unsynchronized asynchronous reset
+  RES-50002    30   Insufficient reset synchronization
+  CDC-50011     3   Combinational logic before a synchronizer
+Every detailed row is preserved in remaining-high-findings.tsv; the complete
+native report includes all 13 high CDC/reset rules without truncation/waivers.
+The reported endpoints are in vendor IP. Relevant SOP/BAR/reset sources are
+encrypted. The installed 1.16 generator corrects the device configuration but
+does not fix these internal logic/protocol findings. Resolving them requires
+vendor-corrected IP or access to the protected implementation and its contracts;
+adding synchronization blindly could break multi-bit/control sequencing.
+
+343 no-clock hard primitives remain on the new fitted design: 286 R-tile,
+56 EMIF and one configuration-reset primitive. All have zero clock fan-in;
+all 3,057 observed direct edges are asynchronous, none disabled. No documented
+clock connectivity was found that justifies creating extra clocks for them.
+Quartus 25.1 reports a non-final timing model for the actual device. These
+model/primitive issues remain unresolved with the installed tools. RTL changes
+cannot make that model final. Measured timing closure is therefore separate
+from full device signoff.
+
+Evidence: build/signoff-fixes-20261001/remaining-high-findings.tsv
+          build/signoff-fixes-20261001/remaining-high-counts.json
+          build/signoff-fixes-20261001/iteration-31/key_cdc_audit/native_rules.rpt
+          build/signoff-fixes-20261001/no-clock-diagnosis-selected.json
+
+COMPARISON BUILDS
+Iterations29 (CXL 1.15) and30 (CXL 1.16) also passed 450 MHz timing, each with
+0.000 ns worst setup slack. Iteration31 is selected for its +0.017 ns setup
+margin. Its first three-endpoint BAR audit failed because synthesis changed
+the affected endpoints. The corrected sixteen-crossing constraints passed the
+full re-audit; both phases are preserved.
+
+REPRODUCING THE SELECTED CONFIGURATION
+Open the selected project's ia780i_golden_top.qpf to inspect the routed database.
+For a fresh source build, use the upgraded vendor root explicitly:
+  python3 tools/characterize_capcxl_board.py --build-dir build/next-board \
+    --cxl-root build/signoff-fixes-20261001/vendor-upgrade/cxl-root \
+    --seed 5 --jobs 8 --prepare-only
+Then use the existing guarded board runner. The root QSF's legacy import is a
+template that the preparation tool relocates; compiling it directly does not
+select the validated upgraded vendor root. To regenerate that root from the
+installed tools, use tools/regenerate_capcxl_cxl_ip.py --build-dir <new-directory>.
+A new placement must pass its own audits; the recorded margins belong to the
+selected routed project.
+
+REFERENCES
+https://www.rfc-editor.org/info/rfc4231/
+https://www.intel.com/content/www/us/en/docs/programmable/683243/25-1/constraining-cdc-paths.html
+https://resources.altera.com/quartushelp/23.4/da_rules/cdc_50004.htm

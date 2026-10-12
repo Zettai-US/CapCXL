@@ -1,0 +1,144 @@
+CapCXL application capability comparisons
+=======================================
+
+This suite uses real /dev/dax0.0 mappings on the accepted native-memory
+image. Its DRAM controls use explicit shared mappings bound to NUMA node 0.
+It never reboots a host, loads a driver, or programs an FPGA. The accepted
+image, boot ID, DAX ownership, context CEU state and AER counters are checked
+by run_guarded.py before/after every job. A failed DAX mapping never falls
+back to DRAM. The selected memory region is overwritten by the workloads.
+
+Two distinct comparisons
+------------------------
+Application checks: same executable and active FPGA image, application
+validation disabled/enabled. Native SAT and context CEU remain enabled in
+both modes. The baseline intentionally omits application authorization; it
+does not provide equivalent per-object protection. Do not present an
+application ratio as the cost of the hardware CEU.
+
+Hardware CEU: CAPCXL_CEU_ABLATION builds a laboratory-only image in which
+privileged policy bit 198 selects checking/bypass. Both choices retain
+HDM translation/range and SAT enforcement. Default builds ignore that bit.
+Both choices occupy the same fitted logic; this measures runtime checking,
+not area/power savings from removing the checker. The host's production
+driver rejects the experimental bypass policy. A separate reviewed control
+path and image acceptance are required before using it on board.
+As of 2026-10-12, the user has prohibited rebooting 6787p. The experimental
+image is compiling locally and must not be installed or used for claims
+until that hold is lifted and the image/control path pass acceptance.
+
+What each workload measures
+--------------------------
+libpgas: actual get/put/atomic API operations over allocated shared memory,
+with bounds, permissions and live bearer-handle checks. Metadata is trusted
+process-local DRAM; these checks are not a hostile-process security boundary.
+Handles are never reused within an initialized context. Atomic accesses
+check their entire eight-byte footprint and alignment. Tests cover 64 B,
+4 KiB and 32 KiB objects; atomic uses 64 B objects. Operation payloads are
+verified after timing, including every byte for get/put and atomic totals.
+
+Splash GAPBS: BFS, PageRank, connected components, triangle counting and
+unit-weight SSSP. CSR index/adjacency arrays are actually read from the
+selected PGAS mapping; upstream's unused CXL copies/DRAM traversal are
+replaced. Algorithm property vectors remain in DRAM. Capabilities validate
+an adjacency borrow, not each subsequent edge load. Independent reference
+results are checked outside timing. CC/SSSP use one worker because the
+upstream parallel versions have unsafe updates; others use one/four.
+Three graph sizes: 4,096 / 65,536 / 524,288 vertices, degree parameter 8,
+undirected ring plus seeded random edges. This is not weighted SSSP or
+a claim of complete GAP benchmark-suite compliance.
+
+Splash memcached: the real mc_handle_request PGAS storage engine, using
+GET/SET ratios 100/0, 95/5, 50/50 and 0/100. Values are 128 B, 4 KiB and
+32 KiB. Original BPF hooks are stubs, so this is an in-process engine test,
+not an end-to-end memcached TCP/BPF deployment. One worker is used because
+the upstream hash table is not thread-safe. Timed ns sum each API call;
+wall_ns additionally includes reference construction/checking. Per-call
+clock overhead is included identically in both modes. All returned values
+and final stored values are verified. SET replacement and listener cleanup
+fixes apply identically to both modes.
+
+Damer arVM: concurrent deterministic agent sharing traces using the actual
+Store, DSec/SandboxStore and pinned upstream native SpinLock. It excludes
+LLM generation and evaluates sharing API overhead. The comparison is the
+full DSec access lifecycle (registry, pin/grant/effect checks, logging) vs
+raw Store access with the same data and native lock, not just one predicate.
+Both modes initialize/admit the same tasks before timing. Payload, live
+control records and lock words reside on the selected mapping; regular
+files contain offset descriptors. Workloads read/search/append/mixed use
+one/two/four agents and capacities 4 KiB/64 KiB/1 MiB. Summed operation
+latency is ns; concurrent_wall_ns includes process/barrier startup and
+must not be interpreted as pure workload throughput. The ledger's expected
+unique records/count and final zero-pin state are checked after timing.
+
+Tigon: actual single-process TwoPLPasha YCSB RMW transactions with a Kaustav
+shared-memory allocator adapter, not the unavailable original Rust cxlalloc.
+This adapter is local-host-only; link/unlink do not implement distributed
+reference tracking. Pasha NoOP coherence and pre_migrate=All are fixed in
+both modes. Checks occur on shared payload copies through SCCNoOP and
+TwoPLPashaHelper, including full footprint and actual Kaustav cap_deref.
+Raw metadata/pointer operations are outside this check coverage. Read/write
+counters include setup and post-run validation, not only timed transactions.
+YCSB tests 4,096/65,536 keys, one/four workers, and read ratios 100/95/50/0.
+The benchmark's post-warmup commit rate is the metric; normalized ns is
+1e9/commits-per-second. Final row layout/content is checked; read-only
+runs must preserve the initial checksum. Write runs have a schema check,
+not a serializability oracle. TPC-C builds, but is not included in this
+validated matrix. No physical multi-host result is claimed.
+
+Sampling and interpretation
+---------------------------
+run_matrix.py creates 606 jobs and 2,660 measurements at seven repetitions.
+Application on/off order alternates by repetition, and matched groups are
+shuffled with seed 9917. The same graph/operation seeds are used in pairs;
+concurrent scheduling and Tigon's timed transaction count still vary.
+Each job checks hardware errors and output validity before accepting rows.
+Smokes performed while compiling are excluded from formal measurements.
+CPU frequency is not fixed (governor powersave). Treat these as controlled
+laboratory measurements, not publication signoff. Preserve all repetitions
+and show uncertainty; a negative measured overhead is not by itself proof
+of a speedup. Different capability coverage across families means their
+ratios must not be pooled into a single universal capability cost.
+
+For each configuration, overhead = 100 * (T_on/T_off - 1).
+For Tigon, that is 100 * (throughput_off/throughput_on - 1), not the
+percentage throughput loss. DAX/DRAM comparisons retain the same check
+mode and configuration and are a memory-tier comparison, not CEU overhead.
+
+Reproduction
+------------
+Source pins plus file-level SHA256s are in upstream-manifest.json. Local
+upstream worktrees may contain the exact pinned file state independently
+of HEAD; every selected file must match before prepare_suite.py copies it.
+The originals are never edited. Reviewed changes are in patches/; new
+adapters and measurement harnesses are adjacent to this document.
+
+  python3 sw/workloads/prepare_suite.py --splash /root/Splash \
+    --damer /root/Damer --output build/NEW_SUITE
+
+Transfer that prepared directory to the exclusively owned benchmark host.
+Use an already validated allocator build from tools/build_capcxl_allocator.py
+(see docs/CAPCXL_ALLOCATOR.txt) with upstream/include and bin/*.o:
+
+  python3 NEW_SUITE/sources/damer/workloads/agent_sharing/build_cxl_lock.py
+  python3 NEW_SUITE/harness/build_suite.py --root NEW_SUITE \
+    --allocator /root/capcxl-apps-20261012
+  python3 NEW_SUITE/run_matrix.py --root NEW_SUITE \
+    --output NEW_EVIDENCE --reps 7
+
+Build dependencies include GCC/G++, clang-15, lld-15, CMake, jemalloc,
+glog/gflags, Python 3 and numactl. The CXL lock dependency is pinned to
+55b707259c65d79b5f12a2f216b773c2a2a84124 and is copied if locally available,
+otherwise its upstream build script obtains and verifies that commit.
+The guard's accepted-image evidence path is specific to this lab host;
+another host needs its own reviewed acceptance evidence, not a bypass.
+
+--families selects graph pgas memcached arvm tigon. --resume requires the
+same manifest/binary hashes and reuses only fully accepted per-job rows.
+An incomplete/failed directory must be investigated and archived before
+retry; the runner does not hide it or silently remove it.
+
+Current raw evidence is on 6787p under
+/root/capcxl-workloads-20261012/evidence/application-matrix-v1/.
+Each job retains stdout/stderr, before.json, result.json, new-dmesg.log
+and rows.json; measurements.jsonl is the accepted aggregate.

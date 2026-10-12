@@ -105,7 +105,7 @@ class BarPathVerifierTest(unittest.TestCase):
             localparam CAPCXL_ID = 64'h43415043584C0001;
             localparam CAPCXL_CAPS = 64'h000000000000000F;
             wire ceu_sel = !capcxl_id_sel && !capcxl_caps_sel;
-            wire hostonly = write32[12];
+            wire hostonly = ctrl_write[12];
             if (capcxl_id_sel) begin end
             else if (capcxl_caps_sel) begin end
             else if (cap_sel) begin end
@@ -117,6 +117,25 @@ class BarPathVerifierTest(unittest.TestCase):
         result = verify.check_capcxl_identity_contract(self.repo)
         self.assertEqual(result.status, verify.FAIL)
         self.assertIn("bar", result.detail.lower())
+
+    def test_native_identity_requires_both_generated_wrappers(self):
+        ip = os.path.join(self.repo, 'ip', 'cxl_t3_2slice')
+        self.write('ia780i_golden_top_bbrev1.qsf',
+                   'set_global_assignment -name VERILOG_MACRO "CAPCXL_USE_CXL_T3_2PF_HACK=1"\n'
+                   'set_global_assignment -name VERILOG_MACRO "CAPCXL_NATIVE_MEMORY=1"\n'
+                   f'set_global_assignment -name QIP_FILE {ip}/cxl_t3_2slice.qip\n')
+        body = """
+          .PF0_CCRID_RID (8'b00000011) .PF0_CCRID_PI (8'b00010000)
+          .PF0_CCRID_SUBCC (8'b00000010) .PF0_CCRID_BCC (8'b00000101)
+          .PF1_CCRID_RID (8'b00000011) .PF1_CCRID_PI (8'b00000000)
+          .PF1_CCRID_SUBCC (8'b00000000) .PF1_CCRID_BCC (8'b00010010)
+        """
+        for kind in ('synth', 'sim'):
+            self.write(f'ip/cxl_t3_2slice/{kind}/cxl_t3_2slice.v', body)
+        self.assertEqual(verify.check_ip_topology(self.repo).status, verify.PASS)
+        self.write('ip/cxl_t3_2slice/sim/cxl_t3_2slice.v',
+                   body.replace(".PF1_CCRID_BCC (8'b00010010)", ".PF1_CCRID_BCC (8'b00000101)"))
+        self.assertEqual(verify.check_ip_topology(self.repo).status, verify.FAIL)
 
 
 if __name__ == "__main__":

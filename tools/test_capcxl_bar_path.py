@@ -67,14 +67,14 @@ class CapcxlBarPathTest(unittest.TestCase):
             "|avmm_address_reg[pf1_bar0_address_width_hwtcl:15]", bam
         )
 
-    def test_bridge_and_top_connect_bar_to_private_router(self):
+    def test_bridge_and_top_connect_bar_to_shared_fabric(self):
         bridge = BRIDGE.read_text()
         top = TOP.read_text()
         self.assertIn("output logic [63:0] bar_avmm_address", bridge)
         self.assertIn("capcxl_cxl_pio_ed_top", bridge)
         self.assertIn(".bar_avmm_address", bridge)
         self.assertIn("capcxl_avmm_256to64 u_bar_width_adapter", top)
-        self.assertIn("capcxl_cafu_avmm_router u_bar_csr_router", top)
+        self.assertRegex(top, r"capcxl_csr_fabric\s+#\(\.NATIVE_MEMORY\(1\)\)\s+u_csr_fabric")
         self.assertIn(".clk                    (ip2hdm_clk)", top)
 
     def test_adapter_behavior(self):

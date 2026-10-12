@@ -1,0 +1,106 @@
+CapCXL native driver and Kaustav allocator acceptance — 2026-10-12
+
+Result
+  6787p is running the persistently flashed SPD-corrected image, kernel
+  6.18.0-rc5, native capcxl_memory driver, and 4 GiB /dev/dax0.0.
+  SAT/CEU stay enabled. No memory has been onlined as System RAM.
+  The new driver loaded successfully on the first coldboot attempt.
+  The five upstream suites (basic, bounds, cap, multihost, resize) and an
+  added C++ typed capability suite pass on both POSIX DRAM and actual DAX.
+  All 195 recorded AER files stayed unchanged; no new kernel hardware errors.
+  The upstream multihost test uses fork on one host; this is not a physical
+  multi-host fabric validation.
+
+Driver CEU checks
+  sw/driver/capcxl_memory.c reads the native ABI-2 context registers.
+  Memory registration requires both DDR channels ready, drained/paused
+  admission, zero capability authority, and no live SAT entries.
+  The read-only, root-only PCI attribute ceu_check audits status, geometry,
+  capability tag/seal/bounds/permissions/epochs and all 256 SAT metadata slots.
+  It reports ready only for the supported single root-owned R/W context with
+  exactly matching HPA/size and one matching SAT entry. The check is a state
+  snapshot, not an authorization lease. The manager serializes updates with
+  /run/lock/capcxl-0000:3b:00.0.lock and must flush/quiesce CPU users first.
+  Security-sensitive malformed states have host-side negative regression
+  coverage; this run does not deliberately issue faulting CPU CXL accesses.
+
+  Inspect without changing policy:
+    ssh 6787p 'cat /sys/bus/pci/devices/0000:3b:00.0/ceu_check'
+
+  The current profile enforces one context/range in hardware. x86 requests
+  do not carry the allocator's pointer capability tag, owner or object ID.
+  Legacy LAM-token CSR commands are not the native memory-path checker.
+  Keep the allocator's live object checks; dropping them is not equivalent
+  protection. No per-object hardware capability speedup is claimed here.
+
+Allocator source and DAX fix
+  https://github.com/kaustav-goswami/disagg-shmem-allocator
+  Commit: ce7f071895f76106c6a88d5cdca42640cd7f9986
+  sw/allocator/disagg-dax-alignment.patch preserves a 1 MiB logical region
+  while mapping a multiple of the device's actual 2 MiB alignment. Reopen
+  discovers the logical size from the validated header; unmap uses the full
+  mapping length. Linux device-DAX alignment/capacity are read through the
+  opened character device's sysfs identity. Invalid mapping sizes fail.
+  A test-only link adapter selects DAX and namespaces POSIX test names;
+  upstream test assertions and permission/capability operations are retained.
+  Local tests also cover the file-backed DAX path; those are not hardware data.
+
+Application measurements
+  Same -O3 binary, CPU 2, NUMA policy membind=0, seven repetitions per mode;
+  mode order rotates between repetitions. CPU governor was powersave, not
+  fixed-frequency. All samples, including hot-DRAM outliers, are retained.
+  These are initial workload measurements, not an isolated publication suite.
+
+  Workload / mode                 DRAM median ms   CapCXL median ms   time ratio
+  Hot / offset check each             9.924             9.609          0.968x
+  Hot / capability check each         8.484             8.516          1.004x
+  Hot / capability borrow phase       3.041             3.020          0.993x
+  Scan / offset check each           27.901           257.313          9.223x
+  Scan / capability check each       28.134           257.506          9.153x
+  Scan / capability borrow phase     30.154           258.514          8.573x
+
+  Hot: 16,384 64-byte objects, 128 rounds, 2,097,152 object reads, warmed
+  metadata/data. It measures CPU/cache overhead, not DDR bandwidth.
+  Scan: 8,192 32-KiB objects, one 8-byte read per 64-byte cache line over
+  256 MiB of payload, cold cache preparation outside the timed phase.
+  Every mode verifies the same checksum. Region setup is outside timing.
+
+  On CapCXL, capability API versus offset API is 1.128x faster in the hot
+  workload and 0.999x in scan. These APIs implement different authority
+  models (bearer capability vs caller identity); this is an API comparison.
+  Borrowing validated capabilities for a frozen batch gives 2.820x versus
+  per-access capability checks in hot, and 0.996x in scan (no speedup).
+  All modes hold the same mutation mutex. Borrow's initial validation is
+  included in timing and the pointers are used only within that frozen phase.
+  This optimization does not support concurrent free/resize/permission changes.
+  The DDR-bound scan remains about 9.15x slower than local DRAM.
+
+Reproduction and locations
+  Driver sources: sw/driver/{capcxl_memory.c,capcxl_policy.h,Makefile}
+  Policy regression: sw/driver/test_capcxl_policy.c
+  One-command isolated activation: tools/activate_capcxl_memory.py
+    --driver-dir /root/capcxl-ddr-20261011/driver-ceu-20261012
+    --evidence /root/capcxl-ddr-20261011/evidence/NEW_DIRECTORY
+  Fresh activation initializes/test-writes the first cachelines. It is for an
+  exclusively owned device in the recorded diagnostic boot profile. If the
+  matching driver and DAX are already ready, it only verifies current state.
+
+  Tested one-command activation/status:
+    ssh 6787p /root/capcxl-apps-20261012/activate.sh
+
+  Host applications: /root/capcxl-apps-20261012/
+  Rebuild: python3 tools/build_capcxl_allocator.py --source upstream --output NEW_BIN
+  Retest:  python3 tools/run_capcxl_allocator.py --bin-dir bin --output NEW_EVIDENCE
+    --native-acceptance /root/capcxl-ddr-20261011/evidence/spd-s10-cold-ceu-accept/result.json
+  The test runner is destructive to the selected allocator region, checks
+  same-boot memory acceptance and CEU state, and requires exclusive access.
+
+  Local application evidence: build/capcxl-apps-20261012/evidence/result.json
+  Local memory evidence: build/native-ddr-20261011/hardware-spd-s10/spd-s10-cold-ceu-accept/result.json
+  Driver SHA256: f27ce1a61f97e123d22b4660aa542093dbae2d6a3b8ba96e971315bb441fd6a3
+  RBF SHA256: 6937307aee136e79e661d66cfd97dca464b48799ea68de79c259d295b75be668
+  Boot ID: 7ad55272-1ffb-44bb-9d7c-da434dd497c5
+
+  Physical DDR capacity is 32 GiB; exposed and validated capacity is 4 GiB.
+  Quartus non-final device model and vendor CDC/NoClock signoff limitations
+  remain. The accepted scope is controlled laboratory use; see CAPCXL_DDR_SPD.txt.

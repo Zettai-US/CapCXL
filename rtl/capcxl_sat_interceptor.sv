@@ -23,10 +23,18 @@ module capcxl_sat_interceptor
   parameter int AXI_DATA_WIDTH = 512,
   parameter int AXI_STRB_WIDTH = 64,
   // mc_top samples one cache line with AW and W together, not general AXI.
-  parameter bit MC_SINGLE_BEAT = 1'b0
+  parameter bit MC_SINGLE_BEAT = 1'b0,
+  parameter bit MEMORY_POLICY = 1'b0
 )(
   input  logic                          clk,
   input  logic                          rst_n,
+
+  // Trusted single-host policy; management must pause admission and drain
+  // both slices before changing these fields or SAT entries.
+  input logic memory_pause, memory_hdm_enable,
+  input logic [63:0] memory_base, memory_size,
+  input logic [255:0] memory_cap,
+  output logic memory_idle,
 
   // --- CXL IP side (ip2hdm_aximm1) - master interface ---
   // Write address channel
@@ -167,6 +175,7 @@ module capcxl_sat_interceptor
   // Board mode has one shared slot. Rotate priority only on admission, so a
   // continuously pending direction is bypassed by at most one competing grant.
   logic mc_prefer_read;
+  logic [AXI_ADDR_WIDTH-1:0] aw_dpa_buf, ar_dpa_buf;
   logic aw_retiring, ar_retiring, aw_available, ar_available;
   assign aw_retiring = ip_bvalid && ip_bready;
   assign ar_retiring = ip_rvalid && ip_rready && ip_rlast;
@@ -185,6 +194,7 @@ module capcxl_sat_interceptor
 
   // Buffered write address channel
   logic [AXI_ID_WIDTH-1:0]   aw_id_buf;
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
   logic [AXI_ADDR_WIDTH-1:0] aw_addr_buf;
   logic [AXI_LEN_WIDTH-1:0]  aw_len_buf;
   logic [3:0]                 aw_region_buf;
@@ -200,6 +210,7 @@ module capcxl_sat_interceptor
 
   // Buffered read address channel
   logic [AXI_ID_WIDTH-1:0]   ar_id_buf;
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
   logic [AXI_ADDR_WIDTH-1:0] ar_addr_buf;
   logic [AXI_LEN_WIDTH-1:0]  ar_len_buf;
   logic [3:0]                 ar_region_buf;
@@ -216,11 +227,15 @@ module capcxl_sat_interceptor
   // One lookup in flight; its owner cannot change when another channel arrives.
   logic                       sat_arb_wr;
   logic                       sat_busy, sat_owner_wr;
+  assign memory_idle = aw_state == SAT_IDLE && ar_state == SAT_IDLE && !sat_busy;
 
   typedef struct packed {
     logic [PHYS_ADDR_WIDTH-1:0] base;
     logic [PHYS_ADDR_WIDTH:0]   limit;
   } footprint_t;
+  // Keep the IP capture boundary: retiming these registers into the SAT/CEU
+  // mux reconnects vendor VALID/state logic to the wide policy arithmetic.
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
   footprint_t aw_footprint, ar_footprint;
 
   // Both local backends operate on aligned full-width cache lines. Reject
@@ -299,6 +314,15 @@ module capcxl_sat_interceptor
     end
   end
 
+  // Translation runs behind the address capture while authorization is in
+  // flight. Remove the full subtraction from the incoming-address stage.
+  // The address and policy stay stable until retirement; forwarding occurs
+  // only after the longer SAT/CEU decision pipeline has completed.
+  always_ff @(posedge clk) begin
+    aw_dpa_buf <= aw_addr_buf - AXI_ADDR_WIDTH'(memory_base);
+    ar_dpa_buf <= ar_addr_buf - AXI_ADDR_WIDTH'(memory_base);
+  end
+
   //--------------------------------------------------------------------------
   // SAT access control module
   //--------------------------------------------------------------------------
@@ -320,6 +344,91 @@ module capcxl_sat_interceptor
   logic [15:0]                   sat_violation_host_id;
   logic [PHYS_ADDR_WIDTH-1:0]   sat_violation_addr;
 
+  logic raw_sat_out_valid, raw_sat_violation, raw_violation_irq;
+  logic ceu_result_valid, ceu_fault, ceu_done, ceu_fault_q, hdm_fault_q;
+  logic [64:0] hdm_limit;
+  assign hdm_limit = {1'b0, memory_base} + {1'b0, memory_size};
+  if (MEMORY_POLICY) begin : g_memory_ceu
+    // Lab-only paired experiment, absent from production builds. Bit 198 is
+    // writable only through the existing paused-and-drained policy bank.
+    // SAT, HDM bounds, response ownership and DDR routing remain enforced.
+`ifdef CAPCXL_CEU_ABLATION
+    wire ceu_bypass = memory_cap[198];
+`else
+    wire ceu_bypass = 1'b0;
+`endif
+    initial assert(MC_SINGLE_BEAT && AXI_STRB_WIDTH == 64) else $fatal(1,"Memory CEU requires the 64-byte board profile");
+    logic policy_req_q;
+    logic [PHYS_ADDR_WIDTH-1:0] policy_addr_q;
+    logic [PHYS_ADDR_WIDTH:0] policy_end_q;
+    logic [2:0] policy_type_q;
+    logic hdm_req_q;
+    logic hdm_base_hi_lt_q, hdm_base_hi_eq_q, hdm_base_lo_lt_q;
+    logic hdm_end_hi_gt_q, hdm_end_hi_eq_q, hdm_end_lo_gt_q;
+    logic hdm_invalid_q;
+    // Separate read/write selection from full-width CEU/HDM comparisons.
+    // The SAT pipeline is longer than this extra stage; both decisions still
+    // belong to the one owned lookup. Policy is immutable until drain.
+    always_ff @(posedge clk) begin
+      policy_addr_q <= sat_req_addr;
+      policy_end_q <= sat_req_end;
+      policy_type_q <= sat_req_type;
+      // Split each 64/65-bit range comparison before its final decision.
+      // These partials belong to the registered policy request; policy may
+      // change only while all memory slots are drained.
+      hdm_base_hi_lt_q <= policy_addr_q[63:32] < memory_base[63:32];
+      hdm_base_hi_eq_q <= policy_addr_q[63:32] == memory_base[63:32];
+      hdm_base_lo_lt_q <= policy_addr_q[31:0] < memory_base[31:0];
+      hdm_end_hi_gt_q <= policy_end_q[64:32] > hdm_limit[64:32];
+      hdm_end_hi_eq_q <= policy_end_q[64:32] == hdm_limit[64:32];
+      hdm_end_lo_gt_q <= policy_end_q[31:0] > hdm_limit[31:0];
+      hdm_invalid_q <= !memory_hdm_enable || memory_size == 0 ||
+        memory_base[63:52] != 0 || hdm_limit > (65'd1 << 52) || policy_end_q == 0;
+    end
+    always_ff @(posedge clk or negedge rst_n) begin
+      if (!rst_n) begin policy_req_q <= 1'b0; hdm_req_q <= 1'b0; end
+      else begin
+        policy_req_q <= sat_req_valid && sat_req_ready;
+        hdm_req_q <= policy_req_q;
+      end
+    end
+    // This checker consumes device-resident, privileged management metadata.
+    // The physical link identifies one trusted host; AXI IDs are not identities.
+    // This is context/range policy, not native pointer-capability provenance.
+    capcxl_cheri_check u_ceu (
+      .clk, .rst_n, .req_valid(policy_req_q && !ceu_bypass), .req_ready(),
+      .req_addr(policy_addr_q), .req_bytes(32'd64), .req_access(policy_type_q),
+      .cap_base(memory_cap[63:0]), .cap_top(memory_cap[128:64]),
+      .cap_epoch(memory_cap[160:129]), .current_epoch(memory_cap[192:161]),
+      .cap_perms(memory_cap[195:193]), .cap_tag(memory_cap[196]),
+      .cap_sealed(memory_cap[197]), .rsp_valid(ceu_result_valid), .rsp_ready(1'b1),
+      .rsp_addr(), .rsp_fault(ceu_fault), .rsp_reason()
+    );
+    always_ff @(posedge clk or negedge rst_n) begin
+      if (!rst_n) begin ceu_done <= 0; ceu_fault_q <= 1; hdm_fault_q <= 1; end
+      else begin
+        if (sat_req_valid && sat_req_ready) begin
+          ceu_done <= 0;
+        end
+        if (hdm_req_q) begin
+          hdm_fault_q <= hdm_invalid_q || hdm_base_hi_lt_q ||
+            (hdm_base_hi_eq_q && hdm_base_lo_lt_q) || hdm_end_hi_gt_q ||
+            (hdm_end_hi_eq_q && hdm_end_lo_gt_q);
+        end
+        if (ceu_result_valid) begin ceu_done <= 1; ceu_fault_q <= ceu_fault; end
+        if (ceu_bypass && hdm_req_q) begin ceu_done <= 1; ceu_fault_q <= 0; end
+      end
+    end
+    assign sat_out_valid = raw_sat_out_valid && ceu_done && !ceu_fault_q && !hdm_fault_q;
+    assign sat_violation = raw_sat_violation ||
+      (raw_sat_out_valid && (!ceu_done || ceu_fault_q || hdm_fault_q));
+    assign violation_irq = raw_violation_irq || sat_violation;
+  end else begin : g_sat_only
+    assign sat_out_valid = raw_sat_out_valid;
+    assign sat_violation = raw_sat_violation;
+    assign violation_irq = raw_violation_irq;
+  end
+
   capcxl_access_control #(.PIPELINE_COMPARE(MC_SINGLE_BEAT),
                           .PIPELINE_CFG_READ(MC_SINGLE_BEAT)) u_sat (
     .clk                (clk),
@@ -333,13 +442,13 @@ module capcxl_sat_interceptor
     .mem_req_data       (sat_req_data),
     .mem_req_ready      (sat_req_ready),
 
-    .mem_out_valid      (sat_out_valid),
+    .mem_out_valid      (raw_sat_out_valid),
     .mem_out_addr       (sat_out_addr),
     .mem_out_type       (sat_out_type),
     .mem_out_data       (sat_out_data),
     .mem_out_ready      (sat_out_ready),
 
-    .access_violation   (sat_violation),
+    .access_violation   (raw_sat_violation),
     .violation_host_id  (sat_violation_host_id),
     .violation_addr     (sat_violation_addr),
 
@@ -351,7 +460,7 @@ module capcxl_sat_interceptor
     .cfg_readdatavalid  (sat_cfg_readdatavalid),
     .cfg_waitrequest    (sat_cfg_waitrequest),
 
-    .violation_irq      (violation_irq)
+    .violation_irq      (raw_violation_irq)
   );
 
   // SAT output always consumed
@@ -394,12 +503,12 @@ module capcxl_sat_interceptor
         end
 
         SAT_WAIT_RSP: begin
-          if (mc_bvalid && ip_bready)
+          if (aw_retiring)
             aw_state <= SAT_IDLE;
         end
 
         SAT_FAULT_RSP: begin
-          if (ip_bready)
+          if (aw_retiring)
             aw_state <= SAT_IDLE;
         end
 
@@ -419,13 +528,13 @@ module capcxl_sat_interceptor
   logic [AXI_STRB_WIDTH-1:0] mc_wstrb_q;
   logic mc_wlast_q, mc_wuser_q;
 
-  assign ip_awready  = rst_n && aw_available &&
+  assign ip_awready  = rst_n && (!MEMORY_POLICY || !memory_pause) && aw_available &&
                       (!MC_SINGLE_BEAT || (ar_available &&
                        (!ip_arvalid || !mc_prefer_read)));
   assign mc_awvalid  = (aw_state == SAT_FORWARD) &&
                       (!MC_SINGLE_BEAT || (ip_wvalid && mc_wbuffer_valid));
   assign mc_awid     = aw_id_buf;
-  assign mc_awaddr   = aw_addr_buf;
+  assign mc_awaddr   = MEMORY_POLICY ? aw_dpa_buf : aw_addr_buf;
   assign mc_awlen    = aw_len_buf;
   assign mc_awregion = aw_region_buf;
   assign mc_awuser   = aw_user_buf;
@@ -473,13 +582,16 @@ module capcxl_sat_interceptor
                     (MC_SINGLE_BEAT ? (mc_awready && mc_wready && aw_state == SAT_FORWARD && mc_wbuffer_valid) :
                      (mc_wready && aw_state == SAT_TRANSFER));
 
-  // Write response mux
+  // Ordinary AXI keeps its streaming response path. The single-outstanding
+  // board path below registers both response directions at the IP boundary.
+  if (!MC_SINGLE_BEAT) begin : g_axi_b_response
   assign ip_bvalid = (aw_state == SAT_FAULT_RSP) ||
                     (aw_state == SAT_WAIT_RSP && mc_bvalid);
   assign ip_bid    = (aw_state == SAT_FAULT_RSP) ? aw_id_buf  : mc_bid;
   assign ip_buser  = (aw_state == SAT_FAULT_RSP) ? 1'b0      : mc_buser;
   assign ip_bresp  = (aw_state == SAT_FAULT_RSP) ? 2'b10     : mc_bresp; // SLVERR
   assign mc_bready = (aw_state == SAT_WAIT_RSP) && ip_bready;
+  end
 
   //--------------------------------------------------------------------------
   // Read address path
@@ -508,12 +620,12 @@ module capcxl_sat_interceptor
         end
 
         SAT_TRANSFER: begin
-          if (mc_rvalid && ip_rready && mc_rlast)
+          if (ar_retiring)
             ar_state <= SAT_IDLE;
         end
 
         SAT_FAULT_RSP: begin
-          if (ip_rready) begin
+          if (ip_rvalid && ip_rready) begin
             if (ar_remaining == 0)
               ar_state <= SAT_IDLE;
             else
@@ -532,12 +644,12 @@ module capcxl_sat_interceptor
     end
   end
 
-  assign ip_arready  = rst_n && ar_available &&
+  assign ip_arready  = rst_n && (!MEMORY_POLICY || !memory_pause) && ar_available &&
                       (!MC_SINGLE_BEAT || (aw_available &&
                        (!ip_awvalid || mc_prefer_read)));
   assign mc_arvalid  = (ar_state == SAT_FORWARD);
   assign mc_arid     = ar_id_buf;
-  assign mc_araddr   = ar_addr_buf;
+  assign mc_araddr   = MEMORY_POLICY ? ar_dpa_buf : ar_addr_buf;
   assign mc_arlen    = ar_len_buf;
   assign mc_arregion = ar_region_buf;
   assign mc_aruser   = ar_user_buf;
@@ -548,7 +660,7 @@ module capcxl_sat_interceptor
   assign mc_arcache  = ar_cache_buf;
   assign mc_arlock   = ar_lock_buf;
 
-  // Read response mux
+  if (!MC_SINGLE_BEAT) begin : g_axi_r_response
   assign ip_rvalid = (ar_state == SAT_FAULT_RSP) ||
                     (ar_state == SAT_TRANSFER && mc_rvalid);
   assign ip_rlast  = (ar_state == SAT_FAULT_RSP) ? (ar_remaining == 0) : mc_rlast;
@@ -557,6 +669,77 @@ module capcxl_sat_interceptor
   assign ip_ruser  = (ar_state == SAT_FAULT_RSP) ? 1'b0      : mc_ruser;
   assign ip_rresp  = (ar_state == SAT_FAULT_RSP) ? 2'b10     : mc_rresp; // SLVERR
   assign mc_rready = (ar_state == SAT_TRANSFER) && ip_rready;
+  end
+
+  if (MC_SINGLE_BEAT) begin : g_board_response
+    // One backend cache line owns the shared board slot. Arm a registered
+    // credit on backend admission and consume it once, independently of the
+    // IP receiver's READY. This breaks READY feedback into mc_top. Keep slot
+    // ownership until the buffered IP response actually retires, including
+    // stalled errors, reset cancellation, and same-edge next admission.
+    (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+    logic b_credit_q, r_credit_q, b_valid_q, r_valid_q;
+    (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+    logic [AXI_ID_WIDTH-1:0] b_id_q, r_id_q;
+    (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+    logic [AXI_DATA_WIDTH-1:0] r_data_q;
+    (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+    logic b_user_q, r_user_q, r_last_q;
+    (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+    logic [1:0] b_resp_q, r_resp_q;
+    wire b_take = mc_bvalid && b_credit_q;
+    wire r_take = mc_rvalid && r_credit_q;
+    wire b_error = aw_state == SAT_FAULT_RSP && !b_valid_q;
+    wire r_error = ar_state == SAT_FAULT_RSP && !r_valid_q;
+
+    assign mc_bready = b_credit_q;
+    assign mc_rready = r_credit_q;
+    assign ip_bvalid = b_valid_q;
+    assign ip_bid = b_id_q;
+    assign ip_buser = b_user_q;
+    assign ip_bresp = b_resp_q;
+    assign ip_rvalid = r_valid_q;
+    assign ip_rdata = r_data_q;
+    assign ip_rid = r_id_q;
+    assign ip_ruser = r_user_q;
+    assign ip_rresp = r_resp_q;
+    assign ip_rlast = r_last_q;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+      if (!rst_n) begin
+        b_credit_q <= 1'b0;
+        r_credit_q <= 1'b0;
+        b_valid_q <= 1'b0;
+        r_valid_q <= 1'b0;
+      end else begin
+        if (mc_awvalid && mc_awready) b_credit_q <= 1'b1;
+        else if (b_take) b_credit_q <= 1'b0;
+        if (mc_arvalid && mc_arready) r_credit_q <= 1'b1;
+        else if (r_take) r_credit_q <= 1'b0;
+        if (b_take || b_error) b_valid_q <= 1'b1;
+        else if (aw_retiring) b_valid_q <= 1'b0;
+        if (r_take || r_error) r_valid_q <= 1'b1;
+        else if (ip_rvalid && ip_rready) r_valid_q <= 1'b0;
+      end
+    end
+    // Data needs no reset. Empty buffers may sample freely, but a presented
+    // response holds every field under backpressure. Error data is zeroed
+    // here, before the register, rather than on the 512-bit vendor input bus.
+    always_ff @(posedge clk) begin
+      if (!b_valid_q) begin
+        b_id_q <= b_error ? aw_id_buf : mc_bid;
+        b_user_q <= b_error ? 1'b0 : mc_buser;
+        b_resp_q <= b_error ? 2'b10 : mc_bresp;
+      end
+      if (!r_valid_q) begin
+        r_id_q <= r_error ? ar_id_buf : mc_rid;
+        r_data_q <= r_error ? '0 : mc_rdata;
+        r_user_q <= r_error ? 1'b0 : mc_ruser;
+        r_resp_q <= r_error ? 2'b10 : mc_rresp;
+        r_last_q <= r_error ? ar_remaining == 0 : mc_rlast;
+      end
+    end
+  end
 
   //--------------------------------------------------------------------------
   // SAT request arbitration

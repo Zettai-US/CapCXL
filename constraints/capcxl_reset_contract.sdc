@@ -2,8 +2,11 @@
 # explicitly asynchronous. Its internal reset release is synchronized by the
 # generated DCFIFO implementation, so recovery/removal checks on the internal
 # asynchronous-clear pins are not synchronous timing paths.
+# The per-leaf extension flops replace the tail of the original shared
+# sync_ff chain. Only their raw asynchronous-clear pins belong to this cut;
+# every clocked D path and every reset path to functional consumers is timed.
 set capcxl_reset_sync_aclr_pins [get_pins -compatibility_mode -nocase -nowarn \
-  {*u_capcxl_reset_sync*sync_ff*|clrn *u_capcxl_reset_sync*release_q*|clrn}]
+  {*u_capcxl_reset_sync*sync_ff*|clrn *u_capcxl_reset_sync*extension_q*|clrn *u_capcxl_reset_sync*release_q*|clrn}]
 
 if {[llength $capcxl_reset_sync_aclr_pins]} {
   set_false_path -to $capcxl_reset_sync_aclr_pins

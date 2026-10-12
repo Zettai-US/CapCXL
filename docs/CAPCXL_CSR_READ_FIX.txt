@@ -1,0 +1,203 @@
+CapCXL CEU/SAT CSR read repair, 2026-10-09
+
+Failure and evidence
+
+The old board top instantiated two separate CSR routers. The PIO router had
+real CEU/SAT slaves, but the CAFU router left their request ports open and tied
+both readdatavalid inputs to zero. Identity/capability reads were local to each
+router and could succeed through either ingress. Consequently, a successful
+identity read did not establish that subsequent private CSR reads could finish.
+
+The regression's LEGACY_CAFU_DISCONNECTED configuration recreates those old
+connections: CAFU identity succeeds and CEU status at 0x1c0008 times out. This
+reproduces a definite RTL defect, not the complete physical incident. The live
+host stalled during a batch containing CEU status, fault information and SAT
+entry 0; the precise failing transaction and vendor ingress were not captured.
+The previous boot's BERT reported a fatal PCIe internal error at the RCEC.
+
+Changes
+
+rtl/capcxl_g5x8x2_top.sv now connects both ingress paths to one
+capcxl_csr_fabric. PIO retains its 256-to-64-bit adapter. CAFU uses a
+single-outstanding asynchronous request/response mailbox to reach ip2hdm_clk.
+A round-robin arbiter captures each request's address/data/byte enables and
+retains its owner through completion. One router now owns the actual CEU,
+SAT and HDM registers. CAFU writes hold waitrequest until destination execution
+is acknowledged, so an acknowledged write is visible to a subsequent PIO read.
+The PIO adapter uses its existing buffered-write contract.
+
+The mailbox uses three-stage request/acknowledge toggle synchronizers and
+stable bundled payload. Either reset resets both mailbox control halves;
+release is synchronized separately per domain. The destination arbiter returns
+registered responses. The mailbox deliberately ignores read-valid on the
+acceptance edge, so a cancelled transaction cannot satisfy a new transaction
+after a source-only reset. HDM enable is the only changing sideband bit and
+has its own three-stage synchronizer into the CAFU clock domain.
+constraints/capcxl_csr_cdc.sdc bounds bundled payload delay/skew; it does not
+apply a broad false path to functional data or reset release.
+
+The shared arbiter times out stalled acceptance or absent read responses after
+1024 destination cycles (about 2.28 us at 450 MHz). The CAFU source has an
+independent 1024-cycle timeout (about 8.19 us at 125 MHz), including when the
+destination clock stops. A CAFU-only-reset guard also protects acceptance and
+accepted reads while the destination reset remains asserted or interrupts a
+transaction. Without this guard, the mailbox's combined reset also resets its
+watchdog, causing an unbounded wait; the bring-up reset probe reproduced that
+failure before image generation. The guard preserves write completion ordering
+and ensures one response if acceptance or a reply coincides with expiry. On a timeout, reads complete with all ones and the
+faulted path remains quarantined until reset. Late responses cannot be reused
+for a new request. New writes on that path are discarded. The CAFU interface
+has no response-error output: all ones is a failed access sentinel, not an
+Avalon/PCIe error completion. Posted writes cannot report a software error.
+An original pending write can still execute after a stopped clock resumes.
+A stopped ip2hdm clock also stops the PIO completion machinery; that case cannot
+be repaired by a watchdog in the same stopped domain.
+
+HDM address and byte-lane fixes
+
+The Intel 25.1 source cafu_csr0_cfg_pkg.sv defines HDM_DEC_CAP_CR_ADDR at
+local 0x181000, global control at 0x181004 and decoder base at 0x181010.
+The old router returned the component capability-array header at 0x181000.
+The fabric now translates CAFU 0x181000..0x18103f to the shared HDM window
+0x181f00..0x181f3f. It also translates the live 0x151000 alias in the same way.
+That live translation is inferred from the physical readback: host 0x151f00
+returned our component-array header. The new image now returns the expected
+HDM capability value at host 0x151f00; see board validation below.
+Direct PIO host offsets remain unchanged; both aliases share one HDM state.
+
+The vendor ccv_afu_csr_avmm_slave.sv normalizes upper-only byte enables by
+adding four to the local dword address. The router now handles aligned upper
+32-bit writes, full 64-bit writes and partial bytes without losing the disabled
+bytes. All combinational merge-function dependencies are explicit arguments;
+this is checked by both Verilator and four-state VCS.
+
+Validation commands (run from the repository root)
+
+  python3 tools/check_capcxl_csr_fabric.py --build-dir build/csr-fixed --pipeline-config-read
+  python3 tools/check_capcxl_csr_fabric.py --build-dir build/csr-unpipelined
+  python3 tools/check_capcxl_csr_fabric.py --build-dir build/csr-negative --negative-control
+
+Each command also supports --simulator vcs. The negative control must detect
+CAFU response timeout at 1c0008, never a compile error or an unrelated failure.
+The regression uses the actual width adapter, fabric, CEU and SAT with unrelated
+450 MHz / approximately 125 MHz clocks. Each positive run covers 388 transfers:
+concurrent ingress reads, changing upstream addresses after acceptance, shared
+CEU/SAT writes and readbacks, translated HDM accesses and byte enables, target
+backpressure, source-only reset during an outstanding request, missing/late
+responses, permanent waitrequest, stopped destination clock and reset recovery.
+SAT payload is intentionally unreset; initial metadata checks only the valid
+bit. Programmed payload readbacks compare all 64 bits.
+
+Evidence is in build/rtl-csr-fix-20261009, including source hashes and per-case
+logs. Full-board Quartus synthesis uses an isolated snapshot under board/.
+Existing tests for the adapter, SAT readback, BAR/SAT integration and legacy
+router also apply. check-csr-sdc.tcl in the evidence directory checks that both
+bundled payload constraints and the request/acknowledge synchronizer chains
+resolve in the post-synthesis netlist. The check retained 95 request bits and
+64 response bits at each end, plus three stages per handshake synchronizer.
+The HDM sideband chain is absent from this synthesized Type-3 netlist; its RTL
+behavior is covered by simulation, but physical retention is not claimed.
+Post-synthesis checks use estimated delays and auto-derived clocks. They verify
+binding only, not 450 MHz timing or complete board CDC signoff. Simulation excludes encrypted hard-IP routing, PCIe link
+training and analog metastability. This initial RTL-validation stage did not
+program hardware. The guarded revision has its own fit/STA and SOF/RBF results
+below; the previous image's timing results do not sign off this RTL.
+
+Initial validation before the CAFU-only-reset guard
+
+Verilator and VCS both pass the 384-transfer regression in both SAT pipeline
+configurations; both negative controls reproduce the original missing CAFU
+response. Those original reports predate the additional CAFU-only-reset guard.
+The guarded revision and image-build evidence are in build/sof-csrfix-20261009.
+The historical full-board Quartus 25.1 synthesis passed with 0 errors and 4824
+warnings in 12m54s. The backend memory retention check passed. The explicit
+mailbox constraint-binding check passed. See validation.json for report paths
+and source hashes. These initial reports do not include fitted timing or a
+programming artifact; see the guarded image-build results below.
+
+The image-build regression adds held destination reset and reset during an
+accepted read, plus four guard boundary cases (expiry with acceptance, existing
+mailbox fault with acceptance, on-time reply at expiry, and a fault/reply on the
+same edge). Verilator and VCS agree. The guarded revision has separate
+synthesis/fit/STA results below; the earlier 12m54s synthesis result does not
+validate it.
+
+Image build, 2026-10-09
+
+The guarded RTL passes Verilator and VCS in both SAT pipeline modes: 388
+fabric transfers per run and four watchdog boundary completions. The image
+build uses seed 6. Seed 5 was rejected for four CEU write-address setup pairs
+at -0.015 ns and an uncovered two-cycle EMIF startup requirement. No timing
+exception was added to hide those failures.
+
+Seed 6 passes all five operating corners: setup +0.004 ns, hold 0.000 ns,
+recovery +0.381 ns, removal +0.083 ns, with zero violating start/end pairs.
+Its reset sequence requires nine core cycles, covered by the existing 16-cycle
+extension, and zero additional cycles in the other domains. The fitted CSR
+mailbox retains 95 request bits, 64 response bits and both three-stage toggle
+chains. All 795 data-delay pairs pass (minimum slack 1.649 ns); both bundled
+bus skew constraints pass in every corner (minimum slack 0.620 ns). The focused
+fabric CDC report contains no unsafe topologies.
+
+Full vendor signoff remains false: the installed Quartus device model is
+non-final, and native vendor Design Assistant / No Clock findings remain.
+The No Clock count is 343; the changed node versus the old image is an unused
+EMIF PLL tap register with no outgoing timing edges. These are not waived in
+the full-signoff result.
+
+SOF and RBF are in build/sof-csrfix-20261009. Assembly and conversion each
+completed with zero errors and zero warnings. SHA256SUMS, assembly.json and
+timing-review.json bind the selected fit to those artifacts. deployment.json
+records actual programming and hardware verification separately. A generated
+file alone is not evidence of successful board configuration.
+
+Board configuration and validation, 2026-10-09
+
+The seed-6 image was converted to RBF and streamed through shu/c1e USB:0 to
+IA-780I serial 9100125. Transfer SHA-256 was verified locally, on shu and in
+the container. Streaming exited 0 and the BMC reported Configured Normal.
+The image remains active after warm reset. Flash contents and power-on default
+were not changed; full power loss restores the existing default, not this image.
+The stream SHA-256 is a66cc32799fdbc1779d932fd6abc81aecd9e1234c991712b093ad2c12f58d63d.
+
+The host was normally shut down after gracefully stopping unattended upgrades
+at an installation boundary (dpkg audit clean), then held in UEFI before the
+stream. The container's stale USB mapping was supplemented with the actual
+BMC device /dev/bus/usb/001/009, character device 189:8, read/write access.
+No flash erase or persistent boot-default change was performed.
+
+Both PCI functions enumerate and bind to the matching repository driver in
+strict CSR-only mode: capcxl_only=1, enable_cache=0, enable_memdev=0,
+allow_uncommitted_hdm=0. Private control registers in both the driver and the
+runtime are accessed through PF0 BAR0. Nineteen individual PF0 reads passed
+across two boots, including fourteen after the recovery described below:
+  identity 0x1c0ff0 = 0x43415043584c0001, capabilities 0x1c0ff8 = 0xf;
+  CEU status 0x1c0008, fault info 0x1c0040 and SAT entry 0 0x1c1000 = 0;
+  native component header 0x151000 = 0x03110001;
+  HDM capability 0x151f00 and global control 0x151f04 = 0;
+  decoder base, size and control dwords 0x151f10..0x151f20 = 0.
+The old wrong 0x01110001 / 0xf0000005 values at 0x151f00 / 0x151f04
+are no longer returned. HDM commit writes and memory/cache traffic were not
+exercised, so this validates the read layout rather than full memory bring-up.
+
+A separate direct PF1 BAR0 identity read at 0x1c0ff0 timed out and the server
+lost SSH. This is an unresolved hardware failure, not a passing result.
+The next boot's BERT reported fatal CXL Protocol and PCIe errors at RCEC
+0000:14:00.4 (aer_uncor_status 0; no usable TLP header). Private CSR reads in
+the repository use PF0, but that access convention does not prove PF1 hardware
+is safe or explain the exact failed completion. No physical route is inferred
+solely from the successful PF0 values. Raw PF1 BAR access must remain stopped;
+read-one.py now rejects it before MMIO. No speculative PF1 RTL change is
+included in this image.
+
+The server was recovered with IPMI reset and the existing diagnostic GRUB
+entry selected through UEFI/SOL. No FPGA rollback was needed. Final boot ID:
+66e26d1c-d0ec-4376-a0f3-456dccf37702. Both functions remain bound CSR-only;
+SSH, Docker, k3s and libvirtd are active. The final fourteen PF0 reads produced
+no new kernel errors or AER counter changes relative to the post-recovery
+baseline. The earlier BERT record is retained, not cleared or counted as a
+new failure during those final reads.
+
+See build/sof-csrfix-20261009/hardware-validation.json, hardware-reads.jsonl,
+final-state.json and deployment.json. Programming and PF0 control-read
+validation passed; full hardware validation and full vendor signoff did not.
