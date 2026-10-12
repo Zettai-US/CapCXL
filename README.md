@@ -36,13 +36,18 @@ remain necessary for object-level authorization. See the
 - [Application suite](sw/workloads/README.txt): hash-pinned Splash libpgas,
   GAPBS, memcached storage engine, Damer arVM sharing API, and Tigon YCSB.
   Each measurement records correctness, CEU readiness, AER and boot state.
-  The full application matrix is running; completed smoke tests are not
-  reported as final performance results.
+  The [completed application report](results/workloads-20261012/README.txt)
+  contains 612 accepted jobs, 98 configurations and 2,744 samples, with
+  [all configuration figures](results/workloads-20261012/figures/all-configurations.pdf)
+  and raw evidence. Seven repeated pairs and unfixed CPU frequency limit
+  statistical claims; hardware CEU on/off cost was not measured.
 
 Application check on/off tests retain the same active FPGA image and enabled
-native SAT/CEU. A laboratory-only `CAPCXL_CEU_ABLATION` image is being compiled
-for a separate hardware comparison. As requested, `6787p` must not be rebooted
-or switched to that image during the current benchmark run.
+native SAT/CEU. A laboratory-only `CAPCXL_CEU_ABLATION` build passes modeled
+timing and scoped CDC checks, while full vendor signoff remains open; see its
+[build status](results/workloads-20261012/hardware-preparation/status.json).
+It has not been installed. As requested, `6787p` must not be rebooted or
+switched to that image while the current hold remains in effect.
 
 ## Source map
 

@@ -17,6 +17,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
+from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
 
 NAMES = {
     'libpgas': 'libpgas get / put / atomic',
@@ -98,6 +99,14 @@ def plot(report, output):
                 axes[1].set_xscale('log')
                 axes[0].set_xlim(xmin-pad, xmax+pad)
                 axes[1].set_xlim(ratio_min/1.1, ratio_max*1.1)
+                lo, hi = axes[1].get_xlim()
+                ticks = [unit*10**exponent
+                         for exponent in range(math.floor(math.log10(lo)), math.ceil(math.log10(hi))+1)
+                         for unit in (1, 1.25, 1.5, 2, 3, 5, 7.5)
+                         if lo <= unit*10**exponent <= hi]
+                axes[1].xaxis.set_major_locator(FixedLocator(ticks))
+                axes[1].xaxis.set_major_formatter(FuncFormatter(lambda value, _: f'{value:g}'))
+                axes[1].xaxis.set_minor_locator(NullLocator())
                 for ax in axes:
                     ax.set_yticks(range(len(chunk)))
                     ax.set_ylim(len(chunk)-.5, -.5)

@@ -30,8 +30,11 @@ not area/power savings from removing the checker. The host's production
 driver rejects the experimental bypass policy. A separate reviewed control
 path and image acceptance are required before using it on board.
 As of 2026-10-12, the user has prohibited rebooting 6787p. The experimental
-image is compiling locally and must not be installed or used for claims
-until that hold is lifted and the image/control path pass acceptance.
+image has completed local fitting with zero modeled timing violations and
+passing scoped CDC checks. Full vendor signoff remains open. It must not be
+installed or used for hardware performance claims until that hold is lifted
+and the image/control path pass acceptance. See results/workloads-20261012/
+hardware-preparation/status.json for the precise audit status.
 
 What each workload measures
 --------------------------

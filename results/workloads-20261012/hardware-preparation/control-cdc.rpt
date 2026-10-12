@@ -1,0 +1,518 @@
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Asynchronous CDC Full Report                                                                                                                                                                                                                                                                                                                                                                                                               ;
++--------------------------------------------------------+-----------------------------------------------------------+--------------------------------------------+------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------+------------------------+
+; CDC Type                                               ; Source Nodes                                              ; Destination Nodes                          ; All Source Clocks (Synch/Asynch)                                                               ; Destination Clocks                                                                                                                             ; Protected Chain Length ;
++--------------------------------------------------------+-----------------------------------------------------------+--------------------------------------------+------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------+------------------------+
+; Single-bit CDC                                         ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Compliant Transfer (1)                             ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;         --                                             ; u_capcxl|u_csr_fabric|u_router|dvsec_control[2]~DUPLICATE ; u_capcxl|u_csr_fabric|hdm_enable_sync_q[0] ; u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_ip|rtile_cxl_ip.coreclkout_hip  ; u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_memexp_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_sbr_clk  ; 2                      ;
+;     Synchronizer Not Protected for MTBF (0)            ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Transfer with Control Signal and Synchronizer (0)  ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Unsynchronized Intra-Clock Forced Synchronizer (0) ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Intra-Clock False Path Synchronizer (0)            ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Synchronizer Driven by Multiple Clock Domains (0)  ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Transfer Preceded by Combinational Logic (0)       ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Unconstrained Transfer (0)                         ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Unsynchronized Transfer (0)                        ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+; Asynchronous Reset CDC                                 ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Compliant Reset Synchronizer (0)                   ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Reset Synchronizer Not Protected for MTBF (0)      ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Intra-Clock False Path Reset Synchronizer (0)      ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Inactive Reset Synchronizer (0)                    ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Reset Synchronizer Reset by Multiple Sources (0)   ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Unconstrained Reset Synchronizer (0)               ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Unsynchronized Reset Synchronizer (0)              ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Register Reset by Unsynchronized Signal (0)        ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+; Multi-bit CDC                                          ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Compliant Synchronizer Bus (0)                     ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Unconstrained Synchronizer Bus (0)                 ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Unsynchronized Synchronizer Bus (0)                ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Synchronizer Bus with Uneven Lengths (0)           ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Synchronizer after CDC Bus with Control Signal (0) ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Compliant MUX-type CDC Bus (0)                     ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Unconstrained MUX-type CDC Bus (0)                 ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Compliant CE-type CDC Bus (0)                      ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
+;     Unconstrained CE-type CDC Bus (0)                  ;                                                           ;                                            ;                                                                                                ;                                                                                                                                                ;                        ;
++--------------------------------------------------------+-----------------------------------------------------------+--------------------------------------------+------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------+------------------------+
+
+Single-bit CDC
+===============================================================================
++-------------------------------------------------------------------------------------------------+
+; Single-bit CDC                                                                                  ;
++-------------+-----------------------------------------------------------------------------------+
+; Property    ; Value                                                                             ;
++-------------+-----------------------------------------------------------------------------------+
+; Description ; A topology that transfers a single bit of data across asynchronous clock          ;
+;             ; domains. CDC transfers must feed to compliant synchronizer chains to ensure       ;
+;             ; that the data is not metastable when used, or use a control signal to synchronize ;
+;             ; the transfers.                                                                    ;
++-------------+-----------------------------------------------------------------------------------+
+
+
+Compliant Transfer
+===============================================================================
++--------------------------------------------------------------------------------------------------------+
+; Compliant Transfer                                                                                     ;
++-----------------------+--------------------------------------------------------------------------------+
+; Property              ; Value                                                                          ;
++-----------------------+--------------------------------------------------------------------------------+
+; Description           ; This topology represents CDC topologies that can accept data from              ;
+;                       ; asynchronous clock domains. One may click on each transfer to view the         ;
+;                       ; registers. For transfers synchronized with synchronizer chains, we recommend   ;
+;                       ; checking that the synchronizer does not end earlier than expected, and viewing ;
+;                       ; the synchronizer in the Metastability Report to ensure that MTBF requirements  ;
+;                       ; are met.                                                                       ;
+; Design Assistant Rule ; N/A                                                                            ;
++-----------------------+--------------------------------------------------------------------------------+
+
+
+Compliant Transfer #1
+===============================================================================
++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; CDC Statistics                                                                                                                                                                                    ;
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------+
+; Property                                                                                                                                                              ; Value                     ;
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------+
+; Number of Source Registers                                                                                                                                            ; 1                         ;
+; Source Registers                                                                                                                                                      ;                           ;
+;     u_capcxl|u_csr_fabric|u_router|dvsec_control[2]~DUPLICATE                                                                                                         ;                           ;
+; Number of Discovered Synchronization Registers                                                                                                                        ; 3                         ;
+; Discovered Synchronization Register                                                                                                                                   ; Synchronizer Stage Number ;
+;     u_capcxl|u_csr_fabric|hdm_enable_sync_q[0]                                                                                                                        ; 1                         ;
+;     u_capcxl|u_csr_fabric|hdm_enable_sync_q[1]                                                                                                                        ; 2                         ;
+;     u_capcxl|u_csr_fabric|hdm_enable_sync_q[2]                                                                                                                        ; 3                         ;
+; Method of Synchronizer Identification                                                                                                                                 ; User Specified            ;
+; Chain Length Requested by User                                                                                                                                        ; 2                         ;
+;     User-requested chain length is respected during Fitter optimizations; however, the Timing Analyzer may include additional adjacent registers in the synchronizer. ;                           ;
+; The destination register is the head of a data synchronizer because:                                                                                                  ;                           ;
+;     Its d-pin is fed by a signal from an asynchronous clock domain.                                                                                                   ;                           ;
+; The synchronizer is terminated at the last register because:                                                                                                          ;                           ;
+;     The last synchronization register feeds into another CDC with destination node:                                                                                   ;                           ;
+;         u_capcxl|u_csr_fabric|hdm_enable_return_q[0]                                                                                                                  ;                           ;
+; Chain Length Protected                                                                                                                                                ; 2                         ;
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------+
+
++------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Exception Statistics                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   ;
++---------------------------------------------------------------+--------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Source Node                                                   ; Destination Node                           ; SDC Constraint                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ;
++---------------------------------------------------------------+--------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Driver Nodes SDC                                              ; --                                         ; --                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ;
+;     u_capcxl|u_csr_fabric|u_router|dvsec_control[2]~DUPLICATE ; u_capcxl|u_csr_fabric|hdm_enable_sync_q[0] ; set_clock_groups -asynchronous -group [get_clocks {u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_ip|rtile_cxl_ip.coreclkout_hip}] -group [get_clocks {u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_memexp_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_cam_clk}] -group [get_clocks {u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_memexp_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_sbr_clk}] -group [get_clocks {u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_ip|rtile_cxl_ip.pld_clkout_slow}] -group [get_clocks {altera_reserved_tck}] ;
++---------------------------------------------------------------+--------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
++-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Clock Group Constraint Statistics                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     ;
++---------------------------+---------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Clock Group Constraint    ; Type          ; SDC Constraint                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ;
++---------------------------+---------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Clock Group Assignment #1 ; -asynchronous ; set_clock_groups -asynchronous -group [get_clocks {u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_ip|rtile_cxl_ip.pld_clkout_slow}] -group [get_clocks {u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_ip|rtile_cxl_ip.coreclkout_hip}] -group [get_clocks {altera_int_osc_clk}]                                                                                                                                                                                                                                                                                                                                          ;
+;     Group #1              ; --            ; u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_ip|rtile_cxl_ip.pld_clkout_slow                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ;
+;     Group #2              ; --            ; u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_ip|rtile_cxl_ip.coreclkout_hip                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             ;
+;     Group #3              ; --            ; altera_int_osc_clk                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ;
+; Clock Group Assignment #2 ; -asynchronous ; set_clock_groups -asynchronous -group [get_clocks {u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_ip|rtile_cxl_ip.coreclkout_hip}] -group [get_clocks {altera_int_osc_clk}]                                                                                                                                                                                                                                                                                                                                                                                                                                                               ;
+;     Group #1              ; --            ; u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_ip|rtile_cxl_ip.coreclkout_hip                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             ;
+;     Group #2              ; --            ; altera_int_osc_clk                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ;
+; Clock Group Assignment #3 ; -asynchronous ; set_clock_groups -asynchronous -group [get_clocks {u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_ip|rtile_cxl_ip.coreclkout_hip}] -group [get_clocks {u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_memexp_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_cam_clk}] -group [get_clocks {u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_memexp_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_sbr_clk}] -group [get_clocks {u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_ip|rtile_cxl_ip.pld_clkout_slow}] -group [get_clocks {altera_reserved_tck}] ;
+;     Group #1              ; --            ; u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_ip|rtile_cxl_ip.coreclkout_hip                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             ;
+;     Group #2              ; --            ; u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_memexp_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_cam_clk                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             ;
+;     Group #3              ; --            ; u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_memexp_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_sbr_clk                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             ;
+;     Group #4              ; --            ; u_capcxl|u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type3_top|cxl_ip|rtile_cxl_ip.pld_clkout_slow                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ;
+;     Group #5              ; --            ; altera_reserved_tck                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       ;
++---------------------------+---------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+
+Synchronizer Not Protected for MTBF
+===============================================================================
++-------------------------------------------------------------------------------------------+
+; Synchronizer Not Protected for MTBF                                                       ;
++-----------------------+-------------------------------------------------------------------+
+; Property              ; Value                                                             ;
++-----------------------+-------------------------------------------------------------------+
+; Description           ; This topology represents asynchronous CDC transfers that are not  ;
+;                       ; protected for MTBF. Click on each transfer to see the reason why. ;
+; Design Assistant Rule ; N/A                                                               ;
++-----------------------+-------------------------------------------------------------------+
+
+
+Transfer with Control Signal and Synchronizer
+===============================================================================
++-------------------------------------------------------------------------------------------------------------+
+; Transfer with Control Signal and Synchronizer                                                               ;
++-----------------------+-------------------------------------------------------------------------------------+
+; Property              ; Value                                                                               ;
++-----------------------+-------------------------------------------------------------------------------------+
+; Description           ; This topology represents transfers that use a control signal to synchronize data,   ;
+;                       ; such as CE and MUX-type transfers, in addition to a synchronizer chain.             ;
+;                       ; Although not incorrect, only one synchronization method is needed per CDC transfer. ;
+; Design Assistant Rule ; CDC-50102                                                                           ;
++-----------------------+-------------------------------------------------------------------------------------+
+
+
+Unsynchronized Intra-Clock Forced Synchronizer
+===============================================================================
++-------------------------------------------------------------------------------------------------+
+; Unsynchronized Intra-Clock Forced Synchronizer                                                  ;
++-----------------------+-------------------------------------------------------------------------+
+; Property              ; Value                                                                   ;
++-----------------------+-------------------------------------------------------------------------+
+; Description           ; This topology represents unsynchronized CDC transfers whose destination ;
+;                       ; register has the assignment SYNCHRONIZER_IDENTIFICATION FORCED and is   ;
+;                       ; fed by a source register from the same clock domain. View the related   ;
+;                       ; Design Assistant rule for details.                                      ;
+; Design Assistant Rule ; CDC-50103                                                               ;
++-----------------------+-------------------------------------------------------------------------+
+
+
+Intra-Clock False Path Synchronizer
+===============================================================================
++-----------------------------------------------------------------------------------------------+
+; Intra-Clock False Path Synchronizer                                                           ;
++-----------------------+-----------------------------------------------------------------------+
+; Property              ; Value                                                                 ;
++-----------------------+-----------------------------------------------------------------------+
+; Description           ; This topology represents synchronizers that are the destination       ;
+;                       ; of an intra-clock false path. Such transfers might not be in need of  ;
+;                       ; synchronization.                                                      ;
+; Design Assistant Rule ; CDC-50101                                                             ;
++-----------------------+-----------------------------------------------------------------------+
+
+
+Synchronizer Driven by Multiple Clock Domains
+===============================================================================
++-----------------------------------------------------------------------------------------------+
+; Synchronizer Driven by Multiple Clock Domains                                                 ;
++-----------------------+-----------------------------------------------------------------------+
+; Property              ; Value                                                                 ;
++-----------------------+-----------------------------------------------------------------------+
+; Description           ; This topology represents synchronizer chains whose head register      ;
+;                       ; is accepting data from multiple clock domains at once. A synchronizer ;
+;                       ; chain can only synchronize data from one clock domain. View the       ;
+;                       ; related Design Assistant rule for details.                            ;
+; Design Assistant Rule ; CDC-50012                                                             ;
++-----------------------+-----------------------------------------------------------------------+
+
+
+Transfer Preceded by Combinational Logic
+===============================================================================
++----------------------------------------------------------------------------------------------------------+
+; Transfer Preceded by Combinational Logic                                                                 ;
++-----------------------+----------------------------------------------------------------------------------+
+; Property              ; Value                                                                            ;
++-----------------------+----------------------------------------------------------------------------------+
+; Description           ; This topology represents synchronizer chains with logic between the launching    ;
+;                       ; and latching registers and no handshake controlling the transfer. A synchronizer ;
+;                       ; chain can only synchronize data coming from a register, not from a combinational ;
+;                       ; node. View the related Design Assistant rule for details.                        ;
+; Design Assistant Rule ; CDC-50011                                                                        ;
++-----------------------+----------------------------------------------------------------------------------+
+
+
+Unconstrained Transfer
+===============================================================================
++-----------------------------------------------------------------------------------------------------------------+
+; Unconstrained Transfer                                                                                          ;
++-----------------------+-----------------------------------------------------------------------------------------+
+; Property              ; Value                                                                                   ;
++-----------------------+-----------------------------------------------------------------------------------------+
+; Description           ; This topology represents CDC transfers with insufficient timing constraints.            ;
+;                       ; Without compliant constraints, Timing Analyzer will analyze these paths                 ;
+;                       ; synchronously. View the related Design Assistant rules for details. View CDC-50002      ;
+;                       ; for transfers synchronized using synchronizer chains, and CDC-50003/50004 for transfers ;
+;                       ; synchronized using a control signal.                                                    ;
+; Design Assistant Rule ; CDC-50002 CDC-50003 CDC-50004                                                           ;
++-----------------------+-----------------------------------------------------------------------------------------+
+
+
+Unsynchronized Transfer
+===============================================================================
++-------------------------------------------------------------------------------------------+
+; Unsynchronized Transfer                                                                   ;
++-----------------------+-------------------------------------------------------------------+
+; Property              ; Value                                                             ;
++-----------------------+-------------------------------------------------------------------+
+; Description           ; This topology represents asynchronous CDC transfers not followed  ;
+;                       ; by a synchronizer chain. All one-bit CDCs must be followed by a   ;
+;                       ; synchronizer chain to avoid metastability. Click on each transfer ;
+;                       ; for the reason why it is unsynchronized.                          ;
+; Design Assistant Rule ; CDC-50001                                                         ;
++-----------------------+-------------------------------------------------------------------+
+
+
+Asynchronous Reset CDC
+===============================================================================
++-------------------------------------------------------------------------------------------+
+; Asynchronous Reset CDC                                                                    ;
++-------------+-----------------------------------------------------------------------------+
+; Property    ; Value                                                                       ;
++-------------+-----------------------------------------------------------------------------+
+; Description ; A topology that initiates the distribution of an asynchronous reset signal. ;
+;             ; Compliant reset synchronizers must be used to ensure that registers being   ;
+;             ; reset come out of the reset state on the same clock cycle.                  ;
++-------------+-----------------------------------------------------------------------------+
+
+
+Compliant Reset Synchronizer
+===============================================================================
++------------------------------------------------------------------------------------------------------+
+; Compliant Reset Synchronizer                                                                         ;
++-----------------------+------------------------------------------------------------------------------+
+; Property              ; Value                                                                        ;
++-----------------------+------------------------------------------------------------------------------+
+; Description           ; This topology represents reset synchronizers that are properly constrained   ;
+;                       ; and configured. One may click on each synchronizer to view its registers and ;
+;                       ; check that the synchronizer does not end earlier than expected. We recommend ;
+;                       ; viewing the synchronizer in the Metastability Report to ensure that MTBF     ;
+;                       ; requirements are met.                                                        ;
+; Design Assistant Rule ; N/A                                                                          ;
++-----------------------+------------------------------------------------------------------------------+
+
+
+Reset Synchronizer Not Protected for MTBF
+===============================================================================
++-------------------------------------------------------------------------------------------------------+
+; Reset Synchronizer Not Protected for MTBF                                                             ;
++-----------------------+-------------------------------------------------------------------------------+
+; Property              ; Value                                                                         ;
++-----------------------+-------------------------------------------------------------------------------+
+; Description           ; This topology represents asynchronous synchronized reset synchronizers that   ;
+;                       ; are not protected for MTBF. Click on each synchronizer to see the reason why. ;
+; Design Assistant Rule ; N/A                                                                           ;
++-----------------------+-------------------------------------------------------------------------------+
+
+
+Intra-Clock False Path Reset Synchronizer
+===============================================================================
++-----------------------------------------------------------------------------------------------+
+; Intra-Clock False Path Reset Synchronizer                                                     ;
++-----------------------+-----------------------------------------------------------------------+
+; Property              ; Value                                                                 ;
++-----------------------+-----------------------------------------------------------------------+
+; Description           ; This topology represents reset synchronizers that are the destination ;
+;                       ; of an intra-clock false path. Such transfer might not be in need of   ;
+;                       ; synchronization.                                                      ;
+; Design Assistant Rule ; RES-50101                                                             ;
++-----------------------+-----------------------------------------------------------------------+
+
+
+Inactive Reset Synchronizer
+===============================================================================
++---------------------------------------------------------------------------------------------------------+
+; Inactive Reset Synchronizer                                                                             ;
++-----------------------+---------------------------------------------------------------------------------+
+; Property              ; Value                                                                           ;
++-----------------------+---------------------------------------------------------------------------------+
+; Description           ; This topology represents reset synchronizers that are fed by a constant         ;
+;                       ; data signal with the same value as what it is reset to. Such a chain is         ;
+;                       ; therefore inactive. Feed the head register of reset synchronizers by a constant ;
+;                       ; of an opposite value to the reset value of registers in the chain.              ;
+; Design Assistant Rule ; RES-50010                                                                       ;
++-----------------------+---------------------------------------------------------------------------------+
+
+
+Reset Synchronizer Reset by Multiple Sources
+===============================================================================
++----------------------------------------------------------------------------------------------------+
+; Reset Synchronizer Reset by Multiple Sources                                                       ;
++-----------------------+----------------------------------------------------------------------------+
+; Property              ; Value                                                                      ;
++-----------------------+----------------------------------------------------------------------------+
+; Description           ; This topology represents reset synchronizers whose registers are reset     ;
+;                       ; by different signals. For correct functionality, ensure that all registers ;
+;                       ; in a reset synchronizer are reset by the same signal. Click on each reset  ;
+;                       ; synchronizer for more details.                                             ;
+; Design Assistant Rule ; RES-50004                                                                  ;
++-----------------------+----------------------------------------------------------------------------+
+
+
+Unconstrained Reset Synchronizer
+===============================================================================
++-----------------------------------------------------------------------------------------------------+
+; Unconstrained Reset Synchronizer                                                                    ;
++-----------------------+-----------------------------------------------------------------------------+
+; Property              ; Value                                                                       ;
++-----------------------+-----------------------------------------------------------------------------+
+; Description           ; This topology represents reset synchronizers where the reset signal feeding ;
+;                       ; the chain registers has insufficient timing constraints. View the related   ;
+;                       ; Design Assistant rule for details.                                          ;
+; Design Assistant Rule ; RES-50003                                                                   ;
++-----------------------+-----------------------------------------------------------------------------+
+
+
+Unsynchronized Reset Synchronizer
+===============================================================================
++------------------------------------------------------------------------------------------------------------------+
+; Unsynchronized Reset Synchronizer                                                                                ;
++-----------------------+------------------------------------------------------------------------------------------+
+; Property              ; Value                                                                                    ;
++-----------------------+------------------------------------------------------------------------------------------+
+; Description           ; This topology represents unsynchronized reset synchronizers. All resets must be properly ;
+;                       ; synchronized to avoid metastability when downstream registers come out of reset. Click   ;
+;                       ; on each transfer to view the reason why the transfer is unsynchronized. Note that        ;
+;                       ; unsynchronized reset synchronizers are not considered compliant synchronizer topologies, ;
+;                       ; therefore are not protected for MTBF.                                                    ;
+; Design Assistant Rule ; RES-50002                                                                                ;
++-----------------------+------------------------------------------------------------------------------------------+
+
+
+Register Reset by Unsynchronized Signal
+===============================================================================
++--------------------------------------------------------------------------------------------------------------------+
+; Register Reset by Unsynchronized Signal                                                                            ;
++-----------------------+--------------------------------------------------------------------------------------------+
+; Property              ; Value                                                                                      ;
++-----------------------+--------------------------------------------------------------------------------------------+
+; Description           ; This topology represents registers that are reset by an unsynchronized asynchronous        ;
+;                       ; reset signal. The source of the unsynchronized reset is shown under "Source Nodes" column. ;
+;                       ; The clock domain of the reset signal must be synchronous with the latching domain of       ;
+;                       ; the register being reset. View the related Design Assistant rule for details.              ;
+; Design Assistant Rule ; RES-50001                                                                                  ;
++-----------------------+--------------------------------------------------------------------------------------------+
+
+
+Multi-bit CDC
+===============================================================================
++-----------------------------------------------------------------------------------------+
+; Multi-bit CDC                                                                           ;
++-------------+---------------------------------------------------------------------------+
+; Property    ; Value                                                                     ;
++-------------+---------------------------------------------------------------------------+
+; Description ; A topology that transfers multiple bits of data across asynchronous clock ;
+;             ; domains. Such buses must be properly configured and constrained to ensure ;
+;             ; that all bits latch on the same destination clock cycle.                  ;
++-------------+---------------------------------------------------------------------------+
+
+
+Compliant Synchronizer Bus
+===============================================================================
++---------------------------------------------------------------------------------------------------------------------+
+; Compliant Synchronizer Bus                                                                                          ;
++-----------------------+---------------------------------------------------------------------------------------------+
+; Property              ; Value                                                                                       ;
++-----------------------+---------------------------------------------------------------------------------------------+
+; Description           ; This topology represents properly-constrained CDC buses formed from multiple one-bit        ;
+;                       ; synchronizers. Ensure that each bus is used to transfer Gray-coded sequential data only,    ;
+;                       ; then apply the QSF assignment "VERIFIED_GRAY_CODED_BUS_DESTINATIONS ON" to all destination  ;
+;                       ; bits of the bus to avoid the Design Assistant rule CDC-50008 from being violated.           ;
+; Design Assistant Rule ; CDC-50008                                                                                   ;
++-----------------------+---------------------------------------------------------------------------------------------+
+
+
+Unconstrained Synchronizer Bus
+===============================================================================
++--------------------------------------------------------------------------------------------------------------------+
+; Unconstrained Synchronizer Bus                                                                                     ;
++-----------------------+--------------------------------------------------------------------------------------------+
+; Property              ; Value                                                                                      ;
++-----------------------+--------------------------------------------------------------------------------------------+
+; Description           ; This topology represents CDC buses formed from multiple one-bit synchronizers with         ;
+;                       ; insufficient timing constraints. Without compliant constraints, all bits of such a bus may ;
+;                       ; not latch on the same clock cycle. View the related Design Assistant rule for details.     ;
+; Design Assistant Rule ; CDC-50007                                                                                  ;
++-----------------------+--------------------------------------------------------------------------------------------+
+
+
+Unsynchronized Synchronizer Bus
+===============================================================================
++------------------------------------------------------------------------------------------------------+
+; Unsynchronized Synchronizer Bus                                                                      ;
++-----------------------+------------------------------------------------------------------------------+
+; Property              ; Value                                                                        ;
++-----------------------+------------------------------------------------------------------------------+
+; Description           ; This topology represents CDC buses formed from multiple one-bit synchronizer ;
+;                       ; chains of length one. Length-one synchronizer chains do not guard            ;
+;                       ; against metastability. View the related Design Assistant rule for details.   ;
+; Design Assistant Rule ; CDC-50006                                                                    ;
++-----------------------+------------------------------------------------------------------------------+
+
+
+Synchronizer Bus with Uneven Lengths
+===============================================================================
++-------------------------------------------------------------------------------------------------------+
+; Synchronizer Bus with Uneven Lengths                                                                  ;
++-----------------------+-------------------------------------------------------------------------------+
+; Property              ; Value                                                                         ;
++-----------------------+-------------------------------------------------------------------------------+
+; Description           ; This topology represents CDC buses formed from multiple one-bit synchronizers ;
+;                       ; of different lengths. Data will not exit the synchronizer bus on the same     ;
+;                       ; clock cycle. Ensure that all the chains of a bus have the same length of at   ;
+;                       ; least 2.                                                                      ;
+; Design Assistant Rule ; CDC-50005                                                                     ;
++-----------------------+-------------------------------------------------------------------------------+
+
+
+Synchronizer after CDC Bus with Control Signal
+===============================================================================
++--------------------------------------------------------------------------------------------------------------+
+; Synchronizer after CDC Bus with Control Signal                                                               ;
++-----------------------+--------------------------------------------------------------------------------------+
+; Property              ; Value                                                                                ;
++-----------------------+--------------------------------------------------------------------------------------+
+; Description           ; This topology represents synchronizers that were identified from the destination of  ;
+;                       ; a CDC bus managed by a control signal, such as a clock enable or MUX select signal.  ;
+;                       ; Such buses may not require being followed by a synchronizer, as they are already     ;
+;                       ; synchronized by the control signal.                                                  ;
+; Design Assistant Rule ; CDC-50102                                                                            ;
++-----------------------+--------------------------------------------------------------------------------------+
+
+
+Compliant MUX-type CDC Bus
+===============================================================================
++----------------------------------------------------------------------------------------------+
+; Compliant MUX-type CDC Bus                                                                   ;
++-----------------------+----------------------------------------------------------------------+
+; Property              ; Value                                                                ;
++-----------------------+----------------------------------------------------------------------+
+; Description           ; This topology represents CDC buses controlled by a MUX or a MUX-like ;
+;                       ; topology with compliant constraints. One may click on each bus       ;
+;                       ; entry in the report to check that the bus bits match up, and the bus ;
+;                       ; width is as expected.                                                ;
+; Design Assistant Rule ; N/A                                                                  ;
++-----------------------+----------------------------------------------------------------------+
+
+
+Unconstrained MUX-type CDC Bus
+===============================================================================
++------------------------------------------------------------------------------------------------------+
+; Unconstrained MUX-type CDC Bus                                                                       ;
++-----------------------+------------------------------------------------------------------------------+
+; Property              ; Value                                                                        ;
++-----------------------+------------------------------------------------------------------------------+
+; Description           ; This topology represents CDC buses controlled by a MUX or a MUX-like         ;
+;                       ; topology with insufficient timing constraints. Without compliant constraints ;
+;                       ; all bits of the bus may not latch on the same clock cycle. View the related  ;
+;                       ; Design Assistant rule for details.                                           ;
+; Design Assistant Rule ; CDC-50004                                                                    ;
++-----------------------+------------------------------------------------------------------------------+
+
+
+Compliant CE-type CDC Bus
+===============================================================================
++------------------------------------------------------------------------------------------------+
+; Compliant CE-type CDC Bus                                                                      ;
++-----------------------+------------------------------------------------------------------------+
+; Property              ; Value                                                                  ;
++-----------------------+------------------------------------------------------------------------+
+; Description           ; This topology represents CDC buses synchronized by D Flip-Flop with    ;
+;                       ; Enable registers with compliant constraints. One may click on each bus ;
+;                       ; entry in the report to check that the bus bits match up, and the bus   ;
+;                       ; width is as expected.                                                  ;
+; Design Assistant Rule ; N/A                                                                    ;
++-----------------------+------------------------------------------------------------------------+
+
+
+Unconstrained CE-type CDC Bus
+===============================================================================
++----------------------------------------------------------------------------------------------------+
+; Unconstrained CE-type CDC Bus                                                                      ;
++-----------------------+----------------------------------------------------------------------------+
+; Property              ; Value                                                                      ;
++-----------------------+----------------------------------------------------------------------------+
+; Description           ; This topology represents CDC buses synchronized by D Flip-Flop with        ;
+;                       ; Enable registers with insufficient timing constraints. Without compliant   ;
+;                       ; constraints, all bits of a bus may not latch on the same clock cycle. View ;
+;                       ; the related Design Assistant rule for details.                             ;
+; Design Assistant Rule ; CDC-50003                                                                  ;
++-----------------------+----------------------------------------------------------------------------+
+
+

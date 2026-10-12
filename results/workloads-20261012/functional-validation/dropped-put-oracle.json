@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "scope": "Local DRAM fault injection only; never used for hardware performance measurements",
+  "build": [
+    "gcc",
+    "-std=gnu11",
+    "-O3",
+    "-I/root/CapCXL/build/workload-suite-20261012/sources/splash/src/libpgas/include",
+    "/root/CapCXL/sw/workloads/pgas_bench.c",
+    "/root/CapCXL/sw/workloads/drop_put_negative.c",
+    "/root/CapCXL/build/workload-suite-20261012/local-pgas-check/libpgas.a",
+    "-pthread",
+    "-lrt",
+    "-Wl,--wrap=pgas_put",
+    "-o",
+    "/root/CapCXL/build/workload-suite-20261012/functional-validation/pgas-drop-put-negative"
+  ],
+  "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "command": [
+    "/root/CapCXL/build/workload-suite-20261012/functional-validation/pgas-drop-put-negative",
+    "/root/CapCXL/sw/workloads/node.conf",
+    "64",
+    "1",
+    "put-change"
+  ],
+  "exit_code": -6,
+  "expected": "SIGABRT before RESULT when all timed PUTs are dropped",
+  "source_sha256": {
+    "sw/workloads/pgas_bench.c": "eabc1aa41a7f557fcc963cf3607543e88df8203f0ad022e33803d4b235041863",
+    "sw/workloads/drop_put_negative.c": "0e7bfc360c6a9d4720f2dcd013ce42ed4d96a34e0e64ade5391a3d9a483efba0"
+  },
+  "library_sha256": "f62e7a85cf4e3d31a2c9cd32402959f63b05e26908a1404dc9a31ad0e2408248",
+  "binary_sha256": "1a2f77dbc911bb779b83be76641b33ebe8d526089de0d41ef37ef99bdfdd1f8a",
+  "stdout": "",
+  "stderr": ""
+}
