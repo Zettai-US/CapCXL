@@ -1,0 +1,106 @@
+[
+  {
+    "label": "patch",
+    "argv": [
+      "patch",
+      "--fuzz=0",
+      "-p1",
+      "--input",
+      "/root/capcxl-kernel7-20261012/repo/sw/driver/cxl-7.0-capcxl-topology.patch"
+    ],
+    "cwd": "/root/capcxl-kernel7-20261012/rebuild/cxl"
+  },
+  {
+    "label": "cxl-build",
+    "argv": [
+      "make",
+      "-C",
+      "/usr/src/linux-headers-7.0.0-38-generic",
+      "M=/root/capcxl-kernel7-20261012/rebuild/cxl",
+      "KCFLAGS=-I/root/capcxl-kernel7-20261012/rebuild/cxl",
+      "CC=x86_64-linux-gnu-gcc",
+      "-j8",
+      "modules"
+    ],
+    "cwd": null
+  },
+  {
+    "label": "driver-build",
+    "argv": [
+      "make",
+      "-C",
+      "/root/capcxl-kernel7-20261012/rebuild/driver",
+      "KDIR=/usr/src/linux-headers-7.0.0-38-generic",
+      "CXL_SRC=/root/capcxl-kernel7-20261012/rebuild/cxl",
+      "CC=x86_64-linux-gnu-gcc"
+    ],
+    "cwd": null
+  },
+  {
+    "label": "build-capcxl_memory_ctl",
+    "argv": [
+      "cc",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-pthread",
+      "/root/capcxl-kernel7-20261012/rebuild/driver/capcxl_memory_ctl.c",
+      "-o",
+      "/root/capcxl-kernel7-20261012/rebuild/driver/capcxl-memory-ctl"
+    ],
+    "cwd": null
+  },
+  {
+    "label": "build-capcxl_memory_test",
+    "argv": [
+      "cc",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-pthread",
+      "/root/capcxl-kernel7-20261012/rebuild/driver/capcxl_memory_test.c",
+      "-o",
+      "/root/capcxl-kernel7-20261012/rebuild/driver/capcxl-memory-test"
+    ],
+    "cwd": null
+  },
+  {
+    "label": "build-capcxl_memory_bench",
+    "argv": [
+      "cc",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-pthread",
+      "/root/capcxl-kernel7-20261012/rebuild/driver/capcxl_memory_bench.c",
+      "-o",
+      "/root/capcxl-kernel7-20261012/rebuild/driver/capcxl-memory-bench"
+    ],
+    "cwd": null
+  },
+  {
+    "label": "build-test_capcxl_policy",
+    "argv": [
+      "cc",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-pthread",
+      "/root/capcxl-kernel7-20261012/rebuild/driver/test_capcxl_policy.c",
+      "-o",
+      "/root/capcxl-kernel7-20261012/rebuild/driver/test-capcxl-policy"
+    ],
+    "cwd": null
+  },
+  {
+    "label": "policy-test",
+    "argv": [
+      "/root/capcxl-kernel7-20261012/rebuild/driver/test-capcxl-policy"
+    ],
+    "cwd": null
+  }
+]

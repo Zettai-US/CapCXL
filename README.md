@@ -9,10 +9,11 @@ Both channels enforce HDM range, SAT permissions and a hardware context CEU.
 
 Start with the [hardware usage guide (中文)](docs/CAPCXL_HARDWARE_GUIDE.txt)
 for host setup, driver/CEU checks, DAX tests, application benchmarks and recovery.
-A read-only check at 2026-10-12 19:21 UTC found `6787p` on
-`7.0.0-38-generic`, with PF0 unbound and no DAX device. The staged driver
-targets `6.18.0-rc5`; the earlier acceptance below belongs to a different
-boot and does not establish readiness on the current kernel.
+The [Ubuntu 7.0 driver port](docs/CAPCXL_KERNEL7.txt) now runs on `6787p`
+under `7.0.0-38-generic`, with native SAT/CEU enabled and 4 GiB device-DAX.
+Full-capacity data checks, paired memory benchmarks and the allocator suites
+passed on the current boot without rebooting or changing the FPGA image.
+The earlier 98-configuration application report remains a separate 6.18 run.
 
 ## Validated laboratory configuration
 

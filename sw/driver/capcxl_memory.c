@@ -7,10 +7,22 @@
 #include <linux/io.h>
 #include <linux/sizes.h>
 #include <linux/delay.h>
+#include <linux/version.h>
 #include "cxl.h"
 #include "cxlmem.h"
 #include "cxlpci.h"
 #include "capcxl_policy.h"
+
+/* Linux 7.0 moved the DVSEC definitions to the public PCI register header.
+ * The previously validated 6.18 repository stack uses the older names.
+ */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 0, 0)
+#define CXL_DVSEC_PCIE_DEVICE PCI_DVSEC_CXL_DEVICE
+#define CXL_DVSEC_CAP_OFFSET PCI_DVSEC_CXL_CAP
+#define CXL_DVSEC_CTRL_OFFSET PCI_DVSEC_CXL_CTRL
+#define CXL_DVSEC_MEM_CAPABLE PCI_DVSEC_CXL_MEM_CAPABLE
+#define CXL_DVSEC_MEM_ENABLE PCI_DVSEC_CXL_MEM_ENABLE
+#endif
 
 #define CAPCXL_MAGIC_V2 0x43415043584c0002ULL
 #define CAPCXL_ID_OFFSET 0x1c0ff0
@@ -270,7 +282,12 @@ static int capcxl_memory_probe(struct pci_dev *pdev, const struct pci_device_id 
         cxlds->cxl_dvsec = dvsec;
         cxlds->type = CXL_DEVTYPE_CLASSMEM;
         cxlds->rcd = pci_pcie_type(pdev) == PCI_EXP_TYPE_RC_END;
+#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 0, 0)
+        /* Legacy repository-only field; the upstream class-memory path
+         * already uses real host-only component HDM decoders.
+         */
         cxlds->hostonly_hdm_decoder = true;
+#endif
         capcxl_probe_trace(pdev, "locate component registers");
         rc = cxl_find_regblock(pdev, CXL_REGLOC_RBI_COMPONENT, &cxlds->reg_map);
         if (rc)
@@ -300,7 +317,11 @@ static int capcxl_memory_probe(struct pci_dev *pdev, const struct pci_device_id 
                 return rc;
         pci_set_drvdata(pdev, cxlds);
         capcxl_probe_trace(pdev, "register memory device with CXL core");
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 0, 0)
+        memdev = devm_cxl_add_memdev(cxlds, NULL);
+#else
         memdev = devm_cxl_add_memdev(&pdev->dev, cxlds);
+#endif
         if (IS_ERR(memdev))
                 return PTR_ERR(memdev);
         dev_info(&pdev->dev, "CapCXL mem%d registered: %#llx bytes, SAT/CEU admission paused; HPA assigned by CXL region framework\n",

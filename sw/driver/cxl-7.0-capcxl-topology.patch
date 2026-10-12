@@ -1,0 +1,175 @@
+--- a/acpi.c
++++ b/acpi.c
+@@ -10,6 +10,17 @@
+ #include <asm/div64.h>
+ #include "cxlpci.h"
+ #include "cxl.h"
++
++/* Opt-in topology alias for the validated CapCXL laboratory platform.
++ * This only connects two enumerated host bridges. CFMWS resources, decoder
++ * programming, ConfigLock and the firmware's address routing stay intact.
++ */
++static int capcxl_rch_uid = -1;
++module_param(capcxl_rch_uid, int, 0444);
++MODULE_PARM_DESC(capcxl_rch_uid, "CapCXL RCiEP host bridge UID (-1 disables alias)");
++static int capcxl_vh_uid = -1;
++module_param(capcxl_vh_uid, int, 0444);
++MODULE_PARM_DESC(capcxl_vh_uid, "Firmware VH parent UID for the CapCXL RCiEP");
+ 
+ static const guid_t acpi_cxl_qtg_id_guid =
+ 	GUID_INIT(0xF365F9A6, 0xA7DE, 0x4071,
+@@ -684,6 +695,86 @@
+  * A host bridge is a dport to a CFMWS decode and it is a uport to the
+  * dport (PCIe Root Ports) in the host bridge.
+  */
++struct capcxl_bridge_alias {
++	struct cxl_port *root;
++	struct device *bridge;
++};
++
++static void remove_capcxl_bridge_alias(void *data)
++{
++	struct capcxl_bridge_alias *alias = data;
++
++	guard(device)(&alias->root->dev);
++	xa_erase(&alias->root->dports, (unsigned long)alias->bridge);
++	put_device(alias->bridge);
++}
++
++static int add_capcxl_bridge_alias(struct device *match, void *arg)
++{
++	struct cxl_port *root = arg;
++	struct device *host = root->dev.parent;
++	struct acpi_device *hb = to_cxl_host_bridge(host, match);
++	struct cxl_chbs_context ctx;
++	struct acpi_pci_root *pci_root;
++	struct capcxl_bridge_alias *alias;
++	struct cxl_dport *parent = NULL, *dp;
++	struct pci_dev *pdev;
++	unsigned long index;
++	int rc;
++
++	if (capcxl_rch_uid < 0 || capcxl_vh_uid < 0 || !hb)
++		return 0;
++	rc = cxl_get_chbs(match, hb, &ctx);
++	if (rc || ctx.uid != capcxl_rch_uid)
++		return rc;
++	if (ctx.uid == capcxl_vh_uid ||
++	    (ctx.cxl_version != UINT_MAX &&
++	     ctx.cxl_version != ACPI_CEDT_CHBS_VERSION_CXL11))
++		return -EINVAL;
++	pci_root = acpi_pci_find_root(hb->handle);
++	if (!pci_root)
++		return -ENODEV;
++	/* Never alias another endpoint merely because a UID was supplied. */
++	pdev = pci_get_domain_bus_and_slot(pci_domain_nr(pci_root->bus),
++					   pci_root->bus->number, PCI_DEVFN(0, 0));
++	if (!pdev)
++		return -ENODEV;
++	rc = pdev->vendor == 0x8086 && pdev->device == 0x0ddb &&
++	     pdev->revision == 3 && pdev->class == 0x050210 &&
++	     pci_pcie_type(pdev) == PCI_EXP_TYPE_RC_END ? 0 : -ENODEV;
++	pci_dev_put(pdev);
++	if (rc)
++		return rc;
++	alias = devm_kzalloc(host, sizeof(*alias), GFP_KERNEL);
++	if (!alias)
++		return -ENOMEM;
++	alias->root = root;
++	alias->bridge = pci_root->bus->bridge;
++	scoped_guard(device, &root->dev) {
++		/* An existing RCH dport must not be replaced by an alias. */
++		if (xa_load(&root->dports, (unsigned long)alias->bridge))
++			return -EBUSY;
++		xa_for_each(&root->dports, index, dp)
++			if (dp->port_id == capcxl_vh_uid && !dp->rch) {
++				parent = dp;
++				break;
++			}
++		if (!parent)
++			return -ENODEV;
++		rc = xa_insert(&root->dports, (unsigned long)alias->bridge,
++			       parent, GFP_KERNEL);
++		if (rc)
++			return rc;
++		get_device(alias->bridge);
++	}
++	/* Registered after dports: erase the alias before releasing its target. */
++	rc = devm_add_action_or_reset(host, remove_capcxl_bridge_alias, alias);
++	if (!rc)
++		dev_info(host, "CapCXL RCH UID %d (%s) aliases firmware VH UID %d\n",
++			 capcxl_rch_uid, dev_name(alias->bridge), capcxl_vh_uid);
++	return rc;
++}
++
+ static int add_host_bridge_uport(struct device *match, void *arg)
+ {
+ 	struct cxl_port *root_port = arg;
+@@ -707,6 +798,9 @@
+ 		dev_dbg(host, "host bridge expected and not found\n");
+ 		return 0;
+ 	}
++	/* The alias uses the VH's existing uport, never another synthetic port. */
++	if (dport->dport_dev != bridge)
++		return 0;
+ 
+ 	if (dport->rch) {
+ 		dev_info(bridge, "host supports CXL (restricted)\n");
+@@ -920,6 +1014,11 @@
+ 	if (rc < 0)
+ 		return rc;
+ 
++	rc = bus_for_each_dev(adev->dev.bus, NULL, root_port,
++			      add_capcxl_bridge_alias);
++	if (rc < 0)
++		return rc;
++
+ 	rc = devm_add_action_or_reset(host, remove_cxl_resources, cxl_res);
+ 	if (rc)
+ 		return rc;
+--- a/core/port.c
++++ b/core/port.c
+@@ -726,7 +726,7 @@
+ 			iter = to_cxl_port(iter->dev.parent);
+ 		if (iter->host_bridge)
+ 			port->host_bridge = iter->host_bridge;
+-		else if (parent_dport->rch)
++		else if (parent_dport->rch || is_cxl_root(parent_port))
+ 			port->host_bridge = parent_dport->dport_dev;
+ 		else
+ 			port->host_bridge = iter->uport_dev;
+--- a/mem.c
++++ b/mem.c
+@@ -123,7 +123,8 @@
+ 		}
+ 	}
+ 
+-	if (dport->rch)
++	/* An RCiEP aliased to a firmware VH dport still attaches at the root. */
++	if (dport->rch || (cxlds->rcd && is_cxl_root(parent_port)))
+ 		endpoint_parent = parent_port->uport_dev;
+ 	else
+ 		endpoint_parent = &parent_port->dev;
+--- a/core/cdat.c
++++ b/core/cdat.c
+@@ -632,7 +632,7 @@
+ {
+ 	struct cxl_port *endpoint = to_cxl_port(cxled->cxld.dev.parent);
+ 	struct cxl_port *parent_port = to_cxl_port(endpoint->dev.parent);
+-	struct cxl_port *gp_port = to_cxl_port(parent_port->dev.parent);
++	struct cxl_port *gp_port;
+ 	struct access_coordinate pci_coord[ACCESS_COORDINATE_MAX];
+ 	struct access_coordinate sw_coord[ACCESS_COORDINATE_MAX];
+ 	struct access_coordinate ep_coord[ACCESS_COORDINATE_MAX];
+@@ -650,6 +650,11 @@
+ 
+ 	if (cxlds->rcd)
+ 		return -ENODEV;
++
++	/* RCD endpoints have no grandparent CXL port. Check before casting
++	 * the platform root's parent, which is an ACPI device.
++	 */
++	gp_port = to_cxl_port(parent_port->dev.parent);
+ 
+ 	perf = cxled_get_dpa_perf(cxled);
+ 	if (IS_ERR(perf))

@@ -7,17 +7,17 @@ CapCXL 硬件使用手册（6787p 实验环境）
 
 先看当前状态
 ------------
-2026-10-12 19:21 UTC 的只读复查发现：
+2026-10-12：已完成 7.0 驱动移植和本次 boot 的内存/allocator 验收：
   6787p / gpu01 当前内核：7.0.0-38-generic
   当前 boot ID：aee60d96-9e1a-4ecf-8215-a755e0c00ef7
-  PF0 0000:3b:00.0 可枚举，但没有绑定 capcxl_memory。
-  ceu_check 属性和 /dev/dax0.0 均不存在，当前不能运行 CapCXL 内存测试。
-  已暂存模块的 vermagic 是 6.18.0-rc5，不能直接加载到当前内核。
+  PF0 0000:3b:00.0 绑定新的 capcxl_memory，ceu_check 为 ready。
+  /dev/dax0.0 已绑定 device_dax；4 GiB、2 MiB 对齐、memmap_on_memory=0。
+  全 4 GiB 四种 pattern/subword、CXL/DRAM benchmark、allocator 两后端均通过。
+  本次没有重启或重新烧写，仍使用已核对 hash 的 SPD 修复映像。
 
-此前 6.18.0-rc5 下的完整内存与应用验收已经通过，但那是另一次 boot。
-本次复查没有重启、加载/卸载驱动或切换 FPGA 映像，也没有重新确认当前
-卡上的映像。当前保持“不重启 6787p”的约束。下面的测试命令只在重新满足
-就绪条件后执行；现在可以查看证据、阅读代码和进行离线构建。
+19:21 UTC 初次复查时驱动未绑定；这一问题已通过匹配的 7.0 模块解决。
+不要加载旧 6.18 .ko。移植细节、验收范围及此前调试 warning 的修复记录见
+docs/CAPCXL_KERNEL7.txt。当前仍保持“不重启 6787p”的约束。
 
 阅读顺序：第 1～3 节确认环境；已就绪时用第 4 节跑应用；第 5 节测试裸
 内存；第 6 节接入自己的程序；部署或恢复环境时再看第 8 节。
@@ -27,7 +27,7 @@ CapCXL 硬件使用手册（6787p 实验环境）
 -----------------------
 角色                     用途
 6787p（SSH 别名）          PCI/CXL 主机；驱动、DAX、应用和 benchmark 在此运行。
-shu（SSH 别名）            通过 USB 和 BittWare SDK 容器 c1e 管理 FPGA 卡。
+shu（SSH 别名）            通过 USB 和 BittWare SDK 容器管理 FPGA 卡。
 本仓库所在机器            /root/CapCXL；保存 RTL、工具、文档和公开结果。
 
 先配置可用的 SSH 登录。6787p 下列命令按 root 的 Bash 会话书写；ceu_check、
@@ -37,7 +37,7 @@ shu（SSH 别名）            通过 USB 和 BittWare SDK 容器 c1e 管理 FPG
 已通过历史验收的配置：
   PCI PF0       0000:3b:00.0，8086:0ddb，class 050210，revision 03。
   PCI PF1       0000:3b:00.1，management 功能；不通过 PF1 做内存 BAR 探测。
-  驱动          capcxl_memory，配套的仓库 CXL 栈和 6.18.0-rc5 内核。
+  驱动          capcxl_memory，配套 CXL 栈；6.18 和本次 7.0 验收分别留档。
   内存          /dev/dax0.0，device_dax，4 GiB，映射对齐 2 MiB。
   HPA           0x4080000000；应用使用 DAX 文件映射，不直接 mmap 这个 HPA。
   DDR           两个 16 GiB SO-DIMM；只暴露并验证了 4 GiB。
@@ -62,14 +62,14 @@ NoClock 问题仍限制完整 signoff。实验性 CEU ablation 映像没有上�
 
 以下变量在 6787p 的同一个 Bash 会话中设置；后面的主机命令沿用它们：
 
-  STAGE=/root/capcxl-ddr-20261011
-  DRIVER="$STAGE/driver-ceu-20261012"
+  STAGE=/root/capcxl-kernel7-20261012
+  DRIVER="$STAGE/driver"
   APPS=/root/capcxl-apps-20261012
   SUITE=/root/capcxl-workloads-20261012
-  ACCEPT="$STAGE/evidence/spd-s10-cold-ceu-accept/result.json"
+  ACCEPT="$STAGE/evidence/full-acceptance/result.json"
   RUN_TAG=$(date -u +%Y%m%dT%H%M%SZ)-$$
 
-STAGE 保存驱动、配套内核模块、映像和 native memory 证据。
+STAGE 保存 7.0 驱动、配套模块、当前映像核验和 native memory 证据。
 APPS 保存已修复 DAX 对齐的 Kaustav allocator、测试程序和工具。
 SUITE 保存 libpgas、GAPBS、memcached、arVM、Tigon 的准备和构建产物。
 这些主机暂存目录不是 git clone 自动生成的内容，也不是永久自动启动服务。
@@ -136,11 +136,11 @@ fuser 无输出且返回 1 表示未找到使用者；返回 0 表示有进程�
   /dev/dax0.0 的 flock
 协作锁不能阻止不遵守约定的程序直接访问设备。
 
-当前 ACCEPT 文件属于旧 boot，保留它用于审计。不能编辑其中的 boot ID、
+当前 ACCEPT 文件属于本次 7.0 boot；旧 6.18 证据继续保留。不能编辑 boot ID、
 hash 或 passed 来让检查通过，也不能使用 python -O 关闭脚本的断言。
-恢复后必须建立新的实际验收记录，再审查并更新 runner 的证据路径。
-run_guarded.py 中此路径目前是固定的；run_capcxl_allocator.py 支持显式
---native-acceptance。仅执行 activate.sh 的 128 B 检查不足以取代 4 GiB 验收。
+每次新 boot 都要建立新的实际验收记录，通过 --native-acceptance 指定。
+STAGE 下更新后的 guard、matrix 和 allocator runner 都支持此参数；
+SUITE 内的旧 runner 仍对应历史实验。128 B 检查不足以取代 4 GiB 验收。
 
 
 4. 已就绪时：应用测试和 capability overhead
@@ -150,7 +150,7 @@ run_guarded.py 中此路径目前是固定的；run_capcxl_allocator.py 支持�
 
 最快检查一个真实 libpgas DAX workload：
 
-  python3 "$SUITE/run_guarded.py" \
+  python3 "$STAGE/run_guarded.py" --native-acceptance "$ACCEPT" \
     --out "$SUITE/evidence/smoke-$RUN_TAG" \
     --backend dax --threads 1 --app-check 1 \
     "$SUITE/pgas-bench" "$SUITE/node.conf" 64 7 get
@@ -164,7 +164,7 @@ guard 的 passed=true 表示进程和硬件检查通过；还要查看 workload 
 
 验证 Kaustav allocator 与 C/C++ capability API，并跑 hot / scan 对照：
 
-  python3 "$APPS/tools/run_capcxl_allocator.py" \
+  python3 "$STAGE/run_capcxl_allocator.py" \
     --bin-dir "$APPS/bin" \
     --output "$APPS/evidence/retest-$RUN_TAG" \
     --native-acceptance "$ACCEPT" --repeats 7
@@ -175,7 +175,7 @@ guard 的 passed=true 表示进程和硬件检查通过；还要查看 workload 
 
 跑完整应用矩阵：
 
-  python3 "$SUITE/run_matrix.py" --root "$SUITE" \
+  python3 "$STAGE/run_matrix.py" --root "$SUITE" --native-acceptance "$ACCEPT" \
     --output "$SUITE/evidence/matrix-$RUN_TAG" --reps 7
 
 单独选择某一类，用 --families graph、pgas、memcached、arvm 或 tigon；
@@ -185,7 +185,7 @@ Tigon 使用 build/tigon-final/bench_ycsb，旧 build/tigon 不是当前验证�
 
 补充能识别丢失写入的 changing-value PUT 测试：
 
-  python3 "$SUITE/run_matrix.py" --root "$SUITE" \
+  python3 "$STAGE/run_matrix.py" --root "$SUITE" --native-acceptance "$ACCEPT" \
     --output "$SUITE/evidence/pgas-update-$RUN_TAG" \
     --families pgas-update --reps 7
 
@@ -263,7 +263,7 @@ PY
 汇总两个后端的 benchmark：
 
   for backend in dax dram; do
-    python3 "$STAGE/tools/summarize_capcxl_memory_bench.py" \
+    python3 "$STAGE/summarize_capcxl_memory_bench.py" \
       --results "$MEM_OUT/$backend-results.jsonl" \
       --journal "$MEM_OUT/$backend-journal.jsonl" \
       --output "$MEM_OUT/$backend-summary.json"
@@ -348,12 +348,14 @@ sw/workloads/README.txt；不要直接拼接未审计的 CSV。
 本节不是日常使用的前置命令，也不在当前“不重启”约束下自动执行。
 
 驱动恢复
-  当前内核与暂存模块不匹配。恢复到已验证的诊断内核需要维护窗口；如果
-  保留 7.0.0-38-generic，则需移植并构建匹配的 CXL 栈/驱动、核验符号和
-  firmware route，再重新验收。不能只改 vermagic 或强制 insmod 旧模块。
+  当前 7.0 已可直接使用。构建、启用和完整验收的具体入口见
+  docs/CAPCXL_KERNEL7.txt。再次运行 7.0 启用工具会检查已就绪状态，保留
+  现有应用数据。不能只改 vermagic 或强制 insmod 不匹配的模块。
   不使用历史 CSR-only cxl_type2_accel 驱动代替 native capcxl_memory。
 
-  已验证的环境是 /home/victoryang00/cxl 的 6.18.0-rc5，以及 STAGE/kernel-cxl
+  以下是旧 6.18 环境的恢复说明，仅在运行匹配内核时适用；当前 7.0 不执行。
+  旧 STAGE=/root/capcxl-ddr-20261011，DRIVER="$STAGE/driver-ceu-20261012"。
+  历史环境是 /home/victoryang00/cxl 的 6.18.0-rc5，以及 STAGE/kernel-cxl
   的匹配模块（含仓库 cxl-decoder-teardown.patch）。sw/driver/Makefile 使用
   匹配内核树和 drivers/cxl/Module.symvers，不能用任意系统 headers 替代。
   在一个新的源代码副本中构建，保留已验证的 driver-ceu-20261012：
@@ -399,7 +401,7 @@ sw/workloads/README.txt；不要直接拼接未审计的 CSV。
   在 shu 查看卡的映像表（只读），容器名可能随环境变化：
 
     ssh shu
-    sudo docker exec c1e bw_bmc_fpga_load -i USB table
+    sudo docker exec capcxl-ddr-20261011-usb113 bw_bmc_fpga_load -i USB table
 
   核对卡 serial 9100125 和目标 image/hash，保留 factory fallback 与原始
   flash 表。SOF、用于 flash 的 RBF、临时 stream load、持久 flash 和真实
@@ -416,7 +418,7 @@ sw/workloads/README.txt；不要直接拼接未审计的 CSV。
 -----------
 只有 lspci 能看到卡，没有 /dev/dax0.0
   枚举仅证明 PCI 可见。检查当前内核、PF0 driver、CEU 属性和 CXL region；
-  当前 6787p 就属于此状态。按第 8 节恢复匹配栈，不能跳过授权强行绑定 DAX。
+  按第 8 节恢复匹配栈，不能跳过授权强行绑定 DAX。
 
 ceu_check 不存在 / state 不是 ready
   不存在通常表示驱动未绑定或版本不对。disarmed / paused 表示尚未授权或
@@ -445,11 +447,12 @@ SIGBUS、数据不一致、新 AER 或 Machine check
 10. 进一步阅读（均为仓库相对路径）
 ----------------------------------
 docs/CAPCXL_NATIVE_MEMORY.txt       native ABI、SAT/CEU 和策略更新合约。
+docs/CAPCXL_KERNEL7.txt             Ubuntu 7.0 构建、启用和当前 boot 验收。
 docs/CAPCXL_DDR_SPD.txt             SPD 修复、接受的映像 hash 和 DDR 验收。
 docs/CAPCXL_MEMORY_BENCHMARK.txt    内存测试参数和性能指标定义。
 docs/CAPCXL_ALLOCATOR.txt           驱动 CEU 审计、allocator 补丁和历史结果。
 sw/workloads/README.txt            五类 workload、源文件固定和测量/审计方法。
 results/workloads-20261012/         已完成的原始证据、CSV、审计和图表。
 
-本文命令已与仓库源代码和主机暂存接口核对。2026-10-12 本次编写仅进行了
-只读主机复查；没有在当前未就绪的 boot 上重新执行上述破坏性测试。
+本文命令已与仓库源代码和主机暂存接口核对。7.0 上的新验收和 6.18 上的
+98-configuration 应用实验属于不同证据集；后者不代表在 7.0 全量重跑。

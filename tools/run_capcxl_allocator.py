@@ -17,6 +17,7 @@ import signal
 import statistics
 import subprocess
 import time
+from capcxl_kernel_log import kernel_log_delta
 
 
 def main():
@@ -135,9 +136,8 @@ def main():
     save('aer-after.json',after_aer)
     (out/'dmesg-after.log').write_text(after_log)
     assert before_aer == after_aer, 'AER changed during application tests'
-    assert after_log.startswith(before_log), 'Kernel log rotated'
-    assert not re.search(r'Hardware Error|Machine check|Uncorrected|Uncorrectable|AER:.*error|EDAC.*error|CXL.*error',
-                         after_log[len(before_log):],re.I)
+    assert not re.search(r'Hardware Error|Machine check|Uncorrected|Uncorrectable|AER:.*error|EDAC.*error|CXL.*error|WARNING:|BUG:|Oops:',
+                         kernel_log_delta(before_log, after_log),re.I)
     summaries = []
     for workload in ('hot','scan'):
         med = {}

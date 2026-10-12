@@ -43,5 +43,5 @@ if not a.skip_tigon:
     run('cmake', '-S', tigon, '-B', r/'build/tigon-final',
         '-DCMAKE_POLICY_VERSION_MINIMUM=3.5', '-DCAPCXL_ALLOCATOR_ROOT='+str(alloc))
     run('cmake', '--build', r/'build/tigon-final', '--target', 'bench_ycsb', 'bench_tpcc', '-j4')
-for name in ('run_guarded.py', 'run_matrix.py', 'node.conf'):
+for name in ('run_guarded.py', 'run_matrix.py', 'node.conf', 'capcxl_kernel_log.py'):
     if (h/name).exists(): shutil.copy2(h/name, r/name)

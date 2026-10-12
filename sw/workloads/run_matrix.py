@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Run explicit real-DAX/DRAM application comparisons; never reboot or flash."""
-import argparse,hashlib,json,os,platform,random,re,subprocess,time
+import argparse,hashlib,json,os,platform,random,re,subprocess,sys,time
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--reps',type=int,default=7);p.add_argument('--families',nargs='+',default=['graph','pgas','memcached','arvm','tigon']);p.add_argument('--resume',action='store_true');a=p.parse_args()
+sys.path.append(str(Path(__file__).resolve().parents[2]/'tools'))
+import capcxl_kernel_log
+p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--reps',type=int,default=7);p.add_argument('--families',nargs='+',default=['graph','pgas','memcached','arvm','tigon']);p.add_argument('--resume',action='store_true');p.add_argument('--native-acceptance',type=Path);a=p.parse_args()
 r=a.root.resolve();o=a.output.resolve();o.mkdir(parents=True,exist_ok=a.resume);assert 5<=a.reps<=15
+guard=Path(__file__).resolve().with_name('run_guarded.py')
 cases=[]
 def add(name,family,backend,threads,cmd,**extra):cases.append(dict(name=name,family=family,backend=backend,threads=threads,cmd=list(map(str,cmd)),**extra))
 for backend in ['dax','dram']:
@@ -41,10 +44,11 @@ groups={}
 for c in cases:groups.setdefault(re.sub(r'-m[01]$','',c['name']),[]).append(c)
 order=list(groups.values());random.Random(9917).shuffle(order);cases=[c for g in order for c in g]
 manifest=dict(reps=a.reps,cases=cases,hardware_switch=False,reboot=False,binary_sha256={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [r/'graph-bench',r/'pgas-bench',r/'pgas-bench-update',r/'memcached-bench',r/'build/tigon-final/bench_ycsb'] if p.exists()})
+if a.native_acceptance:manifest['native_acceptance']=dict(path=str(a.native_acceptance.resolve()),sha256=hashlib.sha256(a.native_acceptance.read_bytes()).hexdigest())
 if a.resume:assert json.loads((o/'manifest.json').read_text())==manifest
 else:(o/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 runtime=r/'sources/damer/workloads/agent_sharing'
-frozen={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [*runtime.glob('*.py'),runtime/'build/libdamer_cxl_lock.so',r/'run_guarded.py',Path(__file__)]}
+frozen={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [*runtime.glob('*.py'),runtime/'build/libdamer_cxl_lock.so',guard,Path(capcxl_kernel_log.__file__),Path(__file__)]}
 if a.resume:assert json.loads((o/'runtime-sha256.json').read_text())==frozen
 else:
  (o/'runtime-sha256.json').write_text(json.dumps(frozen,indent=2)+'\n')
@@ -54,7 +58,8 @@ for index,c in enumerate(cases):
  if a.resume and (o/c['name']/'rows.json').exists():
   rows=json.loads((o/c['name']/'rows.json').read_text());assert json.loads((o/c['name']/'result.json').read_text())['passed'];results.extend(rows);continue
  print(f'{index+1}/{len(cases)} {c["name"]}',flush=True)
- cmd=['python3',str(r/'run_guarded.py'),'--out',str(o/c['name']),'--backend',c['backend'],'--threads',str(c['threads']),'--app-check',str(c.get('app_check',1)),*c['cmd']]
+ acceptance=['--native-acceptance',str(a.native_acceptance.resolve())] if a.native_acceptance else []
+ cmd=['python3',str(guard),'--out',str(o/c['name']),'--backend',c['backend'],'--threads',str(c['threads']),'--app-check',str(c.get('app_check',1)),*acceptance,*c['cmd']]
  run=subprocess.run(cmd,capture_output=True,text=True);(o/(c['name']+'-guard.log')).write_text(run.stdout+run.stderr)
  if run.returncode:raise RuntimeError('Failed case '+c['name'])
  stdout=(o/c['name']/'stdout').read_text();stderr=(o/c['name']/'stderr').read_text()

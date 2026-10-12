@@ -173,7 +173,14 @@ glog/gflags, Python 3 and numactl. The CXL lock dependency is pinned to
 55b707259c65d79b5f12a2f216b773c2a2a84124 and is copied if locally available,
 otherwise its upstream build script obtains and verifies that commit.
 The guard's accepted-image evidence path is specific to this lab host;
-another host needs its own reviewed acceptance evidence, not a bypass.
+another host or boot needs its own reviewed acceptance evidence, not a bypass.
+run_guarded.py and run_matrix.py accept --native-acceptance PATH to select
+that record while retaining the boot/image/capacity checks. run_matrix.py
+uses its adjacent run_guarded.py; preparation copies the shared kernel-log
+audit helper alongside both runners. A rotated dmesg is accepted only when
+the complete unique before-snapshot boundary is retained; missing evidence
+still fails the job. The actual helper is included in runtime hashes.
+See docs/CAPCXL_KERNEL7.txt for the separately accepted Ubuntu 7.0 port.
 
 --families selects graph pgas memcached arvm tigon, or the optional
 pgas-update supplement. To run the latter into separate evidence:

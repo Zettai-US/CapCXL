@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Exclusive accepted native-CXL workload execution with hardware error audit."""
-import argparse,fcntl,hashlib,json,os,re,signal,subprocess,time
+import argparse,fcntl,hashlib,json,os,re,signal,subprocess,sys,time
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--backend',choices=['dax','dram'],required=True);p.add_argument('--threads',type=int,default=1);p.add_argument('--app-check',choices=['0','1'],default='1');p.add_argument('--timeout',type=int,default=1200);p.add_argument('command',nargs=argparse.REMAINDER);a=p.parse_args()
+sys.path.append(str(Path(__file__).resolve().parents[2]/'tools'))
+from capcxl_kernel_log import kernel_log_delta
+p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--backend',choices=['dax','dram'],required=True);p.add_argument('--threads',type=int,default=1);p.add_argument('--app-check',choices=['0','1'],default='1');p.add_argument('--timeout',type=int,default=1200);p.add_argument('--native-acceptance',type=Path,default=Path('/root/capcxl-ddr-20261011/evidence/spd-s10-cold-ceu-accept/result.json'));p.add_argument('command',nargs=argparse.REMAINDER);a=p.parse_args()
 assert a.threads in (1,2,4,8) and a.command
 out=a.out;out.mkdir(parents=True,exist_ok=False)
 def save(name,x):(out/name).write_text(json.dumps(x,indent=2)+'\n')
 boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
-accepted=json.loads(Path('/root/capcxl-ddr-20261011/evidence/spd-s10-cold-ceu-accept/result.json').read_text())
+accepted=json.loads(a.native_acceptance.read_text())
 assert accepted['passed'] and accepted['image']['boot_id']==boot and accepted['correctness_capacity_bytes']==2**32
 assert accepted['image']['rbf_sha256']=='6937307aee136e79e661d66cfd97dca464b48799ea68de79c259d295b75be668'
 dev=Path('/dev/dax0.0');dax=Path('/sys/bus/dax/devices/dax0.0')
@@ -33,8 +35,8 @@ start=time.monotonic();proc=subprocess.Popen(argv,env=env,stdout=(out/'stdout').
 try:rc=proc.wait(a.timeout)
 except subprocess.TimeoutExpired:os.killpg(proc.pid,signal.SIGKILL);proc.wait();rc=-999
 after=aer();afterlog=subprocess.check_output(['dmesg','--time-format','raw'],text=True)
-newlog=afterlog[len(log):] if afterlog.startswith(log) else afterlog
-ok=rc==0 and boot==Path('/proc/sys/kernel/random/boot_id').read_text().strip() and before==after and afterlog.startswith(log) and not re.search(r'Hardware Error|Machine check|Uncorrected|Uncorrectable|AER:.*error|EDAC.*error|CXL.*error',newlog,re.I)
+newlog=kernel_log_delta(log,afterlog)
+ok=rc==0 and boot==Path('/proc/sys/kernel/random/boot_id').read_text().strip() and before==after and not re.search(r'Hardware Error|Machine check|Uncorrected|Uncorrectable|AER:.*error|EDAC.*error|CXL.*error|WARNING:|BUG:|Oops:',newlog,re.I)
 (out/'new-dmesg.log').write_text(newlog)
 save('result.json',dict(passed=ok,exit_code=rc,seconds=time.monotonic()-start,ceu=ceu(),aer_unchanged=before==after,boot_unchanged=boot==Path('/proc/sys/kernel/random/boot_id').read_text().strip()))
 print(json.dumps(dict(out=str(out),passed=ok,exit_code=rc)))

@@ -1,0 +1,145 @@
+CapCXL on Ubuntu 7.0.0-38-generic
+================================
+
+2026-10-12：已在 6787p / gpu01 上启用并验证，不需要重启或重新烧写 FPGA。
+适用的发行版包版本为 7.0.0-38.38；这不是对所有 7.x 内核的兼容性承诺。
+
+当前使用
+--------
+  ssh 6787p
+  STAGE=/root/capcxl-kernel7-20261012
+  cat /sys/bus/pci/devices/0000:3b:00.0/ceu_check
+  cat /sys/bus/dax/devices/dax0.0/{size,align,memmap_on_memory}
+
+期望：state=ready，scope=context_range，sat_live=1，4 GiB、2 MiB 对齐，
+memmap_on_memory=0。PF0 绑定 capcxl_memory；DAX 绑定 device_dax。
+HPA=0x4080000000。SAT/CEU 保留，未使用 kmem / System RAM。
+本次 boot ID：aee60d96-9e1a-4ecf-8215-a755e0c00ef7。
+
+  python3 "$STAGE/activate_capcxl_kernel7.py" \
+    --image-evidence "$STAGE/image-evidence.json" \
+    --evidence "$STAGE/evidence/status-$(date -u +%Y%m%dT%H%M%SZ)-$$"
+
+已经就绪时输出 state.json: ALREADY_READY，不重新授权、不写 payload。
+首次启用会替换空闲的 CXL 模块、安装策略并测试前 128 B，必须独占设备。
+工具不安装系统模块、不修改开机项、不重启、不烧写。输出目录必须全新。
+
+为什么原驱动不能直接使用
+------------------------
+1. 原模块针对 6.18.0-rc5，vermagic 与符号 ABI 不匹配。
+2. 7.0 把 DVSEC 定义移到 PCI 公共头文件；devm_cxl_add_memdev 改为
+   (cxlds, attach)。驱动分别保留旧仓库栈和 7.0 的调用方式。
+3. 固件未给 RCiEP 所在的 UID 2 提供独立 CHBS；实际路由经 UID 3 的 VH。
+   原先的拓扑适配不在 Ubuntu CXL 栈内，需要明确启用 UID 2 -> UID 3 别名。
+4. 上游 CDAT 带宽元数据遍历先转换 grandparent、后排除 RCD；直接连到
+   root 的端点因此把 ACPI platform device 当成 cxl_port，触发 warning。
+   修复将原有 RCD 排除检查移到转换之前，不伪造带宽值。
+5. 7.0 dax_cxl 默认 memmap_on_memory=1。启用工具在绑定 device_dax 前显式
+   设为 0，维持原验收的元数据/容量配置。
+
+sw/driver/cxl-7.0-capcxl-topology.patch 只修改 acpi.c、mem.c、core/port.c、
+core/cdat.c。别名默认关闭，指定两个 UID 后还会验证 8086:0ddb、revision 3、
+class 050210 和 RCiEP 类型；释放时移除别名并释放设备引用。
+没有合成 HPA 窗口、绕过 ConfigLock、软件伪造 decoder commit 或关闭 SAT/CEU。
+
+本次第一次注册的 warning 和中止记录保存在 evidence/activation.log、
+activation-failure-dmesg.log；修复后在同一 boot 重新加载了 cxl_core，
+activation-v2 及后续验收没有新增 warning。旧 warning / 内核 taint 保留，
+没有通过清日志或重启把它隐藏；这不是一次全新 coldboot 的验收。
+
+从源码构建
+----------
+在 6787p 的仓库源码副本中运行，需要匹配的 source 包、headers、GCC 15、
+make、patch、Python >=3.11。使用新的输出目录：
+
+  python3 tools/build_capcxl_kernel7.py \
+    --source-tar /usr/src/linux-source-7.0.0.tar.bz2 \
+    --headers /lib/modules/7.0.0-38-generic/build \
+    --output /root/capcxl-kernel7-NEW --jobs 8
+
+工具校验 archive SHA256：
+  1610ed026817da29c6be30c2d9c639287ea472d5b805a1f23e2d576be6be6222
+只提取 drivers/cxl，应用无 fuzz 补丁，对发行版 headers 构建 CXL 和 CapCXL，
+运行 CEU policy 正反例，核验导出符号 CRC，并保存源码、命令和模块 hash。
+输出 build.json 的 passed=true 仅表示构建通过，不代表硬件验收。
+系统 /lib/modules 和原 /home/victoryang00/cxl 均不修改。
+
+也可单独构建 CapCXL 模块，CXL_SRC 必须是匹配的内部 CXL 头文件：
+
+  make -C sw/driver KDIR=/lib/modules/7.0.0-38-generic/build \
+    CXL_SRC=/root/capcxl-kernel7-NEW/cxl CC=x86_64-linux-gnu-gcc
+
+构建产物中的 generic cxl_pci 不作为 CapCXL 的驱动加载。使用启用工具，
+不要并行运行 modprobe cxl_pci / 旧 cxl_type2_accel。
+
+首次启用和验收
+--------------
+1. 保留当前“不重启”约束。确认没有 DAX/region 用户、目标 HPA 不与 System
+   RAM 重叠、没有 kmem、没有其他模块占用 CXL。启用工具会重新检查这些条件。
+2. 从 shu 的 BMC 读取当前卡 serial、Configured Normal、current image 和
+   flash hash，绑定当前 boot，生成 image-evidence.json。当前证据文件已经
+   通过上述检查，但只能用于本次 boot，不能改字段冒充新的观测。
+   当前接受的 RBF hash：
+   6937307aee136e79e661d66cfd97dca464b48799ea68de79c259d295b75be668
+3. 先运行控制检查，再启用内存。以下 STAGE 指向要加载的新构建：
+
+  python3 "$STAGE/activate_capcxl_kernel7.py" --stage "$STAGE" \
+    --control-only --image-evidence "$STAGE/image-evidence.json" \
+    --evidence "$STAGE/evidence/NEW_CONTROL"
+  python3 "$STAGE/activate_capcxl_kernel7.py" --stage "$STAGE" \
+    --image-evidence "$STAGE/image-evidence.json" \
+    --evidence "$STAGE/evidence/NEW_ACTIVATION"
+
+控制检查应显示两个 DDR raw=30，CEU disarmed。首次启用只在真实 HDM
+region commit 后安装 SAT/CEU grant，最后绑定 DAX 并写测 128 B。
+已有内存或残留部分激活时，工具会停止而不是自动 revoke 或覆盖数据。
+遇到这种情况先保存证据并处理失败阶段，不能把旧目录当成新验收。
+
+4. 完整验收会覆盖全部 4 GiB；必须独占空闲设备：
+
+  python3 "$STAGE/accept_capcxl_kernel7.py" \
+    --activation "$STAGE/evidence/NEW_ACTIVATION" \
+    --driver-dir "$STAGE/driver" --output "$STAGE/evidence/NEW_ACCEPTANCE"
+
+依次检查 2 MiB、256 MiB、1 GiB、4 GiB 的四种 pattern 和 subword/邻居，
+然后在 CPU 2 / NUMA 0 跑 1 GiB、5 次的 CXL/DRAM 配对 benchmark。
+检查 boot、实际加载的模块、CEU、DAX、所有可用 AER 和新增内核错误。
+日志轮转仅在能唯一匹配完整旧日志边界时接受；丢失边界就失败。
+成功标志：CAPCXL_KERNEL7_FULL_MEMORY_PASS 和 result.json: passed=true。
+
+应用与结果
+----------
+当前完整验收路径：$STAGE/evidence/full-acceptance/result.json。
+复测 allocator，复用原先固定源码构建的二进制，使用新的 runner：
+
+  python3 "$STAGE/run_capcxl_allocator.py" \
+    --bin-dir /root/capcxl-apps-20261012/bin \
+    --native-acceptance "$STAGE/evidence/full-acceptance/result.json" \
+    --output "$STAGE/evidence/NEW_APPS" --repeats 7
+
+GAPBS / libpgas / memcached / arVM / Tigon 的 runner 支持显式验收路径：
+
+  python3 "$STAGE/run_matrix.py" --root /root/capcxl-workloads-20261012 \
+    --native-acceptance "$STAGE/evidence/full-acceptance/result.json" \
+    --output "$STAGE/evidence/NEW_MATRIX" --families pgas-update --reps 7
+
+删掉 --families pgas-update 即可运行默认五类矩阵；它会长时间占用并覆盖 DAX。
+使用 STAGE 中的一对新 runner；旧 SUITE 中的脚本保留用于历史实验。
+新 runner 冻结执行的 guard 和日志审计 helper，--resume 不接受源码变化。
+
+当前 7.0 内存 benchmark 中位数：
+                                CapCXL           DRAM
+  scalar read                   1.045307 GB/s    7.308965 GB/s
+  stores + writeback            0.418314 GB/s    1.022243 GB/s
+  dependent loads incl. bounds  512.981 ns       194.828 ns
+
+这些是单线程软件 kernel 指标，频率未固定，不能当成峰值链路带宽或尾延迟。
+195 个 AER 文件在完整验收中未变化。allocator 的 basic/bounds/cap/C++/
+multihost/resize 在 DAX 和 POSIX 两后端全部通过，hot/scan 对照也完成。
+changing-value libpgas PUT 矩阵通过 6 jobs / 84 samples，独立汇总审计通过。
+源码固定的全新重建通过，六个实际加载模块的 srcversion 与重建产物一致；
+同一份 CapCXL 源码也重新通过旧 6.18 仓库内核的编译（未在 7.0 加载旧模块）。
+重复启用验证返回 ALREADY_READY 且未改动硬件，旧 boot 验收的负例被拒绝。
+公开证据：results/kernel7-20261012/README.txt。
+旧 6.18 的 98-configuration 报告仍为独立实验，不代表 7.0 全量重跑。
+硬件 CEU on/off 尚未测量，完整 FPGA vendor signoff 的既有限制也没有改变。
