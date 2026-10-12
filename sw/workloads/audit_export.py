@@ -67,6 +67,7 @@ for item in report['memory_tier']:
 assessment = dict(passed=True, method='Independent exact-fraction median/ratio recomputation from every raw sample',
     samples_checked=len(seen), overhead_estimates_checked=len(points),
     tier_estimates_checked=len(report['memory_tier']), source_sha256=report['source_sha256'],
+    summary_sha256=hashlib.sha256((root/'summary.json').read_bytes()).hexdigest(),
     limits='Interval endpoints were bounded, not independently bootstrapped; rendered figures require separate visual review.',
     confidence='Share with caveats', points=points)
 (root/'calculation-audit.json').write_text(json.dumps(assessment, indent=2)+'\n')

@@ -70,7 +70,8 @@ def plot(report, output):
                 fig.text(.30, .917, f"{report['utc_start'][:10]} · {report['repetitions']} paired repetitions per configuration · native hardware CEU enabled throughout",
                          ha='left', fontsize=9)
                 axes[0].set_title('Application capability overhead', loc='left', fontsize=11)
-                axes[1].set_title('DAX / DRAM elapsed-time ratio', loc='left', fontsize=11)
+                axes[1].set_title('DAX / DRAM inverse-throughput ratio' if family == 'tigon-ycsb'
+                                  else 'DAX / DRAM elapsed-time ratio', loc='left', fontsize=11)
                 for i, config in enumerate(chunk):
                     for backend, delta, color, marker, fill in [
                             ('dax', -.13, BLUE, 'o', BLUE), ('dram', .13, GOLD, 's', 'white')]:
@@ -109,7 +110,8 @@ def plot(report, output):
                 axes[1].set_yticklabels([])
                 fig.text(.30, .055,
                     'Intervals: exploratory 95% bootstrap; no multiple-comparison correction. CPU frequency was not fixed.\n'
-                    'Source: audited summary.json and measurements.jsonl. These plots do not measure hardware CEU on/off cost.',
+                    'Source: audited summary.json and measurements.jsonl. These plots do not measure hardware CEU on/off cost.'
+                    + ('\nTigon time is inverse reported commit rate, not transaction latency.' if family == 'tigon-ycsb' else ''),
                     fontsize=8, color='#555555')
                 stem = f'{family}-{page+1}'
                 fig.savefig(output/(stem+'.svg'))

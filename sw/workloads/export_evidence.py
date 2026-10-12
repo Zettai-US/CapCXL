@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Package completed laboratory evidence; never contact or alter the host."""
 import argparse
+import datetime
 import hashlib
 import json
 from pathlib import Path
@@ -75,6 +76,24 @@ for name in ('run_matrix.py', 'run_guarded.py'):
     assert hashlib.sha256(source).hexdigest() == expected
     (provenance/('primary-'+name)).write_bytes(source)
 revisions['upstream_source_requirement'] = 'Exact local inputs or archived bundle required; see sw/workloads/baseline-provenance.json. Upstream HEAD alone does not include all Damer inputs.'
+revisions['analysis_source_sha256'] = {
+    name: hashlib.sha256((repo/'sw/workloads'/name).read_bytes()).hexdigest()
+    for name in ('summarize_suite.py', 'combine_summaries.py', 'plot_suite.py',
+                 'audit_export.py', 'export_evidence.py')}
 (provenance/'source-revisions.json').write_text(json.dumps(revisions, indent=2)+'\n')
+windows = {name: dict(
+    started_utc=json.loads((root/name/'environment.json').read_text())['utc_start'],
+    completed_utc=datetime.datetime.fromtimestamp((root/name/'DONE.json').stat().st_mtime,
+                                                 datetime.timezone.utc).isoformat(),
+    completion_time_source='DONE.json modification time preserved by rsync -a')
+    for name, _ in inputs}
+(provenance/'run-windows.json').write_text(json.dumps(windows, indent=2)+'\n')
+shutil.copy2(root/'report-plan.json', provenance/'report-plan.json')
+validation = root/'functional-validation'
+assert json.loads((validation/'dropped-put-oracle.json').read_text())['passed']
+for name in ('arvm-unit-v2', 'tigon-cap-negative-v1'):
+    assert json.loads((validation/name/'result.json').read_text())['passed']
+shutil.copytree(validation, output/'functional-validation',
+                ignore=shutil.ignore_patterns('pgas-drop-put-negative'))
 print(json.dumps({'output': str(output), 'cases': report['cases'], 'samples': report['samples'],
                   'configurations': report['configurations'], 'boot': report['boot']}))

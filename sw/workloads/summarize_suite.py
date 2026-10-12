@@ -3,6 +3,7 @@
 import argparse
 import collections
 import csv
+import datetime
 import hashlib
 import json
 import math
@@ -75,6 +76,7 @@ def summarize(root, output):
         assert accepted == by_case[case['name']]
         assert len(accepted) == (1 if case['family'] == 'tigon' else 2*reps)
         assert all(row['backend'] == case['backend'] for row in accepted)
+        window = {}
         if case['family'] == 'tigon':
             stderr = (path/'stderr').read_text()
             assert 'CAPCXL_YCSB_CONTENT_PASS' in stderr
@@ -82,11 +84,20 @@ def summarize(root, output):
             assert stats['app_check'] == case['app_check'] == accepted[0]['app_check']
             for field in ('request_reads', 'request_writes', 'scc_reads', 'scc_writes'):
                 assert stats[field] == accepted[0][field]
+            bins = re.findall(r'^I(\d{8} \d{2}:\d{2}:\d{2}\.\d+) +\d+ Coordinator\.h:\d+\] commit: (\d+) ', stderr, re.M)
+            assert len(bins) == 7, 'Tigon did not report all seven nominal sampling bins'
+            commits = sum(int(count) for _, count in bins[2:])
+            assert math.isclose(accepted[0]['throughput'], commits/5, rel_tol=5e-6)
+            timestamps = [datetime.datetime.strptime(stamp, '%Y%m%d %H:%M:%S.%f') for stamp, _ in bins]
+            elapsed = (timestamps[-1]-timestamps[1]).total_seconds()
+            assert elapsed > 0
+            window = dict(tigon_nominal_sample_seconds=5, tigon_sampled_commits=commits,
+                          tigon_log_timestamp_span_seconds=elapsed)
         boots.add(before['boot'])
         images.add(before['image']['rbf_sha256'])
         guard_rows.append(dict(case=case['name'], passed=True, boot=before['boot'],
                                aer_files=len(before['aer']), seconds=after['seconds'],
-                               executable_sha256=before['executable_sha256']))
+                               executable_sha256=before['executable_sha256'], **window))
     assert len(boots) == len(images) == 1
 
     overhead = []

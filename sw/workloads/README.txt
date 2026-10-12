@@ -15,6 +15,12 @@ validation disabled/enabled. Native SAT and context CEU remain enabled in
 both modes. The baseline intentionally omits application authorization; it
 does not provide equivalent per-object protection. Do not present an
 application ratio as the cost of the hardware CEU.
+Both modes retain the same allocator, mapping adapters, metadata structures
+and instrumentation. Initial allocation, capability issuance and arVM task
+admission occur before timing where the harness initializes a trial. The
+ratios measure the incremental checks/lifecycle exercised by the timed API
+paths; they do not include a separate measurement of deployment or admission
+cost, and the checks-off mode is an instrumented baseline.
 
 Hardware CEU: CAPCXL_CEU_ABLATION builds a laboratory-only image in which
 privileged policy bit 198 selects checking/bypass. Both choices retain
@@ -77,6 +83,10 @@ one/two/four agents and capacities 4 KiB/64 KiB/1 MiB. Summed operation
 latency is ns; concurrent_wall_ns includes process/barrier startup and
 must not be interpreted as pure workload throughput. The ledger's expected
 unique records/count and final zero-pin state are checked after timing.
+For the DRAM control, payload arenas are in tmpfs and control arenas use
+ordinary file-backed page-cache mappings. Both are CPU memory bound to node
+0; this is not a comparison of two anonymous-memory allocations or a storage
+durability test. Capacity labels describe each Store's allocation limit.
 
 Tigon: actual single-process TwoPLPasha YCSB RMW transactions with a Kaustav
 shared-memory allocator adapter, not the unavailable original Rust cxlalloc.
@@ -93,7 +103,11 @@ the runner requires at least one actual request authorization. The SCC
 counter names are historical and include both requests and payload copies.
 YCSB tests 4,096/65,536 keys, one/four workers, and read ratios 100/95/50/0.
 The benchmark's post-warmup commit rate is the metric; normalized ns is
-1e9/commits-per-second. Final row layout/content is checked; read-only
+1e9/commits-per-second, not transaction latency. Each run has seven nominal
+one-second sampling bins, discards the first two, and uses upstream's commit
+count divided by five seconds. The audit checks those seven bins, recomputes
+the reported count/rate and records the actual log-timestamp span so scheduling
+or logging drift can be assessed. Final row layout/content is checked; read-only
 runs must preserve the initial checksum. Write runs have a schema check,
 not a serializability oracle. TPC-C builds, but is not included in this
 validated matrix. No physical multi-host result is claimed.
