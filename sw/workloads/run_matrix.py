@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run explicit real-DAX/DRAM application comparisons; never reboot or flash."""
-import argparse,hashlib,json,os,random,re,subprocess,time
+import argparse,hashlib,json,os,platform,random,re,subprocess,time
 from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--reps',type=int,default=7);p.add_argument('--families',nargs='+',default=['graph','pgas','memcached','arvm','tigon']);p.add_argument('--resume',action='store_true');a=p.parse_args()
 r=a.root.resolve();o=a.output.resolve();o.mkdir(parents=True,exist_ok=a.resume);assert 5<=a.reps<=15
@@ -41,6 +41,12 @@ order=list(groups.values());random.Random(9917).shuffle(order);cases=[c for g in
 manifest=dict(reps=a.reps,cases=cases,hardware_switch=False,reboot=False,binary_sha256={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [r/'graph-bench',r/'pgas-bench',r/'memcached-bench',r/'build/tigon-final/bench_ycsb'] if p.exists()})
 if a.resume:assert json.loads((o/'manifest.json').read_text())==manifest
 else:(o/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+runtime=r/'sources/damer/workloads/agent_sharing'
+frozen={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [*runtime.glob('*.py'),runtime/'build/libdamer_cxl_lock.so',r/'run_guarded.py',Path(__file__)]}
+if a.resume:assert json.loads((o/'runtime-sha256.json').read_text())==frozen
+else:
+ (o/'runtime-sha256.json').write_text(json.dumps(frozen,indent=2)+'\n')
+ (o/'environment.json').write_text(json.dumps(dict(utc_start=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),kernel=platform.release(),boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),cpuinfo=Path('/proc/cpuinfo').read_text().split('\n\n')[0],governors={str(p):p.read_text().strip() for p in Path('/sys/devices/system/cpu').glob('cpu[2-9]/cpufreq/scaling_governor')}),indent=2)+'\n')
 results=[]
 for index,c in enumerate(cases):
  if a.resume and (o/c['name']/'rows.json').exists():
@@ -52,7 +58,7 @@ for index,c in enumerate(cases):
  stdout=(o/c['name']/'stdout').read_text();stderr=(o/c['name']/'stderr').read_text()
  if c['family']=='tigon':
   assert 'CAPCXL_YCSB_CONTENT_PASS' in stderr
-  stats=json.loads(re.findall(r'CAPCXL_TIGON (\{[^\n]+\})',stderr)[-1]);throughput=float(re.findall(r'average commit: ([0-9.e+]+)',stderr)[-1]);assert throughput>0 and stats['scc_reads']>0
+  stats=json.loads(re.findall(r'CAPCXL_TIGON (\{[^\n]+\})',stderr)[-1]);throughput=float(re.findall(r'average commit: ([0-9.e+]+)',stderr)[-1]);assert throughput>0 and stats['scc_reads']>0 and stats['request_reads']+stats['request_writes']>0
   rows=[dict(family='tigon-ycsb',ns=1e9/throughput,throughput=throughput,app_check=c['app_check'],rep=c['rep'],keys=c['keys'],read_pct=c['read_pct'],workers=c['workers'],verified=True,**{k:v for k,v in stats.items() if k!='app_check'})]
  else:
   rows=[json.loads(line[7:]) for line in stdout.splitlines() if line.startswith('RESULT ')]
@@ -64,4 +70,5 @@ for index,c in enumerate(cases):
  with (o/'measurements.jsonl').open('w') as f:
   for row in results:f.write(json.dumps(row)+'\n')
  (o/'progress.json').write_text(json.dumps(dict(completed=index+1,total=len(cases),measurements=len(results),last=c['name']))+'\n')
+assert frozen=={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in frozen}
 (o/'DONE.json').write_text(json.dumps(dict(passed=True,cases=len(cases),measurements=len(results)))+'\n')

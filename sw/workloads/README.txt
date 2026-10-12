@@ -75,10 +75,15 @@ Tigon: actual single-process TwoPLPasha YCSB RMW transactions with a Kaustav
 shared-memory allocator adapter, not the unavailable original Rust cxlalloc.
 This adapter is local-host-only; link/unlink do not implement distributed
 reference tracking. Pasha NoOP coherence and pre_migrate=All are fixed in
-both modes. Checks occur on shared payload copies through SCCNoOP and
-TwoPLPashaHelper, including full footprint and actual Kaustav cap_deref.
+both modes. Checks occur on each migrated-row read/write acquisition, including hits
+in Tigon's local payload cache, and on shared payload copies through
+SCCNoOP/TwoPLPashaHelper. They validate the full footprint and use actual
+Kaustav cap_deref. The local cache policy remains enabled in both modes.
 Raw metadata/pointer operations are outside this check coverage. Read/write
 counters include setup and post-run validation, not only timed transactions.
+request_reads/request_writes separately count migrated-row authorizations;
+the runner requires at least one actual request authorization. The SCC
+counter names are historical and include both requests and payload copies.
 YCSB tests 4,096/65,536 keys, one/four workers, and read ratios 100/95/50/0.
 The benchmark's post-warmup commit rate is the metric; normalized ns is
 1e9/commits-per-second. Final row layout/content is checked; read-only
@@ -139,6 +144,8 @@ An incomplete/failed directory must be investigated and archived before
 retry; the runner does not hide it or silently remove it.
 
 Current raw evidence is on 6787p under
-/root/capcxl-workloads-20261012/evidence/application-matrix-v1/.
+/root/capcxl-workloads-20261012/evidence/application-matrix-v2/.
+The interrupted v1 is diagnostic only: its Tigon checks covered shared
+copy boundaries but not logical accesses served by the local payload cache.
 Each job retains stdout/stderr, before.json, result.json, new-dmesg.log
 and rows.json; measurements.jsonl is the accepted aggregate.

@@ -1,6 +1,7 @@
 /* Single-process Tigon adapter to the already validated Kaustav allocator.
- * Object capabilities are checked at SCC data-copy boundaries, not on every
- * C++ dereference. Cross-host persistence and original Rust allocator costs
+ * Object capabilities are checked on migrated-row access (including cache
+ * hits) and shared data copies, not every C++ dereference. Cross-host
+ * persistence and original Rust allocator costs
  * are outside this experiment. */
 #include "cxlalloc.h"
 #include <shm_alloc.h>
@@ -22,10 +23,11 @@ static std::shared_timed_mutex mutex;
 static void *roots[64];
 static bool checking;
 static std::atomic<uint64_t> read_calls{0},write_calls{0},read_bytes{0},write_bytes{0};
+static std::atomic<uint64_t> auth_reads{0},auth_writes{0};
 static void insist(bool b){if(!b){std::fputs("CAPCXL_TIGON_CHECK_FAILED\n",stderr);abort();}}
-struct ThreadStats {uint64_t reads=0,writes=0,rbytes=0,wbytes=0;~ThreadStats(){read_calls+=reads;write_calls+=writes;read_bytes+=rbytes;write_bytes+=wbytes;}};
+struct ThreadStats {uint64_t reads=0,writes=0,rbytes=0,wbytes=0,areads=0,awrites=0;~ThreadStats(){read_calls+=reads;write_calls+=writes;read_bytes+=rbytes;write_bytes+=wbytes;auth_reads+=areads;auth_writes+=awrites;}};
 static thread_local ThreadStats stats;
-static void report(){std::fprintf(stderr,"CAPCXL_TIGON {\"app_check\":%d,\"scc_reads\":%lu,\"scc_writes\":%lu,\"read_bytes\":%lu,\"write_bytes\":%lu,\"objects\":%zu}\n",checking,read_calls.load(),write_calls.load(),read_bytes.load(),write_bytes.load(),objects.size());}
+static void report(){std::fprintf(stderr,"CAPCXL_TIGON {\"app_check\":%d,\"scc_reads\":%lu,\"scc_writes\":%lu,\"read_bytes\":%lu,\"write_bytes\":%lu,\"request_reads\":%lu,\"request_writes\":%lu,\"objects\":%zu}\n",checking,read_calls.load(),write_calls.load(),read_bytes.load(),write_bytes.load(),auth_reads.load(),auth_writes.load(),objects.size());}
 extern "C" {
 void cxlalloc_init_backend(const char *b){insist(!strcmp(b,"mmap")||!strcmp(b,"shm"));}
 void cxlalloc_set_log(const char*){}
@@ -70,6 +72,10 @@ void* capcxl_tigon_memcpy(void *dst,const void *src,size_t bytes){
  if(inside(src))capcxl_tigon_check(src,bytes,1);
  if(inside(dst))capcxl_tigon_check(dst,bytes,2);
  return std::memcpy(dst,src,bytes);
+}
+void capcxl_tigon_authorize(const void *p,size_t bytes,unsigned perms){
+ if(perms==1)stats.areads++;else stats.awrites++;
+ capcxl_tigon_check(p,bytes,perms);
 }
 
 }

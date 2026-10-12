@@ -568,15 +568,16 @@
  
 --- a/workloads/tigon/protocol/TwoPLPasha/TwoPLPashaHelper.h
 +++ b/workloads/tigon/protocol/TwoPLPasha/TwoPLPashaHelper.h
-@@ -23,6 +23,7 @@
+@@ -23,6 +23,8 @@
  
  #include <boost/interprocess/offset_ptr.hpp>
  
 +extern "C" void* capcxl_tigon_memcpy(void*,const void*,size_t);
++extern "C" void capcxl_tigon_authorize(const void*,size_t,unsigned);
  namespace star
  {
  
-@@ -334,7 +335,7 @@
+@@ -334,7 +336,7 @@
                  DCHECK(lmeta->is_valid == true);
                  if (lmeta->is_migrated == false) {
  		        void *src = std::get<1>(row);
@@ -585,7 +586,7 @@
                          tid_ = lmeta->tid;
                  } else {
                          // statistics
-@@ -371,7 +372,7 @@
+@@ -371,7 +373,7 @@
                  DCHECK(lmeta->is_valid == true);
                  if (lmeta->is_migrated == false) {
                          void *data_ptr = std::get<1>(row);
@@ -594,7 +595,7 @@
                          lmeta->is_data_modified_since_moved_out = true;
                  } else {
                          TwoPLPashaMetadataShared *smeta = reinterpret_cast<TwoPLPashaMetadataShared *>(lmeta->migrated_row);
-@@ -554,7 +555,7 @@
+@@ -554,10 +556,12 @@
                          success = true;
  
                          // read the data
@@ -603,7 +604,12 @@
                  } else {
                          TwoPLPashaMetadataShared *smeta = reinterpret_cast<TwoPLPashaMetadataShared *>(lmeta->migrated_row);
                          TwoPLPashaSharedDataSCC *scc_data = smeta->get_scc_data();
-@@ -612,7 +613,7 @@
++                        // Authorize the logical object even when its local cache is current.
++                        capcxl_tigon_authorize(scc_data->data, size, 1);
+                         void *src = nullptr;
+ 
+                         smeta->lock();
+@@ -612,7 +616,7 @@
                          success = true;
  
                          // read the data from the local copy
@@ -612,7 +618,7 @@
  
                          smeta->unlock();
                  }
-@@ -821,7 +822,7 @@
+@@ -821,10 +825,12 @@
                          success = true;
  
                          // read the data
@@ -621,7 +627,12 @@
                  } else {
                          TwoPLPashaMetadataShared *smeta = reinterpret_cast<TwoPLPashaMetadataShared *>(lmeta->migrated_row);
                          TwoPLPashaSharedDataSCC *scc_data = smeta->get_scc_data();
-@@ -879,7 +880,7 @@
++                        // Authorize the logical object even when its local cache is current.
++                        capcxl_tigon_authorize(scc_data->data, size, 3);
+                         void *src = nullptr;
+ 
+                         smeta->lock();
+@@ -879,7 +885,7 @@
                          success = true;
  
                          // read the data from the local copy
