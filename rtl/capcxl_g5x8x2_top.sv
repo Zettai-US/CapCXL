@@ -8,6 +8,12 @@
 // the memory-path checker because its token bits do not survive host translation.
 // The control ABI starts paused, with no SAT or CEU authority.
 
+// Optional performance candidate. Keep the accepted single-read profile by
+// default; deeper windows require a new full-board timing/CDC and hardware run.
+`ifndef CAPCXL_MC_READ_DEPTH
+`define CAPCXL_MC_READ_DEPTH 1
+`endif
+
 module capcxl_g5x8x2_top
   import capcxl_pkg::*;
 (
@@ -1498,7 +1504,8 @@ module capcxl_g5x8x2_top
   // Every host memory request has its address verified by the CEU.
   //==========================================================================
 
-  capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1'b1), .MEMORY_POLICY(1'b1)) u_p0_interceptor (
+  capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1'b1), .MEMORY_POLICY(1'b1),
+                          .MC_READ_DEPTH(`CAPCXL_MC_READ_DEPTH)) u_p0_interceptor (
     .memory_pause, .memory_hdm_enable, .memory_base, .memory_size, .memory_cap,
     .memory_idle(memory_slice_idle[0]),
     .clk                (ip2hdm_clk),
@@ -1632,7 +1639,8 @@ module capcxl_g5x8x2_top
   logic [15:0] p1_host_id;
   assign p1_host_id = 16'h0001; // Trusted single-host binding; no multi-host claim.
 
-  capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1'b1), .MEMORY_POLICY(1'b1)) u_p1_interceptor (
+  capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1'b1), .MEMORY_POLICY(1'b1),
+                          .MC_READ_DEPTH(`CAPCXL_MC_READ_DEPTH)) u_p1_interceptor (
     .memory_pause, .memory_hdm_enable, .memory_base, .memory_size, .memory_cap,
     .memory_idle(memory_slice_idle[1]),
     .clk                (ip2hdm_clk),

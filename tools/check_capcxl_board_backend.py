@@ -30,7 +30,9 @@ def check_native_wiring(build):
             raise ValueError(f'Native memory requires both channels connected at {port}')
     protected = re.findall(
         r'capcxl_sat_interceptor\s*#\(\s*\.MC_SINGLE_BEAT\(1\x27b1\),\s*'
-        r'\.MEMORY_POLICY\(1\x27b1\)\)\s+u_p([01])_interceptor', source)
+        r'\.MEMORY_POLICY\(1\x27b1\)'
+        r'(?:,\s*\.MC_READ_DEPTH\(`CAPCXL_MC_READ_DEPTH\))?'
+        r'\)\s+u_p([01])_interceptor', source)
     if sorted(protected) != ['0', '1']:
         raise ValueError('Both native slices must instantiate SAT and CEU')
     return {'both_mc_channels_connected': True, 'axi_ports_checked': len(ports),

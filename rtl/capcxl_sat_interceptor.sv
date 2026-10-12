@@ -24,7 +24,10 @@ module capcxl_sat_interceptor
   parameter int AXI_STRB_WIDTH = 64,
   // mc_top samples one cache line with AW and W together, not general AXI.
   parameter bit MC_SINGLE_BEAT = 1'b0,
-  parameter bit MEMORY_POLICY = 1'b0
+  parameter bit MEMORY_POLICY = 1'b0,
+  // Opt-in native-board read window. Authorization remains serialized, but
+  // approved reads need not wait for DDR completion before the next lookup.
+  parameter int MC_READ_DEPTH = 1
 )(
   input  logic                          clk,
   input  logic                          rst_n,
@@ -171,9 +174,22 @@ module capcxl_sat_interceptor
   } sat_state_t;
 
   sat_state_t aw_state, ar_state;
+  localparam bit READ_PIPELINE = MC_SINGLE_BEAT && MC_READ_DEPTH > 1;
+  localparam int READ_COUNT_W = $clog2(MC_READ_DEPTH+1);
+  logic [READ_COUNT_W-1:0] board_reads_pending;
+  logic local_read_retiring;
+  initial assert(MC_READ_DEPTH >= 1 && MC_READ_DEPTH <= 32 &&
+                 ((MC_READ_DEPTH & (MC_READ_DEPTH-1)) == 0) &&
+                 (MC_READ_DEPTH == 1 || MC_SINGLE_BEAT))
+    else $fatal(1,"Read window requires a power-of-two board depth in 1..32");
+  if (!READ_PIPELINE) begin : g_single_read_ownership
+    assign board_reads_pending = '0;
+    assign local_read_retiring = ip_rvalid && ip_rready;
+  end
 
-  // Board mode has one shared slot. Rotate priority only on admission, so a
-  // continuously pending direction is bypassed by at most one competing grant.
+  // Board mode shares one authorization slot. Rotate priority on admission:
+  // a waiting write stops new reads after at most one competing admission,
+  // then waits until every older response has actually retired.
   logic mc_prefer_read;
   logic [AXI_ADDR_WIDTH-1:0] aw_dpa_buf, ar_dpa_buf;
   logic aw_retiring, ar_retiring, aw_available, ar_available;
@@ -182,7 +198,7 @@ module capcxl_sat_interceptor
   // Only board mode reuses a slot on its final response handshake. The old
   // response and buffered identity remain intact until that sampling edge.
   assign aw_available = (aw_state == SAT_IDLE) || (MC_SINGLE_BEAT && aw_retiring);
-  assign ar_available = (ar_state == SAT_IDLE) || (MC_SINGLE_BEAT && ar_retiring);
+  assign ar_available = (ar_state == SAT_IDLE) || (MC_SINGLE_BEAT && !READ_PIPELINE && ar_retiring);
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n)
       mc_prefer_read <= 1'b0;
@@ -227,7 +243,8 @@ module capcxl_sat_interceptor
   // One lookup in flight; its owner cannot change when another channel arrives.
   logic                       sat_arb_wr;
   logic                       sat_busy, sat_owner_wr;
-  assign memory_idle = aw_state == SAT_IDLE && ar_state == SAT_IDLE && !sat_busy;
+  assign memory_idle = aw_state == SAT_IDLE && ar_state == SAT_IDLE &&
+                       !sat_busy && board_reads_pending == 0;
 
   typedef struct packed {
     logic [PHYS_ADDR_WIDTH-1:0] base;
@@ -529,6 +546,7 @@ module capcxl_sat_interceptor
   logic mc_wlast_q, mc_wuser_q;
 
   assign ip_awready  = rst_n && (!MEMORY_POLICY || !memory_pause) && aw_available &&
+                      (!READ_PIPELINE || board_reads_pending == 0) &&
                       (!MC_SINGLE_BEAT || (ar_available &&
                        (!ip_arvalid || !mc_prefer_read)));
   assign mc_awvalid  = (aw_state == SAT_FORWARD) &&
@@ -616,7 +634,7 @@ module capcxl_sat_interceptor
 
         SAT_FORWARD: begin
           if (mc_arready)
-            ar_state <= SAT_TRANSFER;
+            ar_state <= READ_PIPELINE ? SAT_IDLE : SAT_TRANSFER;
         end
 
         SAT_TRANSFER: begin
@@ -625,7 +643,7 @@ module capcxl_sat_interceptor
         end
 
         SAT_FAULT_RSP: begin
-          if (ip_rvalid && ip_rready) begin
+          if (local_read_retiring) begin
             if (ar_remaining == 0)
               ar_state <= SAT_IDLE;
             else
@@ -645,6 +663,7 @@ module capcxl_sat_interceptor
   end
 
   assign ip_arready  = rst_n && (!MEMORY_POLICY || !memory_pause) && ar_available &&
+                      (!READ_PIPELINE || board_reads_pending < READ_COUNT_W'(MC_READ_DEPTH)) &&
                       (!MC_SINGLE_BEAT || (aw_available &&
                        (!ip_awvalid || mc_prefer_read)));
   assign mc_arvalid  = (ar_state == SAT_FORWARD);
@@ -671,7 +690,7 @@ module capcxl_sat_interceptor
   assign mc_rready = (ar_state == SAT_TRANSFER) && ip_rready;
   end
 
-  if (MC_SINGLE_BEAT) begin : g_board_response
+  if (MC_SINGLE_BEAT && !READ_PIPELINE) begin : g_board_response
     // One backend cache line owns the shared board slot. Arm a registered
     // credit on backend admission and consume it once, independently of the
     // IP receiver's READY. This breaks READY feedback into mc_top. Keep slot
@@ -741,6 +760,103 @@ module capcxl_sat_interceptor
     end
   end
 
+  if (READ_PIPELINE) begin : g_board_read_pipeline
+    localparam int PTR_W = $clog2(MC_READ_DEPTH);
+    logic [PTR_W-1:0] issue_ptr, receive_ptr;
+    logic [AXI_ID_WIDTH-1:0] issued_id [MC_READ_DEPTH];
+    logic [READ_COUNT_W-1:0] receive_credits;
+    (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+    logic r_valid_q, r_fault_q, b_valid_q, b_credit_q;
+    (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+    logic [AXI_DATA_WIDTH-1:0] r_data_q;
+    logic [AXI_ID_WIDTH-1:0] r_id_q, b_id_q;
+    logic [1:0] r_resp_q, b_resp_q;
+    logic r_user_q, r_last_q, b_user_q;
+    wire issue = mc_arvalid && mc_arready;
+    wire take = mc_rvalid && mc_rready;
+    wire retire = ip_rvalid && ip_rready && !r_fault_q;
+    wire fault = ar_state == SAT_FAULT_RSP && board_reads_pending == 0 && !r_valid_q;
+    wire b_take = mc_bvalid && b_credit_q;
+    wire b_error = aw_state == SAT_FAULT_RSP && !b_valid_q;
+    // One registered response slot is sufficient for the slower authorization
+    // pipeline. Never feed IP RREADY through to the vendor response channel.
+    assign mc_rready = rst_n && receive_credits != 0 && !r_valid_q;
+    assign ip_rvalid = r_valid_q;
+    assign ip_rdata = r_data_q;
+    assign ip_rid = r_id_q;
+    assign ip_rresp = r_resp_q;
+    assign ip_ruser = r_user_q;
+    assign ip_rlast = r_last_q;
+    assign local_read_retiring = ip_rvalid && ip_rready && r_fault_q;
+    assign mc_bready = b_credit_q;
+    assign ip_bvalid = b_valid_q;
+    assign ip_bid = b_id_q;
+    assign ip_buser = b_user_q;
+    assign ip_bresp = b_resp_q;
+    always_ff @(posedge clk or negedge rst_n) begin
+      if (!rst_n) begin
+        issue_ptr <= '0;
+        receive_ptr <= '0;
+        receive_credits <= '0;
+        board_reads_pending <= '0;
+        r_valid_q <= 0;
+        r_fault_q <= 0;
+        b_valid_q <= 0;
+        b_credit_q <= 0;
+      end else begin
+        case ({issue,take})
+          2'b10: receive_credits <= receive_credits + 1'b1;
+          2'b01: receive_credits <= receive_credits - 1'b1;
+          default: ;
+        endcase
+        case ({issue,retire})
+          2'b10: board_reads_pending <= board_reads_pending + 1'b1;
+          2'b01: board_reads_pending <= board_reads_pending - 1'b1;
+          default: ;
+        endcase
+        if (issue) issue_ptr <= issue_ptr + 1'b1;
+        if (take) receive_ptr <= receive_ptr + 1'b1;
+        if (take || fault) begin
+          r_valid_q <= 1;
+          r_fault_q <= fault;
+        end else if (ip_rvalid && ip_rready) r_valid_q <= 0;
+        if (mc_awvalid && mc_awready) b_credit_q <= 1;
+        else if (b_take) b_credit_q <= 0;
+        if (b_take || b_error) b_valid_q <= 1;
+        else if (aw_retiring) b_valid_q <= 0;
+      end
+    end
+    // mc_top's read-ID FIFO preserves request order. Keep our own owner IDs:
+    // even a corrupt backend ID produces an error for the admitted owner,
+    // never another request's successful response. Denials wait behind all
+    // older reads, and writes wait for full read retirement (including stalls).
+    always_ff @(posedge clk) begin
+      if (issue) issued_id[issue_ptr] <= ar_id_buf;
+      if (!r_valid_q) begin
+        r_id_q <= fault ? ar_id_buf : issued_id[receive_ptr];
+        r_data_q <= (fault || mc_rid != issued_id[receive_ptr] || !mc_rlast) ? '0 : mc_rdata;
+        r_resp_q <= (fault || mc_rid != issued_id[receive_ptr] || !mc_rlast) ? 2'b10 : mc_rresp;
+        r_user_q <= fault ? 1'b0 : mc_ruser;
+        r_last_q <= fault ? ar_remaining == 0 : 1'b1;
+      end
+      if (!b_valid_q) begin
+        b_id_q <= b_error ? aw_id_buf : mc_bid;
+        b_user_q <= b_error ? 1'b0 : mc_buser;
+        b_resp_q <= b_error ? 2'b10 : mc_bresp;
+      end
+    end
+`ifndef SYNTHESIS
+    always @(posedge clk) if (rst_n) begin
+      assert(board_reads_pending <= READ_COUNT_W'(MC_READ_DEPTH));
+      assert(receive_credits <= board_reads_pending);
+      assert(!take || receive_credits != 0);
+      assert(!retire || board_reads_pending != 0);
+      assert(!mc_awvalid || board_reads_pending == 0);
+      assert(!memory_idle || (receive_credits == 0 && !r_valid_q));
+    end
+`endif
+  end
+
   //--------------------------------------------------------------------------
   // SAT request arbitration
   //--------------------------------------------------------------------------
@@ -807,7 +923,7 @@ module capcxl_sat_interceptor
         assert (!ip_arready || ar_state == SAT_IDLE || ar_retiring);
         assert (!ip_awready || ar_state == SAT_IDLE || ar_retiring);
         assert (!ip_arready || aw_state == SAT_IDLE || aw_retiring);
-        if (aw_available && ar_available)
+        if (aw_available && ar_available && (!READ_PIPELINE || board_reads_pending == 0))
           assert (!(ip_awvalid || ip_arvalid) ||
                   (ip_awvalid && ip_awready) || (ip_arvalid && ip_arready));
         if (!ip_arvalid || ip_arready)

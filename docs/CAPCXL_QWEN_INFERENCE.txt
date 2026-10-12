@@ -1,7 +1,16 @@
 Qwen3-0.6B inference with CapCXL weights
 ======================================
 
-Validated 2026-10-12: all three functional prompts and three paired timing
+Optimization validated 2026-10-12: --storage bf16-stream stores the original
+checkpoint values in BF16 on CapCXL and converts each Linear matrix to FP32
+immediately before computation. CapCXL decode improves from 0.389149 to
+0.726928 tokens/s (1.868x); TTFT falls from 3190.208 to 2245.796 ms.
+All three functional prompts and all paired timings retain identical token
+sequences; full first-token logits match the FP32 DRAM control exactly.
+See results/optimization-20261012/README.txt for evidence and limitations.
+The default remains --storage fp32 to reproduce the original baseline.
+
+Original FP32 baseline, validated 2026-10-12: all three functional prompts and three paired timing
 runs passed, with identical tokens, unchanged weights and no new hardware
 errors. Medians: CapCXL 0.389149 tokens/s versus DRAM 11.662728 tokens/s;
 first-token latency 3190.208 ms versus 953.427 ms. This FP32 configuration
@@ -11,7 +20,8 @@ results/qwen-20261012/README.txt; the accepted host run is
 
 This is CPU inference on 6787p, using the working Ubuntu 7.0.0-38 CapCXL
 stack and /dev/dax0.0. All unique model parameters are placed in device
-memory as FP32 tensors. KV cache, rotary buffers, activations and scratch
+memory as FP32 tensors by default, or BF16 with --storage bf16-stream.
+KV cache, rotary buffers, activations and scratch
 stay in host DRAM. The GPU is not used. Native SAT/context CEU remain on;
 this test does not add per-object capability instrumentation to PyTorch.
 The paired harness retains an FP32 DRAM reference for tier switching and
@@ -37,12 +47,15 @@ From a current CapCXL checkout on 6787p:
 
   /opt/miniconda3/bin/python sw/workloads/run_qwen_capcxl.py \
     --output /root/capcxl-qwen-NEW \
+    --storage bf16-stream \
     --native-acceptance \
       /root/capcxl-kernel7-20261012/evidence/full-acceptance/result.json \
     --threads 4 --repeats 3 --prompt-tokens 128 --new-tokens 32
 
 The output directory must be new. Alternatively the prepared host directory
 /root/capcxl-qwen-20261012/ contains the runner, guard and kernel-log helper.
+The optimized runner is also installed in /root/capcxl-opt-20261012/ on 6787p;
+its completed run is qwen-bf16-stream/. Use --storage fp32 for baseline tests.
 The default model path is the existing official Hugging Face cache snapshot:
 
   Qwen/Qwen3-0.6B
@@ -55,15 +68,33 @@ remote model code is disabled, and the pinned weight checksum must match.
 The checkpoint contains duplicate tied embedding/head tensors; the running
 model shares those weights and only stores each unique parameter once.
 
+BF16 streaming details
+----------------------
+The pinned checkpoint was already BF16; storing these exact values in DAX
+uses 1,192,099,840 unique weight bytes instead of 2,384,199,680. Every stored
+tensor must convert back to its FP32 reference exactly, or the run fails.
+This mode does not perform additional lossy quantization or BF16 GEMM.
+Each Linear converts its DAX matrix to temporary FP32 DRAM storage during
+every forward call; the conversion is INCLUDED in inference timing.
+Embedding gathers requested BF16 rows, then promotes the output to FP32.
+Other activations and computation stay FP32. No persistent DRAM weight cache
+is added. The paired harness still retains its full FP32 reference copy.
+
+The current CPU lacks native BF16 instructions. This mode reduces bytes
+read from the slow device while retaining the existing FP32 calculation.
+It does not increase the card's measured read bandwidth or bypass SAT/CEU.
+
 What is verified
 ----------------
-1. Every FP32 parameter is copied to a 2 MiB-aligned /dev/dax0.0 mapping
+1. Every parameter is copied to a 2 MiB-aligned /dev/dax0.0 mapping
    and compared exactly with its DRAM source. There is no DRAM fallback.
 2. torch.frombuffer shares DAX storage without copying. Placement records
    include every parameter's address, offset and shape plus the device VMA.
    Parameter addresses are rechecked after each memory-tier switch.
 3. A separate eager-dispatch trace checks that decoder matrix operations
-   receive operands inside the DAX mapping. The trace is disabled during
+   receive operands inside the DAX mapping in FP32 mode. In BF16 streaming
+   it checks DAX operands entering the matrix conversion and embedding
+   operations (197 conversions observed). The trace is disabled during
    performance measurements. MKLDNN and compilation are disabled; there is
    no persistent prepacked-weight copy or GPU offload in this runner.
 4. Arithmetic, factual and Chinese prompts run greedily with thinking off,
@@ -72,7 +103,8 @@ What is verified
 5. A fixed 128-token prompt generates exactly 32 tokens for each timed run.
    Each repetition pairs DRAM and DAX, reversing their order on alternating
    repetitions. A short warmup precedes each timed run. Model loading,
-   weight conversion/copying and placement verification are excluded.
+   initial weight conversion/copying and placement verification are excluded.
+   Per-forward BF16-to-FP32 staging is included in BF16-stream timings.
 6. All DAX weights must still equal their DRAM source after inference.
    The outer guard must also pass before the top-level result is accepted.
 

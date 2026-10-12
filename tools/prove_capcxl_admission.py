@@ -22,7 +22,8 @@ def main():
     build = args.build_dir.resolve()
     build.mkdir(parents=True, exist_ok=True)
     report = {"utc": datetime.now(timezone.utc).isoformat(),
-              "scope": "interceptor control; SAT checker outputs unconstrained, not a policy proof",
+              "scope": "depth-1 interceptor control; SAT checker outputs unconstrained, not a policy or read-window proof",
+              "read_depth": 1,
               "assumptions": ["rst_n is low at the initial sampled clock"],
               "source_sha256": {s: digest(ROOT / s) for s in ("rtl/capcxl_pkg.sv", SAT, INTERCEPTOR)},
               "tools": {}, "experiments": []}
@@ -47,6 +48,10 @@ def main():
         formal_source = directory / 'formal_interceptor.sv'
         normalized = original.replace(simulation_assert,
             'initial assert(MC_SINGLE_BEAT && AXI_STRB_WIDTH == 64);')
+        depth_action = '\n    else $fatal(1,"Read window requires a power-of-two board depth in 1..32");'
+        if normalized.count(depth_action) != 1:
+            raise RuntimeError('Read-depth assertion changed; review formal conversion')
+        normalized = normalized.replace(depth_action, ';')
         # Strengthen induction with response ownership invariants. These are
         # asserted (proved from reset), never assumed: arbitrary unreachable
         # initial credits could otherwise survive an unbounded receiver stall.

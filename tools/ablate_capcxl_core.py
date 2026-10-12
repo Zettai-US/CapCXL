@@ -69,7 +69,7 @@ VARIANTS = {
     "no_denied_write_drain": ([(INTERCEPTOR, "aw_state <= SAT_FAULT_DRAIN;",
         "aw_state <= SAT_FAULT_RSP;", 1)], "denied_write"),
     "early_read_release": ([(INTERCEPTOR,
-        "if (mc_arready)\n            ar_state <= SAT_TRANSFER;",
+        "if (mc_arready)\n            ar_state <= READ_PIPELINE ? SAT_IDLE : SAT_TRANSFER;",
         "if (mc_arready)\n            ar_state <= SAT_IDLE;", 1),
         (INTERCEPTOR, "(ar_state == SAT_TRANSFER && mc_rvalid)", "mc_rvalid", 1),
         (INTERCEPTOR, "(ar_state == SAT_TRANSFER) && ip_rready", "ip_rready", 1)],

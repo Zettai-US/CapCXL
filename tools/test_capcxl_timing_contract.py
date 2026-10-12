@@ -64,8 +64,10 @@ class CapcxlTimingContractTest(unittest.TestCase):
             self.assertRegex(
                 TOP.read_text(),
                 r"capcxl_sat_interceptor\s*#\(\.MC_SINGLE_BEAT\(1'b1\),\s*"
-                rf"\.MEMORY_POLICY\(1'b1\)\)\s*u_p{channel}_interceptor",
+                r"\.MEMORY_POLICY\(1'b1\),\s*"
+                rf"\.MC_READ_DEPTH\(`CAPCXL_MC_READ_DEPTH\)\)\s*u_p{channel}_interceptor",
             )
+        self.assertIn("`define CAPCXL_MC_READ_DEPTH 1", TOP.read_text())
 
     def test_sat_payload_is_not_reset_but_valid_bits_fail_closed(self):
         rtl = ACCESS_CONTROL.read_text()

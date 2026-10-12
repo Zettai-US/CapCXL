@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Qwen3-0.6B CPU inference with all unique FP32 weights in native CapCXL DAX.
+"""Qwen3-0.6B CPU FP32 inference with all unique weights in native CapCXL DAX.
 
 Runs through run_guarded.py; overwrites the idle DAX arena. KV cache and scratch
 stay in DRAM. Does not program CEU, change drivers, use CUDA, or reboot.
@@ -65,6 +65,7 @@ def worker(a):
                     transformers=transformers.__version__, python=sys.version,
                     kernel=os.uname().release, threads=a.threads,
                     cpus=sorted(os.sched_getaffinity(0)), dtype='float32',
+                    dax_storage=a.storage,
                     attention='eager', mkldnn=False, cuda_visible_devices='',
                     weight_tiers=['dram','dax'], kv_cache_tier='dram',
                     scratch_tier='dram', app_capability_instrumentation=False,
@@ -83,6 +84,22 @@ def worker(a):
             'Wrong model architecture')
     require(model.lm_head.weight is model.model.embed_tokens.weight,
             'Expected tied embedding/head weights')
+    storage_dtype = torch.bfloat16 if a.storage == 'bf16-stream' else torch.float32
+    storage_bytes = 2 if a.storage == 'bf16-stream' else 4
+    if a.storage == 'bf16-stream':
+        # The official checkpoint is BF16. Retain those exact values in DAX,
+        # materializing only one Linear weight at a time for FP32 CPU GEMM.
+        # No permanent DRAM weight cache, quantization, or GPU offload.
+        import types
+        def streamed_linear(module, inputs):
+            return torch.nn.functional.linear(inputs, module.weight.float(),
+                None if module.bias is None else module.bias.float())
+        for module in model.modules():
+            if isinstance(module,torch.nn.Linear):
+                module.forward = types.MethodType(streamed_linear,module)
+            elif isinstance(module,torch.nn.Embedding):
+                # Gather only requested rows in BF16 before promoting activations.
+                module.register_forward_hook(lambda _m,_args,output:output.float())
     params = dict(model.named_parameters())
     dram = {n:p.detach() for n,p in params.items()}
     layout, offset = {}, 0
@@ -90,8 +107,8 @@ def worker(a):
         require(p.device.type == 'cpu' and p.dtype == torch.float32 and p.is_contiguous(),
                 'Expected contiguous CPU FP32 parameters')
         offset = (offset+63)//64*64
-        layout[name] = dict(offset=offset, bytes=p.numel()*4, shape=list(p.shape))
-        offset += p.numel()*4
+        layout[name] = dict(offset=offset, bytes=p.numel()*storage_bytes, shape=list(p.shape))
+        offset += p.numel()*storage_bytes
     device = Path('/sys/bus/dax/devices/dax0.0')
     alignment = int((device/'align').read_text(), 0)
     length = (offset+alignment-1)//alignment*alignment
@@ -104,10 +121,10 @@ def worker(a):
     dax = {}
     for name, p in params.items():
         item = layout[name]
-        target = torch.frombuffer(arena, dtype=torch.float32, count=p.numel(),
+        target = torch.frombuffer(arena, dtype=storage_dtype, count=p.numel(),
                                   offset=item['offset']).reshape(p.shape)
         target.copy_(p)
-        require(torch.equal(target,p), 'DAX weight copy mismatch: '+name)
+        require(torch.equal(target.float(),p), 'DAX weight copy is not lossless: '+name)
         dax[name] = target
         item.update(dram_address=dram[name].data_ptr(), dax_address=target.data_ptr())
     maps = [line for line in Path('/proc/self/maps').read_text().splitlines()
@@ -127,14 +144,14 @@ def worker(a):
             p.data = storage[name]
         for name, p in model.named_parameters():
             require(p.data_ptr() == storage[name].data_ptr(), 'Weight backing changed')
-            in_dax = base <= p.data_ptr() and p.data_ptr()+p.numel()*4 <= base+length
+            in_dax = base <= p.data_ptr() and p.data_ptr()+p.numel()*p.element_size() <= base+length
             require(in_dax == (backend == 'dax'), 'Wrong weight tier')
         require(model.lm_head.weight.data_ptr() == model.model.embed_tokens.weight.data_ptr(),
                 'Tied weight placement changed')
 
     def generate(ids, count, stop_eos):
         # Explicit forward loop separates prefill/first-token and subsequent decode.
-        # No torch.compile, quantizer, offloader, or prepacked weight copy is used.
+        # No torch.compile, quantizer, GPU offloader, or persistent packed copy.
         tokens, latencies, cache = [], [], None
         x = torch.tensor([ids], dtype=torch.long)
         first_logits = None
@@ -177,8 +194,14 @@ def worker(a):
     select('dax')
     with WeightTrace() as trace:
         generate([tokenizer.bos_token_id or 151643,9707],1,False)
-    require(trace.calls.get('aten.mm.default',0) >= 28*7,
-            'Did not observe DAX-backed weights entering every decoder layer GEMM')
+    if a.storage == 'bf16-stream':
+        require(trace.calls.get('aten._to_copy.default',0) >= 28*7,
+                'Did not observe each linear weight streaming from DAX to FP32')
+        require(trace.calls.get('aten.embedding.default',0) == 1,
+                'Embedding did not read DAX storage')
+    else:
+        require(trace.calls.get('aten.mm.default',0) >= 28*7,
+                'Did not observe DAX-backed weights entering every decoder layer GEMM')
     save(out/'operator-placement.json', dict(dax_operand_calls=trace.calls,
          enabled_for_benchmarks=False))
     print('DAX_MATRIX_OPERANDS_VERIFIED',trace.calls,flush=True)
@@ -227,7 +250,7 @@ def worker(a):
                 'Benchmark generation differs between memory tiers')
     select('dram')
     for name,tensor in dax.items():
-        require(torch.equal(tensor,dram[name]), 'Weights changed during inference')
+        require(torch.equal(tensor.float(),dram[name]), 'Weights changed during inference')
     medians = {b:{k:statistics.median(s[k] for s in samples if s['backend']==b)
                for k in ('ttft_ms','decode_tokens_s','total_seconds')} for b in ('dram','dax')}
     result = dict(passed=True,correctness_cases=len(correctness),
@@ -247,6 +270,8 @@ def main():
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--native-acceptance',type=Path,default=ACCEPTANCE)
     p.add_argument('--threads',type=int,choices=(1,2,4,8),default=4)
+    p.add_argument('--storage',choices=('fp32','bf16-stream'),default='fp32',
+                   help='DAX weight format; bf16-stream promotes one linear matrix at a time losslessly')
     p.add_argument('--repeats',type=int,default=3)
     p.add_argument('--prompt-tokens',type=int,default=128)
     p.add_argument('--new-tokens',type=int,default=32)
@@ -265,6 +290,7 @@ def main():
              sys.executable,str(Path(__file__).resolve()),'--worker',
              '--model',str(a.model.resolve()),'--output',str(a.output/'inference'),
              '--threads',str(a.threads),'--repeats',str(a.repeats),
+             '--storage',a.storage,
              '--prompt-tokens',str(a.prompt_tokens),'--new-tokens',str(a.new_tokens)]
     save(a.output/'command.json',command)
     r=subprocess.run(command)

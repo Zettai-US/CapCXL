@@ -1,0 +1,143 @@
+CapCXL performance changes — 2026-10-12
+======================================
+
+Usable now on 6787p
+------------------
+Qwen3-0.6B can use lossless BF16 weight storage in CapCXL with FP32 CPU
+computation. The measured decode rate improves 1.868x, from 0.389149 to
+0.726928 tokens/s. First-token latency falls 29.60%, from 3190.208 to
+2245.796 ms. The whole 32-token loop falls from 82.851 to 44.944 seconds.
+All three functional cases, paired timing outputs and full first-token
+logits match the FP32 DRAM reference; the tokens also match the original
+FP32 CapCXL run. No reboot, driver reload or FPGA programming was performed.
+
+Use --storage bf16-stream with sw/workloads/run_qwen_capcxl.py. The ready
+copy on 6787p is /root/capcxl-opt-20261012/run_qwen_capcxl.py. For example:
+
+  cd /root/capcxl-opt-20261012
+  /opt/miniconda3/bin/python run_qwen_capcxl.py \
+    --output /root/capcxl-qwen-NEW --storage bf16-stream \
+    --native-acceptance \
+      /root/capcxl-kernel7-20261012/evidence/full-acceptance/result.json \
+    --threads 4 --repeats 3 --prompt-tokens 128 --new-tokens 32
+
+The output directory must be new. The guard requires an accepted idle DAX
+arena and holds the device/policy locks. This test overwrites model-sized
+DAX contents. Full methodology is in CAPCXL_QWEN_INFERENCE.txt.
+
+Why it helps, and what remains slow
+----------------------------------
+The pinned checkpoint values are BF16. The old runner expanded every
+parameter to FP32 in device memory, reading twice as many weight bytes.
+The new option stores all 596,049,920 unique values as BF16 (1,192,099,840
+bytes) and promotes one Linear matrix at a time to FP32 DRAM scratch.
+Every conversion is timed; no permanent weight cache is introduced.
+Initial and final round-trip checks require exact recovery of the FP32
+reference. This is not extra lossy quantization or native BF16 arithmetic.
+The paired validation harness still retains its complete DRAM reference,
+so this result does not establish a reduction in total host memory usage.
+
+The existing card also has a hardware concurrency bottleneck. Each native
+slice holds its single shared request slot through authorization, backend
+DDR service and upstream response retirement. Consequently the next read
+cannot overlap the previous DDR round trip. mc_top already has deeper
+request/response FIFOs, but the interceptor cannot fill them in this mode.
+
+A 512 MiB cold AVX2 read/checksum test supports a device-side bottleneck:
+
+  Threads       DRAM GB/s       CapCXL GB/s
+        1          6.032             1.045
+        2         10.451             0.992
+        4         20.836             0.935
+        8         26.941             0.916
+
+These are medians of three passes, decimal GB/s, CPUs starting at CPU 2.
+Each pass flushes all cache lines before timing and checks every loaded
+word. Allocation, initialization and cache flushing are excluded; barrier
+release and joins are included. Increasing CPU threads does not solve the
+current CapCXL read limit. This is not a link-bandwidth measurement, and it
+does not prove that serialization is the only hardware bottleneck.
+
+To reproduce on an accepted, idle card from a repository checkout:
+
+  gcc -O3 -mavx2 -pthread -Wall -Wextra -Werror \
+    sw/workloads/capcxl_read_scaling.c -o /tmp/capcxl-read-scaling
+  python3 sw/workloads/run_guarded.py --out /root/capcxl-read-NEW \
+    --backend dax --threads 8 --native-acceptance \
+      /root/capcxl-kernel7-20261012/evidence/full-acceptance/result.json \
+    /tmp/capcxl-read-scaling
+
+RTL candidate: overlap authorized reads with DDR service
+-------------------------------------------------------
+capcxl_sat_interceptor now has MC_READ_DEPTH, default 1. Powers of two up
+to 32 are supported in MC_SINGLE_BEAT mode. The board's optional
+CAPCXL_MC_READ_DEPTH macro connects the same depth to both native slices;
+it also defaults to 1. Existing default behavior is preserved.
+
+For depth > 1, the authorization slot is released when mc_top accepts an
+approved read. A bounded ID ring tracks backend response ownership, and
+credits remain occupied until the upstream response is actually consumed.
+The response register preserves backpressure stability and keeps IP RREADY
+out of the combinational backend READY path. Backend ID/last mismatches
+return zero data and SLVERR for the admitted owner.
+
+SAT, native context CEU and HDM bounds still authorize every request.
+Denied requests never enter DDR; their responses wait behind older allowed
+reads. Unsupported bursts return the required number of error beats.
+Writes stop further reads after at most one competing admission, drain
+older read responses, and retain the existing single-write behavior.
+Policy updates require the full read window and active transaction to
+become idle. Reset cancels all credits and response validity.
+
+Functional verification passed at depths 1, 2, 16 and 32 using actual mc_top
+RTL with functional FIFO and Avalon memory models. Coverage includes:
+ordered IDs across wraparound, data checks, concurrent traffic on both
+slices, response stalls, denied bursts behind allowed reads, injected bad
+backend ID/last, mixed writes, pause/drain and rejected busy policy updates,
+full-window backpressure and reset on each slice. The depth-32 run also
+checks sparse high-address/partial-write behavior over a logical 4 GiB.
+The 33-case default frontend suite and nine timing/wiring contract checks
+pass. The existing depth-1 admission proof and three mutation controls pass;
+that proof does not cover the new multi-read window or prove SAT policy.
+
+  python3 tools/check_capcxl_mc_backend.py --native-memory \
+    --extended-policy --read-depth 16 --read-window-test \
+    --build-dir build/read-window-NEW
+
+In the delayed-DDR model, 512 sequential reads take 44951/44940 IP cycles
+on the two slices at depth 1, versus 3671/3669 at depth 16. This model uses
+a 4 ns IP clock, 6 ns DDR-side clock and 40 extra DDR-side latency cycles.
+Depth 32 gives no further steady-stream benefit for this particular model.
+These are simulation cycle counts, not a prediction of on-card speedup.
+
+Deployment status
+-----------------
+The read window is opt-in and has NOT been fitted, timed, checked for CDC
+at full-board level, assembled into a new SOF, or tested on hardware.
+No existing bitstream is relabeled as containing it. Enabling it in an
+isolated candidate project requires:
+
+  set_global_assignment -name VERILOG_MACRO "CAPCXL_MC_READ_DEPTH=16"
+
+A new full-board fit, STA/CDC audit and normal memory/CEU hardware acceptance
+are still required before deployment. Existing vendor timing-model/signoff
+limitations also remain. Respect the current instruction not to reboot
+6787p or switch its FPGA image. The software optimization is usable on the
+existing accepted image; it does not depend on the RTL candidate.
+
+Evidence and scope
+------------------
+results/optimization-20261012/ contains raw optimized inference and read
+scaling results, simulation reports, default formal regression and an
+independent recalculation. results/qwen-20261012/ retains the earlier FP32
+baseline. Software comparisons use batch one, 128 input/32 output tokens,
+four CPU threads and three paired DRAM/DAX runs per configuration. FP32
+and BF16 configurations ran consecutively, not interleaved; DRAM control
+throughput changed by about 1%. Frequency was not fixed and the host is
+shared. These are engineering smoke tests, not publication confidence
+intervals. CapCXL remains 15.89x slower than the new DRAM control in decode.
+
+SAT/context CEU remain enabled, with pointer_tags=false. These results do
+not measure isolated CEU overhead or per-object capability speedup. All
+195 AER files and boot identity stayed unchanged; final CEU state is ready,
+4 GiB is device_dax, and the device has no active benchmark mapping.

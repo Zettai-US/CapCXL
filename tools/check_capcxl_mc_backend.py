@@ -9,7 +9,7 @@ from bench_capcxl_core import ROOT, execute
 from check_capcxl_core_correctness import compile_top
 
 
-def generate_models(build, sat=False, csr=False, native=False):
+def generate_models(build, sat=False, csr=False, native=False, read_depth=1, read_window_test=False):
     text = '''`timescale 1ns/1ps
 // Functional show-ahead FIFO model. No metastability or vendor timing claim.
 module backend_fifo_model #(parameter W=16, D=256, A=$clog2(D)) (
@@ -120,7 +120,13 @@ capcxl_cafu_avmm_router csr_router (
                              else c.split('(')[0]+'()' for c in conns]
                 conns += ['.memory_pause', '.memory_hdm_enable', '.memory_base', '.memory_size', '.memory_cap',
                           f'.memory_idle(memory_idle[{channel}])']
-                instance += f'capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1), .MEMORY_POLICY(1)) sat{channel} (' + ',\n'.join(conns) + ');\n'
+                if read_window_test:
+                    conns = [c.replace(f'.mc_rid(dut_hdm2ip_aximm_rid[{channel}])',
+                               f'.mc_rid(dut_hdm2ip_aximm_rid[{channel}] ^ (corrupt_read_id ? 8\'h80 : 8\'h00))')
+                              .replace(f'.mc_rlast(dut_hdm2ip_aximm_rlast[{channel}])',
+                               f'.mc_rlast(dut_hdm2ip_aximm_rlast[{channel}] && !corrupt_read_last)')
+                             for c in conns]
+                instance += f'capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1), .MEMORY_POLICY(1), .MC_READ_DEPTH({read_depth})) sat{channel} (' + ',\n'.join(conns) + ');\n'
         else:
             instance += 'capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1)) sat (' + ',\n'.join(connections) + ');\n'
     (build / 'mc_backend_dut.svh').write_text(instance)
@@ -137,12 +143,16 @@ def main():
     parser.add_argument('--ceu-ablation', action='store_true', help='Exercise lab-only CEU switch while retaining SAT and HDM')
     parser.add_argument('--extended-policy', action='store_true', help='Both-stripe permission and full-line boundary matrix (requires native memory)')
     parser.add_argument('--sparse-capacity', action='store_true', help='Sparse address-bit and partial-write sweep across 4 GiB (requires native memory)')
+    parser.add_argument('--read-depth',type=int,choices=(1,2,4,8,16,32),default=1)
+    parser.add_argument('--read-window-test',action='store_true',help='Queued Avalon read/denial/pause/reset stress and throughput (requires native memory)')
     parser.add_argument('--rmw-source', type=Path, help='Alternate RMW RTL for regression negative controls')
     parser.add_argument('--response-source', type=Path, help='Alternate response RTL for regression negative controls')
     parser.add_argument('--request-source', type=Path, help='Alternate request RTL for timing candidates')
     args = parser.parse_args()
     if args.native_memory:
         args.csr = args.sat = True
+    if (args.read_depth != 1 or args.read_window_test) and not args.native_memory:
+        parser.error('Read-window options require --native-memory')
     if args.ceu_ablation and not args.native_memory:
         parser.error('--ceu-ablation requires --native-memory')
     if args.extended_policy and not args.native_memory:
@@ -158,7 +168,7 @@ def main():
     if len(modes) != 1:
         raise ValueError('Cannot identify board backend selection')
     mode = '0' if args.negative_axi_mode else modes[0]
-    generate_models(build, args.sat, args.csr, args.native_memory)
+    generate_models(build, args.sat, args.csr, args.native_memory,args.read_depth,args.read_window_test)
     modules = ['ddr_mc_top_common_pkg', 'hdm_axi_if_pkg', 'mc_ecc_pkg', 'mc_top',
                'mc_single_chan_ip2hdm_axi_req_chans', 'mc_single_chan_hdm2ip_axi_resp_chans',
                'mc_single_chan_cdc_reqfifo_ver2', 'mc_single_chan_ram_init_ver2',
@@ -186,11 +196,14 @@ def main():
                          (['+define+CAPCXL_BACKEND_SAT=1'] if args.sat else []) +
                          (['+define+CAPCXL_BACKEND_CSR=1'] if args.csr else []) +
                          (['+define+CAPCXL_BACKEND_NATIVE=1'] if args.native_memory else []) +
+                         (['+define+CAPCXL_BACKEND_READ_WINDOW='+str(args.read_depth)] if args.read_window_test else []) +
                          (['+define+CAPCXL_CEU_ABLATION=1'] if args.ceu_ablation else []) +
                          (['+define+CAPCXL_BACKEND_EXTENDED_POLICY=1'] if args.extended_policy else []) +
                          (['+define+CAPCXL_BACKEND_SPARSE_CAPACITY=1'] if args.sparse_capacity else []))
     code, output, _ = execute([binary], build, build / 'run.log', 60)
     passed = (code == 0 and 'MC_BACKEND_PASS:' in output and 'Fatal:' not in output)
+    if args.read_window_test:
+        passed &= 'MC_READ_WINDOW_PASS:' in output
     if args.ceu_ablation:
         passed = passed and 'MC_BACKEND_CEU_ABLATION_PASS:' in output
     elif args.native_memory:
@@ -205,9 +218,10 @@ def main():
               'extended_policy': args.extended_policy,
               'ceu_ablation': args.ceu_ablation,
               'sparse_capacity': args.sparse_capacity,
+              'read_depth':args.read_depth,'read_window_test':args.read_window_test,
               'scope': 'Actual mc_top control/data RTL; functional FIFO/Avalon RAM models; shortened RAM init; no DDR PHY, CDC metastability, or ECC proof',
               'source_sha256': {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
-              'evidence': [line for line in output.splitlines() if 'MC_BACKEND_' in line]}
+              'evidence': [line for line in output.splitlines() if 'MC_BACKEND_' in line or 'MC_READ_WINDOW_' in line]}
     (build / 'backend.json').write_text(json.dumps(report, indent=2) + '\n')
     print(output)
     return int(not passed)

@@ -28,6 +28,9 @@ module tb_capcxl_mc_backend;
   logic [63:0] memory_base, memory_size;
   logic [255:0] memory_cap;
   logic [1:0] force_backend_stall = 0;
+`ifdef CAPCXL_BACKEND_READ_WINDOW
+  bit corrupt_read_id=0, corrupt_read_last=0;
+`endif
   `include "mc_backend_dut.svh"
   always #2 ipclk = ~ipclk;
   always #3 emifclk = ~emifclk;
@@ -40,7 +43,15 @@ module tb_capcxl_mc_backend;
 `endif
   logic [511:0] pending_data [2];
   integer countdown [2];
+`ifdef CAPCXL_BACKEND_READ_WINDOW
+  logic [511:0] queued_data [2][256];
+  integer queued_due [2][256];
+  integer read_head[2], read_tail[2];
+  integer read_latency=0, ipcycles=0, window_peak=0;
+  always @(posedge ipclk) ipcycles++;
+`endif
   integer mem_cycles = 0, backend_reads = 0, backend_writes = 0;
+  integer backend_reads_by_channel[2]='{0,0};
   integer transactions = 0, partial_writes = 0, backend_stalls = 0;
   integer merged_write_stalls = 0;
   integer denied_transactions = 0;
@@ -66,8 +77,20 @@ module tb_capcxl_mc_backend;
   always @(posedge emifclk[0]) begin
     for (int c = 0; c < 2; c++) begin
       emif2hdm_avmm_readdatavalid_emifclk[c] <= 0;
-      if (!emifresetn[c]) countdown[c] = 0;
+      if (!emifresetn[c]) begin
+        countdown[c] = 0;
+`ifdef CAPCXL_BACKEND_READ_WINDOW
+        read_head[c]=0; read_tail[c]=0;
+`endif
+      end
       else begin
+`ifdef CAPCXL_BACKEND_READ_WINDOW
+        if (read_head[c] < read_tail[c] && mem_cycles >= queued_due[c][read_head[c]%256]) begin
+          emif2hdm_avmm_readdata_emifclk[c] <= queued_data[c][read_head[c]%256];
+          emif2hdm_avmm_readdatavalid_emifclk[c] <= 1;
+          read_head[c]++;
+        end
+`else
         if (countdown[c] > 0) begin
           countdown[c] = countdown[c] - 1;
           if (countdown[c] == 0) begin
@@ -75,6 +98,7 @@ module tb_capcxl_mc_backend;
             emif2hdm_avmm_readdatavalid_emifclk[c] <= 1;
           end
         end
+`endif
         if ((hdm2emif_avmm_read_emifclk[c] || hdm2emif_avmm_write_emifclk[c]) &&
             !emif2hdm_avmm_ready_emifclk[c]) backend_stalls++;
         if (emif2hdm_avmm_ready_emifclk[c]) begin
@@ -102,6 +126,14 @@ module tb_capcxl_mc_backend;
             backend_writes++;
           end
           if (hdm2emif_avmm_read_emifclk[c]) begin
+`ifdef CAPCXL_BACKEND_READ_WINDOW
+            assert(read_tail[c]-read_head[c]<256) else $fatal(1,"Avalon model read queue overflow");
+            queued_data[c][read_tail[c]%256] = memory[c][int'(hdm2emif_avmm_address_emifclk[c])];
+            queued_due[c][read_tail[c]%256] = mem_cycles + read_latency + 2 + mem_cycles%9;
+            if (read_tail[c]>read_head[c] && queued_due[c][read_tail[c]%256] <= queued_due[c][(read_tail[c]-1)%256])
+              queued_due[c][read_tail[c]%256] = queued_due[c][(read_tail[c]-1)%256]+1;
+            read_tail[c]++;
+`else
             assert (countdown[c] == 0) else $fatal(1, "Unexpected concurrent backend read");
             `ifdef CAPCXL_BACKEND_SPARSE_CAPACITY
             pending_data[c] = memory[c][int'(hdm2emif_avmm_address_emifclk[c])];
@@ -109,7 +141,9 @@ module tb_capcxl_mc_backend;
             pending_data[c] = memory[c][hdm2emif_avmm_address_emifclk[c][5:0]];
             `endif
             countdown[c] = 2 + mem_cycles % 9;
+`endif
             backend_reads++;
+            backend_reads_by_channel[c]++;
           end
         end
       end
@@ -122,6 +156,166 @@ module tb_capcxl_mc_backend;
     @(negedge ipclk); native_cfg_write=0;
     repeat(3) @(negedge ipclk);
   endtask
+
+`ifdef CAPCXL_BACKEND_READ_WINDOW
+  // Three older allowed reads followed by an unsupported four-beat request.
+  // Denial must return four zero/SLVERR beats, behind the approved responses,
+  // without using a DDR credit or accidentally retiring an older owner.
+  task automatic read_window_bad_burst(input int c);
+    int sent=0, received=0, old_backend=backend_reads_by_channel[c];
+    for(int n=0;n<5000;n++) begin
+      @(negedge ipclk);
+      ip2hdm_aximm_arvalid[c]=sent<4;
+      ip2hdm_aximm_araddr[c]=TEST_HPA+(1<<MCTOP_CXLIP_CHAN_ADDR_LSB)+(c<<6);
+      ip2hdm_aximm_arid[c]=8'(sent);
+      ip2hdm_aximm_arlen[c]=sent==3 ? 3 : 0;
+      ip2hdm_aximm_arsize[c]=6; ip2hdm_aximm_arburst[c]=1;
+      ip2hdm_aximm_rready[c]=n>100 && n%7>2;
+      @(posedge ipclk);
+      if(ip2hdm_aximm_arvalid[c] && hdm2ip_aximm_arready[c]) sent++;
+      if(hdm2ip_aximm_rvalid[c] && ip2hdm_aximm_rready[c]) begin
+        assert(hdm2ip_aximm_rid[c]==8'(received<3 ? received : 3) &&
+               hdm2ip_aximm_rlast[c]==(received<3 || received==6) &&
+               hdm2ip_aximm_rresp[c]==(received<3 ? 0 : 2) &&
+               hdm2ip_aximm_rdata[c]==(received<3 ? expected[c][1] : 512'b0))
+          else $fatal(1,"Queued denied burst lost order, data, length or owner");
+        received++;
+      end
+      if(received==7) begin
+        assert(sent==4 && backend_reads_by_channel[c]-old_backend==3) else $fatal(1,"Denied burst reached DDR");
+        transactions+=3; denied_transactions++;
+        @(negedge ipclk);
+        ip2hdm_aximm_arvalid[c]=0; ip2hdm_aximm_arlen[c]=0; ip2hdm_aximm_rready[c]=0;
+        $display("MC_READ_WINDOW_BURST_PASS: channel=%0d allowed=3 denied_beats=4",c);
+        return;
+      end
+    end
+    $fatal(1,"Queued denied burst timeout");
+  endtask
+
+  // Corrupt a backend response after an authorized request. It must become
+  // zero/SLVERR for the original owner, not data delivered to a different ID.
+  task automatic read_window_bad_owner(input int c, input bit bad_last);
+    bit sent=0;
+    @(negedge ipclk);
+    corrupt_read_id=!bad_last; corrupt_read_last=bad_last;
+    ip2hdm_aximm_arvalid[c]=1; ip2hdm_aximm_rready[c]=0;
+    ip2hdm_aximm_araddr[c]=TEST_HPA+(1<<MCTOP_CXLIP_CHAN_ADDR_LSB)+(c<<6);
+    ip2hdm_aximm_arid[c]=8'h6e; ip2hdm_aximm_arlen[c]=0;
+    ip2hdm_aximm_arsize[c]=6; ip2hdm_aximm_arburst[c]=1;
+    for(int n=0;n<1000;n++) begin
+      @(posedge ipclk);
+      if(ip2hdm_aximm_arvalid[c] && hdm2ip_aximm_arready[c]) sent=1;
+      if(hdm2ip_aximm_rvalid[c] && ip2hdm_aximm_rready[c]) begin
+        assert(sent && hdm2ip_aximm_rid[c]==8'h6e && hdm2ip_aximm_rlast[c] &&
+               hdm2ip_aximm_rresp[c]==2 && hdm2ip_aximm_rdata[c]=='0)
+          else $fatal(1,"Corrupt backend response escaped owner check");
+        @(negedge ipclk);
+        ip2hdm_aximm_arvalid[c]=0; ip2hdm_aximm_rready[c]=0;
+        corrupt_read_id=0; corrupt_read_last=0;
+        transactions++;
+        read_line(c,1,8'h6f);
+        $display("MC_READ_WINDOW_OWNER_PASS: channel=%0d corrupt_last=%0d post_error_roundtrip=1",c,bad_last);
+        return;
+      end
+      @(negedge ipclk);
+      if(sent) ip2hdm_aximm_arvalid[c]=0;
+      ip2hdm_aximm_rready[c]=n>150;
+    end
+    $fatal(1,"Corrupt response timeout");
+  endtask
+
+  task automatic read_stream(input int c, count, input bit stress);
+    int sent=0, received=0, peak=0, start_cycle, address, denied=0;
+    int old_backend=backend_reads_by_channel[c];
+    bit resumed=0;
+    logic [255:0] saved_cap=memory_cap;
+    start_cycle=ipcycles;
+    for(int n=0;n<300000;n++) begin
+      @(negedge ipclk);
+      ip2hdm_aximm_arvalid[c]=sent<count;
+      address=(stress && sent%13==5) ? 64 : sent%63+1;
+      ip2hdm_aximm_araddr[c]=TEST_HPA+((address<<MCTOP_CXLIP_CHAN_ADDR_LSB)|(c<<6));
+      ip2hdm_aximm_arid[c]=8'(sent);
+      ip2hdm_aximm_arlen[c]=0; ip2hdm_aximm_arsize[c]=6; ip2hdm_aximm_arburst[c]=1;
+      ip2hdm_aximm_rready[c]=!stress || (n>=400 && n%17>=5);
+      if(stress) begin
+        native_cfg_write=0;
+        if(n==100) begin
+          native_cfg_address=22'h1c3000; native_cfg_writedata=1; native_cfg_write=1;
+        end
+        if(n==180) begin
+          assert(!memory_idle[c]) else $fatal(1,"Premature idle under held read responses");
+          native_cfg_address=22'h1c3020; native_cfg_writedata=64'hbad; native_cfg_write=1;
+        end
+        if(n==190) assert(memory_cap===saved_cap) else $fatal(1,"Busy read policy changed");
+        if(n>400 && memory_pause && (&memory_idle) && !resumed) begin
+          native_cfg_address=22'h1c3000; native_cfg_writedata=0; native_cfg_write=1; resumed=1;
+        end
+      end
+      @(posedge ipclk);
+      if(ip2hdm_aximm_arvalid[c] && hdm2ip_aximm_arready[c]) sent++;
+      if(hdm2ip_aximm_rvalid[c] && ip2hdm_aximm_rready[c]) begin
+        bit error_expected=stress && received%13==5;
+        assert(received<sent && hdm2ip_aximm_rid[c]==8'(received) && hdm2ip_aximm_rlast[c])
+          else $fatal(1,"Read window lost/duplicated owner at %0d",received);
+        assert(hdm2ip_aximm_rresp[c]==(error_expected ? 2'b10 : 2'b00) &&
+          hdm2ip_aximm_rdata[c]==(error_expected ? 512'b0 : expected[c][received%63+1]))
+          else $fatal(1,"Read window data/denial mismatch at %0d",received);
+        if(error_expected) denied++;
+        received++;
+      end
+      if(sent-received>peak) peak=sent-received;
+      if(received==count) begin
+        assert(!stress || resumed) else $fatal(1,"Pause/drain/resume was not covered");
+        assert(backend_reads_by_channel[c]-old_backend==count-denied) else $fatal(1,"Denied read reached DDR or duplicate request");
+        transactions+=count-denied; denied_transactions+=denied;
+        if(peak>window_peak) window_peak=peak;
+        $display("MC_READ_WINDOW_RESULT: depth=%0d channel=%0d count=%0d stress=%0d cycles=%0d peak=%0d denied=%0d",
+          `CAPCXL_BACKEND_READ_WINDOW,c,count,stress,ipcycles-start_cycle,peak,denied);
+        @(negedge ipclk); ip2hdm_aximm_arvalid[c]=0; ip2hdm_aximm_rready[c]=0; native_cfg_write=0;
+        return;
+      end
+    end
+    $fatal(1,"Read window timeout");
+  endtask
+
+  task automatic read_window_reset(input int c);
+    int sent=0;
+    for(int n=0;n<10000;n++) begin
+      @(negedge ipclk);
+      ip2hdm_aximm_arvalid[c]=1; ip2hdm_aximm_rready[c]=0;
+      ip2hdm_aximm_araddr[c]=TEST_HPA+((sent%63+1)<<MCTOP_CXLIP_CHAN_ADDR_LSB)+(c<<6);
+      ip2hdm_aximm_arid[c]=8'(sent); ip2hdm_aximm_arlen[c]=0;
+      ip2hdm_aximm_arsize[c]=6; ip2hdm_aximm_arburst[c]=1;
+      @(posedge ipclk);
+      if(hdm2ip_aximm_arready[c]) sent++;
+      if(sent==`CAPCXL_BACKEND_READ_WINDOW) begin
+        // Keep one extra request asserted with the receiver stopped. Every
+        // admitted request must occupy a credit until its response retires.
+        // This forces saturation even when the steady stream needs fewer
+        // credits to hide the modeled DDR latency.
+        @(negedge ipclk);
+        ip2hdm_aximm_arid[c]=8'(sent);
+        repeat(200) begin
+          @(posedge ipclk);
+          assert(!hdm2ip_aximm_arready[c] && !memory_idle[c])
+            else $fatal(1,"Full read window accepted another request or became idle");
+        end
+        window_peak=sent;
+        $display("MC_READ_WINDOW_FULL: depth=%0d channel=%0d held_cycles=200 reset_with_pending=1",sent,c);
+        reset_controller();
+        repeat(200) begin
+          @(negedge ipclk);
+          assert(!hdm2ip_aximm_rvalid[c] && memory_idle[c]) else $fatal(1,"Stale read survived reset");
+        end
+        read_line(c,1,8'ha7);
+        return;
+      end
+    end
+    $fatal(1,"Failed to fill read window before reset");
+  endtask
+`endif
 
   task automatic pause_memory;
     configure_memory(22'h1c3000,1);
@@ -631,6 +825,32 @@ module tb_capcxl_mc_backend;
     end
     `ifdef CAPCXL_BACKEND_NATIVE
       held_response_reset_matrix();
+    `endif
+    `ifdef CAPCXL_BACKEND_READ_WINDOW
+      read_latency=40;
+      for(int c=0;c<2;c++) begin
+        read_stream(c,512,0);
+        fork
+          read_stream(c,128,1);
+          begin
+            repeat(220) @(negedge ipclk);
+            write_line(c,0,512'h7193,'1,8'he7);
+          end
+        join
+        read_window_bad_burst(c);
+        if(`CAPCXL_BACKEND_READ_WINDOW>1) begin
+          read_window_bad_owner(c,0);
+          read_window_bad_owner(c,1);
+        end
+      end
+      fork
+        read_stream(0,256,0);
+        read_stream(1,256,0);
+      join
+      read_window_reset(0);
+      read_window_reset(1);
+      assert(window_peak==`CAPCXL_BACKEND_READ_WINDOW) else $fatal(1,"Read window depth was not saturated");
+      $display("MC_READ_WINDOW_PASS: depth=%0d peak=%0d ordering denial pause drain mixed_write reset",`CAPCXL_BACKEND_READ_WINDOW,window_peak);
     `endif
     assert (backend_reads > 1500 && backend_writes > 900 && backend_stalls > 0 && merged_write_stalls > 0)
       else $fatal(1, "Missing backend coverage");
