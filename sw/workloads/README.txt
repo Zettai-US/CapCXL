@@ -36,6 +36,13 @@ Handles are never reused within an initialized context. Atomic accesses
 check their entire eight-byte footprint and alignment. Tests cover 64 B,
 4 KiB and 32 KiB objects; atomic uses 64 B objects. Operation payloads are
 verified after timing, including every byte for get/put and atomic totals.
+The primary matrix uses fixed-value PUTs. A separate put-change supplement
+changes the selected object's value on every PUT and independently replays
+the trace to verify every final byte and checksum. Its newer harness also
+checks per-object atomic counts. Version tracking is timed in both check
+modes; do not interpret a difference between old fixed-value PUT and this
+new harness as the isolated cost of changing data. Deliberately dropping
+the timed PUTs must fail verification (drop_put_negative.c is test-only).
 
 Splash GAPBS: BFS, PageRank, connected components, triangle counting and
 unit-weight SSSP. CSR index/adjacency arrays are actually read from the
@@ -94,6 +101,8 @@ validated matrix. No physical multi-host result is claimed.
 Sampling and interpretation
 ---------------------------
 run_matrix.py creates 606 jobs and 2,660 measurements at seven repetitions.
+The separate pgas-update supplement adds six jobs and 84 measurements,
+for 612 jobs, 2,744 measurements and 98 distinct configurations in total.
 Application on/off order alternates by repetition, and matched groups are
 shuffled with seed 9917. The same graph/operation seeds are used in pairs;
 concurrent scheduling and Tigon's timed transaction count still vary.
@@ -144,7 +153,13 @@ otherwise its upstream build script obtains and verifies that commit.
 The guard's accepted-image evidence path is specific to this lab host;
 another host needs its own reviewed acceptance evidence, not a bypass.
 
---families selects graph pgas memcached arvm tigon. --resume requires the
+--families selects graph pgas memcached arvm tigon, or the optional
+pgas-update supplement. To run the latter into separate evidence:
+
+  python3 NEW_SUITE/run_matrix.py --root NEW_SUITE \
+    --output NEW_UPDATE_EVIDENCE --families pgas-update --reps 7
+
+--resume requires the
 same manifest/binary hashes and reuses only fully accepted per-job rows.
 An incomplete/failed directory must be investigated and archived before
 retry; the runner does not hide it or silently remove it.
@@ -166,6 +181,15 @@ capability-overhead.csv, memory-tier.csv and hardware-audit.json. Intervals
 are exploratory 95% percentile bootstrap intervals (10,000 draws); seven
 repetitions and many configurations do not establish publication-grade
 significance. No multiple-comparison correction is claimed.
+
+Independently audit supplemental evidence with summarize_suite.py, then
+join disjoint configurations with combine_summaries.py --summaries
+PRIMARY_SUMMARY/summary.json UPDATE_SUMMARY/summary.json --measurements
+PRIMARY_EVIDENCE/measurements.jsonl UPDATE_EVIDENCE/measurements.jsonl
+--output NEW_COMBINED. The combiner verifies each raw file's digest against
+its audited report and rejects overlapping configurations or changed boots,
+images, repetitions and interval methods. Keep both original reports and
+their hardware-audit.json files alongside the combined export.
 
   python3 sw/workloads/plot_suite.py --summary NEW_SUMMARY/summary.json \
     --output NEW_FIGURES

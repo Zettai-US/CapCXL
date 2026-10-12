@@ -34,6 +34,7 @@ run('gcc', '-std=gnu11', '-O3', inc, '-I'+str(s/'src/memcached-cxl-pgas/include'
     lib, '-pthread', '-lrt', '-o', r/'memcached-bench')
 run('gcc', '-std=gnu11', '-O3', inc, h/'pgas_bench.c', lib, '-pthread', '-lrt',
     '-o', r/'pgas-bench')
+shutil.copy2(r/'pgas-bench', r/'pgas-bench-update')
 tigon = s/'workloads/tigon'
 run('g++', '-std=c++14', '-O3', '-I'+str(tigon/'dependencies/cxlalloc'),
     '-I'+str(alloc/'upstream/include'), h/'tigon_allocator_test.cpp',

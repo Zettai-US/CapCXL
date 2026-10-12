@@ -16,6 +16,8 @@ for backend in ['dax','dram']:
    for op in ['get','put','atomic']:
     if op=='atomic' and b!=64:continue
     add(f'{backend}-pgas-{op}-b{b}','pgas',backend,1,[r/'pgas-bench',r/'node.conf',b,a.reps,op])
+ if 'pgas-update' in a.families:
+  for b in [64,4096,32768]:add(f'{backend}-pgas-put-change-b{b}','pgas',backend,1,[r/'pgas-bench-update',r/'node.conf',b,a.reps,'put-change'])
  if 'memcached' in a.families:
   for b,keys in [(128,4096),(4096,4096),(32768,8192)]:
    for pct in [100,95,50,0]:add(f'{backend}-mc-b{b}-r{pct}','memcached',backend,1,[r/'memcached-bench',r/'node.conf',keys,b,pct,10000,a.reps])
@@ -38,7 +40,7 @@ for backend in ['dax','dram']:
 groups={}
 for c in cases:groups.setdefault(re.sub(r'-m[01]$','',c['name']),[]).append(c)
 order=list(groups.values());random.Random(9917).shuffle(order);cases=[c for g in order for c in g]
-manifest=dict(reps=a.reps,cases=cases,hardware_switch=False,reboot=False,binary_sha256={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [r/'graph-bench',r/'pgas-bench',r/'memcached-bench',r/'build/tigon-final/bench_ycsb'] if p.exists()})
+manifest=dict(reps=a.reps,cases=cases,hardware_switch=False,reboot=False,binary_sha256={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [r/'graph-bench',r/'pgas-bench',r/'pgas-bench-update',r/'memcached-bench',r/'build/tigon-final/bench_ycsb'] if p.exists()})
 if a.resume:assert json.loads((o/'manifest.json').read_text())==manifest
 else:(o/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 runtime=r/'sources/damer/workloads/agent_sharing'

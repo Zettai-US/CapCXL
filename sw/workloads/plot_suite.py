@@ -29,7 +29,9 @@ BLUE, GOLD, INK = '#2563eb', '#b8860b', '#292929'
 
 
 def label(family, c):
-    if family == 'libpgas': return f"{c['operation']} · {c['bytes']:,} B"
+    if family == 'libpgas':
+        operation = {'put': 'put (fixed value)', 'put-change': 'put (new value)'}.get(c['operation'], c['operation'])
+        return f"{operation} · {c['bytes']:,} B"
     if family == 'splash-gapbs': return f"{c['algorithm'].upper()} · n={c['nodes']:,} · {c['threads']} worker(s)"
     if family == 'splash-memcached-pgas': return f"{c['value_bytes']:,} B · {c['keys']:,} keys · GET {c['read_pct']}%"
     if family == 'damer-arvm': return f"{c['workload']} · {c['capacity']//1024:,} KiB · {c['workers']} agent(s)"
