@@ -3,7 +3,7 @@
 
 Chart contract: compare application-check cost and memory-tier cost per exact
 configuration, without pooling different enforcement models. Faceted dot and
-interval charts use all 190 backend/configuration rows (7 pairs each), with
+interval charts use every backend/configuration row (7 pairs each), with
 95% exploratory bootstrap intervals. Static Matplotlib is the renderer for
 the user's paper artifacts. Blue filled circles vs gold open squares retain
 distinction in grayscale. CSV/JSON remain the source for exact lookup. No

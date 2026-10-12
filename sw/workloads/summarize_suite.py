@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import random
+import re
 import statistics as st
 from pathlib import Path
 
@@ -74,6 +75,13 @@ def summarize(root, output):
         assert accepted == by_case[case['name']]
         assert len(accepted) == (1 if case['family'] == 'tigon' else 2*reps)
         assert all(row['backend'] == case['backend'] for row in accepted)
+        if case['family'] == 'tigon':
+            stderr = (path/'stderr').read_text()
+            assert 'CAPCXL_YCSB_CONTENT_PASS' in stderr
+            stats = json.loads(re.findall(r'CAPCXL_TIGON (\{[^\n]+\})', stderr)[-1])
+            assert stats['app_check'] == case['app_check'] == accepted[0]['app_check']
+            for field in ('request_reads', 'request_writes', 'scc_reads', 'scc_writes'):
+                assert stats[field] == accepted[0][field]
         boots.add(before['boot'])
         images.add(before['image']['rbf_sha256'])
         guard_rows.append(dict(case=case['name'], passed=True, boot=before['boot'],

@@ -118,6 +118,11 @@ For each configuration, overhead = 100 * (T_on/T_off - 1).
 For Tigon, that is 100 * (throughput_off/throughput_on - 1), not the
 percentage throughput loss. DAX/DRAM comparisons retain the same check
 mode and configuration and are a memory-tier comparison, not CEU overhead.
+CPU caches and each application's existing payload caches remain active.
+A DAX mapping does not imply that every logical access reaches the FPGA.
+These application ratios and authorization counters are not CXL bus bandwidth
+measurements. Native CEU context checks do not replace the software's object
+checks, so this matrix cannot establish a hardware capability speedup.
 
 Reproduction
 ------------
@@ -196,3 +201,10 @@ their hardware-audit.json files alongside the combined export.
 This exports every audited configuration to a multi-page PDF plus editable
 SVGs and PNG previews. The same family uses shared axis limits across pages.
 Figures retain the no-check reference, exploratory intervals and scope notes.
+
+For this completed 2026-10-12 run, export_evidence.py --root
+build/workload-suite-20261012 --output NEW_RELEASE packages both original
+audits, raw guard logs, measurements, CSVs, PDF/SVG figures and source/build
+provenance. audit_export.py --input NEW_RELEASE independently recomputes
+all point estimates from raw samples using exact fractions. Visually review
+the figures and write the human assessment before publishing the release.

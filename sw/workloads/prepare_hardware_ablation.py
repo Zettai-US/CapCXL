@@ -26,6 +26,9 @@ r.update(status='PREPARED',stages={},seed=10,jobs=8,lab_ceu_switch=True,
          parent_accepted_image_sha256='6937307aee136e79e661d66cfd97dca464b48799ea68de79c259d295b75be668',
          source_delta=changed,
          experiment='Same fitted image; CEU on/off at cap bit198; SAT/HDM retained; resets enabled')
+# Audit results from the parent image are not results for this new snapshot.
+for field in ('checks', 'evidence_sha256', 'pid', 'updated_utc'):
+    r.pop(field, None)
 r['snapshot_sha256']={str(p.relative_to(BOARD)):hashlib.sha256(p.read_bytes()).hexdigest() for p in BOARD.rglob('*') if p.is_file()}
 (BOARD/'board-build.json').write_text(json.dumps(r,indent=2)+'\n')
 for p in (BASE.parent/'iter8-spd-logs').iterdir():
