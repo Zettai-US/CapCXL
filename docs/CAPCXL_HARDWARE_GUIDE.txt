@@ -1,0 +1,455 @@
+CapCXL 硬件使用手册（6787p 实验环境）
+===================================
+
+更新时间：2026-10-12。适用于 IA-780i 上的 native memory ABI 2。
+本手册把日常使用、破坏性内存测试和维护部署分开说明。命令中的路径是
+当前实验室的路径；换机器时需要重新确认 PCI 地址、内核、映像和验收证据。
+
+先看当前状态
+------------
+2026-10-12 19:21 UTC 的只读复查发现：
+  6787p / gpu01 当前内核：7.0.0-38-generic
+  当前 boot ID：aee60d96-9e1a-4ecf-8215-a755e0c00ef7
+  PF0 0000:3b:00.0 可枚举，但没有绑定 capcxl_memory。
+  ceu_check 属性和 /dev/dax0.0 均不存在，当前不能运行 CapCXL 内存测试。
+  已暂存模块的 vermagic 是 6.18.0-rc5，不能直接加载到当前内核。
+
+此前 6.18.0-rc5 下的完整内存与应用验收已经通过，但那是另一次 boot。
+本次复查没有重启、加载/卸载驱动或切换 FPGA 映像，也没有重新确认当前
+卡上的映像。当前保持“不重启 6787p”的约束。下面的测试命令只在重新满足
+就绪条件后执行；现在可以查看证据、阅读代码和进行离线构建。
+
+阅读顺序：第 1～3 节确认环境；已就绪时用第 4 节跑应用；第 5 节测试裸
+内存；第 6 节接入自己的程序；部署或恢复环境时再看第 8 节。
+
+
+1. 硬件、机器和验收范围
+-----------------------
+角色                     用途
+6787p（SSH 别名）          PCI/CXL 主机；驱动、DAX、应用和 benchmark 在此运行。
+shu（SSH 别名）            通过 USB 和 BittWare SDK 容器 c1e 管理 FPGA 卡。
+本仓库所在机器            /root/CapCXL；保存 RTL、工具、文档和公开结果。
+
+先配置可用的 SSH 登录。6787p 下列命令按 root 的 Bash 会话书写；ceu_check、
+内核日志及 DAX 访问需要相应权限。shu 的 Docker 命令使用 sudo。凭据不写入
+仓库。FPGA 的 BMC 管理卡本身，不能代替服务器的 BMC。
+
+已通过历史验收的配置：
+  PCI PF0       0000:3b:00.0，8086:0ddb，class 050210，revision 03。
+  PCI PF1       0000:3b:00.1，management 功能；不通过 PF1 做内存 BAR 探测。
+  驱动          capcxl_memory，配套的仓库 CXL 栈和 6.18.0-rc5 内核。
+  内存          /dev/dax0.0，device_dax，4 GiB，映射对齐 2 MiB。
+  HPA           0x4080000000；应用使用 DAX 文件映射，不直接 mmap 这个 HPA。
+  DDR           两个 16 GiB SO-DIMM；只暴露并验证了 4 GiB。
+  互连          一个 CXL Gen5 x16 endpoint，地址 bit 6 交织两个 DDR 通道。
+  授权          两个通道均保留 HDM、SAT 和硬件 context CEU。
+
+接受的映像名：capcxl_spd_20261012_s10_agib023_450mhz
+  SOF SHA256：3f64614d179f38f70c135c598a8529573c3278bf9426dec3110324e6b1dfd497
+  RBF SHA256：6937307aee136e79e661d66cfd97dca464b48799ea68de79c259d295b75be668
+  验收 boot：7ad55272-1ffb-44bb-9d7c-da434dd497c5
+
+驱动启动成功、DDR ready、内存数据正确和完整 FPGA signoff 是不同结论。
+此映像完成了受控实验室验收；Quartus 25.1 的非最终器件模型、vendor CDC /
+NoClock 问题仍限制完整 signoff。实验性 CEU ablation 映像没有上机验收。
+
+
+2. 登录、目录和只读检查
+-----------------------
+从控制机登录：
+
+  ssh 6787p
+
+以下变量在 6787p 的同一个 Bash 会话中设置；后面的主机命令沿用它们：
+
+  STAGE=/root/capcxl-ddr-20261011
+  DRIVER="$STAGE/driver-ceu-20261012"
+  APPS=/root/capcxl-apps-20261012
+  SUITE=/root/capcxl-workloads-20261012
+  ACCEPT="$STAGE/evidence/spd-s10-cold-ceu-accept/result.json"
+  RUN_TAG=$(date -u +%Y%m%dT%H%M%SZ)-$$
+
+STAGE 保存驱动、配套内核模块、映像和 native memory 证据。
+APPS 保存已修复 DAX 对齐的 Kaustav allocator、测试程序和工具。
+SUITE 保存 libpgas、GAPBS、memcached、arVM、Tigon 的准备和构建产物。
+这些主机暂存目录不是 git clone 自动生成的内容，也不是永久自动启动服务。
+
+先执行不改变硬件状态的检查：
+
+  uname -r
+  cat /proc/sys/kernel/random/boot_id
+  lspci -Dnnk -s 0000:3b:00.0
+  readlink /sys/bus/pci/devices/0000:3b:00.0/driver
+  cat /sys/bus/pci/devices/0000:3b:00.0/ceu_check
+  cat /sys/bus/dax/devices/dax0.0/{size,align,resource}
+  readlink /sys/bus/dax/devices/dax0.0/driver
+  modinfo -F vermagic "$DRIVER/capcxl_memory.ko"
+
+属性不存在时会报错，这就是“未就绪”，不要跳过后继续测试。
+健康的 ceu_check 示例为：
+
+  {"abi":2,"scope":"context_range","state":"ready","status":26,
+   "hpa":277025390592,"bytes":4294967296,"sat_live":1,"pointer_tags":false}
+
+以 state=ready、scope、地址/大小和 sat_live 为判断依据。status 的 drained
+位随流量变化，ready 时也可能是 24，不能把所有非 26 值都判成故障。
+ceu_check 是只读状态快照，不会授予权限，也不能保证随后策略不被别人修改。
+
+查看内核错误和已有 AER 计数：
+
+  dmesg --time-format raw | tail -n 100
+  for p in /sys/bus/pci/devices/0000:3b:00.0/aer_*; do
+    if [ -f "$p" ]; then printf '\n%s\n' "$p"; cat "$p"; fi
+  done
+
+PF1 没有 AER capability，不要求它产生同名计数文件。正式测量还需记录
+上游端口的计数并做前后比较，workload runner 会完成这些检查。
+
+仅在 native ABI-2 映像和配套驱动已确认后，可进一步只读查看两个 DDR 通道：
+
+  STATUS_OUT=$(mktemp -d "$STAGE/evidence/status.XXXXXX")
+  "$DRIVER/capcxl-memory-ctl" 0000:3b:00.0 status \
+    "$STATUS_OUT/mmio.jsonl" > "$STATUS_OUT/status.json"
+  cat "$STATUS_OUT/status.json"
+
+两个 ddr[].raw 均应为 30（0x1e）：cal_success、reset_done、pll_locked、
+init_done 为 true，cal_failed 为 false。status 操作只读取寄存器并写日志。
+工具会独占策略锁；有 workload 时可能因锁忙而退出，此时等待占用者结束。
+
+
+3. 测试前置条件和独占使用
+-------------------------
+以下 DAX 测试会覆盖选定范围，包括已有 allocator 元数据和应用数据。
+只在已分配给本次实验的空闲 DAX 区域运行，一次只运行一个测试任务。
+不要将该区域 online 为 System RAM / kmem，也不要把它作为文件系统使用。
+本配置没有独立的 CXL NUMA 节点；numactl --membind=0 本身不会使用 CXL。
+
+应用 runner 会检查：本次 boot 的完整 native 验收、映像 hash、4 GiB
+device_dax、无 System RAM 重叠、无 kmem、无占用进程、CEU ready、AER 和
+新增内核硬件错误。失败的 DAX 映射不会回退成 DRAM。
+
+  fuser /dev/dax0.0
+
+fuser 无输出且返回 1 表示未找到使用者；返回 0 表示有进程使用该设备。
+不要杀掉占用者来抢设备。runner 同时使用以下两个协作锁：
+  /run/lock/capcxl-0000:3b:00.0.lock
+  /dev/dax0.0 的 flock
+协作锁不能阻止不遵守约定的程序直接访问设备。
+
+当前 ACCEPT 文件属于旧 boot，保留它用于审计。不能编辑其中的 boot ID、
+hash 或 passed 来让检查通过，也不能使用 python -O 关闭脚本的断言。
+恢复后必须建立新的实际验收记录，再审查并更新 runner 的证据路径。
+run_guarded.py 中此路径目前是固定的；run_capcxl_allocator.py 支持显式
+--native-acceptance。仅执行 activate.sh 的 128 B 检查不足以取代 4 GiB 验收。
+
+
+4. 已就绪时：应用测试和 capability overhead
+-------------------------------------------
+下面都在 6787p 运行，且要求第 2～3 节的条件已经满足。输出目录必须全新；
+不要覆盖已发布的 application-matrix-v2 或 pgas-updates-v1。
+
+最快检查一个真实 libpgas DAX workload：
+
+  python3 "$SUITE/run_guarded.py" \
+    --out "$SUITE/evidence/smoke-$RUN_TAG" \
+    --backend dax --threads 1 --app-check 1 \
+    "$SUITE/pgas-bench" "$SUITE/node.conf" 64 7 get
+  cat "$SUITE/evidence/smoke-$RUN_TAG/result.json"
+  cat "$SUITE/evidence/smoke-$RUN_TAG/stdout"
+
+guard 的 passed=true 表示进程和硬件检查通过；还要查看 workload 的 RESULT
+行，确认 verified=true、各次 on/off 的 checksum 一致。此 libpgas harness
+会在进程内交替执行两种 app_check，--app-check 是初始环境值，不锁定模式。
+不要给 run_guarded.py 的命令前再加一个“--”；它把剩余参数直接作为命令。
+
+验证 Kaustav allocator 与 C/C++ capability API，并跑 hot / scan 对照：
+
+  python3 "$APPS/tools/run_capcxl_allocator.py" \
+    --bin-dir "$APPS/bin" \
+    --output "$APPS/evidence/retest-$RUN_TAG" \
+    --native-acceptance "$ACCEPT" --repeats 7
+  cat "$APPS/evidence/retest-$RUN_TAG/result.json"
+
+包含 basic、bounds、cap、resize、multihost 和 C++ 测试的 DAX / POSIX 两套
+执行。multihost 是单机 fork 的 API 合约测试，不代表物理多主机 fabric。
+
+跑完整应用矩阵：
+
+  python3 "$SUITE/run_matrix.py" --root "$SUITE" \
+    --output "$SUITE/evidence/matrix-$RUN_TAG" --reps 7
+
+单独选择某一类，用 --families graph、pgas、memcached、arvm 或 tigon；
+也可在一个 --families 后列出多类。默认矩阵有 606 jobs / 95 configurations，
+包含两种内存后端和应用检查开关。它逐项执行，请勿同时启动另一轮测试。
+Tigon 使用 build/tigon-final/bench_ycsb，旧 build/tigon 不是当前验证版本。
+
+补充能识别丢失写入的 changing-value PUT 测试：
+
+  python3 "$SUITE/run_matrix.py" --root "$SUITE" \
+    --output "$SUITE/evidence/pgas-update-$RUN_TAG" \
+    --families pgas-update --reps 7
+
+这增加 6 jobs / 3 configurations。合计 612 jobs、98 configurations、
+2,744 samples。查看进度与完成标志：
+
+  cat "$SUITE/evidence/matrix-$RUN_TAG/progress.json"
+  cat "$SUITE/evidence/matrix-$RUN_TAG/DONE.json"
+
+DONE.json 的 passed=true 和完整数量才表示矩阵完成。正式接受结果还需第 7
+节的 summarizer 审计。失败时检查相应 job 的 stdout、stderr、result.json、
+new-dmesg.log 和外层 *-guard.log。--resume 要求 manifest / 程序 hash 不变，
+仅跳过已通过的项；失败目录需先调查并另行归档，不能删掉证据掩盖失败。
+
+测量含义：
+  libpgas      get / put / atomic，以及 changing-value PUT。
+  GAPBS        Splash libpgas 版本的 BFS / PR / SSSP / CC / TC。
+  memcached    Splash 存储引擎 GET/SET；不包含 TCP 客户端和网络端到端开销。
+  arVM         Damer agent sharing API；read / search / append / mixed。
+  Tigon        单进程 TwoPLPasha YCSB RMW；TPC-C 未进入本轮验证矩阵。
+
+两个 application 模式都启用硬件 SAT/CEU。checks-off 缺少应用对象授权，
+不能视为同等安全性的优化实现。按配对样本计算：
+  应用 overhead (%) = 100 × (T_on / T_off - 1)
+  Tigon 使用 100 × (throughput_off / throughput_on - 1)。
+  同配置、同检查模式的 T_DAX / T_DRAM 是内存层级 slowdown。
+Tigon 的吞吐倒数不是事务延迟；DAX 映射也不意味着每次访问都穿过 CPU cache
+到达 FPGA。硬件 CEU 单独的 on/off 开销尚未实测。
+
+
+5. 裸内存正确性和读写 benchmark
+-------------------------------
+capcxl-memory-test 和 capcxl-memory-bench 会自己锁住 DAX，但不会像应用
+runner 一样完整检查映像、boot、CEU 和 AER。不要把它们嵌套在 run_guarded.py
+内，否则会重复争用 DAX 锁。下面是已就绪、独占实验条件下的手工复测命令。
+执行前后保存第 2 节状态、所有 /sys/bus/pci/devices/*/aer_* 和 dmesg；新增
+硬件错误或 AER 变化时不能接受测量结果。初次验收使用第 8 节完整流程。
+
+  MEM_OUT=$(mktemp -d "$STAGE/evidence/manual-memory.XXXXXX")
+  (
+    set -euo pipefail
+    exec 9>/run/lock/capcxl-0000:3b:00.0.lock
+    flock -n 9
+    python3 - <<'PY'
+import json
+from pathlib import Path
+p = Path('/sys/bus/pci/devices/0000:3b:00.0')
+d = Path('/sys/bus/dax/devices/dax0.0')
+assert (p / 'driver').resolve().name == 'capcxl_memory'
+c = json.loads((p / 'ceu_check').read_text())
+assert c['state'] == 'ready' and c['bytes'] == 2**32 and c['sat_live'] == 1
+assert (d / 'driver').resolve().name == 'device_dax'
+assert int((d / 'size').read_text(), 0) == c['bytes']
+assert int((d / 'resource').read_text(), 0) == c['hpa']
+assert not Path('/sys/module/kmem').exists()
+PY
+    if fuser /dev/dax0.0; then exit 1; else test "$?" -eq 1; fi
+    "$DRIVER/capcxl-memory-test" /dev/dax0.0 2097152 1 4 \
+      "$MEM_OUT/test-2m.jsonl" > "$MEM_OUT/test-2m.stdout"
+    numactl --membind=0 --physcpubind=2-5 \
+      "$DRIVER/capcxl-memory-test" /dev/dax0.0 4294967296 4 4 \
+      "$MEM_OUT/test-4g.jsonl" > "$MEM_OUT/test-4g.stdout"
+    numactl --membind=0 --physcpubind=2 \
+      "$DRIVER/capcxl-memory-bench" /dev/dax0.0 1073741824 5 2 20261011 \
+      "$MEM_OUT/dax-journal.jsonl" > "$MEM_OUT/dax-results.jsonl"
+    numactl --membind=0 --physcpubind=2 \
+      "$DRIVER/capcxl-memory-bench" --dram 1073741824 5 2 20261011 \
+      "$MEM_OUT/dram-journal.jsonl" > "$MEM_OUT/dram-results.jsonl"
+  )
+
+第一个测试为 2 MiB / 1 thread / 4 patterns；第二个覆盖全部 4 GiB，4 threads，
+包含 subword 和邻居数据检查。stdout 必须包含 MEMORY_TEST_PASS，journal
+最终 event 也必须是 MEMORY_TEST_PASS。任一步失败就停止后续步骤。
+
+汇总两个后端的 benchmark：
+
+  for backend in dax dram; do
+    python3 "$STAGE/tools/summarize_capcxl_memory_bench.py" \
+      --results "$MEM_OUT/$backend-results.jsonl" \
+      --journal "$MEM_OUT/$backend-journal.jsonl" \
+      --output "$MEM_OUT/$backend-summary.json"
+  done
+
+工具报告 cold scalar read、cached store + writeback、cold dependent loads。
+读速率含软件 checksum，写速率含 CLFLUSH / MFENCE，dependent load 含边界
+检查。它们不是链路峰值、裸 DDR 延迟或 p99。summarizer 仅核验数据完整性，
+不会单独证明测量来自 CapCXL；须附独立硬件状态证据。
+
+同协议的历史中位数（1 GiB、CPU 2、NUMA 0、5 次）：
+  scalar read              CapCXL 1.044577 GB/s，DRAM 7.349669 GB/s
+  stores + writeback       CapCXL 0.417536 GB/s，DRAM 1.012141 GB/s
+  dependent loads          CapCXL 504.083 ns，DRAM 192.533 ns
+这些数值用于理解历史结果，不作为每次复测的固定通过阈值。
+
+
+6. 让自己的程序使用 CapCXL
+-------------------------
+普通 malloc 仍然分配主机内存。程序需显式 mmap /dev/dax0.0，或选用已经
+接入 DAX 的 allocator / libpgas / arVM / Tigon adapter。
+
+推荐参考 sw/allocator/allocator_bench.c 和 test_cpp.cpp 接入 Kaustav API：
+  - shm_region_open_opts_t.backend = SHM_BACKEND_DAX。
+  - shm_region_open 的路径为 /dev/dax0.0。
+  - SHM_OPEN_CREATE 会重新初始化 region 并清空对象目录，仅首次初始化用。
+    打开已有 region 时不设置此标志。
+  - 使用 shm_alloc / shm_cap_derive 创建对象和 capability；访问时使用
+    shm_cap_deref(region, cap, SHM_PERM_READ 或 SHM_PERM_WRITE)，检查非 NULL。
+    应用仍需保证访问长度不越过对象边界，并同步 free / resize / 撤销。
+  - 不能把 native context CEU 当成 x86 指针携带的 per-object 硬件 tag。
+    软件 capability API 也不等于完整的硬件 CHERI 隔离。
+
+暂存库按三个 object 文件链接，没有预建的 libshm.a。假设已写好 my_app.c，
+在 6787p 上编译的形式是：
+
+  cc -std=c11 -D_POSIX_C_SOURCE=200809L -O3 \
+    -I"$APPS/upstream/include" my_app.c \
+    "$APPS/bin/shm_alloc.o" "$APPS/bin/shm_cap.o" "$APPS/bin/shm_ns.o" \
+    -pthread -lrt -o my_app
+
+这些 object 来自固定 upstream commit ce7f071895f76106c6a88d5cdca42640cd7f9986
+加 sw/allocator/disagg-dax-alignment.patch。补丁按设备实际 2 MiB 对齐映射，
+保留逻辑 region 大小；未打补丁的 1 MiB 映射可能得到 EINVAL。
+
+如自己直接 mmap，先读取 DAX 的 size / align，对映射长度和 offset 按要求
+对齐且不超过设备容量。不要把 HPA 当成进程虚拟地址。硬件是易失 DDR，
+CLFLUSH 不是断电持久性保证。策略 pause / revoke 之前必须停止所有使用者
+并刷回 CPU dirty cache lines；设备 drained 不能代替 CPU cache flush。
+
+
+7. 保存、汇总和使用结果
+-----------------------
+每次保留原始日志、命令、源代码/二进制 hash、boot ID、映像 hash、CPU 亲和性、
+NUMA、频率策略及前后硬件状态。不要只保存最终平均数。
+
+在控制机 /root/CapCXL 中执行；将 HOST_RUN 替换成主机上的实际全新目录名：
+
+  cd /root/CapCXL
+  HOST_RUN=matrix-REPLACE_WITH_ACTUAL_RUN_TAG
+  LOCAL_RUN="build/hardware-guide-$HOST_RUN"
+  mkdir -p "$LOCAL_RUN/raw"
+  rsync -a --exclude='*-data/' \
+    "6787p:/root/capcxl-workloads-20261012/evidence/$HOST_RUN/" "$LOCAL_RUN/raw/"
+  python3 sw/workloads/summarize_suite.py \
+    --input "$LOCAL_RUN/raw" --output "$LOCAL_RUN/summary"
+  python3 sw/workloads/plot_suite.py \
+    --summary "$LOCAL_RUN/summary/summary.json" --output "$LOCAL_RUN/figures"
+
+汇总器会拒绝不完整或不一致的矩阵。summary 目录包含 summary.json、
+capability-overhead.csv、memory-tier.csv 和 hardware-audit.json；figures
+包含 all-configurations.pdf 和 SVG/PNG。合并 PUT 补充矩阵的方法见
+sw/workloads/README.txt；不要直接拼接未审计的 CSV。
+
+已公开的完整结果：results/workloads-20261012/README.txt。
+七次配对重复、未固定 CPU 频率和不同 workload 的授权范围限制统计解释。
+保留全部重复和不确定区间；负 overhead 本身不能证明 capability 加速。
+
+
+8. 维护：驱动恢复、构建和 FPGA 部署
+-----------------------------------
+本节不是日常使用的前置命令，也不在当前“不重启”约束下自动执行。
+
+驱动恢复
+  当前内核与暂存模块不匹配。恢复到已验证的诊断内核需要维护窗口；如果
+  保留 7.0.0-38-generic，则需移植并构建匹配的 CXL 栈/驱动、核验符号和
+  firmware route，再重新验收。不能只改 vermagic 或强制 insmod 旧模块。
+  不使用历史 CSR-only cxl_type2_accel 驱动代替 native capcxl_memory。
+
+  已验证的环境是 /home/victoryang00/cxl 的 6.18.0-rc5，以及 STAGE/kernel-cxl
+  的匹配模块（含仓库 cxl-decoder-teardown.patch）。sw/driver/Makefile 使用
+  匹配内核树和 drivers/cxl/Module.symvers，不能用任意系统 headers 替代。
+  在一个新的源代码副本中构建，保留已验证的 driver-ceu-20261012：
+
+    make -C /path/to/new/CapCXL/sw/driver KDIR=/home/victoryang00/cxl
+
+  在“匹配诊断内核、确认 native 映像、独占空闲设备”的条件满足后，暂存的
+  激活入口为：
+
+    /root/capcxl-apps-20261012/activate.sh
+
+  首次激活会加载配套模块、检查 DDR、注册真实 HDM、安装并回读 SAT/CEU
+  grant、绑定 device_dax，并覆盖测试前 128 B。匹配驱动已经 ready 时只
+  检查状态，不重新授权或覆盖应用。脚本不是可无条件执行的 status 命令。
+
+  完整验收工具在 6787p 的 STAGE/tools/accept-native-memory.py（机器本地
+  bring-up 工具，不随本仓库 clone 提供）。它需要新的首次激活目录和由
+  实际 BMC/映像核验产生、绑定当前 boot 的 image-evidence.json：
+
+    python3 "$STAGE/tools/accept-native-memory.py" \
+      --bringup /path/to/NEW_FIRST_CACHELINES_PASS_DIRECTORY \
+      --image-evidence /path/to/NEW_VERIFIED_image-evidence.json \
+      --driver-dir "$DRIVER" --output "$STAGE/evidence/NEW_ACCEPTANCE"
+
+  它验证 2 MiB / 256 MiB / 1 GiB / 4 GiB、四种 pattern、subword、配对内存
+  benchmark 及 AER / 内核日志，输出 NATIVE_MEMORY_CORRECTNESS_AND_BENCHMARK_PASS。
+  不能把 ALREADY_READY 的只读目录伪装成 FIRST_CACHELINES_PASS。映像证据
+  必须由部署维护流程实际采集，不能从旧 boot 复制后改字段。通过后保留旧
+  证据，并将应用 runner 指向新的验收记录。
+
+离线 FPGA 构建（在仓库机器）
+  依赖 Quartus Prime Pro 25.1、对应器件支持以及机器本地 vendor CXL/reset IP。
+  git clone 本身不包含全部 vendor 输入。查看工具的 --help 配置路径。
+
+    python3 tools/characterize_capcxl_board.py \
+      --build-dir build/NEW_BOARD --seed 10 --jobs 8
+
+  --prepare-only 只准备隔离快照。完整流程检查实际 RTL、时序、CDC、约束和
+  源码保留性；编译返回/报告存在不等于 signoff 通过。检查 board-build.json
+  和各项报告，再决定是否具备生成/部署 SOF 的条件。此命令不烧写卡。
+
+卡管理与烧写
+  在 shu 查看卡的映像表（只读），容器名可能随环境变化：
+
+    ssh shu
+    sudo docker exec c1e bw_bmc_fpga_load -i USB table
+
+  核对卡 serial 9100125 和目标 image/hash，保留 factory fallback 与原始
+  flash 表。SOF、用于 flash 的 RBF、临时 stream load、持久 flash 和真实
+  coldboot 是不同阶段；出现 <stream image> 不能证明持久 flash 生效。
+  更新前要停止并排空主机上的 DAX 使用，完成缓存处理、驱动/设备协调和
+  备份。实际 load/flash、优先级和 coldboot 操作属于维护流程，本手册不
+  提供固定 flash 地址或在运行中的 CXL 主机上直接执行烧写命令。
+  更新后必须重新验证映像、DDR、CEU、4 GiB 数据、AER 和应用，才能测性能。
+  2026-10-09 的 CAPCXL_FLASH_BRINGUP.txt 是历史 CSR-only 记录，其映像、
+  驱动参数和 flash 布局不适用于当前 native memory 部署。
+
+
+9. 常见问题
+-----------
+只有 lspci 能看到卡，没有 /dev/dax0.0
+  枚举仅证明 PCI 可见。检查当前内核、PF0 driver、CEU 属性和 CXL region；
+  当前 6787p 就属于此状态。按第 8 节恢复匹配栈，不能跳过授权强行绑定 DAX。
+
+ceu_check 不存在 / state 不是 ready
+  不存在通常表示驱动未绑定或版本不对。disarmed / paused 表示尚未授权或
+  admission 已暂停；invalid 表示审计不接受当前策略。保留输出并停止数据
+  访问。不要在线运行 grant/revoke 试错；这些命令会修改所有相关 SAT 授权。
+
+DDR raw 不是 30
+  检查两个通道的校准、PLL、reset、init 字段以及真实 SPD/EMIF 参数。
+  等待初始化完成并重新核验；不要通过 RTL 常量强制 ready。
+
+mmap 返回 EINVAL / 打不开 DAX
+  检查 device_dax 绑定、访问权限、实际 size/align、offset/长度，以及
+  allocator 是否包含对齐补丁。不要悄悄改用 DRAM 后继续标为 CXL 结果。
+
+runner assertion / boot 不匹配 / 锁被占用
+  查看保存的 guard 日志。重新启动后的旧验收记录不再有效；锁忙表示已有
+  使用者，不能绕过。保留失败输出，修复条件后使用新输出目录。
+
+SIGBUS、数据不一致、新 AER 或 Machine check
+  立即停止后续 workload，保存 stdout/stderr、journal、boot、dmesg 和
+  AER 差异，交给维护流程定位。不要反复直接读取旧 CEU/SAT BAR 地址，
+  不使用 PF1 原始 MMIO 探测。当前正常检查入口是配套驱动的 ceu_check
+  和已核对 ABI 的 capcxl-memory-ctl status。
+
+
+10. 进一步阅读（均为仓库相对路径）
+----------------------------------
+docs/CAPCXL_NATIVE_MEMORY.txt       native ABI、SAT/CEU 和策略更新合约。
+docs/CAPCXL_DDR_SPD.txt             SPD 修复、接受的映像 hash 和 DDR 验收。
+docs/CAPCXL_MEMORY_BENCHMARK.txt    内存测试参数和性能指标定义。
+docs/CAPCXL_ALLOCATOR.txt           驱动 CEU 审计、allocator 补丁和历史结果。
+sw/workloads/README.txt            五类 workload、源文件固定和测量/审计方法。
+results/workloads-20261012/         已完成的原始证据、CSV、审计和图表。
+
+本文命令已与仓库源代码和主机暂存接口核对。2026-10-12 本次编写仅进行了
+只读主机复查；没有在当前未就绪的 boot 上重新执行上述破坏性测试。

@@ -7,6 +7,13 @@ Both channels enforce HDM range, SAT permissions and a hardware context CEU.
 
 ![Native CapCXL memory path](docs/diagrams/capcxl-native.svg)
 
+Start with the [hardware usage guide (中文)](docs/CAPCXL_HARDWARE_GUIDE.txt)
+for host setup, driver/CEU checks, DAX tests, application benchmarks and recovery.
+A read-only check at 2026-10-12 19:21 UTC found `6787p` on
+`7.0.0-38-generic`, with PF0 unbound and no DAX device. The staged driver
+targets `6.18.0-rc5`; the earlier acceptance below belongs to a different
+boot and does not establish readiness on the current kernel.
+
 ## Validated laboratory configuration
 
 On 2026-10-12, host `6787p` passed persistent-image coldboot, both DDR-channel
