@@ -1,0 +1,33 @@
+digraph CapCXLNative {
+  graph [rankdir=LR, bgcolor="white", pad="0.25", nodesep="0.38", ranksep="0.5",
+         label="CapCXL native memory — accepted 4 GiB laboratory profile", labelloc=t,
+         fontname="DejaVu Sans", fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#eff5fc", color="#416687",
+        fontname="DejaVu Sans", fontsize=12, margin="0.15,0.12"];
+  edge [color="#416687", fontname="DejaVu Sans", fontsize=10];
+  host [label="Host CPU\n/dev/dax0.0", fillcolor="#e5f1ea"];
+  endpoint [label="One CXL Gen5 x16 endpoint\nPF0: memory / control\nPF1: management"];
+  stripes [label="HDM cache-line stripes\nphysical address bit 6", shape=diamond];
+  policy0 [label="Stripe 0\nHDM range + SAT + context CEU"];
+  policy1 [label="Stripe 1\nHDM range + SAT + context CEU"];
+  mc0 [label="mc_top channel 0\nreal EMIF"];
+  mc1 [label="mc_top channel 1\nreal EMIF"];
+  ddr0 [label="DDR4 P0\n16 GiB SO-DIMM", fillcolor="#f9eedb"];
+  ddr1 [label="DDR4 P1\n16 GiB SO-DIMM", fillcolor="#f9eedb"];
+  control [label="Privileged policy CSRs\npause / drain / grant\ntrusted host-context metadata",
+           fillcolor="#f0eafa"];
+  host -> endpoint [label="CXL.mem"];
+  endpoint -> stripes;
+  stripes -> policy0 [label="bit 6 = 0"];
+  stripes -> policy1 [label="bit 6 = 1"];
+  policy0 -> mc0 [label="allowed line"];
+  policy1 -> mc1 [label="allowed line"];
+  mc0 -> ddr0;
+  mc1 -> ddr1;
+  endpoint -> control [style=dashed, label="PF0 BAR0"];
+  control -> policy0 [style=dashed, constraint=false];
+  control -> policy1 [style=dashed, constraint=false];
+  note [shape=note, fillcolor="#fafafa", color="#999999",
+        label="Rejected transactions return errors before DDR.\nOnly 4 GiB is exposed and validated.\nContext CEU does not recover x86 per-object pointer tags."];
+  {rank=same; ddr0; ddr1; note;}
+}
