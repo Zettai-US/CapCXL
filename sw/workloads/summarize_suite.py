@@ -32,6 +32,7 @@ def summarize(root, output):
     manifest = json.loads((root/'manifest.json').read_text())
     done = json.loads((root/'DONE.json').read_text())
     runtime = json.loads((root/'runtime-sha256.json').read_text())
+    environment = json.loads((root/'environment.json').read_text()) if (root/'environment.json').exists() else {}
     rows = [json.loads(line) for line in (root/'measurements.jsonl').read_text().splitlines()]
     reps = manifest['reps']
     assert done['passed'] and not manifest['hardware_switch'] and not manifest['reboot']
@@ -114,6 +115,7 @@ def summarize(root, output):
 
     output.mkdir(parents=True, exist_ok=False)
     report = dict(complete=True, cases=len(guard_rows), samples=len(rows), configurations=len(configs),
+        utc_start=environment.get('utc_start', 'unknown'), environment=environment,
         repetitions=reps, boot=next(iter(boots)), image_rbf_sha256=next(iter(images)),
         hardware_ceu_comparison='NOT MEASURED: production CEU enabled throughout; no reboot/image switch',
         confidence='Share with caveats: small repeated laboratory samples, no fixed CPU frequency',

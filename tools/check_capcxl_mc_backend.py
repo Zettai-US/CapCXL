@@ -193,6 +193,8 @@ def main():
     passed = (code == 0 and 'MC_BACKEND_PASS:' in output and 'Fatal:' not in output)
     if args.ceu_ablation:
         passed = passed and 'MC_BACKEND_CEU_ABLATION_PASS:' in output
+    elif args.native_memory:
+        passed = passed and 'MC_BACKEND_PRODUCTION_CEU_LOCK_PASS:' in output
     if args.negative_axi_mode:
         # VCS can return zero for $fatal; the expected assertion is decisive.
         passed = 'MC_BACKEND_TIMEOUT:' in output and 'MC_BACKEND_PASS:' not in output

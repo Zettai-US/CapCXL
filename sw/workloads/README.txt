@@ -166,3 +166,9 @@ capability-overhead.csv, memory-tier.csv and hardware-audit.json. Intervals
 are exploratory 95% percentile bootstrap intervals (10,000 draws); seven
 repetitions and many configurations do not establish publication-grade
 significance. No multiple-comparison correction is claimed.
+
+  python3 sw/workloads/plot_suite.py --summary NEW_SUMMARY/summary.json \
+    --output NEW_FIGURES
+This exports every audited configuration to a multi-page PDF plus editable
+SVGs and PNG previews. The same family uses shared axis limits across pages.
+Figures retain the no-check reference, exploratory intervals and scope notes.

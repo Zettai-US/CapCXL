@@ -46,6 +46,7 @@ int main(void)
         REJECT(bad.cap[3] ^= 1); /* upper current-epoch bit */
         REJECT(bad.cap[3] &= ~16ULL); /* invalid tag */
         REJECT(bad.cap[3] |= 32); /* sealed */
+        REJECT(bad.cap[3] |= 64); /* laboratory CEU bypass is not production authority */
         REJECT(bad.cap[3] |= 8); /* execute permission not granted by driver */
         REJECT(bad.sat_live = 2);
         REJECT(bad.sat_live = 0);
@@ -54,6 +55,6 @@ int main(void)
         REJECT(bad.sat_size++);
         bad = reset; bad.cap[3] = 16;
         assert(capcxl_check_policy(&bad) == CAPCXL_CHECK_INVALID);
-        puts("PASS: disarmed, paused, active, busy and 25 malformed/revoked policy cases");
+        puts("PASS: disarmed, paused, active, busy and malformed/revoked/lab-bypass policy cases");
         return 0;
 }

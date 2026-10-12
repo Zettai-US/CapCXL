@@ -595,7 +595,15 @@ module tb_capcxl_mc_backend;
           program_cap(descriptor);
           read_line(0,1,8'he0); read_line(1,1,8'he1);
         end
-`ifdef CAPCXL_CEU_ABLATION
+`ifndef CAPCXL_CEU_ABLATION
+        // Production images ignore the reserved laboratory switch. Even a
+        // privileged write of bit 198 must not bypass an invalid CEU tag.
+        changed=descriptor; changed[196]=0; changed[198]=1;
+        program_cap(changed);
+        for(int chan=0;chan<2;chan++) begin denied_line(0,chan); denied_line(1,chan); end
+        program_cap(descriptor);
+        $display("MC_BACKEND_PRODUCTION_CEU_LOCK_PASS: reserved bypass bit cannot disable production checking");
+`else
         // An invalid tag denies with CEU on, succeeds with CEU bypassed, and
         // denies again after restoration. Both channels still enforce SAT.
         changed=descriptor; changed[196]=0; changed[198]=1;
