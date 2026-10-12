@@ -38,6 +38,12 @@ hardware-preparation/status.json for the precise audit status.
 
 What each workload measures
 --------------------------
+Qwen3-0.6B: run_qwen_capcxl.py runs actual CPU inference with all unique
+FP32 weights mapped directly into CapCXL DAX, keeping KV cache and scratch
+in DRAM. It verifies tensor/operator placement and paired token outputs.
+This is a separate memory-tier test, not the capability on/off matrix.
+See docs/CAPCXL_QWEN_INFERENCE.txt for reproduction and metric definitions.
+
 libpgas: actual get/put/atomic API operations over allocated shared memory,
 with bounds, permissions and live bearer-handle checks. Metadata is trusted
 process-local DRAM; these checks are not a hostile-process security boundary.

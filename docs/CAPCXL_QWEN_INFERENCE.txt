@@ -1,0 +1,105 @@
+Qwen3-0.6B inference with CapCXL weights
+======================================
+
+Validated 2026-10-12: all three functional prompts and three paired timing
+runs passed, with identical tokens, unchanged weights and no new hardware
+errors. Medians: CapCXL 0.389149 tokens/s versus DRAM 11.662728 tokens/s;
+first-token latency 3190.208 ms versus 953.427 ms. This FP32 configuration
+is about 29.97 times slower in decode on CapCXL. The evidence package is
+results/qwen-20261012/README.txt; the accepted host run is
+/root/capcxl-qwen-20261012/run-v2/.
+
+This is CPU inference on 6787p, using the working Ubuntu 7.0.0-38 CapCXL
+stack and /dev/dax0.0. All unique model parameters are placed in device
+memory as FP32 tensors. KV cache, rotary buffers, activations and scratch
+stay in host DRAM. The GPU is not used. Native SAT/context CEU remain on;
+this test does not add per-object capability instrumentation to PyTorch.
+The paired harness retains an FP32 DRAM reference for tier switching and
+exact weight verification. During DAX runs the model parameters refer to
+the DAX tensors, but this harness does not demonstrate reduced total host
+DRAM usage or production serving. Internal per-operation GEMM scratch is
+allowed; persistent weight repacking/offload is not enabled.
+
+Run on an accepted, idle card
+----------------------------
+The driver must already be ready; see CAPCXL_KERNEL7.txt for activation.
+This benchmark overwrites the model-sized portion of the DAX arena. Do not
+run applications that need its existing contents. The launcher checks the
+current-boot memory acceptance and uses the common exclusive device/policy
+locks, CEU checks and AER/kernel-log audit in run_guarded.py.
+
+The host's existing /opt/miniconda3/bin/python has PyTorch 2.9.1+cu128,
+Transformers 5.5.4 and Safetensors 0.7.0. No environment upgrade is needed.
+Although PyTorch is a CUDA build, this runner hides CUDA devices and uses
+only CPU tensors. It does not change drivers, boot configuration or FPGA.
+
+From a current CapCXL checkout on 6787p:
+
+  /opt/miniconda3/bin/python sw/workloads/run_qwen_capcxl.py \
+    --output /root/capcxl-qwen-NEW \
+    --native-acceptance \
+      /root/capcxl-kernel7-20261012/evidence/full-acceptance/result.json \
+    --threads 4 --repeats 3 --prompt-tokens 128 --new-tokens 32
+
+The output directory must be new. Alternatively the prepared host directory
+/root/capcxl-qwen-20261012/ contains the runner, guard and kernel-log helper.
+The default model path is the existing official Hugging Face cache snapshot:
+
+  Qwen/Qwen3-0.6B
+  revision c1899de289a04d12100db370d81485cdf75e47ca
+  model.safetensors SHA256
+  f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b
+
+--model accepts an alternative local snapshot directory. Loading is offline,
+remote model code is disabled, and the pinned weight checksum must match.
+The checkpoint contains duplicate tied embedding/head tensors; the running
+model shares those weights and only stores each unique parameter once.
+
+What is verified
+----------------
+1. Every FP32 parameter is copied to a 2 MiB-aligned /dev/dax0.0 mapping
+   and compared exactly with its DRAM source. There is no DRAM fallback.
+2. torch.frombuffer shares DAX storage without copying. Placement records
+   include every parameter's address, offset and shape plus the device VMA.
+   Parameter addresses are rechecked after each memory-tier switch.
+3. A separate eager-dispatch trace checks that decoder matrix operations
+   receive operands inside the DAX mapping. The trace is disabled during
+   performance measurements. MKLDNN and compilation are disabled; there is
+   no persistent prepacked-weight copy or GPU offload in this runner.
+4. Arithmetic, factual and Chinese prompts run greedily with thinking off,
+   stopping at EOS or 48 generated tokens. DRAM/DAX token sequences and
+   the entire first-token logit vector must match exactly.
+5. A fixed 128-token prompt generates exactly 32 tokens for each timed run.
+   Each repetition pairs DRAM and DAX, reversing their order on alternating
+   repetitions. A short warmup precedes each timed run. Model loading,
+   weight conversion/copying and placement verification are excluded.
+6. All DAX weights must still equal their DRAM source after inference.
+   The outer guard must also pass before the top-level result is accepted.
+
+Metrics and interpretation
+--------------------------
+TTFT is prefill forward, finite-logit check and greedy first-token selection.
+It excludes tokenization, model load and service/network latency. Decode
+tokens/s is (generated tokens - 1) divided by the sum of subsequent forward,
+finite-logit check and token-selection times; Python input-token tensor
+construction between steps is outside that sum. total_seconds additionally
+includes that loop overhead and the first-logit copy. Results are batch one,
+four CPU threads bound to CPUs 2-5 and NUMA 0 by default.
+
+The comparison measures model-weight memory placement. It is not isolated
+CEU overhead, hardware capability speedup, GPU inference, or an accuracy
+benchmark. CPU caches remain enabled, so not every weight access becomes
+a CXL transaction. CPU frequency is not fixed and 6787p is shared with
+other work. Three repetitions are a functional/performance smoke test,
+not a publication-grade confidence interval or tail-latency measurement.
+
+The final result.json combines inference and hardware acceptance. Preserve
+inference/manifest.json, placement.json, operator-placement.json,
+correctness.json and measurements.json with hardware/{before,result}.json
+and hardware/new-dmesg.log. A failed initial attempt must not be mixed into
+accepted timings. Logs and per-step timings permit independent checking.
+
+Primary API/model references
+----------------------------
+https://huggingface.co/Qwen/Qwen3-0.6B
+https://docs.pytorch.org/docs/2.9/generated/torch.frombuffer.html

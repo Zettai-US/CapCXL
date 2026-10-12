@@ -41,6 +41,9 @@ remain necessary for object-level authorization. See the
   stores with writeback, and dependent loads, with full content checks.
 - [Allocator comparison](docs/CAPCXL_ALLOCATOR.txt): actual DAX/POSIX execution
   of the pinned Kaustav allocator, object checks and frozen-phase borrowing.
+- [Qwen3-0.6B inference](docs/CAPCXL_QWEN_INFERENCE.txt): CPU FP32 inference
+  with model weights in CapCXL DAX, paired DRAM controls, tensor/operator
+  placement verification and exact generated-token comparisons.
 - [Application suite](sw/workloads/README.txt): hash-pinned Splash libpgas,
   GAPBS, memcached storage engine, Damer arVM sharing API, and Tigon YCSB.
   Each measurement records correctness, CEU readiness, AER and boot state.
