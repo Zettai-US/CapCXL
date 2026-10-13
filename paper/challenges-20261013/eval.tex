@@ -1,287 +1,302 @@
 \section{Evaluation}\label{sec:evaluation}
-\subsection{Method and Evidence Layers}
-We distinguish five configurations. \emph{Native RTL regression} is an earlier
-two-stripe SAT/CEU design with the real memory-controller RTL and functional
-FIFO/Avalon storage models. \emph{Predecessor core} is a preserved SAT
-adapter snapshot used for matched admission experiments; its minimal
-responder is not a DDR model. \emph{Allocator compatibility} uses ordinary
-host memory and a file-backed control-register model. \emph{Deployed-image
-diagnostics} exercise actual device memory. The \emph{read-window candidate}
-has newer RTL and Verilator-only functional evidence. Results cannot be
-transferred between these configurations without a new measurement.
+We ask whether the protected path preserves data and policy ordering,
+what limits deployed memory performance, how application checks affect
+real workload APIs, and which optimizations address the measured costs.
+The evaluation includes all accepted experiment families in the artifact;
+failed controls and incomplete hardware comparisons remain explicit.
 
-The native regression uses Verilator 5.032 and VCS W-2024.09-SP1 with
-identical production-source hashes and matching result records. Its
-modeled interface and memory clocks have 4\,ns and 6\,ns periods.
-Initialization is shortened for simulation. These clocks are stimulus
-parameters, not achieved board frequency. The board target is an
-Agilex~7 AGIB023R18A1E2VR0 with a 450\,MHz integration clock.
-Table~\ref{tab:evidence} summarizes the established scope.
+\subsection{Platform, Baselines, and Evidence}
+The host is a 64-core Xeon 6710E with 96\,MiB LLC and one NUMA node.
+An Agilex~7 AGIB023R18A1E2VR0 endpoint exposes 4\,GiB of device DAX with
+2\,MiB alignment. Both DDR stripes, SAT and context CEU are active;
+pointer tags are not enforced. Affinity and DRAM NUMA placement are fixed,
+but CPU frequency is not: the shared host uses the powersave governor.
+The 98-configuration application matrix runs on Linux 6.18.0-rc5;
+Linux 7.0.0-38 provides a separate memory/allocator acceptance, three
+PUT reruns, cold-read scaling and inference diagnostics. We do not pool
+these cohorts or infer a kernel-version effect from them.
+
+Each hardware job records the image, boot, driver state and payload
+oracle. Accepted application jobs preserve all 195 audited PCIe error
+counter files and report no new logged hardware errors. Earlier RTL,
+predecessor-core and physical-design results retain separate source hashes.
+Native RTL tests use Verilator 5.032 and VCS W-2024.09-SP1; their functional
+FIFO/Avalon models and 4/6\,ns interface/backend clocks are not a DDR PHY
+or achieved board timing. The newer read window has Verilator evidence only.
+
+For paired application runs, let $t_{b,m,r}$ be the measured time for
+backend $b$, check mode $m$ and repetition $r$. We report
+\begin{equation}
+ \begin{aligned}
+ H_b&=100\left[\operatorname{median}_r
+ \frac{t_{b,\mathrm{on},r}}{t_{b,\mathrm{off},r}}-1\right],\\
+ S_m&=\frac{\operatorname{median}_r t_{\mathrm{DAX},m,r}}
+ {\operatorname{median}_r t_{\mathrm{DRAM},m,r}}.
+ \end{aligned}
+\end{equation}
+Thus $H$ measures incremental application checks and $S$ measures the
+memory-tier time ratio. Hardware CEU stays enabled in both application
+arms. The same executable retains allocation, mapping and common
+instrumentation when checks are off; initial admission is outside timing.
+Seven pairs alternate on/off order; configuration groups use a fixed
+shuffle seed. Detailed figures show exploratory, unadjusted 95\% bootstrap
+intervals: exact empirical percentiles for the median of seven paired
+ratios and 10,000 independent resamples for the ratio of backend medians.
+No average across different enforcement models is reported.
+
+\subsection{RQ1: Correctness and Authorization}
+Cross-simulator native tests agree on \NativeTransactions{} transactions:
+\AllowedTransactions{} allowed, \DeniedTransactions{} denied and
+\PartialWrites{} partial writes. The real controller executes
+\BackendReads{} backend reads and \BackendWrites{} writes, including
+initialization, read--modify--write and verification. A 36-case matrix
+isolates SAT, CEU and HDM denials on both stripes with allowed neighbours;
+denial leaves payload counters unchanged. A nonzero HPA base, entry~255,
+and 56 sparse lines spanning a logical 4\,GiB range exercise translation
+and high address bits. Both simulators detect a deliberate bit-31
+truncation. This sparse RTL test is separate from the dense hardware test.
+
+The regression includes \BackendStalls{} backend stalls, \MergedStalls{}
+during merged writes. Stalled writes block grant replacement and new
+admission until backend acceptance and response retirement; the old
+early-acknowledgement implementation fails its negative control.
+Control tests cover malformed ranges, overflow, decoder commit/decommit,
+locking, and busy updates. Both simulators complete \PIOTransfers{} PIO
+and \CAFUTransfers{} configuration transfers, including all 256 SAT entries.
+These are digital protocol tests, not metastability proofs.
+
+On hardware, four patterns over 2\,MiB, 256\,MiB, 1\,GiB and the full
+exposed 4\,GiB pass with subword/neighbour preservation checks. The
+Linux 7.0 acceptance also verifies repeated activation and rejection of
+stale-boot evidence. Twelve allocator API tests pass on DAX and POSIX
+DRAM; the ``multihost'' test uses local fork. Separate application controls
+pass 20 arVM tests, Tigon permission/bounds/freed-object denials, graph
+result oracles and invalid/revoked handles. A dropped-PUT mutation fails
+its oracle. The older 484-check host/MMIO-model suite remains a software
+compatibility result. None establishes arbitrary-process isolation or
+recoverable faults from invalid host CPU accesses.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/eval-memory.pdf}
+\caption{Deployed protected memory, Linux 7.0. Large symbols are medians;
+small dots show every run. (a,b) Five runs, 1\,GiB, one thread; write timing
+includes writeback and dependent-load means include bounds checks.
+(c) Three cold 512\,MiB AVX2 passes per thread count; flush/setup excluded,
+barrier release and joins included. These are software-kernel rates,
+not link peaks; the two read kernels are distinct.}
+\label{fig:memory}
+\end{figure*}
+
+\subsection{RQ2: Deployed Memory Performance}\label{sec:host-diagnosis}
+Figure~\ref{fig:memory} separates bandwidth from dependent latency.
+For the 1\,GiB scalar kernels, CapCXL/DRAM median useful read rates are
+1.045/7.309\,GB/s and stores plus writeback are 0.418/1.022\,GB/s.
+Dependent loads average 512.98/194.83\,ns including loop/bounds overhead;
+these are run means, not individual-access p99s. Earlier Linux 6.18
+stream-loaded and flash-loaded acceptances are retained separately in
+the artifact, with all five observations per kernel.
+
+In the AVX2 test, DRAM increases from \ReadOneDRAM{} to
+\ReadEightDRAM{}\,GB/s between one and eight threads, while device reads
+change from \ReadOneCXL{} to \ReadEightCXL{}\,GB/s. Every pass verifies
+its checksum. This behavior is consistent with serialized device
+admission, but does not isolate it from other backend bottlenecks.
+Additional CPU parallelism alone does not improve this measured path.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/eval-applications.pdf}
+\caption{All 98 Linux 6.18 configurations, seven paired repeats per
+backend. Each dot is one configuration estimate; vertical displacement
+only separates dots. (a,b) Application-check time overhead, zero marks no
+change. (c) Checks-on memory-tier ratio, logarithmic x-axis; one marks
+parity. Hardware SAT/CEU remains enabled. Full configuration labels,
+all paired samples and exploratory intervals appear in the companion
+\texttt{papereval} figures; this overview shows estimates, not intervals.}
+\label{fig:applications}
+\end{figure*}
+
+\subsection{RQ3: Application Checks and Memory Placement}
+The primary matrix plus changing-PUT supplement contains 612 accepted
+jobs and 2,744 samples. Figure~\ref{fig:applications} includes every
+configuration, with ranges in Table~\ref{tab:app-ranges}. We retain
+negative estimates; cache effects, scheduling, code layout and variable
+frequency are not isolated, so they do not establish a capability speedup.
 
 \begin{table}[t]
 \centering
-\caption{Evidence boundaries at the current revision.}
-\label{tab:evidence}
+\caption{Ranges across all configuration estimates, not confidence
+intervals or pooled averages. Tier ratios use application checks on.}
+\label{tab:app-ranges}
 \small
-\begin{tabular}{>{\raggedright\arraybackslash}p{0.25\columnwidth}>{\raggedright\arraybackslash}p{0.64\columnwidth}}
-\toprule
-Layer & Established result and limit\\
-\midrule
-Native RTL & Two simulators agree; functional backend models, no PHY or host routing.\\
-Control fabric & Both ingresses and 256 SAT entries checked; physical CDC remains separate.\\
-Predecessor core & Matched traffic, mutation tests, scoped control proof; a different source snapshot.\\
-Allocator & 484 software checks; no protected hardware heap demonstrated.\\
-Board synthesis & Both DDR payload paths and both SAT/CEU instances retained.\\
-Deployed hardware & Cold reads and Qwen inference; no isolated CEU-cost result.\\
-Read-window candidate & Functional simulation; new fit, timing, CDC and deployment pending.\\
-\bottomrule
-\end{tabular}
+\input{evaluation-ranges}
 \end{table}
 
-\subsection{RQ1: Native Authorization and Data Integrity}
-The native regression completes \NativeTransactions{} transactions:
-\AllowedTransactions{} allowed and \DeniedTransactions{} denied.
-It includes \PartialWrites{} partial writes, \BackendReads{} backend reads,
-and \BackendWrites{} backend writes across four reset sequences.
-Backend counts include setup, read-modify-write activity, and verification;
-they are not a one-to-one count of host operations or a bandwidth measure.
-Payload patterns depend on address and lane, and readback checks preserved
-bytes around partial writes on both stripes.
+\paragraph{Workloads and enforcement scope}
+\emph{libpgas} exercises real get/put/atomic APIs with local handle
+bounds, rights and liveness checks: 10 configurations at 64\,B, 4\,KiB
+and 32\,KiB, including a separate changing-value PUT harness.
+\emph{Splash GAPBS} runs BFS, PageRank, triangle counting, connected
+components and unit-weight SSSP on PGAS-backed CSR arrays, with property
+vectors in DRAM: 24 configurations, 4,096--524,288 vertices, one/four
+threads; CC/SSSP are single-threaded. Independent oracles check results;
+this is not full weighted-GAPBS compliance.
+\emph{Splash memcached} measures its in-process PGAS GET/SET storage
+engine: 12 configurations, 128\,B--32\,KiB values, 4,096/8,192 keys and
+0--100\% GET mixes, one worker. Payload checks are outside each timed
+API call; no TCP/BPF service is measured.
+\emph{Damer arVM} uses real Store/DSec/SpinLock with read/search/append/mixed
+agent traces: 36 configurations, one/two/four agents and
+4\,KiB/64\,KiB/1\,MiB capacity limits. It excludes LLM inference; the
+metric sums worker API latencies rather than measuring throughput.
+DAX holds records and locks; DRAM uses tmpfs payload and page-cache
+control arenas.
+\emph{Tigon} runs single-process TwoPLPasha YCSB read--modify--write with
+\texttt{pre\_migrate=All}, NoOP coherence and a DAX/POSIX allocator
+adapter: 16 configurations, 4,096/65,536 keys, one/four workers and
+0/50/95/100\% reads. Its time metric is inverse commit rate, not
+transaction latency. Each run discards two of seven nominal one-second
+bins; observed five-second windows drift by at most 0.043\%.
+Content/schema checks do not constitute a serializability oracle;
+TPC-C and physical multi-host operation are unmeasured.
 
-A sparse capacity sweep programs a 4\,GiB decoder and stores distinct
-patterns in 56 lines across the two stripes, exercising address bits
-6--31 and the final line of the range. It writes every selected location
-before reading any, then repeats with partial writes. The RAM model keys
-storage by the complete channel address rather than folding it into a
-small array. A deliberate DPA-bit-31 truncation fails at the same
-readback in both simulators. This checks selected high-address aliases
-and end-of-range behavior; it is not a dense 4\,GiB memory test.
+\paragraph{Costs follow the check being performed}
+For the previously selected illustrative configurations, DAX overhead is
++0.87\% for 4\,KiB GET, +8.36\% for 64\,B atomic, +1.26\% for
+65,536-vertex/four-thread BFS and +3.49\% for PageRank at the same size.
+The corresponding exploratory intervals are
+$[-4.69,1.01]$, $[6.78,9.70]$, $[-1.38,2.72]$ and $[0.32,4.23]$\%.
+By contrast, four-agent/64\,KiB mixed arVM costs +18.35\%
+$[7.25,24.20]$, and four-worker/65,536-key/95\%-read Tigon costs
++53.17\% $[47.01,55.45]$. arVM checks the full DSec access lifecycle;
+Tigon adds synchronized object-map lookup and capability dereference,
+even on local-cache hits. These policies do more work than local handle
+lookup or a checked adjacency borrow. Hardware caching and application
+caching remain enabled; a DAX allocation does not imply every logical
+access reaches the FPGA.
 
-The configured HPA base is nonzero (\texttt{0x4100000000}), which exposes
-missing base subtraction that a zero-based test could hide.
-The regression programs SAT entry 255 through the actual CSR router,
-checks allowed round trips, and independently denies requests using SAT,
-descriptor validity, sealing, rights, epochs, bounds, and HDM enable.
-Denied requests must not change payload-access counts at the backend.
-An additional 36-case denial matrix exercises both stripes independently:
-invalid SAT entries, host mismatch, asymmetric read/write rights, and
-lower/upper range boundaries. A grant covering 63 bytes rejects a 64-byte
-request; extending the same grant to 64 bytes permits its readback.
-These negative cases are paired with allowed neighbours, preventing an
-always-rejecting path from satisfying the check. For the HDM upper-bound
-case, both SAT and CEU deliberately permit the out-of-decoder line so
-that HDM must reject it independently.
-After revoke/regrant, previous payload remains readable. These tests
-establish behavior for the exercised requests, not exhaustive policy
-coverage or a hardware attack-resistance result.
-
-\subsection{RQ2: Reconfiguration and Completion}
-The integrated test includes \BackendStalls{} modeled backend stalls,
-of which \MergedStalls{} occur while merged writes wait. A directed
-drain scenario stalls a write already presented to Avalon on each stripe.
-It verifies that a busy policy update is ignored, new addresses are not
-accepted while paused, and write completion waits for backend acceptance.
-The pre-fix state machine fails a dedicated early-completion negative
-control. The corrected state machine handles stalled and unstalled
-writes with one completion per accepted write.
-
-Separate control tests cover zero or oversized ranges, unsupported
-interleaving, DPA skip, 52-bit overflow, legal commit/decommit, immutable
-committed fields, lock-on-commit, Device DVSEC configuration lock, and
-busy policy updates. The integrated CSR test uses unrelated digital
-clocks and alternates PCI-configuration and PIO accesses. Both simulators
-complete \PIOTransfers{} PIO and \CAFUTransfers{} configuration transfers,
-including byte-enable updates and all 256 SAT entries; a separate guard
-test checks four accepted reads produce four distinct completions.
-This tests digital protocol behavior, not analog metastability.
-
-\subsection{RQ3: Admission Cost Under a Matched Workload}
-The predecessor-core study holds the traffic generator, request frontend,
-and responder constant while enabling retirement/admission overlap.
-It offers 64-byte transactions from independent read and write streams,
-512 operations per active direction, at a modeled 4\,ns clock.
-Offered credits of 1, 4, 16, and 64 limit the generator; the board-mode
-adapter still accepts at most one outstanding operation.
-An added backend countdown of 0, 4, 20, or 80 cycles varies service time
-without pretending to model a physical DDR controller.
+The Linux 7.0 PUT supplement adds 84 samples in three independent
+configurations. DAX overhead is +0.50\%, $-0.99$\% and $-0.01$\% for
+64\,B, 4\,KiB and 32\,KiB changing writes, with checks-on tier ratios
+2.60, 4.17 and 4.29. It does not repeat the other 95 configurations.
+All 101 cohort/configuration records and 404 overhead/tier estimates
+are independently recomputed from the raw samples.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/admission.pdf}
-\caption{Predecessor-core simulation, mixed streams, 512 operations per
-direction, offered credit four, no response stalls, modeled 250\,MHz.
-The x-axis is extra responder delay, not total DDR latency. These are
-aggregate modeled rates, not measured CXL bandwidth.}
-\label{fig:admission}
+\includegraphics[width=\columnwidth]{figures/eval-allocator.pdf}
+\caption{Linux 7.0 allocator: seven runs and medians, including borrow
+setup. Offset and Cap. validate each access; Borrow validates a phase
+under a shared mutation lock. Scales differ between the hot loop and
+scan. CPU caches and hardware SAT/CEU remain enabled.}
+\label{fig:allocator}
 \end{figure}
 
-At zero added delay, mixed aggregate throughput rises from
-\BeforeMixed{} to \AfterMixed{}\,GB/s (\MixedGain{}\%), as
-Figure~\ref{fig:admission} shows. The steady admission interval falls
-from seven cycles to six, while accepted-request latency remains six
-cycles. All 1,023 saved cycles in the 1,024-operation mixed phase match
-observed retirement/admission overlaps. The same mechanism yields only
-1.16\% throughput improvement at 80 extra backend cycles: the saved
-control cycle becomes a small fraction of service time.
+\subsection{RQ4: Software Optimizations}
+\paragraph{Amortizing application checks}
+Figure~\ref{fig:allocator} compares the allocator's offset check,
+capability dereference and phase borrow. The hot test performs 2,097,152
+object reads over 1\,MiB; the scan reads one eight-byte word per 64-byte
+line over 256\,MiB. On DAX, borrowing reduces median hot runtime from
+8.62 to 3.05\,ms (2.83$\times$), but the scan changes from 257.26 to
+258.20\,ms. The optimization amortizes software validation under a
+mutation lock; it is not equivalent hardware per-object offload.
+The earlier Linux 6.18 allocator's 84 samples remain a separate cohort.
 
-Across 336 matched profiles, no throughput decreases are recorded and
-144 non-board profiles remain unchanged. Both simulators reproduce the
-336 stream rows and 48 bulk rows. This is reproducibility across tools,
-not a confidence interval over physical systems. The traffic is
-deterministic and has a small working set; it does not characterize
-application locality, contention among many hosts, or CXL link saturation.
-
-Response stalls expose an adverse tradeoff. With the tested periodic
-three-of-seven-cycle receiver stalls, the zero-delay mixed profile stays
-at 2.284599\,GB/s, while mean accepted-read latency increases from 24 to
-28\,ns. Across the matrix, accepted-response p99 can increase by 8\,ns
-and maximum presentation-to-response time by 4\,ns. Earlier admission
-can change the phase at which a response encounters a blocked receiver.
-Therefore eliminating an idle cycle does not guarantee lower latency
-for every workload.
-
-A separate preserved fairness comparison changes write-priority
-admission to round robin. For mixed streams with 512 operations per
-direction, offered credit 64, and no stalls, maximum observed read
-admission wait drops from 14,338 to 50\,ns with unchanged 2.285555\,GB/s
-aggregate throughput. These finite-profile waits are not universal
-latency bounds.
-
-\paragraph{Accounting for the saved cycle}
-Let $N$ be the number of operations in a continuously offered, unstalled
-phase, and $L$ the extra responder delay. The observed steady-state
-intervals suggest the service-time approximation
-\begin{equation}
-G_{\mathrm{ideal}}(L)=\frac{7+L}{6+L}-1=\frac{1}{6+L}.
-\end{equation}
-This expression predicts the relative benefit of removing one idle cycle
-from this particular predecessor controller. It is not a model of DDR
-latency or of the current pipelined native SAT. Finite-run boundaries
-slightly reduce the measured gain: the first operation has no predecessor
-with which to overlap admission, and setup and final retirement remain
-in the measurement window.
-
-Table~\ref{tab:cycle-accounting} makes this distinction explicit. All four
-delay settings save $N-1=1{,}023$ measured cycles. The remaining measured
-cycles increase with responder delay, so a constant absolute saving
-produces a diminishing relative gain. The optimized zero-delay record
-contains 4,096 authorization cycles, 1,024 forwarding cycles, 1,024
-completion cycles, and two idle cycles. These sum to its 6,146 measured
-cycles. The overlap counter identifies coincident events and is not an
-additional disjoint cycle category to add to that total.
-
-\begin{table}[t]
+\begin{figure}[t]
 \centering
-\caption{Cycle accounting for the same 1,024-operation mixed predecessor
-profiles as Fig.~\ref{fig:admission}. Counts are simulation observations.}
-\label{tab:cycle-accounting}
-\small
-\input{cycle-table}
-\end{table}
+\includegraphics[width=\columnwidth]{figures/eval-qwen.pdf}
+\caption{Deployed Qwen3-0.6B: three observations and medians per arm,
+Linux 7.0, four CPU threads. Storage changes from FP32 to original BF16;
+computation stays FP32 and includes matrix conversion. Decode uses a
+logarithmic scale. KV cache and scratch remain in DRAM.}
+\label{fig:qwen}
+\end{figure}
 
-\paragraph{Interpreting latency and offered concurrency}
-The generator records presentation, acceptance, and response separately.
-Removing an admission bubble can reduce external waiting without reducing
-accepted latency; earlier admission can also change the phase of a
-receiver stall. Maximum accepted occupancy remains one regardless of
-offered credits. These records therefore measure scheduling within a
-serial adapter, not increased memory-level parallelism. Rescaling them
-from 250\,MHz to the 450\,MHz board target would additionally assume closed
-physical timing and proportionally scaled service intervals.
+\paragraph{Reducing bytes without changing arithmetic}
+Qwen3-0.6B~\cite{qwen3model} uses PyTorch 2.9.1 and Transformers 5.5.4,
+eager FP32 CPU computation, batch one, 128 input tokens and 32 generated
+tokens. Three repetitions pair DRAM and DAX, alternating placement order.
+All 310 unique parameter tensors reside in DAX in the device arm.
+Original BF16 storage halves their 2.384\,GB FP32 footprint; each linear
+matrix is staged to FP32 within the timed forward pass. Three functional
+prompts match tokens and full first-token logits exactly; measured token
+sequences and pre/post weights also match.
 
-\paragraph{Scoped control checks}
-The predecessor snapshot also passes 45 board-frontend and 44 ordinary
-SRAM correctness profiles per simulator. Fourteen unsafe mutations are
-detected by targeted witnesses in 497 profile executions, which include
-intentional failures. Sixteen control assertions close under induction
-at length two after SAT outputs are replaced by unconstrained symbolic
-inputs. Reachability checks cover all four read/write retirement/admission
-pairs. This proves the modeled controller's invariants under the stated
-abstraction, not SAT policy, eventual backend progress, asynchronous
-reset correctness, or the current native composition.
+Figure~\ref{fig:qwen} shows decode improving from \QwenBeforeRate{} to
+\QwenAfterRate{} tokens/s (\QwenSpeedup{}$\times$); first-token time
+falls from \QwenBeforeTTFT{} to \QwenAfterTTFT{}\,s and the full loop
+from \QwenBeforeLoop{} to \QwenAfterLoop{}\,s. DAX remains
+\QwenDRAMSlowdown{}$\times$ slower than its optimized DRAM control.
+Storage configurations ran consecutively, not interleaved; three samples
+are diagnostic evidence. Retaining the reference model prevents a claim
+about total host-memory savings. This experiment neither quantizes the
+original checkpoint further nor isolates hardware CEU cost.
 
-\subsection{RQ4: Software and Physical Integration}
-We reran the allocator's 484 checks. They pass using ordinary host memory
-and a file-backed MMIO stand-in. The result supports the tested libc
-compatibility and programming sequence, not native pointer safety.
-The legacy page hash is not collision-free merely because objects occupy
-distinct pages; explicit occupancy checks handle collisions. A six-bit
-recycled token also cannot provide unlimited temporal uniqueness.
-Consequently these mechanisms are not used as the native security claim.
-
-Full-board synthesis retains both channels' request and response payload
-FIFOs: each has 39,808 request-memory bits and 133,120 response-memory
-bits in the synthesis report. Both SAT and both CEU instances retain
-logic. This check guards against a disconnected datapath being optimized
-away; it is neither a final resource-cost attribution nor a working
-memory measurement.
-
-Native full-board physical timing and CDC review remain incomplete.
-Older routed images and isolated checker fits refer to different
-configurations and cannot establish timing for this one. Quartus 25.1
-also reports a non-final timing model for the target part, and recorded
-vendor CDC/reset findings limit full signoff. Clean elaboration alone
-is not timing closure.
-
-\subsection{RQ5: Host Diagnosis and Read Concurrency}\label{sec:host-diagnosis}
-On the deployed FPGA, a Linux 7.0 host with a 64-core Xeon 6710E and
-96\,MiB LLC maps an exclusively owned 4\,GiB devdax region with SAT/context
-CEU enabled. A 512\,MiB AVX2 read/checksum
-test flushes cache lines before each pass and checks every loaded word.
-Three passes at each of one, two, four and eight pinned CPU threads
-produce the medians in Section~\ref{sec:challenges}. Setup and flushing are
-excluded; barrier release and joins are included. The result is consistent
-with the serial admission limit, but does not establish it as the only
-hardware bottleneck.
-
-Qwen3-0.6B~\cite{qwen3model} runs with PyTorch 2.9.1, Transformers 5.5.4, four CPU threads,
-batch one, and eager FP32 computation. Each of three repetitions pairs
-DRAM and device placement, alternating their order, with 128 input tokens
-and 32 generated tokens. The BF16-storage run stages each linear matrix
-to FP32 during the timed forward pass; KV cache and scratch remain in DRAM.
-All 310 unique parameter tensors reside in device memory during device
-runs. Placement traces check the source operands; pre/post checks recover
-the reference weights exactly. Three functional prompts and all measured
-token sequences match their controls, with exact full first-token logits
-on the functional prompts.
-
-\begin{table}[t]
+\begin{figure*}[t]
 \centering
-\caption{Deployed-image Qwen diagnostics: median of three runs.
-Storage format changes; computation remains FP32 and SAT/CEU remain enabled.}
-\label{tab:host-qwen}
-\small
-\begin{tabular}{lrr}
-\toprule
-Metric & FP32 storage & BF16 storage\\
-\midrule
-Decode (tokens/s) & \QwenBeforeRate{} & \QwenAfterRate{}\\
-First token (s) & \QwenBeforeTTFT{} & \QwenAfterTTFT{}\\
-32-token loop (s) & \QwenBeforeLoop{} & \QwenAfterLoop{}\\
-\bottomrule
-\end{tabular}
-\end{table}
+\includegraphics[width=\textwidth]{figures/eval-rtl.pdf}
+\caption{Separate deterministic RTL studies. (a) Predecessor overlap:
+512 mixed operations per direction, offered credit four, modeled 4\,ns
+clock, no receiver stalls. (b) Preserved fairness study: credit 64,
+512 operations per direction, no stalls; observed maximum wait, log scale.
+(c) Native read-window candidate: 512 reads per stripe, 4/6\,ns clocks,
+40 extra backend cycles. No panel is a measured hardware speedup.}
+\label{fig:rtl}
+\end{figure*}
 
-Table~\ref{tab:host-qwen} shows a \QwenSpeedup{}$\times$ decode gain.
-Device placement remains \QwenDRAMSlowdown{}$\times$ slower than its DRAM
-control. The configurations ran consecutively on a shared host without
-fixed frequency; three repetitions are diagnostic, not confidence bounds.
-The harness retains its FP32 reference, so it does not measure total host
-memory savings. Boot identity and all 195 audited PCIe error-counter files
-remain unchanged. These results do not isolate CEU cost.
+\subsection{RQ5: Admission, Fairness, and Read Concurrency}
+Figure~\ref{fig:rtl}(a) holds predecessor traffic and responder constant.
+Retirement/admission overlap changes the zero-delay interval from seven
+to six cycles: modeled mixed throughput rises from \BeforeMixed{} to
+\AfterMixed{}\,GB/s (\MixedGain{}\%). At 0/4/20/80 added responder
+cycles it saves the same 1,023 cycles over 1,024 operations, but the last
+case gains only 1.16\%. The adapter still accepts at most one operation,
+regardless of offered credits 1/4/16/64. All 336 matched profiles have
+nondecreasing throughput; 144 non-board profiles are unchanged. Receiver
+stalls nevertheless raise accepted-response p99 by up to 8\,ns and
+maximum presentation-to-response time by 4\,ns. The artifact retains
+all profiles and cycle accounting, including these adverse changes.
 
-Separately, the read-window candidate passes Verilator functional tests
-at depths 1, 2, 16 and 32, including ordered IDs, denied bursts, corrupt
-backend ID/last, response stalls, concurrent stripes, mixed writes, busy
-policy rejection and full-window reset. With 40 added DDR-side cycles and
-4/6\,ns interface/backend clocks, 512 sequential reads take
-\WindowBeforeCycles{} cycles on the two stripes at depth one and
-\WindowAfterCycles{} at depth 16. Depth 32 adds no benefit in this model.
-These source-matched simulations test the concurrency mechanism; they do
-not predict a physical bandwidth multiplier or establish board timing.
+Round robin in the separate fairness snapshot lowers the observed
+maximum read admission wait from 14,338 to 50\,ns, with unchanged
+2.285555\,GB/s aggregate throughput (Fig.~\ref{fig:rtl}b). It raises
+write wait from 22 to 50\,ns. These finite-profile maxima are not
+universal bounds. Predecessor validation detects 14 unsafe mutations in
+497 profile executions, matches 336 stream/48 bulk rows across tools,
+and proves 16 control assertions under symbolic SAT outputs; that
+abstraction does not prove SAT semantics or the current composition.
 
-The remaining evaluation requires full-board timing/CDC and deployment of
-the candidate, followed by working-set and latency sweeps, mixed-traffic
-fairness, policy-update cost, and a matched SAT/CEU hardware ablation.
-Device-local denial tests also do not establish recoverable host fault
-delivery; invalid CPU accesses require a controlled fault protocol.
+The native read-window candidate instead retains multiple authorized
+read owners. Depths 1/2/16/32 pass ordered-ID, denied-burst, corrupt-ID/last,
+response-stall, concurrent-stripe, mixed-write, busy-policy and full-window
+reset tests. With the modeled delay, 512 reads require
+\WindowBeforeCycles{} cycles at depth one and \WindowAfterCycles{} at
+16; depth 32 provides no further benefit (Fig.~\ref{fig:rtl}c).
+Depth-one induction, reachability and three mutation controls remain
+separate from the window's functional tests. This candidate has no new
+board fit, timing/CDC result or deployed performance measurement.
+
+\subsection{RQ6: Physical Integration and Open Comparisons}
+The accepted SPD image's full-board fit contains 235,130 ALMs, 689,436
+registers and 9,056,328 block-memory bits, including vendor logic; these
+are totals, not incremental CEU cost. Both 256-entry SATs and both payload
+paths are retained. At the 450\,MHz integration target, five modeled
+corners have zero timing violations and worst setup slack +0.005\,ns;
+scoped CSR/key/FIFO/BAR CDC checks pass. Full signoff remains open:
+Quartus 25.1 reports a non-final device model and vendor coverage findings.
+A distinct, unprogrammed CEU-ablation build has +0.008\,ns worst setup
+slack and passing scoped CDC, but 342 NoClock items and high-severity
+Design Assistant findings remain. Neither report certifies the new
+read-window sources. Historical checker-shell fits and retention tests
+are also preserved under their original scope.
+
+Hardware CEU on/off, policy-update pause cost, physical multi-host
+scalability, area/power attribution and hostile-process enforcement are
+unmeasured. The companion \texttt{papereval} catalog maps every experiment
+family, diagnostic exclusion and figure to its source digest. It includes
+full configuration plots and earlier acceptance cohorts, without requiring
+access to the hardware for reanalysis. Rebuilding some workloads still
+requires locally archived upstream files absent from their public HEADs;
+this limitation is separate from reproducing the published analysis.

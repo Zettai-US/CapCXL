@@ -17,7 +17,8 @@ def main():
     source_files = ['main.tex', 'intro.tex', 'background.tex', 'challenge.tex', 'design.tex',
                     'contract.tex', 'implementation.tex', 'case_study.tex',
                     'verification.tex', 'eval.tex', 'discussion.tex', 'related.tex',
-                    'conclusion.tex', 'results.tex', 'cycle-table.tex', 'optimization-results.tex']
+                    'conclusion.tex', 'results.tex', 'cycle-table.tex', 'optimization-results.tex',
+                    'evaluation-ranges.tex']
     source = '\n'.join((root / p).read_text() for p in source_files)
     bib = (root / 'cite.bib').read_text()
     keys = re.findall(r'@\w+\s*\{\s*([^,\s]+)', bib)
@@ -84,7 +85,7 @@ def main():
                                 for f in source_files + ['cite.bib', 'IEEEtran.cls']},
               'isca_2027_compliance_certified': False,
               'submission_ready': False,
-              'open_items': ['Verify current target-venue rules; not assessed in this edit', 'Submission ID and author declarations',
+              'open_items': ['ISCA 2027 CFP checked; detailed formatting rules still announced separately', 'Submission ID and author declarations',
                              'Read-window board timing/CDC and hardware measurements; matched CEU ablation', 'Actual external review comments, if any',
                              'Stronger novelty and matched comparative evaluation'],
               'scope': 'Mechanical draft checks under provisional 2026 layout; not peer review or scientific validation'}

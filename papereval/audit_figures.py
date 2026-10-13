@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Check exported figure geometry, fonts and coverage; visual review is separate."""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import pymupdf
+
+root = Path(__file__).resolve().parent
+records = []
+for path in sorted((root/'figures').glob('*.pdf')):
+    doc = pymupdf.open(path)
+    sizes, outside = [], []
+    for i, page in enumerate(doc):
+        for block in page.get_text('dict')['blocks']:
+            for line in block.get('lines', []):
+                for span in line['spans']:
+                    if not span['text'].strip():
+                        continue
+                    sizes.append(span['size'])
+                    x0,y0,x1,y1=span['bbox']
+                    if x0 < -1 or y0 < -1 or x1 > page.rect.width+1 or y1 > page.rect.height+1:
+                        outside.append({'page':i+1,'text':span['text'],'bbox':span['bbox']})
+    fonts=subprocess.check_output(['pdffonts',str(path)],text=True).splitlines()[2:]
+    checks={'embedded_fonts':bool(fonts) and all(r.split()[-5]=='yes' for r in fonts),
+            'no_type3':not any('Type 3' in r for r in fonts),
+            'minimum_8pt':bool(sizes) and min(sizes)>=7.95,
+            'no_text_clipping':not outside,
+            'vector_graphics':all(not p.get_images() for p in doc)}
+    records.append({'file':str(path.relative_to(root)),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
+                    'pages':len(doc),'minimum_font_pt':min(sizes),'checks':checks,'outside':outside})
+configs=json.loads((root/'data/configurations.json').read_text())
+full=pymupdf.open(root/'figures/all-configurations.pdf')
+full_text='\n'.join(p.get_text() for p in full)
+coverage=all(full_text.count(r['id'])==1 for r in configs)
+report={'passed':all(all(r['checks'].values()) for r in records) and coverage,
+        'configuration_ids_exactly_once':coverage,'configuration_count':len(configs),
+        'all_configuration_pages':len(full),'figures':records,
+        'scope':'Mechanical PDF/font/coverage audit; final-context color and grayscale inspection recorded separately in revision-audit.txt.'}
+(root/'figure-audit.json').write_text(json.dumps(report,indent=2)+'\n')
+print(json.dumps({k:v for k,v in report.items() if k not in ('figures',)},indent=2))
+for r in records:
+    if not all(r['checks'].values()):print(r)
+raise SystemExit(0 if report['passed'] else 1)

@@ -45,10 +45,11 @@ allowed and \DeniedTransactions{} denied transactions, including
 \PartialWrites{} partial writes and stalled-write policy updates. Separately,
 a controlled predecessor-core study removes one admission cycle and
 improves modeled mixed throughput by 16.65\% without adding outstanding
-transactions. These results establish bounded RTL properties and modeled
-performance for those configurations. On a deployed FPGA, lossless BF16
-weight storage with FP32 CPU computation improves Qwen3-0.6B decode by
-\QwenSpeedup{}$\times$ in a three-repetition diagnostic experiment.
+transactions. On deployed hardware, full exposed 4\,GiB memory checks pass. Across
+98 application configurations, incremental software-check overhead varies
+with enforcement scope; hardware SAT/CEU remains enabled in all arms.
+Lossless BF16 storage with FP32 CPU computation improves Qwen3-0.6B decode
+by \QwenSpeedup{}$\times$ in a three-repetition diagnostic experiment.
 A separate read-window candidate overlaps authorized reads with backend
 service; its evidence remains simulation-only. The design retains SAT
 and capability-field checks while making trusted-management and
@@ -68,11 +69,10 @@ pointer provenance or transparent heap temporal safety.
 \input{related}
 \input{conclusion}
 \section*{Use of Generative AI}
-An AI assistant assisted with source-code inspection, experiment tooling,
-technical drafting, and revision of this manuscript. Reported results are
-derived from execution logs and reports, not generated measurements.
-The authors are responsible for independently validating the final claims,
-citations, and submitted artifact.
+An AI assistant helped inspect code, develop experiment tooling and draft
+this manuscript. Results derive from execution logs, not generated
+measurements. The authors are responsible for validating claims, citations
+and the submitted artifact.
 \bibliographystyle{IEEEtran}
 \clearpage
 \IEEEtriggeratref{7}

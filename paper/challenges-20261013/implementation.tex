@@ -69,21 +69,10 @@ ready similarly requires both real DDR channels to complete their
 initialization conditions. A constant readiness signal would remove a
 software obstacle while providing no evidence that payload storage works.
 
-The native driver separates inspection from enabling memory. It verifies
-the device ABI and readiness before using the normal CXL region
-registration path. The manager then programs bounds corresponding to the
-actual committed HPA range, rather than assuming a fixed address from a
-previous boot. An exclusive devdax mapping is the initial validation
-surface because its payload is not simultaneously managed as ordinary
-System RAM. Advisory file locking helps coordinate cooperative tools,
-but does not replace ownership of the host and card during a destructive
-memory test.
-
-This ordering exposes failures at their origin. Missing firmware routing
-is a platform-registration failure; a mismatched native identity is an
-image or driver-selection failure; missing DDR readiness is a backend
-initialization failure. None should be converted into an apparent
-payload-test pass by installing synthetic address windows, forcing a
-decoder committed bit, or substituting an on-chip scratch memory.
-The intended artifact preserves the actual memory path and its SAT/CEU
-checks through these stages.
+The native driver checks ABI, actual DDR readiness and the committed HPA
+range before registering memory through the normal CXL core. An exclusive
+devdax mapping separates validation payload from System RAM ownership.
+Advisory locking coordinates cooperative tools; it does not establish
+exclusive ownership by itself. Firmware routing, image identity and DDR
+initialization failures remain distinct, rather than being hidden by
+synthetic windows, forced commits or scratch-memory substitution.

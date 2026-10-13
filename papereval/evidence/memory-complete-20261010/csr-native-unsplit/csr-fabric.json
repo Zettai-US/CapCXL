@@ -1,0 +1,43 @@
+{
+  "passed": true,
+  "expectation_met": true,
+  "negative_control": false,
+  "simulator": "verilator",
+  "pipeline_config_read": true,
+  "native_memory": true,
+  "guard_boundary_passed": true,
+  "simulator_exit_code": 0,
+  "source_sha256": {
+    "rtl/capability_extension_unit.sv": "a08cb67a3afc4318fa5f8377fa11cad49919b1e3d24032be7af7c9afbd013c9b",
+    "rtl/capcxl_access_control.sv": "9d79a8bea0d810137d52d9acb744633dcbc300dcc20142874d4972a773fa929d",
+    "rtl/capcxl_avmm_256to64.sv": "0bbf36d9584390ced4aa4126aeeb7920388acfe1bc9384776dd5a54f688f5c24",
+    "rtl/capcxl_cafu_avmm_router.sv": "962fc1eca64b799875d3c6d2b4cc6ca337d32165e2f0f37a8b1ad497d6eda25d",
+    "rtl/capcxl_csr_arbiter.sv": "d517381aae2628683e61af49194de021f84a838c0c2b03a8a4be10c47492d763",
+    "rtl/capcxl_csr_cdc.sv": "c788435c270cf98c09b64f832439b6fbce0d2e57f7564c794d3aa27174bbc8bc",
+    "rtl/capcxl_csr_fabric.sv": "988bbb18b6fa42f1385b97e061e17b39af88863cedad67187f942802b6ed75cb",
+    "rtl/capcxl_csr_guard.sv": "c038829b597c0ee043c775dd778e192a13822ab8326c9cfa93868c9f0754c70e",
+    "rtl/capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449",
+    "rtl/capcxl_reset_sync.sv": "904eba4f9661f8a56897d17a354415e017652d2be12ed878570c100d5ae86c2d",
+    "rtl/tb/tb_capcxl_csr_fabric.sv": "71c8dddab83c4db06f6642708541edb37f72a9c054fb5d07ddacb2e927f335e2",
+    "rtl/tb/tb_capcxl_csr_guard.sv": "3b34d21c5241dd6e6437547fb5475176cdd81d40ccef51c6ee4bd3cf918f70c1"
+  },
+  "evidence": [
+    "CSR_CASE_PASS: CAFU identity then real CEU status",
+    "CSR_CASE_PASS: concurrent PIO/CAFU CEU/SAT ownership, changing accepted addresses",
+    "CSR_CASE_PASS: writes/readbacks share actual CEU/SAT state",
+    "CSR_CASE_PASS: all 256 SAT entries, both aliases, no page alias or end wrap",
+    "CSR_CASE_PASS: native Device DVSEC and policy CSRs through CAFU CDC and PIO adapter",
+    "CSR_CASE_PASS: HDM local map, aliases, byte enables, commit and shared sideband",
+    "CSR_CASE_PASS: HDM decommit, recommit, byte writes and read-only status",
+    "CSR_CASE_PASS: bounded backpressure without lost/duplicate command",
+    "CSR_CASE_PASS: source-only reset cancels outstanding response",
+    "CSR_CASE_PASS: missing response bounded; late replies and new writes quarantined",
+    "CSR_CASE_PASS: permanently asserted waitrequest bounded",
+    "CSR_CASE_PASS: stopped destination clock bounded and late response ignored",
+    "CSR_CASE_PASS: held destination reset fails locally and stays quarantined",
+    "CSR_CASE_PASS: destination reset during accepted read bounded",
+    "CSR_FABRIC_PASS: pio=963 cafu=728 pipeline=1",
+    "CSR_GUARD_PASS: 4 accepted reads, 4 unique completions"
+  ],
+  "scope": "Actual shared CSR fabric/adapter/CEU/SAT; unrelated digital clocks. Vendor hard-IP routing and physical CDC/timing require board validation."
+}

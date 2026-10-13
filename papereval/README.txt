@@ -1,0 +1,112 @@
+CapCXL complete paper evaluation
+===============================
+
+Entry points
+------------
+Main manuscript: ../paper/challenges-20261013/capcxl.pdf (12 pages).
+Evaluation source: ../paper/challenges-20261013/eval.tex.
+All application configurations: figures/all-configurations.pdf (8 pages).
+Other accepted cohorts/RTL profiles: figures/other-experiments.pdf (4 pages).
+Experiment coverage/status/source mapping: catalog.json.
+Local build and diagnostic report inventory: diagnostic-index.json.
+Recomputed values: data/*.csv and data/configurations.json.
+Analysis audit: audit.json. Figure QA: figure-audit.json.
+
+The manuscript covers every accepted experiment family. Its five evaluation
+figures show protected memory kernels, every primary application configuration,
+allocator borrowing, Qwen weight representation, and separate RTL admission,
+fairness and read-window experiments. Dense per-configuration labels and
+intervals are in the companion PDFs rather than unreadable manuscript panels.
+The companions are research artifacts, not extra body pages claimed exempt
+from a conference submission limit.
+
+Coverage and denominators
+-------------------------
+* Linux 6.18 application matrix: 98 configurations, 612 jobs, 2,744 samples.
+  Families: libpgas (10), Splash GAPBS (24), Splash memcached engine (12),
+  Damer arVM (36), Tigon YCSB (16). Seven paired on/off repeats per tier.
+* Linux 7.0 changing-PUT: 3 cohort/configurations, 6 jobs, 84 samples.
+  These are independent reruns, not three new workload definitions and not
+  a repeat of the full 98-configuration matrix.
+* Allocator: 84 samples each on Linux 6.18 and 7.0; 12 API tests per cohort.
+* Memory: 90 kernel observations across three distinct acceptance cohorts
+  (6.18 stream, 6.18 flash, 7.0 flash), plus full exposed-capacity tests.
+* Cold AVX2 read scaling: 24 observations; Qwen: 12 timed observations across
+  two storage formats and two tiers, with three repeats in each cell.
+* Earlier native RTL/control tests, negative controls, 336 matched predecessor
+  profiles, fairness, proofs, synthesis retention and physical reports.
+* Read-window depths 1/2/16/32 remain functional simulation only.
+
+All hardware arms retain SAT/context CEU. Application on/off measurements
+change trusted software checks, not hardware authorization. No hardware CEU
+speedup is measured. Check policies, workload granularity, caches and instrumented
+baselines differ; do not average costs across workload families.
+
+Overhead is 100*(median of paired time_on/time_off ratios - 1).
+Tier ratio is median(DAX time)/median(DRAM time), within one check mode.
+Tigon uses inverse commit rate, arVM sums worker API times, GAPBS times an
+algorithm, and other APIs use their stated operation counts. None of these
+metrics can be silently renamed transaction latency or link bandwidth.
+
+Whiskers in complete configuration figures are exploratory, unadjusted 95%
+empirical bootstrap intervals. The paired-median bootstrap distribution is
+computed exactly for seven observations; tier ratios independently reproduce
+10,000 seeded bootstrap draws. They are not family-wide confidence bounds.
+The main distribution overview has estimates only; it does not hide intervals
+behind a claim of statistical significance. Other measured figures show every
+observed sample and medians. Deterministic RTL plots have no statistical CIs.
+
+Reproduce without hardware
+--------------------------
+From the repository root, with Python 3, NumPy and Matplotlib:
+
+  python3 papereval/export.py
+  python3 paper/challenges-20261013/export_optimization.py --repo .
+  make -C paper/challenges-20261013
+
+With PyMuPDF and pdffonts also installed:
+
+  python3 papereval/audit_figures.py
+  python3 paper/challenges-20261013/audit_paper.py
+
+The exporters validate inputs and overwrite generated CSV/JSON/vector figures
+and numerical TeX fragments. They do not access a device, SSH, reboot, reprogram
+an FPGA, or run a benchmark. Raw published results remain under ../results/;
+source-snapshots.json identifies exact copies of previously local-only older
+reports now preserved in evidence/. Published result-package checksums were
+verified during this revision. snapshot hashes are checked during every export.
+
+The plotting contract is chart-contracts.json. PDF and editable SVG use the
+same data, fixed semantic colors, filled/open symbols and line styles; fonts
+are embedded in PDF without Type 3. Figure sizing is fixed at 3.5 or 7.25 inches
+for the current IEEE template. No rasterized bar charts or synthetic error bars.
+
+Limits and exclusions
+---------------------
+Variable CPU frequency, shared-host effects, short runs, seven repeats and
+many comparisons limit significance claims. Three inference repeats and
+noninterleaved storage configurations are diagnostic. Negative overheads
+remain in all plots and do not establish a hardware protection benefit.
+Incomplete preflights/activation attempts and interrupted workload matrices
+are indexed in catalog.json, excluded from accepted performance denominators.
+Older and newer source snapshots cannot establish each other's timing or
+correctness. The 210 local report entries are engineering provenance, not 210
+independent experiments. Some original workload source inputs remain available
+only in the local baseline bundle; see ../sw/workloads/baseline-provenance.json.
+Public raw measurements suffice for regenerating all published figures.
+
+Venue and delivery
+------------------
+The manuscript retains 11 body pages plus one references page, unmodified
+IEEEtran class, 10 pt body text and native template margins. Current figure
+labels are at least 8 pt at final placement and must be rechecked against the
+final target venue rules. The official ISCA 2026 guidelines require readable
+figures that remain distinguishable in grayscale:
+https://iscaconf.org/isca2026/submit/guidelines.php
+The ISCA 2027 CFP, checked 2026-10-13, announces strict Phase 0 figure/readability
+checks and says detailed submission/format instructions will follow:
+https://iscaconf.org/isca2027/submit/callforpapers.php
+This is an audited working draft, not certification of submission readiness.
+The sources/PDF are pushed with the repository. Overleaf Git authentication
+was unavailable in the prior writing task; local manuscript synchronization
+does not imply an update to that remote service.

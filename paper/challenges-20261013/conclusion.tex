@@ -1,14 +1,9 @@
 \section{Conclusion}\label{sec:conclusion}
-\sys implements SAT and capability-field checks on both stripes of a
-native CXL memory datapath. Its authorization contract makes trusted
-context provisioning and host cache cooperation explicit, while its
-pause-and-drain protocol orders policy replacement after backend write
-acceptance. Two simulators agree on the native correctness regression;
-a separate predecessor-core experiment quantifies the benefit and limits
-of removing a retirement/admission bubble. Host diagnostics additionally
-show that lossless BF16 weight storage improves FP32 inference by reducing
-traffic on the deployed protected path. The optional read window addresses
-the separate concurrency limit while preserving response ownership and
-policy drain in functional simulation. Its full-board timing, CDC and
-hardware performance remain unvalidated. Matched protection-overhead
-measurements and stronger request identity remain separate obligations.
+\sys combines dual-stripe SAT/CEU authorization with transaction ownership
+and cooperative policy drain. Cross-simulator regressions and deployed
+memory validation establish distinct correctness boundaries. The 98
+application configurations expose workload-dependent software-check costs;
+phase borrowing helps the hot allocator loop and lossless BF16 storage
+improves FP32 inference. The read window addresses a separate concurrency
+limit in simulation. Its physical implementation, matched hardware CEU
+cost and stronger request identity remain open.

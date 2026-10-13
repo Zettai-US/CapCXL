@@ -8,6 +8,7 @@ all:
 
 evidence:
 	$(PYTHON) export_optimization.py --repo $(CAPCXL_REPO)
+	$(PYTHON) $(CAPCXL_REPO)/papereval/export.py
 
 audit: all
 	$(PYTHON) audit_paper.py

@@ -47,12 +47,10 @@ C &= v\land\neg s\land e_c=e_m\land r\ne0
 \end{align}
 Here $v$ is trusted descriptor validity, $s$ is sealed state, $e_c$ and
 $e_m$ are descriptor and management epochs, and $p$ is the permission
-mask. SAT entries independently constrain host, range, validity, and
-rights. A request is SAT-authorized if at least one valid entry matches
-its host (or the wildcard host), contains its complete footprint, and
-grants all required rights. Overlapping entries form a union of grants;
-a restrictive entry is not a deny override. Revocation must remove every
-covering grant or restrict the common context.
+mask. SAT requires a valid entry that matches host, complete footprint and
+rights. Overlapping entries form a union of grants; narrowing one does
+not revoke another. Section~\ref{sec:contract} states the composition
+and whole-line rules.
 Native request classification distinguishes reads and writes only; the
 descriptor's execute bit does not provide instruction-fetch isolation.
 Arithmetic uses extended-width endpoints and rejects overflow;
@@ -82,20 +80,13 @@ forwards only when the downstream contract can be met. A missing
 write-data beat cannot be replaced with fabricated data or an early
 completion.
 
-For conflicting directions, a preference bit changes on each accepted
-request. A lone requester proceeds without waiting for its competitor.
-When both remain pending, grants alternate. The fairness property bounds
-competing \emph{grants}; it does not bound cycles if write data, the
-backend, or the response receiver can stall forever.
-
-The shared slot can be reused on the edge that retires the previous
-transaction. A write retires at $\mathit{BVALID}\land\mathit{BREADY}$.
-A read additionally requires $\mathit{RLAST}$ on an accepted response.
-The old ID and response remain stable through that edge; capture of the
-new request takes precedence over returning to idle. The replacement
-request receives its own authorization decision. This removes an idle
-cycle while retaining one outstanding transaction per stripe and
-avoiding speculative backend access.
+Round robin alternates conflicting directions on acceptance; a lone
+request proceeds. It bounds competing grants, not cycles under unbounded
+backend or receiver stalls. The serial adapter reuses its slot on the
+previous transaction's final response handshake. Ownership remains with
+the old request through that edge; the new request gets its own decision
+(Section~\ref{sec:contract}). This saves one cycle without speculation
+or additional outstanding transactions.
 
 The optional read window instead reuses the authorization slot once an
 approved read enters the backend. An ID ring records each issued owner;
@@ -114,17 +105,10 @@ Reset pauses admission, clears descriptor validity, and invalidates SAT
 entries. No default allow-all grant is installed.
 SAT, descriptor, and component-HDM writes require both pause and drain;
 a busy update is ignored and sets a sticky error.
-After quiescing host clients and performing required cache operations,
-the manager:
-\begin{enumerate}
-\item Pauses both stripes. Accepted transactions continue toward
-completion; new addresses are not accepted.
-\item Waits until both read/write state machines and their lookups are idle,
-including all read-window ownership credits in the candidate.
-\item Invalidates old SAT entries, installs the descriptor and range
-entries, and verifies readback.
-\item Resumes admission and releases the host quiescence barrier.
-\end{enumerate}
+The manager quiesces host clients and caches, pauses both stripes, waits
+for lookup and response ownership to drain, invalidates old grants,
+installs and verifies the new policy, then resumes. Figure~\ref{fig:update-order}
+gives the ordering, including queued owners in the candidate.
 
 This sequence depends on a precise completion boundary. The backend
 previously generated a write acknowledgement while Avalon ready was low.
@@ -134,11 +118,8 @@ write and ready are both asserted. Backend acceptance is the ordering
 boundary used here; it is not a persistence guarantee for volatile DDR
 or a statement about CPU cache state.
 
-No double-buffered policy bank is needed for this serial protocol:
-traffic is absent during a multi-register update. All clients sharing
-the context pause together, and programming/readback time contributes
-to reconfiguration latency. The prototype does not provide hitless
-policy replacement.
+Traffic remains paused throughout the multi-register update; no
+second policy bank or hitless replacement is provided.
 
 \subsection{Control Fabric and OS Registration}
 PCI configuration and PF0 BAR requests share one CSR fabric with
