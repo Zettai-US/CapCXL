@@ -1,0 +1,162 @@
+\section{Design}\label{sec:design}
+\subsection{Two Protected Memory Stripes}
+Figure~\ref{fig:architecture} shows the native profile.
+Each stripe contains an interceptor, a 256-entry SAT, and a CEU instance
+before its channel of the actual DDR backend. Both stripes receive the
+same policy. Both channels must report calibration and initialization
+completion before the endpoint reports media ready.
+The advertised capacity is 4\,GiB, the configured logical capacity rather
+than a claim that all physically installed DRAM is exposed.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small,>=Latex,
+ box/.style={draw,align=center,minimum height=8mm,text width=28mm},
+ arr/.style={->,thick}]
+\node[box,text width=70mm] (host) at (0,0) {Host caches and coherence\\outside endpoint enforcement};
+\node[box,text width=70mm] (ip) at (0,-1.3) {CXL IP: HPA and cache-line transactions};
+\node[box] (s0) at (-1.85,-2.6) {Stripe 0\\SAT $\land$ CEU $\land$ HDM};
+\node[box] (s1) at (1.85,-2.6) {Stripe 1\\SAT $\land$ CEU $\land$ HDM};
+\node[box] (d0) at (-1.85,-3.9) {DPA translation\\DDR channel 0};
+\node[box] (d1) at (1.85,-3.9) {DPA translation\\DDR channel 1};
+\draw[arr] (host)--(ip);
+\draw[arr] (ip.south)--(s0.north);
+\draw[arr] (ip.south)--(s1.north);
+\draw[arr] (s0)--(d0); \draw[arr] (s1)--(d1);
+\node[draw,dashed,align=center,text width=70mm]
+ (mgr) at (0,-5.2) {Trusted manager: shared grants, pause, drain, readback};
+\draw[arr,dashed] (mgr.west) -| ([xshift=-3mm]s0.west) -- (s0.west);
+\draw[arr,dashed] (mgr.east) -| ([xshift=3mm]s1.east) -- (s1.east);
+\end{tikzpicture}
+\caption{Native profile. Solid arrows carry transactions; dashed arrows
+represent privileged policy. Pointer tokens and process identities are
+not inferred from the physical address.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Authorization Before Translation}
+Let a request cover $[a,a+n)$ with required rights $r$, the active
+HDM range be $[B,B+S)$, and the context bounds be $[b,t)$.
+The complete footprint must satisfy
+\begin{align}
+H &= \mathit{enabled}\land n>0\land B\le a\land a+n\le B+S,\\
+C &= v\land\neg s\land e_c=e_m\land r\ne0
+       \land(r\mathbin{\&}p)=r\nonumber\\
+  &\quad\land b\le a\land a+n\le t,\\
+\mathit{allow} &= H\land C\land \mathit{SAT}(h,a,n,r).
+\end{align}
+Here $v$ is trusted descriptor validity, $s$ is sealed state, $e_c$ and
+$e_m$ are descriptor and management epochs, and $p$ is the permission
+mask. SAT entries independently constrain host, range, validity, and
+rights. A request is SAT-authorized if at least one valid entry matches
+its host (or the wildcard host), contains its complete footprint, and
+grants all required rights. Overlapping entries form a union of grants;
+a restrictive entry is not a deny override. Revocation must remove every
+covering grant or restrict the common context.
+Native request classification distinguishes reads and writes only; the
+descriptor's execute bit does not provide instruction-fetch isolation.
+Arithmetic uses extended-width endpoints and rejects overflow;
+the HDM range must fit in the 52-bit address space. Board requests use
+the whole 64-byte line as their checked footprint, including partial
+writes. This avoids authorizing a backend line operation from only a
+single addressed byte.
+
+Only an allowed request is forwarded, with $\mathit{DPA}=a-B$.
+A denied read returns an error; a denied write consumes the required
+write data and returns an error without reaching DDR. The interceptor
+retains the original transaction ID and ownership through the final
+response handshake. A failed comparison must not initiate a backend
+payload access.
+
+The native path uses this direct HPA binding. A separate hardware
+page-walker experiment and a legacy token CEU remain in the repository,
+but neither supplies pointer provenance to this path. The legacy CEU's
+management registers remain accessible; its token scheme does not
+authorize native HDM requests.
+
+\subsection{Admission and Completion Ownership}\label{sec:read-window}
+The backend requires coupled address and write data and cannot safely
+accept simultaneous read and write requests through one stripe's shared
+slot. The interceptor captures inputs, performs authorization, and
+forwards only when the downstream contract can be met. A missing
+write-data beat cannot be replaced with fabricated data or an early
+completion.
+
+For conflicting directions, a preference bit changes on each accepted
+request. A lone requester proceeds without waiting for its competitor.
+When both remain pending, grants alternate. The fairness property bounds
+competing \emph{grants}; it does not bound cycles if write data, the
+backend, or the response receiver can stall forever.
+
+The shared slot can be reused on the edge that retires the previous
+transaction. A write retires at $\mathit{BVALID}\land\mathit{BREADY}$.
+A read additionally requires $\mathit{RLAST}$ on an accepted response.
+The old ID and response remain stable through that edge; capture of the
+new request takes precedence over returning to idle. The replacement
+request receives its own authorization decision. This removes an idle
+cycle while retaining one outstanding transaction per stripe and
+avoiding speculative backend access.
+
+The optional read window instead reuses the authorization slot once an
+approved read enters the backend. An ID ring records each issued owner;
+separate counts track responses still owed by the backend and reads not
+yet consumed upstream. A backend ID or last-beat mismatch returns zero
+data and an error for the recorded owner. A registered response slot holds
+its contents under backpressure. Denied requests wait behind older reads,
+and a waiting write stops further read admission after at most one
+competing grant, then waits for retirement. Both counts and response
+validity clear on reset. This candidate retains serialized authorization
+and single-write behavior; the deployed image keeps the original depth
+of one.
+
+\subsection{Policy Updates and the Drain Boundary}
+Reset pauses admission, clears descriptor validity, and invalidates SAT
+entries. No default allow-all grant is installed.
+SAT, descriptor, and component-HDM writes require both pause and drain;
+a busy update is ignored and sets a sticky error.
+After quiescing host clients and performing required cache operations,
+the manager:
+\begin{enumerate}
+\item Pauses both stripes. Accepted transactions continue toward
+completion; new addresses are not accepted.
+\item Waits until both read/write state machines and their lookups are idle,
+including all read-window ownership credits in the candidate.
+\item Invalidates old SAT entries, installs the descriptor and range
+entries, and verifies readback.
+\item Resumes admission and releases the host quiescence barrier.
+\end{enumerate}
+
+This sequence depends on a precise completion boundary. The backend
+previously generated a write acknowledgement while Avalon ready was low.
+The interceptor could finish the transaction even though DDR had not
+accepted the write. The corrected state machine completes only when
+write and ready are both asserted. Backend acceptance is the ordering
+boundary used here; it is not a persistence guarantee for volatile DDR
+or a statement about CPU cache state.
+
+No double-buffered policy bank is needed for this serial protocol:
+traffic is absent during a multi-register update. All clients sharing
+the context pause together, and programming/readback time contributes
+to reconfiguration latency. The prototype does not provide hitless
+policy replacement.
+
+\subsection{Control Fabric and OS Registration}
+PCI configuration and PF0 BAR requests share one CSR fabric with
+clock-domain transfer, arbitration, response guarding, and the actual
+CEU/SAT targets. Native Device DVSEC reads take precedence over a legacy
+alias that previously hid those registers. Both ingresses read the same
+state. PF1 private BAR access is not used by native management tools.
+
+The component HDM decoder accepts supported one-way, 256\,MiB-aligned
+configurations with zero DPA skip and a nonzero size no larger than
+capacity. Invalid commits report an error. Committed fields are immutable
+until legal decommit; configuration locks are honored.
+
+An external kernel module verifies the native ABI, actual DDR readiness,
+and paused/drained state before registering memory with the matching CXL
+core. Capacity comes from hardware; the normal region framework assigns
+HPA. A real firmware window and compatible host routing remain required.
+Synthetic windows and forced commits do not conceal missing platform
+support. The prototype lacks a standard CXL mailbox and returns an
+unsupported-operation error for such requests. These limitations qualify
+claims of compliance or plug-and-play deployment.

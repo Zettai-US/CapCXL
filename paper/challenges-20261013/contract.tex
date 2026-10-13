@@ -1,0 +1,126 @@
+\section{Transaction and Reconfiguration Contract}\label{sec:contract}
+The design separates three events that can otherwise be mistaken for
+one completion: frontend admission, backend acceptance, and frontend
+response retirement. Admission transfers ownership of a request to the
+interceptor. Backend acceptance transfers an authorized payload operation
+to the selected memory interface. Retirement releases the interceptor's
+response obligation. A policy update is safe only if its drain condition
+accounts for the work between these events, including error responses.
+This section gives the reasoning used to construct directed tests; it
+does not claim a formal proof of the complete native implementation.
+
+\subsection{A Policy-Stable Transaction Interval}
+Let $P_k$ denote one installed policy, comprising the SAT entries, common
+context, and decoder range used during an admission interval. A request
+admitted under $P_k$ must keep its address, operation, identity, and
+authorization result associated until retirement. It must not combine
+the SAT result for one request with the CEU result for another. Keeping
+the policy stable until drain avoids a second ambiguity: a decision
+computed partly from $P_k$ and partly from its replacement $P_{k+1}$.
+
+The deployed profile uses a single shared slot per stripe. The candidate
+retains multiple read owners under the same stable policy, without tags
+for concurrent policy versions. Once pause is effective,
+the number of outstanding accepted transactions can only decrease as
+responses retire. An accepted write may still be waiting for its data,
+and an accepted read may be waiting for the host to accept its response.
+Neither condition is idle. This conservative definition may delay a
+management operation, but prevents management from interpreting a
+temporarily inactive backend as a drained frontend.
+
+There is no fixed wall-clock drain bound without progress assumptions.
+In particular, a requester that never supplies accepted write data or
+never accepts a response can prevent drain. The trusted manager must
+coordinate cooperative clients before pausing. A management timeout
+indicates an incomplete operation; it does not establish that the old
+request has disappeared. Recovery must re-establish device and host
+state before releasing clients, rather than treating a timeout as
+permission to install a live replacement policy.
+
+\subsection{Grant Composition and Granularity}
+SAT composition is existential: one complete matching grant is enough.
+Consider two entries for the same host and region, one read-only and the
+other read--write. A write is authorized by the second entry even though
+the first does not permit it. Narrowing only the first entry therefore
+does not revoke write access. Conversely, two adjacent entries that each
+cover only part of a line do not jointly authorize that line: the
+complete footprint must fit within one matching entry. Union here means
+a union of independently authorized requests, not assembly of a request
+from fragments of different entries.
+
+The common CEU context provides an additional intersection. A broad SAT
+grant cannot overcome a read-only context, an invalid descriptor, or a
+context bound that excludes the line. Similarly, valid SAT and CEU
+decisions cannot overcome an inactive or out-of-range HDM decoder. This
+separation is useful for coarse provisioning and a narrower active
+context, but does not introduce separate identities for applications
+sharing the host. Such clients share the same endpoint policy unless
+software changes the context while all of them are quiescent.
+
+Whole-line authorization also determines how partial stores behave.
+Byte enables select which payload bytes change, while the checked
+footprint remains 64 bytes. A partial write near a grant boundary cannot
+use a small byte mask to authorize a larger backend line operation.
+Any internal read used to merge old and new bytes belongs to that
+authorized write; it does not return a host-visible read result or grant
+the host read permission. The independent read path still requires read
+rights. Sub-line isolation would require a different backend contract
+and corresponding authorization rules.
+
+\subsection{The Update Boundary}
+Figure~\ref{fig:update-order} shows the ordering for a write that is still
+outstanding when management pauses the endpoint. The critical condition
+is not that the write command has appeared, but that the backend has
+accepted it and the frontend has retired the resulting response. Until
+then, an attempted policy write is rejected. Once both stripes are idle,
+the manager can replace multiple registers without exposing a partial
+configuration to payload requests.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small,>=Latex,
+ box/.style={draw,align=center,text width=70mm,minimum height=9mm},
+ arr/.style={->,thick}]
+\node[box] (old) at (0,0) {Old policy: request admitted; backend write stalled};
+\node[box] (pause) at (0,-1.25) {Pause effective: new addresses blocked;\\busy policy writes rejected};
+\node[box] (drain) at (0,-2.5) {Backend accepts write; response retires;\\both stripes and lookups become idle};
+\node[box] (update) at (0,-3.75) {Invalidate old grants; install new policy; read back};
+\node[box] (new) at (0,-5) {Resume admission under the new policy};
+\draw[arr] (old)--(pause);
+\draw[arr] (pause)--(drain);
+\draw[arr] (drain)--(update);
+\draw[arr] (update)--(new);
+\end{tikzpicture}
+\caption{Device ordering for cooperative policy replacement. Host client
+quiescence and cache operations precede this sequence. Boxes indicate
+ordering dependencies, not fixed cycle durations.}
+\label{fig:update-order}
+\end{figure}
+
+A useful consequence is a separation between transactions before and
+after the update: no old transaction remains owned by the interceptor
+when management starts the protected register changes, and no new
+transaction is admitted until management resumes. This consequence
+depends on both the write-acceptance repair and the correctness of the
+idle signal. It is not global linearizability of CPU memory accesses:
+cache-resident accesses, host ordering, and vendor buffering require
+their own contracts. The endpoint establishes a local ordering boundary.
+
+\subsection{Response Ownership at a Serial Overlap Edge}
+Retirement/admission overlap preserves this boundary because it changes
+when the next request enters, not when the old response is considered
+complete. Immediately before an overlap edge, the visible response still
+belongs to the old request. At that edge the receiver accepts the old
+response and the interceptor captures the new request. Immediately
+afterward the state describes the new request, which must obtain its own
+decision before forwarding. If the receiver withholds ready, the edge
+is not a retirement opportunity and the old ownership remains intact.
+
+This reasoning applies to read-to-read, read-to-write, write-to-read,
+and write-to-write transitions, including a denied predecessor or
+successor. For a read, the final-beat condition matters even when the
+native profile normally requests one line: accepting an intermediate
+beat in another supported frontend mode must not release the slot.
+Error completion must obey the same ownership rule as a successful
+completion. Otherwise, a fast local denial could corrupt a later
+response despite never accessing DDR.

@@ -1,0 +1,71 @@
+\section{Challenges and Design Insights}
+\label{sec:challenges}
+Fast comparisons alone do not make a fast protected memory path.
+Authorization determines when a request may enter the backend; response
+ownership determines when its state may be reused; the application
+determines how many bytes must cross the memory tier. These are distinct
+constraints. Our host measurements and RTL experiments expose three
+challenges that guide the optimizations below.
+
+\subsection{Reusing Authorization State Without Losing Ownership}
+The deployed adapter admits one transaction per stripe and retains its
+slot until the final response is consumed. This makes policy drain and
+response routing simple, but couples the next authorization to the entire
+DDR round trip. In a 512\,MiB cold-read experiment, increasing CPU threads
+from one to eight changes aggregate device throughput from
+\ReadOneCXL{} to \ReadEightCXL{}\,GB/s; the DRAM control rises from
+\ReadOneDRAM{} to \ReadEightDRAM{}\,GB/s. Additional host concurrency
+does not remove the device's admission constraint.
+
+For a saturated stripe of successful reads, let $q$ denote bytes per request, $M$ the maximum
+admitted occupancy, $L$ mean admission-to-retirement time, $I$ the minimum
+authorization initiation interval in cycles, and $f$ the clock frequency.
+With backend payload bandwidth $B_{\mathrm{backend}}$, a throughput bound is
+\begin{equation}
+B \le \min\!\left\{\frac{Mq}{L},\frac{fq}{I},B_{\mathrm{backend}}\right\}.
+\label{eq:concurrency-bound}
+\end{equation}
+Removing one admission bubble leaves $M=1$ and cannot hide a long backend
+wait. Increasing $M$, however, requires more than releasing the lookup
+state early: an older response still owns its ID, and an idle lookup must
+not allow management to replace policy while authorized traffic remains.
+
+The design requirement is to \emph{separate authorization-state reuse from
+transaction retirement}. Our optional read window starts the next lookup
+after an approved read enters the backend, while retaining bounded owner
+IDs and credits until upstream completion. Denials wait behind older
+reads; writes and policy replacement require drain. Authorization remains
+serialized; its initiation interval and backend bandwidth still limit
+the benefit of a larger window. Section~\ref{sec:host-diagnosis}
+reports functional simulation evidence, not a deployed hardware speedup.
+
+\subsection{Reducing Transfer Volume Without Changing Model Values}
+Even a correct concurrent endpoint can remain limited by bytes transferred
+per useful operation. Our initial CPU inference path expands the original
+BF16 checkpoint to FP32 in device memory, doubling stored weight bytes.
+The arithmetic format need not also be the storage format.
+
+We retain the checkpoint's BF16 values in device memory and promote each
+linear matrix to temporary FP32 host storage immediately before use.
+The benefit depends on whether reduced device traffic offsets conversion
+and staging costs, which remain inside the measured forward pass. Each
+stored tensor must convert back exactly to the FP32 reference. The result
+is a lossless representation change for this checkpoint, with unchanged
+FP32 computation, rather than additional lossy quantization. It reduces
+demand on the protected path without changing its authorization policy.
+It is complementary to the read window: one reduces bytes per operation,
+while the other permits more authorized operations in flight.
+
+\subsection{Attributing Gains While Holding Protection Constant}
+A higher application rate alone does not identify which constraint was
+removed. DRAM placement changes the memory path; persistent host copies
+can avoid device reads; disabling checks changes the protection contract.
+We therefore separate three comparisons: weight representation on one
+deployed image, window depth under matched simulated backend timing, and
+the still-needed matched hardware SAT/CEU ablation. Placement traces and
+exact-output checks constrain the representation study; ID, denial and
+drain checks constrain the window experiment.
+The measured representation gain does not establish isolated CEU overhead,
+and simulated cycle savings cannot be multiplied into a hardware bandwidth
+claim. This separation preserves both the security boundary and the
+meaning of the reported performance result.

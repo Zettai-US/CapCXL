@@ -1,0 +1,80 @@
+% Provisional ISCA 2026 IEEE layout; current venue rules are not certified here.
+\documentclass[conference,letterpaper,10pt]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,array}
+\usepackage{xspace}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdfauthor={},pdfsubject={Anonymous research working draft},
+pdftitle={CapCXL: Transaction-Safe Authorization for CXL Device Memory}}
+\newcommand{\sys}{\textsc{CapCXL}\xspace}
+\newcommand{\submissionnumber}{Pending}
+\input{results}
+\input{optimization-results}
+\begin{document}
+\bstctlcite{bst-control}
+\pdfpagewidth=8.5in
+\pdfpageheight=11in
+\pagenumbering{arabic}
+\title{\sys: Transaction-Safe Authorization for CXL Device Memory}
+\author{\normalsize ISCA 2027 Submission \#\submissionnumber{} --- Confidential Draft\\
+\normalsize Working draft: hardware evaluation incomplete}
+\maketitle
+\thispagestyle{plain}
+\pagestyle{plain}
+\begin{abstract}
+Placing an access checker in a CXL memory endpoint creates a useful
+enforcement point, but exposes a mismatch between pointer-level security
+and device-visible transactions. Virtual-address metadata need not reach
+the endpoint, CPU cache hits remain outside its view, and a policy update
+can race with a write already accepted by the memory path.
+\sys implements an explicit authorization contract for a trusted,
+single-host deployment. Each of two cache-line stripes combines a
+256-entry segment authorization table with a hardware checker for bounded
+context metadata before host-physical-to-device-physical translation and
+DDR access. A pause-and-drain protocol prevents grant changes until
+accepted requests complete; write completion is tied to backend acceptance.
+A shared management fabric makes the same policy visible through PCI
+configuration and memory-mapped control interfaces.
+Cross-simulator tests of the native path cover \AllowedTransactions{}
+allowed and \DeniedTransactions{} denied transactions, including
+\PartialWrites{} partial writes and stalled-write policy updates. Separately,
+a controlled predecessor-core study removes one admission cycle and
+improves modeled mixed throughput by 16.65\% without adding outstanding
+transactions. These results establish bounded RTL properties and modeled
+performance for those configurations. On a deployed FPGA, lossless BF16
+weight storage with FP32 CPU computation improves Qwen3-0.6B decode by
+\QwenSpeedup{}$\times$ in a three-repetition diagnostic experiment.
+A separate read-window candidate overlaps authorized reads with backend
+service; its evidence remains simulation-only. The design retains SAT
+and capability-field checks while making trusted-management and
+cache-cooperation requirements explicit; it does not claim native CHERI
+pointer provenance or transparent heap temporal safety.
+\end{abstract}
+\input{intro}
+\input{background}
+\input{challenge}
+\input{design}
+\input{contract}
+\input{implementation}
+\input{case_study}
+\input{verification}
+\input{eval}
+\input{discussion}
+\input{related}
+\input{conclusion}
+\section*{Use of Generative AI}
+An AI assistant assisted with source-code inspection, experiment tooling,
+technical drafting, and revision of this manuscript. Reported results are
+derived from execution logs and reports, not generated measurements.
+The authors are responsible for independently validating the final claims,
+citations, and submitted artifact.
+\bibliographystyle{IEEEtran}
+\clearpage
+\IEEEtriggeratref{7}
+\bibliography{cite}
+\end{document}

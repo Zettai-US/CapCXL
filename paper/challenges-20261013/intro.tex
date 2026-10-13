@@ -1,0 +1,67 @@
+\section{Introduction}\label{sec:introduction}
+CXL exposes device-attached memory in a host physical address space.
+The host and device must agree on the address range and its translation,
+while software determines which agents may use that memory~\cite{linuxcxl}.
+This separation makes the endpoint a potential enforcement point for
+transactions that reach it. It also limits what the endpoint can infer:
+an address identifies a location, not necessarily the pointer, process,
+or allocation that authorized an access.
+
+Existing work has argued for more flexible CXL protection~\cite{stark2023}
+and proposed authenticated process identity for shared
+memory~\cite{spacecontrol2026}. We study a complementary implementation
+problem: how to preserve a declared authorization policy while adapting
+a memory interface, retiring transactions, and changing policy. A correct
+bounds comparison is insufficient if a response releases ownership too
+early, one DDR stripe bypasses the checker, or management updates the grant
+while a buffered write remains outstanding.
+
+Three distinctions shape the design. First, pointer metadata and physical
+addresses are different interfaces. Intel linear address masking removes
+metadata before paging~\cite{intellam}; the endpoint cannot recover a
+six-bit virtual-pointer token from a 52-bit physical-address interface.
+Second, a device sees transactions delivered by the coherence and memory
+system, not every executed load or store. It cannot revoke data already
+present in CPU caches without an upstream protocol. Third, accepting a
+write into a local adapter differs from acceptance by the selected
+memory backend. A policy update must respect the latter boundary to
+avoid declaring the device drained too soon.
+
+\sys addresses these issues with a bounded, implementable contract.
+Privileged software binds one physical host to a context, installs
+protected bounds and permissions, and controls quiescence. Hardware
+combines a segment authorization table (SAT), a capability-field checker
+(CEU), and the active host-managed device-memory (HDM) range. Both internal
+DDR stripes enforce this conjunction. Configuration changes require a
+paused and drained device; accepted requests retain their authorization
+and response ownership until completion. The prototype provides region
+authorization for this trusted context, rather than per-process or
+per-pointer authentication.
+
+Preserving this contract also constrains performance. Reusing a request
+slot only after response retirement prevents overlap with DDR service;
+expanding stored weights to the arithmetic format increases device
+traffic. Section~\ref{sec:challenges} derives the need to separate
+authorization reuse from ownership retirement, and storage representation
+from computation. We evaluate these mechanisms at their respective
+evidence levels, with protection retained.
+
+Our contributions are:
+\begin{enumerate}
+\item An endpoint authorization contract that states the required identity,
+metadata, cache, and management assumptions and separates device-visible
+range authorization from native capability provenance.
+\item A dual-stripe SAT/CEU datapath and shared control fabric, including
+range translation, fail-closed initialization, and policy updates ordered
+after backend write acceptance.
+\item Transaction-retirement and admission mechanisms, including an
+optional read window evaluated with the actual memory-controller RTL and
+modeled backend delay, and scoped proofs for the default serial controller.
+\item A layered evidence package distinguishing software compatibility,
+RTL behavior, synthesis retention, physical timing, and host memory
+operation. A deployed-image diagnostic measures a lossless weight-storage
+optimization; the new read window still requires physical validation.
+\end{enumerate}
+
+Source snapshots separate the deployed image, earlier cross-simulator
+regressions, and the new candidate; results do not transfer between them.

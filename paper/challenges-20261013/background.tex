@@ -1,0 +1,74 @@
+\section{System Model and Security Boundary}\label{sec:background}
+\subsection{Addresses and Transactions}
+A host physical address (HPA) is not a process virtual address. The
+endpoint HDM decoder determines which HPA range belongs to its memory and
+maps it to a device physical address (DPA)~\cite{linuxcxl}. In this
+implementation, two internal interfaces carry alternating 64-byte lines:
+HPA bit~6 selects the stripe. They are not independent PCI functions.
+The decoder base is 256\,MiB aligned, so subtracting it preserves that
+stripe bit. The backend removes the cache-line and stripe bits when
+forming each channel's local DDR address.
+
+The protected interface is a 52-bit-address, 512-bit-data AXI interface.
+The deployed board adapter accepts one cache line per request and
+serializes transactions within each stripe; the optional read window
+studied in Section~\ref{sec:challenges} retains this footprint. An unsupported burst is rejected with
+the required protocol completion rather than forwarded under an
+incomplete authorization decision. Byte strobes can describe partial
+writes; the backend merges them while preserving unaffected bytes.
+
+\subsection{Trusted Components and Adversarial Inputs}
+The trusted computing base comprises the host's privileged management
+software, context binding, FPGA configuration, and checked datapath.
+The manager exclusively controls policy registers and serializes updates.
+Unprivileged clients must not map the control BAR or modify grants.
+The board binds its physical host to SAT host ID~1. This is a deployment
+assumption, not authentication of a process or an arbitrary
+requester-supplied ID.
+
+Within that boundary, the checker must reject transactions outside the
+active HDM range or current permissions, including malformed footprints,
+arithmetic overflow, and disallowed access types. Inputs may arrive with
+independent read/write timing and arbitrary response backpressure.
+Management may request a policy change while an admitted transaction
+remains active. Verification exercises these transaction and update
+conditions; it does not establish resistance to physical attacks,
+malicious privileged software, or vulnerabilities inside vendor hard IP.
+
+\subsection{Capability Fields Are Not Capability Provenance}
+CHERI associates protected validity tags and permissions with
+capabilities and constrains their use and derivation~\cite{woodruff2014cheri}.
+Our CEU checks a decoded descriptor containing bounds, permissions,
+validity, sealing state, and two epochs. Its validity bit comes from
+privileged management state. The design does not transport a native
+CHERI tag, implement compressed capability decoding, or prove monotonic
+derivation. A capability-shaped context does not provide pointer-level
+unforgeability.
+
+Epoch equality rejects a stale \emph{descriptor}; it cannot distinguish
+a stale integer pointer from a fresh pointer when both address the same
+re-granted region. A global context updated for all requests does not
+preserve an allocation's identity in each request. These distinctions
+preclude transparent heap use-after-free protection.
+
+\subsection{Cache and Revocation Scope}
+Requests satisfied by a host cache do not invoke the endpoint checker.
+A device policy update therefore has two prerequisites outside the
+device: stop clients that can issue accesses and complete the required
+host cache writeback/invalidation and ordering operations. Device drain
+then orders transactions already accepted at the endpoint. The manager
+must retain exclusive ownership until it publishes the new grant and
+resumes clients. This protocol supports cooperative reconfiguration;
+it does not instantly revoke a malicious running host.
+Heap temporal safety on CHERI likewise requires a separate revocation
+mechanism, such as allocator quarantine and capability
+revocation~\cite{cheribsdtemporal}.
+
+\subsection{Software Compatibility Is a Separate Obligation}
+The repository includes a libc allocation interposer with a legacy
+metadata programming interface. Its conformance tests cover alignment,
+overflow, resizing, and handling pointers owned by another allocator.
+Those tests can use anonymous host memory and a file-backed MMIO model.
+They measure software behavior and do not establish a protected native
+CXL heap. The native profile instead begins with an exclusively owned
+devdax region and privileged range provisioning.

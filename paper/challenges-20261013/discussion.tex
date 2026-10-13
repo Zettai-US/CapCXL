@@ -1,0 +1,56 @@
+\section{Measurement Plan and Design Implications}\label{sec:discussion}
+\subsection{Measurement Boundaries}
+The host diagnostics bind the accepted image, boot instance, driver and
+policy to checked payload results. They establish operation for the
+exercised workload, not the newer read-window candidate. Cache flushing
+in the cold-read test distinguishes device traffic from immediate cached
+readback; inference intentionally leaves CPU caches enabled. Neither
+measurement counts every executed load as an endpoint transaction.
+
+Throughput, dependent-load latency and reconfiguration cost answer
+separate questions. Store bandwidth must include writeback and ordering;
+a dependent-load batch mean does not establish per-access p99. Future
+comparisons must retain compiler settings, verified NUMA placement,
+affinity and working sets beyond cache capacity, including failed or
+interrupted runs. Kernel and device errors qualify each payload result.
+
+Policy replacement requires a separate measurement because its main
+costs are absent from steady-state payload timing. For the serial
+protocol, a useful decomposition is
+\begin{equation}
+T_{\mathrm{update}} = T_{\mathrm{host}} + T_{\mathrm{drain}}
+ + T_{\mathrm{program}} + T_{\mathrm{resume}}.
+\end{equation}
+The host term includes stopping clients and completing cache operations;
+the drain term ends when both endpoint stripes are idle; programming
+includes invalidation, installation, and readback. Measuring only CSR
+write time would omit the workload interruption caused by reconfiguration.
+No value for these terms is inferred from the deterministic RTL tests.
+
+\subsection{Remaining Comparisons}
+As Section~\ref{sec:challenges} explains, ordinary DRAM cannot isolate
+SAT/CEU cost. A matched hardware experiment must retain the backend,
+clocks, link, working set and traffic source while changing one mechanism.
+Read/write service must accompany aggregate throughput: a fast stream can
+otherwise conceal starvation. Backend delay and receiver stalls qualify
+observed wait times; finite-profile maxima are not universal bounds.
+Application experiments must also include pauses caused by policy changes.
+
+\subsection{Scalability and Security Tradeoffs}
+The common context makes ownership and policy replacement tractable, but
+all clients sharing it also share a reconfiguration pause. More contexts
+would require a trustworthy request-to-context binding and rules for
+draining only the affected transactions. The read-window candidate retains response
+ownership across overlapping reads, but has not yet quantified hardware
+area, timing or fairness costs. Neither context scaling nor additional
+concurrency is obtained simply by enlarging the SAT.
+
+The 256-entry pipeline trades logic and registers for lookup structure.
+Larger tables change reduction depth, fanout and programming cost; an
+indexed replacement must preserve whole-footprint and overlapping-grant
+semantics. Current retention checks do not quantify that scaling curve.
+
+Stronger pointer safety additionally needs trustworthy identity and
+metadata that the physical-address interface does not carry. The present
+optimizations preserve trusted-context authorization and cooperative
+revocation; neither adds per-pointer provenance.

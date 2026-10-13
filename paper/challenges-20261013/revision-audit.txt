@@ -1,0 +1,51 @@
+Revision audit — 2026-10-13
+==========================
+
+This is an internal editorial/evidence audit, not an external peer review.
+
+Resolved in this revision:
+- Added an explicit Challenges and Design Insights section, rather than a
+  chronological account of implementation work.
+- Related observed thread scaling to the serialized admission constraint,
+  while retaining the qualification that it is not the only proven bottleneck.
+- Defined a steady-state throughput bound for successful fixed-size reads.
+  Both lookup initiation interval and backend bandwidth remain ceilings;
+  increasing occupancy is not assumed to scale throughput indefinitely.
+- Explained the ownership/policy hazard of freeing an authorization slot
+  before response retirement, and the candidate's owner/credit/drain solution.
+- Explained original-BF16 storage plus per-matrix FP32 staging as lossless
+  for the checked checkpoint. Timed conversion and retained DRAM reference
+  are disclosed; neither quantization quality nor host-memory savings is claimed.
+- Replaced obsolete blanket statements that no native hardware performance
+  evidence exists with the narrower, measured deployed-image diagnostics.
+- Kept the new read-window evidence explicitly Verilator-only. Older native
+  cross-simulator results and default-control proofs are not transferred to it.
+- Added raw-evidence-derived macros for bandwidth, Qwen timings and simulated
+  cycles; checked the CPU/model configuration and official checkpoint citation.
+- Preserved the negative result: optimized CapCXL remains 15.89x slower than
+  the paired DRAM control. Configuration order, shared host, unfixed frequency
+  and three repetitions limit conclusions.
+- Did not claim arbitration, outstanding credits or storage conversion as
+  new primitives. The paper's design argument concerns their composition
+  with authorization ownership and cooperative policy replacement.
+- Kept exactly 12 total pages by removing repeated explanation. No layout
+  parameters or official class contents were modified to fit the page count.
+
+Checked:
+- Original local manuscript build and standalone source build both pass.
+- All 20 mechanical PDF checks pass; 11 body pages plus one references page.
+- No undefined citations/references, overfull boxes, unembedded fonts, or
+  private hostnames/addresses in the PDF.
+- Pages containing the challenges and the new measurement table inspected.
+- New macro values independently recomputed from raw committed records.
+
+Remaining scientific work:
+- Fit, timing/CDC, hardware acceptance and measurements for the read window.
+- Matched hardware ablation isolating SAT/CEU cost and concurrency effects.
+- Stronger repeated-run statistics and broader workload/latency evidence.
+- Author assessment of novelty against related protected-memory systems.
+- Current venue rules, author declarations and actual external review input.
+
+Synchronization:
+- Overleaf authentication was unavailable; no claim of remote synchronization.
+- Complete sources, PDF, provenance and this audit are included in CapCXL GitHub.

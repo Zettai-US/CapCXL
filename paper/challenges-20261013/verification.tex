@@ -1,0 +1,65 @@
+\section{Verification Methodology}\label{sec:verification}
+\subsection{Observables and Independent Oracles}
+The testbench checks both frontend completion and backend activity: an
+error after a forbidden write or an acknowledgement before acceptance
+must fail. Allowed operations produce checked data; denied operations
+complete without backend payload activity. Table~\ref{tab:validation-obligations}
+lists finite test obligations. Mutation controls are expected to fail at
+their designated witnesses and remain separate from passing regressions.
+
+\begin{table}[t]
+\centering
+\caption{Validation obligations and their observable witnesses. The
+response-ownership mutations use the preserved predecessor core.}
+\label{tab:validation-obligations}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.25\columnwidth}>{\raggedright\arraybackslash}p{0.64\columnwidth}}
+\toprule
+Obligation & Witness used in the regression\\
+\midrule
+Complete footprint & A 63-byte grant denies a line; a 64-byte grant permits it.\\
+Independent checks & SAT, CEU, or HDM denies while other layers permit.\\
+No forbidden effects & Backend payload counters unchanged across denial; previous data preserved.\\
+Both stripes & Allowed and denied reads/writes exercise each channel separately.\\
+Address preservation & Nonzero HPA base, high-bit sparse patterns, and a truncation mutant.\\
+Byte preservation & Partial stores alter selected bytes and preserve surrounding bytes.\\
+Drain ordering & Stalled writes prevent protected policy changes and premature idle.\\
+Response ownership & Predecessor tests change IDs/directions at retirement to expose stale or early completions.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Making Negative Cases Discriminating}
+A denial case isolates one layer while the others permit the request;
+an HDM-boundary test cannot rely on a CEU denial of the same address.
+Nearby allowed requests reject an always-denying implementation. Independent
+read/write and both-stripe cases expose direction or wiring errors;
+entry 255 tests the last table entry through the real control path.
+Other overlapping grants must be invalidated before expecting denial,
+because SAT grants compose by union rather than ordered overrides.
+
+\subsection{Detecting Address Aliases}
+The memory model keys storage by the complete channel-local address.
+All selected lines receive location- and lane-dependent patterns before
+any readback: if two addresses alias, the later write corrupts an earlier
+pattern. Immediate write/read pairs could hide this error. Partial-write
+checks preserve untouched bytes. A deliberate high-bit truncation must
+produce the expected alias despite protocol-success responses. The 56
+selected lines test address propagation, not every cell of a physical
+4\,GiB memory.
+
+\subsection{Separating Reproducibility from Independence}
+The earlier native regression matches source hashes and records across
+Verilator and VCS. This checks simulator-sensitive behavior, not shared
+model correctness: neither model includes a physical PHY, analog CDC or
+host coherence. The new read-window tests currently use Verilator only.
+
+Control proofs abstract SAT outputs as unconstrained decisions. They
+check controller ownership under that abstraction, not removed policy
+semantics or a changed composition. The depth-one regression additionally
+passes induction, reachability and three mutation controls; it is not a
+proof of the read window. Each result retains its source snapshot.
+
+Instance and memory-bit retention checks guard against synthesis removing
+an unused payload path. They remain separate from post-route timing,
+CDC review and host experiments.

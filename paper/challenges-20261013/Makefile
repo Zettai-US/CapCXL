@@ -1,0 +1,16 @@
+LATEXMK ?= latexmk
+PYTHON ?= python3
+CAPCXL_REPO ?= ../..
+
+.PHONY: all evidence audit clean
+all:
+	$(LATEXMK) -pdf -interaction=nonstopmode -halt-on-error -outdir=build main.tex
+
+evidence:
+	$(PYTHON) export_optimization.py --repo $(CAPCXL_REPO)
+
+audit: all
+	$(PYTHON) audit_paper.py
+
+clean:
+	$(LATEXMK) -c -outdir=build main.tex
