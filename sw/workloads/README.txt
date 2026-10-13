@@ -99,6 +99,9 @@ durability test. Capacity labels describe each Store's allocation limit.
 
 Tigon: actual single-process TwoPLPasha YCSB RMW transactions with a Kaustav
 shared-memory allocator adapter, not the unavailable original Rust cxlalloc.
+The complete source import is now committed under sw/workloads/tigon/;
+see tigon/CAPCXL_README.md for a build independent of the private baseline
+bundle and tigon/CAPCXL_PROVENANCE.json for source hashes and exclusions.
 This adapter is local-host-only; link/unlink do not implement distributed
 reference tracking. Pasha NoOP coherence and pre_migrate=All are fixed in
 both modes. Checks occur on each migrated-row read/write acquisition, including hits

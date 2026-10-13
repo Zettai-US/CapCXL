@@ -47,6 +47,8 @@ remain necessary for object-level authorization. See the
 - [Permission caching](docs/CAPCXL_PERMISSION_CACHE.txt): opt-in Tigon object
   checks, matched capacity experiments, revocation/fork tests and a separately
   validated RTL SAT cache. The running image remains unchanged.
+- [Tigon source and build](sw/workloads/tigon/CAPCXL_README.md): the instrumented
+  benchmark sources are included directly, with upstream license and provenance.
 - [Application suite](sw/workloads/README.txt): hash-pinned Splash libpgas,
   GAPBS, memcached storage engine, Damer arVM sharing API, and Tigon YCSB.
   Each measurement records correctness, CEU readiness, AER and boot state.
