@@ -27,7 +27,8 @@ module capcxl_sat_interceptor
   parameter bit MEMORY_POLICY = 1'b0,
   // Opt-in native-board read window. Authorization remains serialized, but
   // approved reads need not wait for DDR completion before the next lookup.
-  parameter int MC_READ_DEPTH = 1
+  parameter int MC_READ_DEPTH = 1,
+  parameter int SAT_LOOKUP_CACHE_ENTRIES = 0
 )(
   input  logic                          clk,
   input  logic                          rst_n,
@@ -384,8 +385,9 @@ module capcxl_sat_interceptor
     logic hdm_end_hi_gt_q, hdm_end_hi_eq_q, hdm_end_lo_gt_q;
     logic hdm_invalid_q;
     // Separate read/write selection from full-width CEU/HDM comparisons.
-    // The SAT pipeline is longer than this extra stage; both decisions still
-    // belong to the one owned lookup. Policy is immutable until drain.
+    // SAT hits may finish before CEU/HDM. Retain that SAT result until the
+    // other checks finish; all decisions belong to the one owned lookup.
+    // Policy is immutable until drain.
     always_ff @(posedge clk) begin
       policy_addr_q <= sat_req_addr;
       policy_end_q <= sat_req_end;
@@ -438,16 +440,19 @@ module capcxl_sat_interceptor
     end
     assign sat_out_valid = raw_sat_out_valid && ceu_done && !ceu_fault_q && !hdm_fault_q;
     assign sat_violation = raw_sat_violation ||
-      (raw_sat_out_valid && (!ceu_done || ceu_fault_q || hdm_fault_q));
+      (raw_sat_out_valid && ceu_done && (ceu_fault_q || hdm_fault_q));
+    assign sat_out_ready = ceu_done;
     assign violation_irq = raw_violation_irq || sat_violation;
   end else begin : g_sat_only
     assign sat_out_valid = raw_sat_out_valid;
     assign sat_violation = raw_sat_violation;
+    assign sat_out_ready = 1'b1;
     assign violation_irq = raw_violation_irq;
   end
 
   capcxl_access_control #(.PIPELINE_COMPARE(MC_SINGLE_BEAT),
-                          .PIPELINE_CFG_READ(MC_SINGLE_BEAT)) u_sat (
+                          .PIPELINE_CFG_READ(MC_SINGLE_BEAT),
+                          .LOOKUP_CACHE_ENTRIES(SAT_LOOKUP_CACHE_ENTRIES)) u_sat (
     .clk                (clk),
     .rst_n              (rst_n),
 
@@ -479,9 +484,6 @@ module capcxl_sat_interceptor
 
     .violation_irq      (raw_violation_irq)
   );
-
-  // SAT output always consumed
-  assign sat_out_ready = 1'b1;
 
   //--------------------------------------------------------------------------
   // Write address path

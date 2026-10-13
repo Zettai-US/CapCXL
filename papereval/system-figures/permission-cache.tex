@@ -1,0 +1,29 @@
+\documentclass[tikz,border=0pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\path[use as bounding box] (0,0) rectangle (184.15,68);
+\node[anchor=west,font=\bfseries\fontsize{8.5}{9.5}\selectfont] at (1,64) {(a) Application object cache: trusted, single-process adapter};
+\node[box,minimum width=28mm,minimum height=12mm] (access) at (15,50) {Instrumented\\object access};
+\node[box,minimum width=31mm,minimum height=12mm] (probe) at (53,50) {Shared lock\\Page-indexed set\\Up to eight entries};
+\node[box,minimum width=40mm,minimum height=12mm] (valid) at (103,50) {Hit: current version,\\full object bounds,\\requested rights};
+\node[box,minimum width=36mm,minimum height=12mm] (allow) at (161,50) {Return permission\\Release shared lock};
+\draw[payload] (access)--(probe);
+\draw[payload] (probe)--(valid);
+\draw[payload] (valid)--(allow);
+\node[box,minimum width=73mm,minimum height=7mm] (miss) at (109,36) {Miss: map + live capability check; fill if valid};
+\draw[response] (probe.south)|-(miss.west);
+\draw[response] (miss.east)-|(allow.south);
+\node[anchor=west] at (1,26) {Mutations: exclusive lock; advance global version. Fork: disable cache in both processes.};
+\draw[guide] (1,23)--(183,23);
+\node[anchor=west,font=\bfseries\fontsize{8.5}{9.5}\selectfont] at (1,20) {(b) RTL SAT cache: opt-in candidate; CEU and HDM always checked};
+\node[box,minimum width=37mm,minimum height=10mm] (key) at (20,10) {HPA + full end\\Host + operation};
+\node[box,minimum width=40mm,minimum height=10mm] (sat) at (69,10) {Hit: positive SAT result\\Miss: SAT pipeline};
+\node[box,minimum width=37mm,minimum height=10mm] (join) at (118,10) {Wait for CEU / HDM\\Combine decisions};
+\node[box,minimum width=35mm,minimum height=10mm] (result) at (165,10) {Allow: forward\\Deny: error response};
+\draw[payload] (key)--(sat);
+\draw[payload] (sat)--(join);
+\draw[payload] (join)--(result);
+\node[anchor=west] at (1,2.5) {Policy write: invalidate entries through commit; suppress refill from any older held result.};
+\end{tikzpicture}
+\end{document}

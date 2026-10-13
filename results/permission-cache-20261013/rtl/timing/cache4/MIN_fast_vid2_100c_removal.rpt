@@ -1,0 +1,877 @@
+----------------
+; Command Info ;
+----------------
+Report Timing: Found 10 removal paths (0 violated).  Worst case slack is 0.085 
+
+Tcl Command:
+    report_timing -removal -file MIN_fast_vid2_100c_removal.rpt -npaths 10 -detail full_path
+
+Options:
+    -removal 
+    -npaths 10 
+    -detail full_path 
+    -file {MIN_fast_vid2_100c_removal.rpt} 
+
+Snapshot:
+    final
+
+Delay Model:
+    Fast vid2 100C Model
+
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Summary of Paths                                                                                                                                                ;
++-------+-------------------------------------------+---------------------------------------+--------------+-------------+--------------+------------+------------+
+; Slack ; From Node                                 ; To Node                               ; Launch Clock ; Latch Clock ; Relationship ; Clock Skew ; Data Delay ;
++-------+-------------------------------------------+---------------------------------------+--------------+-------------+--------------+------------+------------+
+; 0.085 ; u_sat|g_cfg_distribution.bank_reset_n[16] ; u_sat|cfg_limit_base_we_q[65]         ; core_clk     ; core_clk    ; 0.000        ; 0.126      ; 0.269      ;
+; 0.086 ; u_sat|g_cfg_distribution.bank_reset_n[16] ; u_sat|cfg_base_we_q[64]~SynDup        ; core_clk     ; core_clk    ; 0.000        ; 0.126      ; 0.269      ;
+; 0.088 ; u_sat|g_cfg_distribution.bank_reset_n[16] ; u_sat|cfg_base_we_q[65]~SynDup        ; core_clk     ; core_clk    ; 0.000        ; 0.126      ; 0.269      ;
+; 0.088 ; u_sat|g_cfg_distribution.bank_reset_n[16] ; u_sat|cfg_limit_base_we_q[64]         ; core_clk     ; core_clk    ; 0.000        ; 0.126      ; 0.269      ;
+; 0.089 ; u_sat|g_cfg_distribution.bank_reset_n[16] ; u_sat|cfg_limit_base_we_q[65]~SynDup  ; core_clk     ; core_clk    ; 0.000        ; 0.126      ; 0.269      ;
+; 0.153 ; u_sat|g_cfg_distribution.bank_reset_n[20] ; u_sat|sat_valid[83]~DUPLICATE         ; core_clk     ; core_clk    ; 0.000        ; 0.146      ; 0.359      ;
+; 0.153 ; u_sat|g_cfg_distribution.bank_reset_n[20] ; u_sat|sat_valid[83]                   ; core_clk     ; core_clk    ; 0.000        ; 0.146      ; 0.359      ;
+; 0.155 ; u_sat|g_cfg_distribution.bank_reset_n[60] ; u_sat|cfg_limit_base_we_q[243]~SynDup ; core_clk     ; core_clk    ; 0.000        ; 0.045      ; 0.262      ;
+; 0.157 ; u_sat|g_cfg_distribution.bank_reset_n[60] ; u_sat|cfg_base_we_q[243]              ; core_clk     ; core_clk    ; 0.000        ; 0.045      ; 0.262      ;
+; 0.158 ; u_sat|g_cfg_distribution.bank_reset_n[11] ; u_sat|cfg_limit_base_we_q[47]~SynDup  ; core_clk     ; core_clk    ; 0.000        ; 0.039      ; 0.262      ;
++-------+-------------------------------------------+---------------------------------------+--------------+-------------+--------------+------------+------------+
+
+Path #1: Removal slack is 0.085 
+===============================================================================
++-----------------------------------------------------------------------------+
+; Path Summary                                                                ;
++---------------------------------+-------------------------------------------+
+; Property                        ; Value                                     ;
++---------------------------------+-------------------------------------------+
+; From Node                       ; u_sat|g_cfg_distribution.bank_reset_n[16] ;
+; To Node                         ; u_sat|cfg_limit_base_we_q[65]             ;
+; Launch Clock                    ; core_clk                                  ;
+; Latch Clock                     ; core_clk                                  ;
+; SDC Exception                   ; No SDC Exception on Path                  ;
+; Data Arrival Time               ; 3.398                                     ;
+; Data Required Time              ; 3.313                                     ;
+; Slack                           ; 0.085                                     ;
+; Worst-Case Operating Conditions ; Fast vid2 100C Model                      ;
++---------------------------------+-------------------------------------------+
+
++-----------------------------------------------------------------------------------+
+; Statistics                                                                        ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Property               ; Value ; Count ; Total Delay ; % of Total ; Min   ; Max   ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Removal Relationship   ; 0.000 ;       ;             ;            ;       ;       ;
+; Clock Skew             ; 0.126 ;       ;             ;            ;       ;       ;
+; Data Delay             ; 0.269 ;       ;             ;            ;       ;       ;
+; Number of Logic Levels ;       ; 0     ;             ;            ;       ;       ;
+; Physical Delays        ;       ;       ;             ;            ;       ;       ;
+;  Arrival Path          ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.332       ; 75         ; 0.000 ; 2.332 ;
+;    Cell                ;       ; 3     ; 0.797       ; 25         ; 0.000 ; 0.602 ;
+;   Data                 ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 1     ; 0.130       ; 48         ; 0.130 ; 0.130 ;
+;    Cell                ;       ; 1     ; 0.000       ; 0          ; 0.000 ; 0.000 ;
+;    uTco                ;       ; 1     ; 0.139       ; 52         ; 0.139 ; 0.139 ;
+;  Required Path         ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.576       ; 75         ; 0.000 ; 2.576 ;
+;    Cell                ;       ; 3     ; 0.880       ; 25         ; 0.000 ; 0.685 ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+Note: Negative delays are omitted from totals when calculating percentages
+
++-----------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Arrival Path                                                                                                                             ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr    ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000   ;    ;      ;        ;                     ;                  ; launch edge time                                            ;
+; 3.129   ; 3.129   ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000 ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000 ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000 ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195 ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.797 ;   0.602 ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.129 ;   2.332 ; RR ; IC   ; 1      ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]|clk               ;
+;   3.129 ;   0.000 ; RR ; CELL ; 1      ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]                   ;
+; 3.398   ; 0.269   ;    ;      ;        ;                     ;                  ; data path                                                   ;
+;   3.268 ;   0.139 ; RR ; uTco ; 49     ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]|q                 ;
+;   3.398 ;   0.130 ; RF ; IC   ; 1      ; FF_X131_Y167_N29    ; ALM Register     ; u_sat|cfg_limit_base_we_q[65]|clrn                          ;
+;   3.398 ;   0.000 ; FF ; CELL ; 1      ; FF_X131_Y167_N29    ; ALM Register     ; u_sat|cfg_limit_base_we_q[65]                               ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
++------------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Required Path                                                                                                                             ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr     ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000    ;    ;      ;        ;                     ;                  ; latch edge time                                             ;
+; 3.255   ; 3.255    ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000  ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000  ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000  ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195  ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.880 ;   0.685  ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.456 ;   2.576  ; RR ; IC   ; 1      ; FF_X131_Y167_N29    ; ALM Register     ; u_sat|cfg_limit_base_we_q[65]|clk                           ;
+;   3.456 ;   0.000  ; RR ; CELL ; 1      ; FF_X131_Y167_N29    ; ALM Register     ; u_sat|cfg_limit_base_we_q[65]                               ;
+;   3.257 ;   -0.199 ;    ;      ;        ;                     ;                  ; clock pessimism removed                                     ;
+;   3.255 ;   -0.002 ;    ;      ;        ;                     ;                  ; advanced clock effects                                      ;
+; 3.255   ; 0.000    ;    ;      ;        ;                     ;                  ; clock uncertainty                                           ;
+; 3.313   ; 0.058    ;    ; uTh  ; 1      ; FF_X131_Y167_N29    ; ALM Register     ; u_sat|cfg_limit_base_we_q[65]                               ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
+
+Path #2: Removal slack is 0.086 
+===============================================================================
++-----------------------------------------------------------------------------+
+; Path Summary                                                                ;
++---------------------------------+-------------------------------------------+
+; Property                        ; Value                                     ;
++---------------------------------+-------------------------------------------+
+; From Node                       ; u_sat|g_cfg_distribution.bank_reset_n[16] ;
+; To Node                         ; u_sat|cfg_base_we_q[64]~SynDup            ;
+; Launch Clock                    ; core_clk                                  ;
+; Latch Clock                     ; core_clk                                  ;
+; SDC Exception                   ; No SDC Exception on Path                  ;
+; Data Arrival Time               ; 3.398                                     ;
+; Data Required Time              ; 3.312                                     ;
+; Slack                           ; 0.086                                     ;
+; Worst-Case Operating Conditions ; Fast vid2 100C Model                      ;
++---------------------------------+-------------------------------------------+
+
++-----------------------------------------------------------------------------------+
+; Statistics                                                                        ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Property               ; Value ; Count ; Total Delay ; % of Total ; Min   ; Max   ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Removal Relationship   ; 0.000 ;       ;             ;            ;       ;       ;
+; Clock Skew             ; 0.126 ;       ;             ;            ;       ;       ;
+; Data Delay             ; 0.269 ;       ;             ;            ;       ;       ;
+; Number of Logic Levels ;       ; 0     ;             ;            ;       ;       ;
+; Physical Delays        ;       ;       ;             ;            ;       ;       ;
+;  Arrival Path          ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.332       ; 75         ; 0.000 ; 2.332 ;
+;    Cell                ;       ; 3     ; 0.797       ; 25         ; 0.000 ; 0.602 ;
+;   Data                 ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 1     ; 0.130       ; 48         ; 0.130 ; 0.130 ;
+;    Cell                ;       ; 1     ; 0.000       ; 0          ; 0.000 ; 0.000 ;
+;    uTco                ;       ; 1     ; 0.139       ; 52         ; 0.139 ; 0.139 ;
+;  Required Path         ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.576       ; 75         ; 0.000 ; 2.576 ;
+;    Cell                ;       ; 3     ; 0.880       ; 25         ; 0.000 ; 0.685 ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+Note: Negative delays are omitted from totals when calculating percentages
+
++-----------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Arrival Path                                                                                                                             ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr    ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000   ;    ;      ;        ;                     ;                  ; launch edge time                                            ;
+; 3.129   ; 3.129   ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000 ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000 ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000 ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195 ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.797 ;   0.602 ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.129 ;   2.332 ; RR ; IC   ; 1      ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]|clk               ;
+;   3.129 ;   0.000 ; RR ; CELL ; 1      ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]                   ;
+; 3.398   ; 0.269   ;    ;      ;        ;                     ;                  ; data path                                                   ;
+;   3.268 ;   0.139 ; RR ; uTco ; 49     ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]|q                 ;
+;   3.398 ;   0.130 ; RF ; IC   ; 1      ; FF_X131_Y167_N14    ; ALM Register     ; u_sat|cfg_base_we_q[64]~SynDup|clrn                         ;
+;   3.398 ;   0.000 ; FF ; CELL ; 1      ; FF_X131_Y167_N14    ; ALM Register     ; u_sat|cfg_base_we_q[64]~SynDup                              ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
++------------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Required Path                                                                                                                             ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr     ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000    ;    ;      ;        ;                     ;                  ; latch edge time                                             ;
+; 3.255   ; 3.255    ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000  ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000  ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000  ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195  ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.880 ;   0.685  ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.456 ;   2.576  ; RR ; IC   ; 1      ; FF_X131_Y167_N14    ; ALM Register     ; u_sat|cfg_base_we_q[64]~SynDup|clk                          ;
+;   3.456 ;   0.000  ; RR ; CELL ; 1      ; FF_X131_Y167_N14    ; ALM Register     ; u_sat|cfg_base_we_q[64]~SynDup                              ;
+;   3.257 ;   -0.199 ;    ;      ;        ;                     ;                  ; clock pessimism removed                                     ;
+;   3.255 ;   -0.002 ;    ;      ;        ;                     ;                  ; advanced clock effects                                      ;
+; 3.255   ; 0.000    ;    ;      ;        ;                     ;                  ; clock uncertainty                                           ;
+; 3.312   ; 0.057    ;    ; uTh  ; 1      ; FF_X131_Y167_N14    ; ALM Register     ; u_sat|cfg_base_we_q[64]~SynDup                              ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
+
+Path #3: Removal slack is 0.088 
+===============================================================================
++-----------------------------------------------------------------------------+
+; Path Summary                                                                ;
++---------------------------------+-------------------------------------------+
+; Property                        ; Value                                     ;
++---------------------------------+-------------------------------------------+
+; From Node                       ; u_sat|g_cfg_distribution.bank_reset_n[16] ;
+; To Node                         ; u_sat|cfg_base_we_q[65]~SynDup            ;
+; Launch Clock                    ; core_clk                                  ;
+; Latch Clock                     ; core_clk                                  ;
+; SDC Exception                   ; No SDC Exception on Path                  ;
+; Data Arrival Time               ; 3.398                                     ;
+; Data Required Time              ; 3.310                                     ;
+; Slack                           ; 0.088                                     ;
+; Worst-Case Operating Conditions ; Fast vid2 100C Model                      ;
++---------------------------------+-------------------------------------------+
+
++-----------------------------------------------------------------------------------+
+; Statistics                                                                        ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Property               ; Value ; Count ; Total Delay ; % of Total ; Min   ; Max   ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Removal Relationship   ; 0.000 ;       ;             ;            ;       ;       ;
+; Clock Skew             ; 0.126 ;       ;             ;            ;       ;       ;
+; Data Delay             ; 0.269 ;       ;             ;            ;       ;       ;
+; Number of Logic Levels ;       ; 0     ;             ;            ;       ;       ;
+; Physical Delays        ;       ;       ;             ;            ;       ;       ;
+;  Arrival Path          ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.332       ; 75         ; 0.000 ; 2.332 ;
+;    Cell                ;       ; 3     ; 0.797       ; 25         ; 0.000 ; 0.602 ;
+;   Data                 ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 1     ; 0.130       ; 48         ; 0.130 ; 0.130 ;
+;    Cell                ;       ; 1     ; 0.000       ; 0          ; 0.000 ; 0.000 ;
+;    uTco                ;       ; 1     ; 0.139       ; 52         ; 0.139 ; 0.139 ;
+;  Required Path         ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.576       ; 75         ; 0.000 ; 2.576 ;
+;    Cell                ;       ; 3     ; 0.880       ; 25         ; 0.000 ; 0.685 ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+Note: Negative delays are omitted from totals when calculating percentages
+
++-----------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Arrival Path                                                                                                                             ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr    ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000   ;    ;      ;        ;                     ;                  ; launch edge time                                            ;
+; 3.129   ; 3.129   ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000 ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000 ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000 ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195 ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.797 ;   0.602 ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.129 ;   2.332 ; RR ; IC   ; 1      ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]|clk               ;
+;   3.129 ;   0.000 ; RR ; CELL ; 1      ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]                   ;
+; 3.398   ; 0.269   ;    ;      ;        ;                     ;                  ; data path                                                   ;
+;   3.268 ;   0.139 ; RR ; uTco ; 49     ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]|q                 ;
+;   3.398 ;   0.130 ; RF ; IC   ; 1      ; FF_X131_Y167_N31    ; ALM Register     ; u_sat|cfg_base_we_q[65]~SynDup|clrn                         ;
+;   3.398 ;   0.000 ; FF ; CELL ; 1      ; FF_X131_Y167_N31    ; ALM Register     ; u_sat|cfg_base_we_q[65]~SynDup                              ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
++------------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Required Path                                                                                                                             ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr     ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000    ;    ;      ;        ;                     ;                  ; latch edge time                                             ;
+; 3.255   ; 3.255    ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000  ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000  ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000  ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195  ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.880 ;   0.685  ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.456 ;   2.576  ; RR ; IC   ; 1      ; FF_X131_Y167_N31    ; ALM Register     ; u_sat|cfg_base_we_q[65]~SynDup|clk                          ;
+;   3.456 ;   0.000  ; RR ; CELL ; 1      ; FF_X131_Y167_N31    ; ALM Register     ; u_sat|cfg_base_we_q[65]~SynDup                              ;
+;   3.257 ;   -0.199 ;    ;      ;        ;                     ;                  ; clock pessimism removed                                     ;
+;   3.255 ;   -0.002 ;    ;      ;        ;                     ;                  ; advanced clock effects                                      ;
+; 3.255   ; 0.000    ;    ;      ;        ;                     ;                  ; clock uncertainty                                           ;
+; 3.310   ; 0.055    ;    ; uTh  ; 1      ; FF_X131_Y167_N31    ; ALM Register     ; u_sat|cfg_base_we_q[65]~SynDup                              ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
+
+Path #4: Removal slack is 0.088 
+===============================================================================
++-----------------------------------------------------------------------------+
+; Path Summary                                                                ;
++---------------------------------+-------------------------------------------+
+; Property                        ; Value                                     ;
++---------------------------------+-------------------------------------------+
+; From Node                       ; u_sat|g_cfg_distribution.bank_reset_n[16] ;
+; To Node                         ; u_sat|cfg_limit_base_we_q[64]             ;
+; Launch Clock                    ; core_clk                                  ;
+; Latch Clock                     ; core_clk                                  ;
+; SDC Exception                   ; No SDC Exception on Path                  ;
+; Data Arrival Time               ; 3.398                                     ;
+; Data Required Time              ; 3.310                                     ;
+; Slack                           ; 0.088                                     ;
+; Worst-Case Operating Conditions ; Fast vid2 100C Model                      ;
++---------------------------------+-------------------------------------------+
+
++-----------------------------------------------------------------------------------+
+; Statistics                                                                        ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Property               ; Value ; Count ; Total Delay ; % of Total ; Min   ; Max   ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Removal Relationship   ; 0.000 ;       ;             ;            ;       ;       ;
+; Clock Skew             ; 0.126 ;       ;             ;            ;       ;       ;
+; Data Delay             ; 0.269 ;       ;             ;            ;       ;       ;
+; Number of Logic Levels ;       ; 0     ;             ;            ;       ;       ;
+; Physical Delays        ;       ;       ;             ;            ;       ;       ;
+;  Arrival Path          ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.332       ; 75         ; 0.000 ; 2.332 ;
+;    Cell                ;       ; 3     ; 0.797       ; 25         ; 0.000 ; 0.602 ;
+;   Data                 ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 1     ; 0.130       ; 48         ; 0.130 ; 0.130 ;
+;    Cell                ;       ; 1     ; 0.000       ; 0          ; 0.000 ; 0.000 ;
+;    uTco                ;       ; 1     ; 0.139       ; 52         ; 0.139 ; 0.139 ;
+;  Required Path         ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.576       ; 75         ; 0.000 ; 2.576 ;
+;    Cell                ;       ; 3     ; 0.880       ; 25         ; 0.000 ; 0.685 ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+Note: Negative delays are omitted from totals when calculating percentages
+
++-----------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Arrival Path                                                                                                                             ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr    ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000   ;    ;      ;        ;                     ;                  ; launch edge time                                            ;
+; 3.129   ; 3.129   ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000 ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000 ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000 ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195 ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.797 ;   0.602 ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.129 ;   2.332 ; RR ; IC   ; 1      ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]|clk               ;
+;   3.129 ;   0.000 ; RR ; CELL ; 1      ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]                   ;
+; 3.398   ; 0.269   ;    ;      ;        ;                     ;                  ; data path                                                   ;
+;   3.268 ;   0.139 ; RR ; uTco ; 49     ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]|q                 ;
+;   3.398 ;   0.130 ; RF ; IC   ; 1      ; FF_X131_Y167_N34    ; ALM Register     ; u_sat|cfg_limit_base_we_q[64]|clrn                          ;
+;   3.398 ;   0.000 ; FF ; CELL ; 1      ; FF_X131_Y167_N34    ; ALM Register     ; u_sat|cfg_limit_base_we_q[64]                               ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
++------------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Required Path                                                                                                                             ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr     ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000    ;    ;      ;        ;                     ;                  ; latch edge time                                             ;
+; 3.255   ; 3.255    ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000  ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000  ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000  ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195  ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.880 ;   0.685  ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.456 ;   2.576  ; RR ; IC   ; 1      ; FF_X131_Y167_N34    ; ALM Register     ; u_sat|cfg_limit_base_we_q[64]|clk                           ;
+;   3.456 ;   0.000  ; RR ; CELL ; 1      ; FF_X131_Y167_N34    ; ALM Register     ; u_sat|cfg_limit_base_we_q[64]                               ;
+;   3.257 ;   -0.199 ;    ;      ;        ;                     ;                  ; clock pessimism removed                                     ;
+;   3.255 ;   -0.002 ;    ;      ;        ;                     ;                  ; advanced clock effects                                      ;
+; 3.255   ; 0.000    ;    ;      ;        ;                     ;                  ; clock uncertainty                                           ;
+; 3.310   ; 0.055    ;    ; uTh  ; 1      ; FF_X131_Y167_N34    ; ALM Register     ; u_sat|cfg_limit_base_we_q[64]                               ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
+
+Path #5: Removal slack is 0.089 
+===============================================================================
++-----------------------------------------------------------------------------+
+; Path Summary                                                                ;
++---------------------------------+-------------------------------------------+
+; Property                        ; Value                                     ;
++---------------------------------+-------------------------------------------+
+; From Node                       ; u_sat|g_cfg_distribution.bank_reset_n[16] ;
+; To Node                         ; u_sat|cfg_limit_base_we_q[65]~SynDup      ;
+; Launch Clock                    ; core_clk                                  ;
+; Latch Clock                     ; core_clk                                  ;
+; SDC Exception                   ; No SDC Exception on Path                  ;
+; Data Arrival Time               ; 3.398                                     ;
+; Data Required Time              ; 3.309                                     ;
+; Slack                           ; 0.089                                     ;
+; Worst-Case Operating Conditions ; Fast vid2 100C Model                      ;
++---------------------------------+-------------------------------------------+
+
++-----------------------------------------------------------------------------------+
+; Statistics                                                                        ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Property               ; Value ; Count ; Total Delay ; % of Total ; Min   ; Max   ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Removal Relationship   ; 0.000 ;       ;             ;            ;       ;       ;
+; Clock Skew             ; 0.126 ;       ;             ;            ;       ;       ;
+; Data Delay             ; 0.269 ;       ;             ;            ;       ;       ;
+; Number of Logic Levels ;       ; 0     ;             ;            ;       ;       ;
+; Physical Delays        ;       ;       ;             ;            ;       ;       ;
+;  Arrival Path          ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.332       ; 75         ; 0.000 ; 2.332 ;
+;    Cell                ;       ; 3     ; 0.797       ; 25         ; 0.000 ; 0.602 ;
+;   Data                 ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 1     ; 0.130       ; 48         ; 0.130 ; 0.130 ;
+;    Cell                ;       ; 1     ; 0.000       ; 0          ; 0.000 ; 0.000 ;
+;    uTco                ;       ; 1     ; 0.139       ; 52         ; 0.139 ; 0.139 ;
+;  Required Path         ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.576       ; 75         ; 0.000 ; 2.576 ;
+;    Cell                ;       ; 3     ; 0.880       ; 25         ; 0.000 ; 0.685 ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+Note: Negative delays are omitted from totals when calculating percentages
+
++-----------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Arrival Path                                                                                                                             ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr    ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000   ;    ;      ;        ;                     ;                  ; launch edge time                                            ;
+; 3.129   ; 3.129   ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000 ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000 ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000 ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195 ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.797 ;   0.602 ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.129 ;   2.332 ; RR ; IC   ; 1      ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]|clk               ;
+;   3.129 ;   0.000 ; RR ; CELL ; 1      ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]                   ;
+; 3.398   ; 0.269   ;    ;      ;        ;                     ;                  ; data path                                                   ;
+;   3.268 ;   0.139 ; RR ; uTco ; 49     ; FF_X131_Y166_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[16]|q                 ;
+;   3.398 ;   0.130 ; RF ; IC   ; 1      ; FF_X131_Y167_N25    ; ALM Register     ; u_sat|cfg_limit_base_we_q[65]~SynDup|clrn                   ;
+;   3.398 ;   0.000 ; FF ; CELL ; 1      ; FF_X131_Y167_N25    ; ALM Register     ; u_sat|cfg_limit_base_we_q[65]~SynDup                        ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
++------------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Required Path                                                                                                                             ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr     ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000    ;    ;      ;        ;                     ;                  ; latch edge time                                             ;
+; 3.255   ; 3.255    ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000  ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000  ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000  ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195  ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.880 ;   0.685  ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.456 ;   2.576  ; RR ; IC   ; 1      ; FF_X131_Y167_N25    ; ALM Register     ; u_sat|cfg_limit_base_we_q[65]~SynDup|clk                    ;
+;   3.456 ;   0.000  ; RR ; CELL ; 1      ; FF_X131_Y167_N25    ; ALM Register     ; u_sat|cfg_limit_base_we_q[65]~SynDup                        ;
+;   3.257 ;   -0.199 ;    ;      ;        ;                     ;                  ; clock pessimism removed                                     ;
+;   3.255 ;   -0.002 ;    ;      ;        ;                     ;                  ; advanced clock effects                                      ;
+; 3.255   ; 0.000    ;    ;      ;        ;                     ;                  ; clock uncertainty                                           ;
+; 3.309   ; 0.054    ;    ; uTh  ; 1      ; FF_X131_Y167_N25    ; ALM Register     ; u_sat|cfg_limit_base_we_q[65]~SynDup                        ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
+
+Path #6: Removal slack is 0.153 
+===============================================================================
++-----------------------------------------------------------------------------+
+; Path Summary                                                                ;
++---------------------------------+-------------------------------------------+
+; Property                        ; Value                                     ;
++---------------------------------+-------------------------------------------+
+; From Node                       ; u_sat|g_cfg_distribution.bank_reset_n[20] ;
+; To Node                         ; u_sat|sat_valid[83]~DUPLICATE             ;
+; Launch Clock                    ; core_clk                                  ;
+; Latch Clock                     ; core_clk                                  ;
+; SDC Exception                   ; No SDC Exception on Path                  ;
+; Data Arrival Time               ; 3.438                                     ;
+; Data Required Time              ; 3.285                                     ;
+; Slack                           ; 0.153                                     ;
+; Worst-Case Operating Conditions ; Fast vid2 100C Model                      ;
++---------------------------------+-------------------------------------------+
+
++-----------------------------------------------------------------------------------+
+; Statistics                                                                        ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Property               ; Value ; Count ; Total Delay ; % of Total ; Min   ; Max   ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Removal Relationship   ; 0.000 ;       ;             ;            ;       ;       ;
+; Clock Skew             ; 0.146 ;       ;             ;            ;       ;       ;
+; Data Delay             ; 0.359 ;       ;             ;            ;       ;       ;
+; Number of Logic Levels ;       ; 0     ;             ;            ;       ;       ;
+; Physical Delays        ;       ;       ;             ;            ;       ;       ;
+;  Arrival Path          ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.282       ; 74         ; 0.000 ; 2.282 ;
+;    Cell                ;       ; 3     ; 0.797       ; 26         ; 0.000 ; 0.602 ;
+;   Data                 ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 1     ; 0.221       ; 62         ; 0.221 ; 0.221 ;
+;    Cell                ;       ; 1     ; 0.000       ; 0          ; 0.000 ; 0.000 ;
+;    uTco                ;       ; 1     ; 0.138       ; 38         ; 0.138 ; 0.138 ;
+;  Required Path         ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.546       ; 74         ; 0.000 ; 2.546 ;
+;    Cell                ;       ; 3     ; 0.880       ; 26         ; 0.000 ; 0.685 ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+Note: Negative delays are omitted from totals when calculating percentages
+
++-----------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Arrival Path                                                                                                                             ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr    ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000   ;    ;      ;        ;                     ;                  ; launch edge time                                            ;
+; 3.079   ; 3.079   ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000 ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000 ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000 ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195 ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.797 ;   0.602 ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.079 ;   2.282 ; RR ; IC   ; 1      ; FF_X156_Y165_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[20]|clk               ;
+;   3.079 ;   0.000 ; RR ; CELL ; 1      ; FF_X156_Y165_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[20]                   ;
+; 3.438   ; 0.359   ;    ;      ;        ;                     ;                  ; data path                                                   ;
+;   3.217 ;   0.138 ; RR ; uTco ; 49     ; FF_X156_Y165_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[20]|q                 ;
+;   3.438 ;   0.221 ; RF ; IC   ; 1      ; FF_X164_Y169_N5     ; ALM Register     ; u_sat|sat_valid[83]~DUPLICATE|clrn                          ;
+;   3.438 ;   0.000 ; FF ; CELL ; 1      ; FF_X164_Y169_N5     ; ALM Register     ; u_sat|sat_valid[83]~DUPLICATE                               ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
++------------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Required Path                                                                                                                             ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr     ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000    ;    ;      ;        ;                     ;                  ; latch edge time                                             ;
+; 3.225   ; 3.225    ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000  ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000  ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000  ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195  ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.880 ;   0.685  ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.426 ;   2.546  ; RR ; IC   ; 1      ; FF_X164_Y169_N5     ; ALM Register     ; u_sat|sat_valid[83]~DUPLICATE|clk                           ;
+;   3.426 ;   0.000  ; RR ; CELL ; 1      ; FF_X164_Y169_N5     ; ALM Register     ; u_sat|sat_valid[83]~DUPLICATE                               ;
+;   3.227 ;   -0.199 ;    ;      ;        ;                     ;                  ; clock pessimism removed                                     ;
+;   3.225 ;   -0.002 ;    ;      ;        ;                     ;                  ; advanced clock effects                                      ;
+; 3.225   ; 0.000    ;    ;      ;        ;                     ;                  ; clock uncertainty                                           ;
+; 3.285   ; 0.060    ;    ; uTh  ; 1      ; FF_X164_Y169_N5     ; ALM Register     ; u_sat|sat_valid[83]~DUPLICATE                               ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
+
+Path #7: Removal slack is 0.153 
+===============================================================================
++-----------------------------------------------------------------------------+
+; Path Summary                                                                ;
++---------------------------------+-------------------------------------------+
+; Property                        ; Value                                     ;
++---------------------------------+-------------------------------------------+
+; From Node                       ; u_sat|g_cfg_distribution.bank_reset_n[20] ;
+; To Node                         ; u_sat|sat_valid[83]                       ;
+; Launch Clock                    ; core_clk                                  ;
+; Latch Clock                     ; core_clk                                  ;
+; SDC Exception                   ; No SDC Exception on Path                  ;
+; Data Arrival Time               ; 3.438                                     ;
+; Data Required Time              ; 3.285                                     ;
+; Slack                           ; 0.153                                     ;
+; Worst-Case Operating Conditions ; Fast vid2 100C Model                      ;
++---------------------------------+-------------------------------------------+
+
++-----------------------------------------------------------------------------------+
+; Statistics                                                                        ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Property               ; Value ; Count ; Total Delay ; % of Total ; Min   ; Max   ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Removal Relationship   ; 0.000 ;       ;             ;            ;       ;       ;
+; Clock Skew             ; 0.146 ;       ;             ;            ;       ;       ;
+; Data Delay             ; 0.359 ;       ;             ;            ;       ;       ;
+; Number of Logic Levels ;       ; 0     ;             ;            ;       ;       ;
+; Physical Delays        ;       ;       ;             ;            ;       ;       ;
+;  Arrival Path          ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.282       ; 74         ; 0.000 ; 2.282 ;
+;    Cell                ;       ; 3     ; 0.797       ; 26         ; 0.000 ; 0.602 ;
+;   Data                 ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 1     ; 0.221       ; 62         ; 0.221 ; 0.221 ;
+;    Cell                ;       ; 1     ; 0.000       ; 0          ; 0.000 ; 0.000 ;
+;    uTco                ;       ; 1     ; 0.138       ; 38         ; 0.138 ; 0.138 ;
+;  Required Path         ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.546       ; 74         ; 0.000 ; 2.546 ;
+;    Cell                ;       ; 3     ; 0.880       ; 26         ; 0.000 ; 0.685 ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+Note: Negative delays are omitted from totals when calculating percentages
+
++-----------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Arrival Path                                                                                                                             ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr    ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000   ;    ;      ;        ;                     ;                  ; launch edge time                                            ;
+; 3.079   ; 3.079   ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000 ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000 ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000 ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195 ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.797 ;   0.602 ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.079 ;   2.282 ; RR ; IC   ; 1      ; FF_X156_Y165_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[20]|clk               ;
+;   3.079 ;   0.000 ; RR ; CELL ; 1      ; FF_X156_Y165_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[20]                   ;
+; 3.438   ; 0.359   ;    ;      ;        ;                     ;                  ; data path                                                   ;
+;   3.217 ;   0.138 ; RR ; uTco ; 49     ; FF_X156_Y165_N43    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[20]|q                 ;
+;   3.438 ;   0.221 ; RF ; IC   ; 1      ; FF_X164_Y169_N4     ; ALM Register     ; u_sat|sat_valid[83]|clrn                                    ;
+;   3.438 ;   0.000 ; FF ; CELL ; 1      ; FF_X164_Y169_N4     ; ALM Register     ; u_sat|sat_valid[83]                                         ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
++------------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Required Path                                                                                                                             ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr     ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000    ;    ;      ;        ;                     ;                  ; latch edge time                                             ;
+; 3.225   ; 3.225    ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000  ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000  ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000  ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195  ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.880 ;   0.685  ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.426 ;   2.546  ; RR ; IC   ; 1      ; FF_X164_Y169_N4     ; ALM Register     ; u_sat|sat_valid[83]|clk                                     ;
+;   3.426 ;   0.000  ; RR ; CELL ; 1      ; FF_X164_Y169_N4     ; ALM Register     ; u_sat|sat_valid[83]                                         ;
+;   3.227 ;   -0.199 ;    ;      ;        ;                     ;                  ; clock pessimism removed                                     ;
+;   3.225 ;   -0.002 ;    ;      ;        ;                     ;                  ; advanced clock effects                                      ;
+; 3.225   ; 0.000    ;    ;      ;        ;                     ;                  ; clock uncertainty                                           ;
+; 3.285   ; 0.060    ;    ; uTh  ; 1      ; FF_X164_Y169_N4     ; ALM Register     ; u_sat|sat_valid[83]                                         ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
+
+Path #8: Removal slack is 0.155 
+===============================================================================
++-----------------------------------------------------------------------------+
+; Path Summary                                                                ;
++---------------------------------+-------------------------------------------+
+; Property                        ; Value                                     ;
++---------------------------------+-------------------------------------------+
+; From Node                       ; u_sat|g_cfg_distribution.bank_reset_n[60] ;
+; To Node                         ; u_sat|cfg_limit_base_we_q[243]~SynDup     ;
+; Launch Clock                    ; core_clk                                  ;
+; Latch Clock                     ; core_clk                                  ;
+; SDC Exception                   ; No SDC Exception on Path                  ;
+; Data Arrival Time               ; 3.324                                     ;
+; Data Required Time              ; 3.169                                     ;
+; Slack                           ; 0.155                                     ;
+; Worst-Case Operating Conditions ; Fast vid2 100C Model                      ;
++---------------------------------+-------------------------------------------+
+
++-----------------------------------------------------------------------------------+
+; Statistics                                                                        ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Property               ; Value ; Count ; Total Delay ; % of Total ; Min   ; Max   ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Removal Relationship   ; 0.000 ;       ;             ;            ;       ;       ;
+; Clock Skew             ; 0.045 ;       ;             ;            ;       ;       ;
+; Data Delay             ; 0.262 ;       ;             ;            ;       ;       ;
+; Number of Logic Levels ;       ; 0     ;             ;            ;       ;       ;
+; Physical Delays        ;       ;       ;             ;            ;       ;       ;
+;  Arrival Path          ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.265       ; 74         ; 0.000 ; 2.265 ;
+;    Cell                ;       ; 3     ; 0.797       ; 26         ; 0.000 ; 0.602 ;
+;   Data                 ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 1     ; 0.121       ; 46         ; 0.121 ; 0.121 ;
+;    Cell                ;       ; 1     ; 0.000       ; 0          ; 0.000 ; 0.000 ;
+;    uTco                ;       ; 1     ; 0.141       ; 54         ; 0.141 ; 0.141 ;
+;  Required Path         ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.503       ; 74         ; 0.000 ; 2.503 ;
+;    Cell                ;       ; 3     ; 0.880       ; 26         ; 0.000 ; 0.685 ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+Note: Negative delays are omitted from totals when calculating percentages
+
++-----------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Arrival Path                                                                                                                             ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr    ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000   ;    ;      ;        ;                     ;                  ; launch edge time                                            ;
+; 3.062   ; 3.062   ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000 ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000 ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000 ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195 ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.797 ;   0.602 ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.062 ;   2.265 ; RR ; IC   ; 1      ; FF_X77_Y148_N55     ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[60]|clk               ;
+;   3.062 ;   0.000 ; RR ; CELL ; 1      ; FF_X77_Y148_N55     ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[60]                   ;
+; 3.324   ; 0.262   ;    ;      ;        ;                     ;                  ; data path                                                   ;
+;   3.203 ;   0.141 ; RR ; uTco ; 49     ; FF_X77_Y148_N55     ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[60]|q                 ;
+;   3.324 ;   0.121 ; RF ; IC   ; 1      ; FF_X77_Y149_N44     ; ALM Register     ; u_sat|cfg_limit_base_we_q[243]~SynDup|clrn                  ;
+;   3.324 ;   0.000 ; FF ; CELL ; 1      ; FF_X77_Y149_N44     ; ALM Register     ; u_sat|cfg_limit_base_we_q[243]~SynDup                       ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
++------------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Required Path                                                                                                                             ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr     ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000    ;    ;      ;        ;                     ;                  ; latch edge time                                             ;
+; 3.107   ; 3.107    ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000  ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000  ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000  ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195  ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.880 ;   0.685  ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.383 ;   2.503  ; RR ; IC   ; 1      ; FF_X77_Y149_N44     ; ALM Register     ; u_sat|cfg_limit_base_we_q[243]~SynDup|clk                   ;
+;   3.383 ;   0.000  ; RR ; CELL ; 1      ; FF_X77_Y149_N44     ; ALM Register     ; u_sat|cfg_limit_base_we_q[243]~SynDup                       ;
+;   3.114 ;   -0.269 ;    ;      ;        ;                     ;                  ; clock pessimism removed                                     ;
+;   3.107 ;   -0.007 ;    ;      ;        ;                     ;                  ; advanced clock effects                                      ;
+; 3.107   ; 0.000    ;    ;      ;        ;                     ;                  ; clock uncertainty                                           ;
+; 3.169   ; 0.062    ;    ; uTh  ; 1      ; FF_X77_Y149_N44     ; ALM Register     ; u_sat|cfg_limit_base_we_q[243]~SynDup                       ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
+
+Path #9: Removal slack is 0.157 
+===============================================================================
++-----------------------------------------------------------------------------+
+; Path Summary                                                                ;
++---------------------------------+-------------------------------------------+
+; Property                        ; Value                                     ;
++---------------------------------+-------------------------------------------+
+; From Node                       ; u_sat|g_cfg_distribution.bank_reset_n[60] ;
+; To Node                         ; u_sat|cfg_base_we_q[243]                  ;
+; Launch Clock                    ; core_clk                                  ;
+; Latch Clock                     ; core_clk                                  ;
+; SDC Exception                   ; No SDC Exception on Path                  ;
+; Data Arrival Time               ; 3.324                                     ;
+; Data Required Time              ; 3.167                                     ;
+; Slack                           ; 0.157                                     ;
+; Worst-Case Operating Conditions ; Fast vid2 100C Model                      ;
++---------------------------------+-------------------------------------------+
+
++-----------------------------------------------------------------------------------+
+; Statistics                                                                        ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Property               ; Value ; Count ; Total Delay ; % of Total ; Min   ; Max   ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Removal Relationship   ; 0.000 ;       ;             ;            ;       ;       ;
+; Clock Skew             ; 0.045 ;       ;             ;            ;       ;       ;
+; Data Delay             ; 0.262 ;       ;             ;            ;       ;       ;
+; Number of Logic Levels ;       ; 0     ;             ;            ;       ;       ;
+; Physical Delays        ;       ;       ;             ;            ;       ;       ;
+;  Arrival Path          ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.265       ; 74         ; 0.000 ; 2.265 ;
+;    Cell                ;       ; 3     ; 0.797       ; 26         ; 0.000 ; 0.602 ;
+;   Data                 ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 1     ; 0.121       ; 46         ; 0.121 ; 0.121 ;
+;    Cell                ;       ; 1     ; 0.000       ; 0          ; 0.000 ; 0.000 ;
+;    uTco                ;       ; 1     ; 0.141       ; 54         ; 0.141 ; 0.141 ;
+;  Required Path         ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.503       ; 74         ; 0.000 ; 2.503 ;
+;    Cell                ;       ; 3     ; 0.880       ; 26         ; 0.000 ; 0.685 ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+Note: Negative delays are omitted from totals when calculating percentages
+
++-----------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Arrival Path                                                                                                                             ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr    ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000   ;    ;      ;        ;                     ;                  ; launch edge time                                            ;
+; 3.062   ; 3.062   ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000 ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000 ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000 ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195 ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.797 ;   0.602 ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.062 ;   2.265 ; RR ; IC   ; 1      ; FF_X77_Y148_N55     ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[60]|clk               ;
+;   3.062 ;   0.000 ; RR ; CELL ; 1      ; FF_X77_Y148_N55     ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[60]                   ;
+; 3.324   ; 0.262   ;    ;      ;        ;                     ;                  ; data path                                                   ;
+;   3.203 ;   0.141 ; RR ; uTco ; 49     ; FF_X77_Y148_N55     ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[60]|q                 ;
+;   3.324 ;   0.121 ; RF ; IC   ; 1      ; FF_X77_Y149_N32     ; ALM Register     ; u_sat|cfg_base_we_q[243]|clrn                               ;
+;   3.324 ;   0.000 ; FF ; CELL ; 1      ; FF_X77_Y149_N32     ; ALM Register     ; u_sat|cfg_base_we_q[243]                                    ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
++------------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Required Path                                                                                                                             ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr     ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000    ;    ;      ;        ;                     ;                  ; latch edge time                                             ;
+; 3.107   ; 3.107    ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000  ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000  ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000  ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195  ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.880 ;   0.685  ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.383 ;   2.503  ; RR ; IC   ; 1      ; FF_X77_Y149_N32     ; ALM Register     ; u_sat|cfg_base_we_q[243]|clk                                ;
+;   3.383 ;   0.000  ; RR ; CELL ; 1      ; FF_X77_Y149_N32     ; ALM Register     ; u_sat|cfg_base_we_q[243]                                    ;
+;   3.114 ;   -0.269 ;    ;      ;        ;                     ;                  ; clock pessimism removed                                     ;
+;   3.107 ;   -0.007 ;    ;      ;        ;                     ;                  ; advanced clock effects                                      ;
+; 3.107   ; 0.000    ;    ;      ;        ;                     ;                  ; clock uncertainty                                           ;
+; 3.167   ; 0.060    ;    ; uTh  ; 1      ; FF_X77_Y149_N32     ; ALM Register     ; u_sat|cfg_base_we_q[243]                                    ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
+
+Path #10: Removal slack is 0.158 
+===============================================================================
++-----------------------------------------------------------------------------+
+; Path Summary                                                                ;
++---------------------------------+-------------------------------------------+
+; Property                        ; Value                                     ;
++---------------------------------+-------------------------------------------+
+; From Node                       ; u_sat|g_cfg_distribution.bank_reset_n[11] ;
+; To Node                         ; u_sat|cfg_limit_base_we_q[47]~SynDup      ;
+; Launch Clock                    ; core_clk                                  ;
+; Latch Clock                     ; core_clk                                  ;
+; SDC Exception                   ; No SDC Exception on Path                  ;
+; Data Arrival Time               ; 3.369                                     ;
+; Data Required Time              ; 3.211                                     ;
+; Slack                           ; 0.158                                     ;
+; Worst-Case Operating Conditions ; Fast vid2 100C Model                      ;
++---------------------------------+-------------------------------------------+
+
++-----------------------------------------------------------------------------------+
+; Statistics                                                                        ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Property               ; Value ; Count ; Total Delay ; % of Total ; Min   ; Max   ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+; Removal Relationship   ; 0.000 ;       ;             ;            ;       ;       ;
+; Clock Skew             ; 0.039 ;       ;             ;            ;       ;       ;
+; Data Delay             ; 0.262 ;       ;             ;            ;       ;       ;
+; Number of Logic Levels ;       ; 0     ;             ;            ;       ;       ;
+; Physical Delays        ;       ;       ;             ;            ;       ;       ;
+;  Arrival Path          ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.310       ; 74         ; 0.000 ; 2.310 ;
+;    Cell                ;       ; 3     ; 0.797       ; 26         ; 0.000 ; 0.602 ;
+;   Data                 ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 1     ; 0.121       ; 46         ; 0.121 ; 0.121 ;
+;    Cell                ;       ; 1     ; 0.000       ; 0          ; 0.000 ; 0.000 ;
+;    uTco                ;       ; 1     ; 0.141       ; 54         ; 0.141 ; 0.141 ;
+;  Required Path         ;       ;       ;             ;            ;       ;       ;
+;   Clock                ;       ;       ;             ;            ;       ;       ;
+;    IC                  ;       ; 2     ; 2.542       ; 74         ; 0.000 ; 2.542 ;
+;    Cell                ;       ; 3     ; 0.880       ; 26         ; 0.000 ; 0.685 ;
++------------------------+-------+-------+-------------+------------+-------+-------+
+Note: Negative delays are omitted from totals when calculating percentages
+
++-----------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Arrival Path                                                                                                                             ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr    ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000   ;    ;      ;        ;                     ;                  ; launch edge time                                            ;
+; 3.107   ; 3.107   ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000 ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000 ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000 ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195 ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.797 ;   0.602 ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.107 ;   2.310 ; RR ; IC   ; 1      ; FF_X110_Y177_N19    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[11]|clk               ;
+;   3.107 ;   0.000 ; RR ; CELL ; 1      ; FF_X110_Y177_N19    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[11]                   ;
+; 3.369   ; 0.262   ;    ;      ;        ;                     ;                  ; data path                                                   ;
+;   3.248 ;   0.141 ; RR ; uTco ; 45     ; FF_X110_Y177_N19    ; ALM Register     ; u_sat|g_cfg_distribution.bank_reset_n[11]|q                 ;
+;   3.369 ;   0.121 ; RF ; IC   ; 1      ; FF_X110_Y178_N55    ; ALM Register     ; u_sat|cfg_limit_base_we_q[47]~SynDup|clrn                   ;
+;   3.369 ;   0.000 ; FF ; CELL ; 1      ; FF_X110_Y178_N55    ; ALM Register     ; u_sat|cfg_limit_base_we_q[47]~SynDup                        ;
++---------+---------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
++------------------------------------------------------------------------------------------------------------------------------------------------+
+; Data Required Path                                                                                                                             ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; Total   ; Incr     ; RF ; Type ; Fanout ; Location            ; Element Type     ; Element                                                     ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+; 0.000   ; 0.000    ;    ;      ;        ;                     ;                  ; latch edge time                                             ;
+; 3.146   ; 3.146    ;    ;      ;        ;                     ;                  ; clock path                                                  ;
+;   0.000 ;   0.000  ;    ;      ;        ;                     ;                  ; source latency                                              ;
+;   0.000 ;   0.000  ;    ;      ; 1      ; PIN_CR11            ; I/O pad          ; clk                                                         ;
+;   0.000 ;   0.000  ; RR ; IC   ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|i                                                 ;
+;   0.195 ;   0.195  ; RR ; CELL ; 1      ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input|o                                                 ;
+;   0.880 ;   0.685  ; RR ; CELL ; 161748 ; IOIBUF_X182_Y0_N376 ; I/O input buffer ; clk~input~fmio96fs_wr/m27_0_29__io12buf2_to_iopll__ioclkin2 ;
+;   3.422 ;   2.542  ; RR ; IC   ; 1      ; FF_X110_Y178_N55    ; ALM Register     ; u_sat|cfg_limit_base_we_q[47]~SynDup|clk                    ;
+;   3.422 ;   0.000  ; RR ; CELL ; 1      ; FF_X110_Y178_N55    ; ALM Register     ; u_sat|cfg_limit_base_we_q[47]~SynDup                        ;
+;   3.153 ;   -0.269 ;    ;      ;        ;                     ;                  ; clock pessimism removed                                     ;
+;   3.146 ;   -0.007 ;    ;      ;        ;                     ;                  ; advanced clock effects                                      ;
+; 3.146   ; 0.000    ;    ;      ;        ;                     ;                  ; clock uncertainty                                           ;
+; 3.211   ; 0.065    ;    ; uTh  ; 1      ; FF_X110_Y178_N55    ; ALM Register     ; u_sat|cfg_limit_base_we_q[47]~SynDup                        ;
++---------+----------+----+------+--------+---------------------+------------------+-------------------------------------------------------------+
+
+

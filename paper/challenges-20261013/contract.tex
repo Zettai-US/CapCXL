@@ -44,22 +44,13 @@ registers can change while payload admission remains paused.
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}[font=\small,>=Latex,
- box/.style={draw,align=center,text width=70mm,minimum height=9mm},
- arr/.style={->,thick}]
-\node[box] (old) at (0,0) {Old policy: request admitted; backend write stalled};
-\node[box] (pause) at (0,-1.25) {Pause effective: new addresses blocked;\\busy policy writes rejected};
-\node[box] (drain) at (0,-2.5) {Backend accepts write; response retires;\\both stripes and lookups become idle};
-\node[box] (update) at (0,-3.75) {Invalidate old grants; install new policy; read back};
-\node[box] (new) at (0,-5) {Resume admission under the new policy};
-\draw[arr] (old)--(pause);
-\draw[arr] (pause)--(drain);
-\draw[arr] (drain)--(update);
-\draw[arr] (update)--(new);
-\end{tikzpicture}
-\caption{Device ordering for cooperative policy replacement. Host client
-quiescence and cache operations precede this sequence. Boxes indicate
-ordering dependencies, not fixed cycle durations.}
+\includegraphics[width=\columnwidth]{figures/system-update-timing.pdf}
+\caption{Policy-update ordering under write backpressure: (1) pause new
+admission; (2) accept the write only when valid and ready coincide;
+(3) retire its response; (4) after both stripes and lookups drain,
+invalidate, install and read back policy; (5) resume. Host quiescence and
+cache operations precede this sequence. Event spacing is illustrative,
+not a cycle-count or persistence guarantee.}
 \label{fig:update-order}
 \end{figure}
 

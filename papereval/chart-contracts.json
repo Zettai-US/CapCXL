@@ -1,16 +1,171 @@
 {
   "surface": "ISCA manuscript and standalone scientific PDF supplement; Matplotlib vector renderer",
-  "layout": "7.25 inch double-column or 3.5 inch single-column; minimum 8 pt at final placement; no decorative branding in anonymous conference figures",
-  "palette": {"policy": "hard two-root cap with neutral references", "DAX": "#326A9D", "DRAM": "#AD701C", "neutral": "#555555", "distinction": "filled circles/solid lines versus open squares/dashed lines; labels and hatching for bars"},
+  "layout": "7.25 inch double-column or 3.5 inch single-column; minimum 8 pt at final placement; Times-compatible Liberation Serif for plots and Times for diagrams; native vector exports",
+  "palette": {
+    "policy": "hard two-root cap with neutral references",
+    "DAX": "#326A9D",
+    "DRAM": "#AD701C",
+    "neutral": "#555555",
+    "distinction": "filled circles/solid lines versus open squares/dashed lines; labels and hatching for bars"
+  },
   "exports": "figures/*.pdf and figures/*.svg; manuscript copies in paper/challenges-20261013/figures/; every plotted observation exported to data/",
   "charts": [
-    {"id": "memory", "question": "What rates and latency does protected device memory provide, and does CPU concurrency help?", "takeaway": "Measured DAX bandwidth saturates near 1 GB/s; scalar and AVX2 kernels remain separate.", "family": "grouped bars plus discrete line comparisons", "grain": "Linux 7.0: 5 runs for 3 kernels/tier; 3 runs for 4 thread counts/tier", "uncertainty": "all observed samples and median; no inferential interval", "size_inches": [7.25, 2.25]},
-    {"id": "applications", "question": "How does application-check cost vary across all workload configurations?", "takeaway": "Enforcement scopes differ; arVM and Tigon include expensive lifecycle work.", "family": "three aligned categorical dot distributions", "grain": "98 configurations, separately paired on/off in each tier, 7 pairs; each configuration appears once in each panel", "uncertainty": "overview shows point estimates only, all 7 paired ratios and exploratory intervals retained in detailed figures", "size_inches": [7.25, 2.5]},
-    {"id": "applications-detail", "question": "What estimate and uncertainty belongs to each exact configuration?", "takeaway": "Report every configuration including negative estimates without a pooled capability-cost claim.", "family": "faceted dot and interval", "grain": "98 Linux 6.18 configurations plus 3 independent Linux 7.0 PUT reruns; four panels: DAX and DRAM overhead, checks-off and checks-on tier ratio", "uncertainty": "exact empirical percentile bootstrap distribution for median of 7 paired ratios; 10000 deterministic independent resamples for ratio of tier medians; unadjusted exploratory 95% intervals", "size_inches": [11.7, 8.3]},
-    {"id": "allocator", "question": "Does phase borrowing reduce checks in a cache-resident workload and in a device scan?", "takeaway": "Borrowing helps the hot loop, while the DAX scan remains memory dominated.", "family": "two grouped dot plots", "grain": "3 API modes, 2 tiers, 2 workloads, 7 runs in Linux 7.0", "uncertainty": "all samples plus median; different workload scales labeled", "size_inches": [3.5, 2.15]},
-    {"id": "qwen", "question": "How does lossless BF16 storage affect FP32 inference?", "takeaway": "DAX decode improves while remaining slower than DRAM; conversion included.", "family": "two grouped dot plots", "grain": "2 storage formats, 2 tiers, 3 runs each; decode and first-token time", "uncertainty": "all samples and medians; decode logarithmic scale explicitly labeled", "size_inches": [3.5, 2.15]},
-    {"id": "rtl", "question": "What do cycle overlap, fairness and read-window depth change in their respective simulations?", "takeaway": "One-cycle saving diminishes with responder delay; queued reads hide modeled latency; arbitration changes observed waits.", "family": "grouped bars and discrete line/dot panels", "grain": "4 predecessor delay settings; 2 directions under 2 arbitration policies; 4 depths and 2 native channels", "uncertainty": "deterministic simulation, no confidence intervals; do not merge snapshots or infer measured hardware speedup", "size_inches": [7.25, 2.25]},
-    {"id": "history", "question": "Which other accepted measurements and diagnostic runs exist?", "takeaway": "Retain earlier kernels, all 336 admission profiles, original allocator runs, physical timing and failed controls with source identity.", "family": "supplemental comparisons and exact-lookup catalog", "grain": "source-specific earlier 6.18 stream/flash memory acceptance, allocator data, 336 predecessor profiles, physical reports", "uncertainty": "observed repetitions only; no aggregation across snapshots", "size_inches": [11.7, 8.3]}
+    {
+      "id": "memory",
+      "question": "What rates and latency does protected device memory provide, and does CPU concurrency help?",
+      "takeaway": "Measured DAX bandwidth saturates near 1 GB/s; scalar and AVX2 kernels remain separate.",
+      "family": "grouped bars plus discrete line comparisons",
+      "grain": "Linux 7.0: 5 runs for 3 kernels/tier; 3 runs for 4 thread counts/tier",
+      "uncertainty": "all observed samples and median; no inferential interval",
+      "size_inches": [
+        7.25,
+        2.25
+      ]
+    },
+    {
+      "id": "applications",
+      "question": "How does application-check cost vary across all workload configurations?",
+      "takeaway": "Enforcement scopes differ; arVM and Tigon include expensive lifecycle work.",
+      "family": "three aligned categorical dot distributions",
+      "grain": "98 configurations, separately paired on/off in each tier, 7 pairs; each configuration appears once in each panel",
+      "uncertainty": "overview shows point estimates only, all 7 paired ratios and exploratory intervals retained in detailed figures",
+      "size_inches": [
+        7.25,
+        2.5
+      ]
+    },
+    {
+      "id": "applications-detail",
+      "question": "What estimate and uncertainty belongs to each exact configuration?",
+      "takeaway": "Report every configuration including negative estimates without a pooled capability-cost claim.",
+      "family": "faceted dot and interval",
+      "grain": "98 Linux 6.18 configurations plus 3 independent Linux 7.0 PUT reruns; four panels: DAX and DRAM overhead, checks-off and checks-on tier ratio",
+      "uncertainty": "exact empirical percentile bootstrap distribution for median of 7 paired ratios; 10000 deterministic independent resamples for ratio of tier medians; unadjusted exploratory 95% intervals",
+      "size_inches": [
+        11.7,
+        8.3
+      ]
+    },
+    {
+      "id": "allocator",
+      "question": "Does phase borrowing reduce checks in a cache-resident workload and in a device scan?",
+      "takeaway": "Borrowing helps the hot loop, while the DAX scan remains memory dominated.",
+      "family": "two grouped dot plots",
+      "grain": "3 API modes, 2 tiers, 2 workloads, 7 runs in Linux 7.0",
+      "uncertainty": "all samples plus median; different workload scales labeled",
+      "size_inches": [
+        3.5,
+        2.15
+      ]
+    },
+    {
+      "id": "qwen",
+      "question": "What speed and first-token cost follow from storage format and an explicit DRAM weight-cache budget?",
+      "takeaway": "A hybrid cache trades DRAM capacity for fewer repeated device reads; report target against original FP32 separately from measured cache-zero control.",
+      "family": "categorical point comparisons plus discrete cache-budget curves",
+      "grain": "Three paired repetitions per arm; earlier FP32/BF16 controls and new 0/384/640/768/832 MiB cache sweep; retain raw steps and exact-output checks",
+      "uncertainty": "Observed points and medians, no confidence interval; consecutive configurations on shared unfixed-frequency host",
+      "size_inches": [
+        7.25,
+        2.25
+      ]
+    },
+    {
+      "id": "rtl",
+      "question": "What do cycle overlap, fairness and read-window depth change in their respective simulations?",
+      "takeaway": "One-cycle saving diminishes with responder delay; queued reads hide modeled latency; arbitration changes observed waits.",
+      "family": "grouped bars and discrete line/dot panels",
+      "grain": "4 predecessor delay settings; 2 directions under 2 arbitration policies; 4 depths and 2 native channels",
+      "uncertainty": "deterministic simulation, no confidence intervals; do not merge snapshots or infer measured hardware speedup",
+      "size_inches": [
+        7.25,
+        2.25
+      ]
+    },
+    {
+      "id": "history",
+      "question": "Which other accepted measurements and diagnostic runs exist?",
+      "takeaway": "Retain earlier kernels, all 336 admission profiles, original allocator runs, physical timing and failed controls with source identity.",
+      "family": "supplemental comparisons and exact-lookup catalog",
+      "grain": "source-specific earlier 6.18 stream/flash memory acceptance, allocator data, 336 predecessor profiles, physical reports",
+      "uncertainty": "observed repetitions only; no aggregation across snapshots",
+      "size_inches": [
+        11.7,
+        8.3
+      ]
+    },
+    {
+      "id": "permission-cache",
+      "question": "Does bounded descriptor lookup amortize Tigon authorization, and when does capacity limit it?",
+      "takeaway": "Working-set coverage determines benefit; retain unsuccessful linear-search cache cohort separately",
+      "family": "paired overhead dots and empirical median intervals; hit-rate observations",
+      "grain": "Two independent 112-job cohorts: two tiers/configurations, four modes, seven paired repeats; separate 42-job 64K-entry follow-up with contemporaneous off/uncached controls",
+      "uncertainty": "Exploratory unadjusted 95% empirical bootstrap intervals for paired overhead; hit counters include setup/warmup; no steady-state allocation churn",
+      "size_inches": [
+        7.25,
+        2.25
+      ],
+      "companion_figures": {
+        "permission-cache-linear.pdf": [
+          7.25,
+          2.25
+        ],
+        "permission-cache-large.pdf": [
+          3.5,
+          2.25
+        ]
+      }
+    }
   ],
-  "qa": ["recompute every point from raw samples", "verify report/source hashes and guards", "negative values and failed controls retained", "no clipping or overlapping labels", "inspect vector PDFs at final manuscript size and grayscale", "embed fonts without Type 3", "figure captions identify metric, kernel, repetitions, uncertainty and evidence level"]
+  "qa": [
+    "recompute every point from raw samples",
+    "verify report/source hashes and guards",
+    "negative values and failed controls retained",
+    "no clipping or overlapping labels",
+    "inspect vector PDFs at final manuscript size and grayscale",
+    "embed fonts without Type 3",
+    "figure captions identify metric, kernel, repetitions, uncertainty and evidence level"
+  ],
+  "system_diagrams": [
+    {
+      "id": "architecture",
+      "question": "Where are the trust boundary, enforcement points and management plane?",
+      "renderer": "standalone TikZ",
+      "size_mm": [
+        184.15,
+        57
+      ],
+      "semantics": "Two identical protected stripes; requests authorize HPA before DPA; dashed management, blue payload; host cache hits remain outside endpoint"
+    },
+    {
+      "id": "datapath",
+      "question": "Which event transfers each request and response obligation?",
+      "renderer": "standalone TikZ",
+      "size_mm": [
+        88.9,
+        64
+      ],
+      "semantics": "Admission, backend acceptance, and retirement are separate; deployed one owner versus candidate ID ring; denials wait for older reads"
+    },
+    {
+      "id": "update-timing",
+      "question": "Why must an in-flight stalled write prevent policy replacement?",
+      "renderer": "standalone TikZ",
+      "size_mm": [
+        88.9,
+        62
+      ],
+      "semantics": "Illustrative event order, no fabricated cycle counts; valid AND ready precedes retirement/drain/update/resume"
+    },
+    {
+      "id": "permission-cache",
+      "question": "What may a permission hit reuse, and what must still be checked?",
+      "renderer": "standalone TikZ",
+      "size_mm": [
+        184.15,
+        68
+      ],
+      "semantics": "Application object bounds and version remain checked under shared lock; RTL SAT reuse waits for CEU/HDM; both have explicit invalidation"
+    }
+  ]
 }

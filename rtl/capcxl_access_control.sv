@@ -20,7 +20,9 @@ module capcxl_access_control
   import capcxl_pkg::*;
 #(
   parameter bit PIPELINE_COMPARE = 1'b0,
-  parameter bit PIPELINE_CFG_READ = 1'b0
+  parameter bit PIPELINE_CFG_READ = 1'b0,
+  // Opt-in positive SAT-decision cache. CEU/HDM checks remain in the caller.
+  parameter int LOOKUP_CACHE_ENTRIES = 0
 )
 (
   input  logic                          clk,
@@ -93,6 +95,7 @@ module capcxl_access_control
   logic                        result_hit_q;
   logic                        result_allow_q;
   logic [PHYS_ADDR_WIDTH-1:0] req_addr_q;
+  logic [PHYS_ADDR_WIDTH:0] req_end_q;
   logic [15:0]                 req_host_id_q;
   logic [2:0]                  req_type_q;
   logic [63:0]                 req_data_q;
@@ -132,6 +135,56 @@ module capcxl_access_control
   assign mem_req_ready = !partial_valid_q && !compare_valid_q && !bank_valid_q &&
                          !result_valid_q;
 
+  wire lookup_cache_hit;
+  if (LOOKUP_CACHE_ENTRIES > 0) begin : g_lookup_cache
+    localparam int INDEX_W = LOOKUP_CACHE_ENTRIES > 1 ? $clog2(LOOKUP_CACHE_ENTRIES) : 1;
+    initial assert(LOOKUP_CACHE_ENTRIES <= 64 &&
+      (LOOKUP_CACHE_ENTRIES & (LOOKUP_CACHE_ENTRIES-1)) == 0)
+      else $fatal(1, "SAT cache size must be a power of two, at most 64");
+    typedef struct packed {
+      logic [PHYS_ADDR_WIDTH-1:0] addr;
+      logic [PHYS_ADDR_WIDTH:0] limit;
+      logic [15:0] host_id;
+      logic [2:0] req_type;
+    } key_t;
+    // This tiny, asynchronously probed table must not acquire a block-RAM
+    // read/pass-through path in front of the one-cycle hit result.
+    (* ramstyle = "logic" *) key_t keys [LOOKUP_CACHE_ENTRIES];
+    logic [LOOKUP_CACHE_ENTRIES-1:0] valid_q;
+    wire [INDEX_W-1:0] query_index = LOOKUP_CACHE_ENTRIES == 1 ? '0 : mem_req_addr[6 +: INDEX_W];
+    wire [INDEX_W-1:0] fill_index = LOOKUP_CACHE_ENTRIES == 1 ? '0 : req_addr_q[6 +: INDEX_W];
+    // Invalidate from ingress through the distributed configuration commit.
+    // Four trailing clocks cover both CSR distribution registers and the
+    // local write-enable stage, conservatively including direct-config mode.
+    logic [3:0] cfg_pending_q;
+    wire changing_policy = cfg_write || (|cfg_pending_q);
+    logic fill_allowed_q;
+    assign lookup_cache_hit = !changing_policy && valid_q[query_index] &&
+      keys[query_index] == {mem_req_addr, mem_req_end, mem_req_host_id, mem_req_type};
+    always_ff @(posedge clk or negedge rst_n) begin
+      if (!rst_n) begin
+        valid_q <= '0;
+        cfg_pending_q <= '0;
+        fill_allowed_q <= 1'b0;
+      end else begin
+        cfg_pending_q <= {cfg_pending_q[2:0], cfg_write};
+        if (mem_req_valid && mem_req_ready)
+          fill_allowed_q <= !changing_policy;
+        if (changing_policy) begin
+          valid_q <= '0;
+          // An old response held across an update must never refill the cache
+          // after the configuration pipeline becomes quiet again.
+          fill_allowed_q <= 1'b0;
+        end else if (result_consumed && result_allowed && fill_allowed_q) begin
+          keys[fill_index] <= {req_addr_q, req_end_q, req_host_id_q, req_type_q};
+          valid_q[fill_index] <= 1'b1;
+        end
+      end
+    end
+  end else begin : g_no_lookup_cache
+    assign lookup_cache_hit = 1'b0;
+  end
+
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       compare_valid_q <= 1'b0;
@@ -170,6 +223,14 @@ module capcxl_access_control
       end
 
       if (mem_req_valid && mem_req_ready) begin
+        if (lookup_cache_hit) begin
+          result_hit_q <= 1'b1;
+          result_allow_q <= 1'b1;
+          result_valid_q <= 1'b1;
+        end
+        // Snapshot comparison inputs even on a hit. Cache hit only controls
+        // the small valid pipeline, not the enable of thousands of partial
+        // comparison registers. Their unused values cannot issue a result.
         if (PIPELINE_COMPARE) begin
           request_hi_gt_q <= mem_req_end[PHYS_ADDR_WIDTH:COMPARE_HALF] >
                             {1'b0, mem_req_addr[PHYS_ADDR_WIDTH-1:COMPARE_HALF]};
@@ -196,7 +257,7 @@ module capcxl_access_control
             partial_q[i].permitted <= (mem_req_type != 3'b000) &&
               ((mem_req_type & sat_permissions[i]) == mem_req_type);
           end
-          partial_valid_q <= 1'b1;
+          partial_valid_q <= !lookup_cache_hit;
         end else begin
           for (int i = 0; i < SAT_TABLE_DEPTH; i++) begin
             match_q[i] <= sat_valid[i] &&
@@ -216,9 +277,10 @@ module capcxl_access_control
                           (mem_req_type != 3'b000) &&
                           ((mem_req_type & sat_permissions[i]) == mem_req_type);
           end
-          compare_valid_q <= 1'b1;
+          compare_valid_q <= !lookup_cache_hit;
         end
         req_addr_q      <= mem_req_addr;
+        req_end_q       <= mem_req_end;
         req_host_id_q   <= mem_req_host_id;
         req_type_q      <= mem_req_type;
         req_data_q      <= mem_req_data;

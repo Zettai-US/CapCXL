@@ -1,78 +1,50 @@
 \section{Implementation Choices}\label{sec:implementation}
 \subsection{Pipelined SAT Reduction}
-The native SAT compares a request against 256 entries. Placing request
-selection, full-width comparisons, and a 256-way reduction in a single
-combinational path creates a demanding timing constraint. The current
-implementation separates comparison preparation, per-entry matching,
-bank reduction, and final reduction. It divides the entries into
-16-entry banks and registers the intermediate hit and permission
-results. The native configuration also divides the address comparisons
-into high and low portions before combining them.
+The 256-entry SAT separates comparison preparation, per-entry matching,
+16-entry bank reduction, and final reduction. High/low address partials
+reduce combinational depth while extended endpoints retain overflow.
+Eligibility and rights travel with the same request and combine per
+entry before reduction: a match in one entry cannot borrow permissions
+from another. Pipelining adds latency; SAT waits for result consumption
+before the next lookup. The read window separately retains issued owners.
 
-For an unsigned lower-bound comparison, the high portion decides unless
-it is equal; only then does the low portion determine the result. The
-upper-bound comparison similarly includes the extended endpoint bit.
-Eligibility and rights are captured with these partial comparisons,
-so the later reduction operates on one request's prepared state. This
-pipeline reduces combinational depth at the cost of additional registers
-and decision latency. Lookup pipelining alone does not permit multiple
-outstanding memory requests: the SAT waits for its current result to be
-consumed before another lookup. The optional window separately retains
-ownership of reads already authorized and forwarded.
+\subsection{Permission Reuse and Invalidation}
+The optional application cache is private to a trusted single-process
+adapter. A starting-page index selects at most eight object descriptors;
+hits still check the complete range, requested rights and current
+mutation version under the original shared lock. Misses perform the
+original map and live-capability checks. Every allocation, free, rights
+change or close advances a nonwrapping version under the exclusive lock.
+Quiescent fork disables caching before process creation; out-of-band metadata changes
+are unsupported. This conservative global invalidation avoids stale
+permissions but can sacrifice reuse under allocation churn.
 
-Two details constrain timing optimization. First, a valid match with
-insufficient rights must not become an allow merely because a different,
-nonmatching entry contains those rights; match and permission are
-combined per entry before reduction. Second, endpoint arithmetic must
-retain its carry bit throughout range validation. Registering a truncated
-sum would shorten a path while changing the security predicate. The
-address-alias and boundary tests therefore remain part of functional
-validation when pipeline structure changes.
+The opt-in RTL cache holds successful SAT results, keyed by full address,
+extended end, host context and operation. Configuration writes invalidate
+all entries through the distributed commit pipeline and poison refills
+from older pending results. CEU and HDM run on every request; a fast SAT
+hit must wait for their decision rather than interpret pending as denial.
+Reset invalidates all entries. The deployed image keeps this cache disabled.
 
 \subsection{Management Across Clock Domains}
-The CSR bridge uses a single-outstanding bundled-data mailbox. Its
-95-bit request bundle contains an operation indicator, address, data,
-and byte enables; a 64-bit bundle carries the read result. Request and
-acknowledgement toggles pass through synchronizers, while the payload
-registers remain stable for the transfer. Native control crossings use
-three-stage synchronizer chains. Digital simulation can check sequencing
-and data retention, but cannot establish metastability resolution or
-physical arrival-time margins for the held buses.
+The CSR bridge uses a single-outstanding bundled-data mailbox: a 95-bit
+request and 64-bit response remain stable while toggles traverse
+three-stage synchronizers. Digital tests check sequencing and retention;
+physical validation must check metastability assumptions, held-bus delay
+and skew, reset release and constraints in the implemented netlist.
 
-The write path delays source completion until the destination confirms
-execution. Consequently, a software sequence of policy writes and
-readback cannot treat local mailbox enqueueing as completed programming.
-An arbiter serializes the configuration and PIO ingresses onto the same
-targets. Sharing the targets avoids maintaining a PCI configuration copy
-that disagrees with the BAR-visible policy; it does not make a series
-of register writes atomic. Payload quiescence supplies that property at
-the transaction boundary.
+Writes complete only after destination execution. Configuration and PIO
+ingresses arbitrate onto the same targets, eliminating divergent copies;
+quiescence supplies atomicity across a multi-register update.
 
-Timeout handling prevents an indefinitely delayed CSR read from being
-silently reused as a later response. The bridge and its frontend guard
-enter a fault state, return the defined error data for reads, and stop
-forwarding new work until reset. A timed-out write can nevertheless
-have been accepted downstream and execute when its clock resumes.
-Therefore a timeout is not a cancellation guarantee, and all-ones error
-data is not sufficient evidence of a successful register read. Management
-must check fault state and re-establish configuration after recovery.
-Physical validation must additionally inspect synchronizer retention,
-bundled-data delay and skew, reset release, and the relevant timing
-constraints in the implemented netlist.
+On timeout the bridge and frontend guard return defined read-error data
+and stop forwarding until reset. A timed-out write may still execute
+downstream: timeout does not guarantee cancellation. Management must
+inspect fault state and re-establish configuration after recovery.
 
 \subsection{Memory Integration and Software Ordering}
-The two stripes have independent DDR request/response paths. Identical
-policy contents are distributed to both, but each stripe evaluates its
-own requests and reports its own activity. Declaring the combined device
-idle requires both stripes and their lookups to be idle. Declaring media
-ready similarly requires both real DDR channels to complete their
-initialization conditions. A constant readiness signal would remove a
-software obstacle while providing no evidence that payload storage works.
-
-The native driver checks ABI, actual DDR readiness and the committed HPA
-range before registering memory through the normal CXL core. An exclusive
-devdax mapping separates validation payload from System RAM ownership.
-Advisory locking coordinates cooperative tools; it does not establish
-exclusive ownership by itself. Firmware routing, image identity and DDR
-initialization failures remain distinct, rather than being hidden by
-synthetic windows, forced commits or scratch-memory substitution.
+Idle combines both stripes and lookups; media-ready combines both DDR
+channels. The driver verifies ABI, readiness and committed HPA before
+CXL registration. An exclusively owned devdax region separates test
+payload from System RAM; advisory locks coordinate cooperative tools
+without excluding arbitrary clients.

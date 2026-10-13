@@ -1,0 +1,151 @@
+CapCXL permission-cache experiments
+===================================
+
+Two opt-in caches now exist. The application cache accelerates the trusted
+Tigon allocator adapter's instrumented object checks. The RTL cache reuses
+successful SAT lookups while CEU and HDM continue to run on every request.
+Neither changes the FPGA image currently running on 6787p. No reboot or
+flash is needed for the application experiment. Both defaults are disabled.
+
+Application cache
+-----------------
+CAPCXL_APP_CHECK=1 keeps object enforcement enabled. Set
+CAPCXL_PERM_CACHE_ENTRIES to a power of two from 1 through 65536 (0 disables
+caching). At most eight candidates are probed, selected by the starting
+4 KiB page. A page match itself grants nothing: each hit checks the full
+object range, requested read/write rights, and current mutation version.
+Objects and requests may cross page boundaries. A miss performs the
+original object-map search and live allocator capability dereference.
+
+The original shared lock is retained on every hit. All adapter allocation,
+free, rights-change and close operations advance a global nonwrapping
+version under the exclusive lock. A stale descriptor cannot grant the
+next check after that mutation. Cached descriptors contain only successfully
+validated rights; read hits cannot invent write authority. The prepare
+handler disables caching before process creation; parent/child handlers
+retain the fallback. After a quiescent fork, checks consult live shared
+allocator metadata. Adapter users must be quiesced: inherited allocator
+locks are not repaired for active concurrent users. Out-of-band metadata changes, independent
+attaching processes, hostile clients, and shared-process cache coherence
+are outside this adapter's contract. A reused integer address is not a
+pointer lifetime identity. This is not an arbitrary C++ dereference checker
+or a lock-free extension of an object's lifetime through data access.
+
+The per-checking-thread storage is 32 bytes per descriptor plus one byte per
+replacement set, excluding vector/allocator bookkeeping. Thus 64 entries
+use 2,056 bytes and 16,384 entries use 526,336 bytes. Allocation is lazy;
+cache-off allocates no descriptor array. Global invalidation is conservative
+and can lose locality when unrelated objects are created or freed.
+
+The first linear-search implementation is retained as a measured failed
+optimization in results/permission-cache-20261013/linear/. Its 4/64-entry
+results must not be substituted for the eight-way cache in set8/. Each
+cohort uses its own matched off/uncached/cached runs; comparing their raw
+rates across cohorts is not a causal cache comparison.
+
+Matched measurements on the unchanged card:
+* 4K keys / one worker, 16K entries: DAX overhead 28.88% -> 3.40%,
+  1.24x paired throughput; 99.82% hit rate.
+* 64K keys / four workers, 16K entries: overhead 36.85% -> 41.43%;
+  28.91% hit rate, no gain.
+* Separate 64K-entry follow-up, same larger configuration: overhead
+  39.52% -> 18.46%, 1.17x paired throughput; 86.94% hit rate.
+  This uses 2,056 KiB per checking thread. Its baseline is independent.
+These are seven-repeat point estimates; full samples/intervals and all
+regressions appear in papereval. No steady-state allocation churn was
+observed; high update rates and physical multi-host use are not measured.
+
+Reproduce the Tigon experiment in a prepared workload bundle:
+
+  python3 sw/workloads/run_permission_cache.py --root STAGED_BUNDLE \
+    --output NEW_RESULTS --native-acceptance ACCEPTANCE_JSON
+
+The bundle contains the Tigon build/bench_ycsb binary, adapter source,
+run_guarded.py and capcxl_kernel_log.py. The pinned upstream inputs and build
+layout follow sw/workloads/baseline-provenance.json. Run from an idle,
+exclusively owned accepted DAX device: the benchmark overwrites its test
+arena. The guard checks the same boot, image, readiness and all PCIe counters.
+It does not alter policy. Seven matched repetitions rotate all four modes
+within each shuffled tier/configuration group. The larger follow-up uses
+--large-only --cache-entries 65536 with its own controls. Worker affinity is fixed;
+CPU frequency remains variable. Counters include setup and warmup, while
+throughput uses the workload's measurement window. The time metric is inverse
+commit rate, not individual transaction latency. Content/schema oracles do
+not prove serializability or physical multihost operation.
+
+The real-allocator correctness test covers warmed read/write permissions,
+full bounds and overflow, page crossings, separate object rights, 20
+cross-thread revocations, free/reuse, close and fork fallback. Reproduction:
+
+  python3 sw/workloads/check_permission_cache.py --root STAGED_BUNDLE \
+    --allocator ALLOCATOR_BUNDLE --native-acceptance ACCEPTANCE_JSON \
+    --output NEW_TEST_RESULTS
+
+It also compiles deliberate missing-invalidation, missing-hit-bounds and
+missing-fork-fallback and missing-prepare-handler variants. Expected failures run on POSIX DRAM only.
+
+RTL cache and integration
+-------------------------
+capcxl_access_control.LOOKUP_CACHE_ENTRIES accepts 0 or a power of two up to
+64. capcxl_sat_interceptor.SAT_LOOKUP_CACHE_ENTRIES propagates it; the native
+top uses CAPCXL_SAT_LOOKUP_CACHE_ENTRIES, default zero. The direct-map key is
+the full HPA, extended exclusive end, trusted host context and operation.
+Only successful SAT results fill the cache. Payload data is never cached.
+
+CSR writes invalidate all entries from ingress through the distributed
+commit pipeline. An update also poisons refill eligibility for any older
+held result, preventing late retirement from restoring revoked authority.
+The existing paused-and-drained management protocol remains required.
+Reset clears all valid bits; CEU and HDM still evaluate every request.
+
+Integration required fixing an old latency assumption: a SAT hit can arrive
+before CEU completes. The adapter now holds that result until CEU/HDM finish;
+pending is neither authorization nor denial. This preserves the independent
+denial tests and the backend acceptance/retirement ownership rules.
+
+  python3 tools/check_capcxl_permission_cache.py --build-dir build/cache-unit
+  python3 tools/check_capcxl_mc_backend.py --build-dir build/cache-native \
+    --native-memory --extended-policy --sparse-capacity --lookup-cache-entries 4
+
+Add --simulator vcs for the independent simulator. The unit suite includes
+cache-off/cache-on and missing-invalidation, stale-refill and incomplete-key
+mutants. The standalone successful SAT result takes one cycle on a hit and
+four on a miss. In the native integration, allowed policy completion takes
+three versus four cycles because CEU/HDM remain. These are deterministic
+simulation timings, not a measured memory bandwidth improvement. Physical
+reports, when present, are source-specific registered-shell experiments;
+they do not establish full-board timing, CDC signoff or deployed speedup.
+
+Paper interpretation
+--------------------
+Repeated per-object lookup is an expected source of cost, but synchronization
+and lifecycle checks also contribute. Mondrian's PLB/register-sidecar scheme
+and DeACT's trusted fabric-side metadata caching provide precedent. CXL's
+relevant distinction from RPC services is that memory-semantic accesses lack
+a mandatory request handler at which authorization can be amortized. Host
+cache hits can still incur application checks and are invisible to endpoint
+checks; object boundaries also need not match pages or lines. These properties
+are not unique to CXL, and locality must be measured rather than assumed.
+
+The Qwen 832 MiB cache is a separate payload optimization: it retains weights
+in DRAM and reaches 4.546x original FP32 decode. It is not permission-cache
+evidence and does not measure hardware CEU overhead. See
+results/optimization-20261013/README.txt and papereval/catalog.json.
+
+Synthesis note: the tiny RTL key table requests ramstyle="logic" to avoid
+an inferred block-RAM read/pass-through path. Comparison inputs still
+snapshot on every accepted request; hit only gates the small valid pipeline.
+The first fit with hit-controlled snapshot enables missed 450 MHz; its
+report is retained. No timing exception was added to hide the failure.
+The final matched 450 MHz registered-shell fits pass all five modeled
+corners: worst setup slack is +0.189 ns with four entries and +0.173 ns
+with cache off. The initial cache fit was -0.372 ns. All 256 SAT entries
+are retained. These are single-seed isolated fits on Quartus 25.1's
+non-final device model, not full-board signoff or permission to deploy.
+Reports and exact source snapshots: results/permission-cache-20261013/rtl/timing/.
+Quartus RAM inference reference:
+https://www.intel.com/content/www/us/en/docs/programmable/683082/25-1/controlling-ram-inference-and-implementation.html
+
+The performance cohorts retain the earlier atfork registration in their
+frozen sources. Those workloads never fork. Current-source hardening is
+validated separately in results/permission-cache-20261013/fork-hardening/.

@@ -1,59 +1,44 @@
 \section{Related Work}\label{sec:related}
 \paragraph{CXL protection and identity}
-Stark, Markettos, and Moore argue that CXL needs more flexible protection
-and discuss capability-based alternatives~\cite{stark2023}. Thus placing
-authorization at an endpoint is not, by itself, a new security idea.
-COSM enforces a host/region read--write permission matrix and data
-inspection at an external shared-memory controller, with an FPGA
-testbed evaluation~\cite{cosm2025}. Device-side permission tables and
-their FPGA implementation therefore also have direct precedent.
-Space-Control proposes a hardware-rooted process identity and permission
-checking for shared CXL memory, evaluated with gem5 and
-SST~\cite{spacecontrol2026}. Our current implementation assumes a trusted
-single-host context and cannot claim the same process-isolation property.
-Its evaluated focus is transaction ownership, dual-stripe integration,
-and management updates under backend backpressure. A quantitative
-comparison requires aligning these different threat models and mechanisms.
+Stark, Markettos, and Moore discuss capability-based CXL
+protection~\cite{stark2023}; endpoint authorization itself is not new.
+COSM enforces a host/region permission matrix and data inspection at an
+external shared-memory controller, evaluated on an FPGA~\cite{cosm2025}.
+Space-Control proposes hardware-rooted process identity and shared-CXL
+permission checks, evaluated with gem5 and SST~\cite{spacecontrol2026}.
+Our trusted single-host context lacks that process-isolation property.
+Our focus is transaction ownership and updates under backend backpressure;
+quantitative comparison requires aligning threat models and mechanisms.
 
-\paragraph{Protected shared-memory applications}
-SHMemora combines Intel MPK isolation, capability-based protection, and
-batched metadata for a multi-host key--value store, reporting evaluation
-on real CXL hardware~\cite{shmemora2026}. Its application results are
-not a matched baseline for our transaction adapter, but establish that
-protected CXL applications cannot be claimed as an unexplored area.
-Our application matrix measures trusted-runtime API checks, not comparable
-multi-host isolation. A matched study must include host quiescence and
-cache operations as well as endpoint checks.
+\paragraph{Protected applications and metadata caching}
+SHMemora combines Intel MPK, capabilities and batched metadata for a
+multi-host key--value store on real CXL hardware~\cite{shmemora2026}.
+Our trusted-runtime API checks do not provide comparable multi-host
+isolation; matched evaluation must include host quiescence and caches.
+Mondrian's PLB/register-sidecar hierarchy caches fine-grained permissions;
+DeACT caches access-control metadata outside potentially untrusted compute
+nodes~\cite{mondrian2002,deact2021}. These precedents motivate reuse,
+not a novelty claim for caching. Our matched study measures capacity and
+lookup cost without adopting DeACT's cross-node threat model.
 
-\paragraph{Native capabilities and revocation}
-CHERI combines pointer permissions, bounds, and protected tags with
-architectural rules for capability use~\cite{woodruff2014cheri}.
-CheriBSD's temporal-safety support coordinates allocation quarantine
-with capability revocation~\cite{cheribsdtemporal}.
-Our context descriptor reuses useful fields for endpoint authorization,
-but lacks native capability provenance and per-pointer identity.
-An epoch comparison in this design must not be equated with complete
-CHERI heap revocation.
-
-\paragraph{Software memory-safety instrumentation}
-AddressSanitizer detects memory errors through instrumentation and
-shadow state~\cite{serebryany2012}. SoftBound associates bounds with
-pointers~\cite{softbound2009}, while CETS tracks temporal metadata with
-compiler support~\cite{cets2010}. Their checks are not inherently restricted
-to local DRAM; appropriately instrumented accesses can also target mapped
-device memory. These mechanisms retain program-level information that
-a physical-address-only endpoint lacks. We do not claim to replace them
-or outperform them without a matched application experiment.
+\paragraph{Native capabilities and temporal safety}
+CHERI combines bounds, permissions and protected tags with architectural
+use/derivation rules~\cite{woodruff2014cheri}. CheriBSD coordinates
+quarantine and revocation for heap temporal safety~\cite{cheribsdtemporal}.
+Our context descriptor lacks pointer provenance and lifetime identity;
+its epoch equality is not complete CHERI heap revocation.
+AddressSanitizer uses instrumentation and shadow state~\cite{serebryany2012};
+SoftBound carries pointer bounds~\cite{softbound2009}, and CETS tracks
+temporal metadata~\cite{cets2010}. These checks can also target mapped
+device memory and retain program-level information unavailable to a
+physical-address-only endpoint. They are complementary mechanisms.
 
 \paragraph{Performance and verification}
-Arbitration, outstanding credits, and storage conversion are not claimed
-as new primitives. Our focus is their integration with authorization
-ownership and quiesced policy replacement, supported by cycle accounting
-and failure witnesses. Cross-simulator
-agreement does not eliminate shared-model errors; mutation controls and
-explicitly scoped proofs provide different kinds of evidence. Physical
-CXL routing and cache behavior require separate hardware evidence.
-Tan, Donaldson, and Wickerson formalize CXL.cache in Isabelle and prove
-a single-writer/multiple-reader property of their model~\cite{tancxl2025}.
-Our controller proofs address a different, much smaller boundary and do
-not verify vendor CXL logic or system-wide coherence.
+Arbitration, outstanding credits and storage conversion are established
+primitives. We study their integration with authorization ownership and
+quiesced updates, using cycle accounting and failure witnesses.
+Cross-simulator agreement cannot eliminate shared-model errors; mutations
+and scoped proofs provide different evidence. Tan, Donaldson and Wickerson
+formalize CXL.cache in Isabelle and prove a single-writer/multiple-reader
+property~\cite{tancxl2025}. Our controller proofs address a much smaller
+boundary and do not verify vendor CXL logic or system-wide coherence.

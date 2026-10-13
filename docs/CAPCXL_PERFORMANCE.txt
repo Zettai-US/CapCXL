@@ -135,9 +135,30 @@ four CPU threads and three paired DRAM/DAX runs per configuration. FP32
 and BF16 configurations ran consecutively, not interleaved; DRAM control
 throughput changed by about 1%. Frequency was not fixed and the host is
 shared. These are engineering smoke tests, not publication confidence
-intervals. CapCXL remains 15.89x slower than the new DRAM control in decode.
+intervals. That BF16-without-cache cohort remains 15.89x slower than its
+paired DRAM control in decode.
 
 SAT/context CEU remain enabled, with pointer_tags=false. These results do
 not measure isolated CEU overhead or per-object capability speedup. All
 195 AER files and boot identity stayed unchanged; final CEU state is ready,
 4 GiB is device_dax, and the device has no active benchmark mapping.
+
+2026-10-13: separate payload and permission caches
+------------------------------------------------
+An explicit 832 MiB per-generation BF16 DRAM weight cache raises Qwen decode
+to 1.769019 tokens/s, 4.546x original FP32 storage, in three paired repeats.
+Resident cache size is 830.75 MiB. Cold fills remain inside first-token
+timing (2.501771 seconds); total 32-token time is 20.027024 seconds. The
+paired DRAM control is still 6.584x faster in decode. This trades extra
+host capacity for fewer device reads; it is not endpoint acceleration.
+All five budgets, the earlier pilot and the formal 768 MiB target miss
+remain in results/optimization-20261013/ with an independent raw-data audit.
+
+The application permission cache instead retains validated Tigon object
+descriptors under the existing shared lock and a synchronized mutation
+version. A bounded eight-way lookup replaces linear scanning; cache-off
+is the default. The optional RTL cache retains positive SAT results and
+continues CEU/HDM checks. See CAPCXL_PERMISSION_CACHE.txt for contracts,
+commands, invalidation tests and evidence boundaries. Neither candidate
+changes the running FPGA image; host reboot and image replacement remain
+disabled for this work.

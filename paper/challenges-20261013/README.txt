@@ -3,20 +3,23 @@ CapCXL manuscript: complete evaluation revision, 2026-10-13
 
 capcxl.pdf is the reviewed 12-page draft: 11 body pages and one references
 page. main.tex builds the complete manuscript independently of Overleaf.
-Section III retains Challenges and Design Insights. Section IX is rewritten
-around six research questions and five new vector evaluation figures.
+Challenges and Design Insights motivate permission reuse and bounded weight
+reuse. Evaluation addresses six research questions using six vector evaluation
+figures; three new architecture/data-path/update-order diagrams replace the
+earlier drawings. Editable vector sources are in papereval/system-figures/.
 
 Evaluation now covers dense hardware memory validation; scalar, dependent
 and concurrent read kernels; all 98 Linux 6.18 application configurations;
 Linux 7.0 memory/allocator/PUT reruns; allocator phase borrowing; Qwen
-storage optimization; native RTL correctness and negative controls;
+storage and bounded DRAM weight reuse; 266 application permission-cache jobs;
+native RTL correctness, cache integration and negative controls;
 predecessor admission/fairness/proofs; the read-window candidate; physical
 integration and remaining comparisons. The abstract, introduction, related
 work and conclusion agree with these evidence boundaries. Repeated design
 explanations were shortened without altering fonts, margins or the class.
 
 Complete experiment entry point: ../../papereval/README.txt.
-All 30 experiment families/status entries: ../../papereval/catalog.json.
+All 36 experiment families/status entries: ../../papereval/catalog.json.
 All application configurations: ../../papereval/figures/all-configurations.pdf.
 Other cohorts and all predecessor profiles: ../../papereval/figures/other-experiments.pdf.
 Raw and recomputed values, input digests, source snapshots, script and audits
@@ -28,11 +31,18 @@ Evidence boundaries
 Hardware SAT/context CEU stays enabled in application on/off comparisons.
 Measured software-check overhead differs by workload policy and baseline;
 no pooled capability cost or measured hardware CEU speedup is claimed.
-The original-BF16 Qwen result is 1.87x faster decode on the deployed image,
-with FP32 computation and timed conversion, but still 15.89x slower than
-its DRAM control. Three repetitions and consecutive storage configurations
-are diagnostic. The read-window candidate is simulation-only. Earlier
-physical reports, even modeled timing passes, do not certify that candidate.
+Qwen reaches 4.546x original-FP32 decode with an 832 MiB DRAM weight-cache
+budget (830.75 MiB resident), still 6.584x slower than its DRAM control. This
+is hybrid payload placement, not a permission-cache or hardware-CEU speedup.
+Tigon permission caching reduces 4K-key DAX check overhead from 28.88% to
+3.40%; a separate 64K-key/64K-entry run changes 39.52% to 18.46%. Too-small
+caches and the first linear implementation regress and remain in the artifact.
+Performance uses frozen pre-fork-prepare sources; timed jobs never fork.
+Current-source lifecycle hardening passes ten allocator cases/four mutants.
+Three inference repeats, seven Tigon pairs and shared-host variation limit
+generalization. Current RTL cache tests agree across VCS/Verilator. Matched
+450 MHz SAT-shell fits pass (+0.189 ns with cache, +0.173 ns without), but
+full-board timing/CDC and deployment remain open for cache/read-window RTL.
 
 export_optimization.py checks and regenerates challenge/inference macros.
 ../../papereval/export.py reconstructs 404 application overhead/tier estimates
@@ -73,4 +83,5 @@ Complete sources, PDF, plots and provenance are published in CapCXL GitHub.
 The local Overleaf checkout receives matching editable manuscript sources;
 Overleaf Git authentication was unavailable, so no remote service update
 is claimed. Import the .tex/.bib files, IEEEtran.cls and figures/ using
-main.tex as the main document. No hardware was accessed for this revision.
+main.tex as the main document. Application and inference measurements used the already accepted device.
+6787p was not rebooted and its FPGA image was not changed.

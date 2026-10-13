@@ -1,7 +1,6 @@
 \section{Failure-Driven Validation}\label{sec:case-study}
 We use reproducible failure conditions to define checks at each boundary.
-These are RTL observations or counterexamples, not application incidents
-or measured attacks on a running CXL host.
+The cases are RTL counterexamples, not measured attacks on a host.
 
 \paragraph{Metadata that never arrives}
 The legacy interceptor zero-extends a 52-bit physical address, while its
@@ -12,14 +11,11 @@ a token would conceal the mismatch. The native design instead supplies
 the trusted context in Section~\ref{sec:background}.
 
 \paragraph{Policy changes before write acceptance}
-A negative control preserves the old Avalon acknowledgement behavior,
-holds ready low, and observes completion before write acceptance.
-The corrected state machine waits. The native test stalls an actual
-write on each stripe, pauses admission, attempts a grant change, and
-checks that the change is rejected and new addresses remain blocked.
-After releasing ready, it waits for drain, updates policy, resumes,
-and checks data. This connects control state to payload completion
-rather than checking a pause bit alone.
+With Avalon ready held low, the old backend acknowledges an unaccepted
+write; the corrected state machine waits. On each stripe, the regression
+stalls a write, pauses admission and rejects a grant update. Releasing
+ready permits completion and drain; only then can a new policy take
+effect. Data checks tie control state to payload completion.
 
 \paragraph{A decision attached to the wrong transaction}
 The predecessor-core regression changes request identities and directions
@@ -29,13 +25,6 @@ distinguishes safe retirement/admission overlap from overwriting
 an outstanding response's ownership.
 
 \paragraph{Denied access with a backend side effect}
-SAT revocation, invalid descriptor validity, sealing, permission mismatch,
-epoch mismatch, out-of-bounds access, and disabled HDM are tested
-independently. Each denied read or write must leave backend payload
-counters unchanged. Tests restore authorization and verify that previous
-data remains intact. A local error-status test alone would not establish
-this non-forwarding property.
-
-These cases motivate the correctness question in Section~\ref{sec:evaluation}.
-The remaining questions distinguish deployed memory performance, application
-checks, software optimizations, RTL scheduling, and physical integration.
+Each SAT, CEU and HDM denial leaves backend payload counters unchanged.
+Restoring authorization must reveal intact previous data. An error
+response alone would not prove this non-forwarding property.

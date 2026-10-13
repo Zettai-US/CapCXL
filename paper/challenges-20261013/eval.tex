@@ -1,9 +1,7 @@
 \section{Evaluation}\label{sec:evaluation}
-We ask whether the protected path preserves data and policy ordering,
-what limits deployed memory performance, how application checks affect
-real workload APIs, and which optimizations address the measured costs.
-The evaluation includes all accepted experiment families in the artifact;
-failed controls and incomplete hardware comparisons remain explicit.
+Six questions cover correctness, deployed memory, application costs and
+optimization. The artifact retains all accepted experiment families,
+failed controls and incomplete comparisons.
 
 \subsection{Platform, Baselines, and Evidence}
 The host is a 64-core Xeon 6710E with 96\,MiB LLC and one NUMA node.
@@ -56,14 +54,12 @@ and 56 sparse lines spanning a logical 4\,GiB range exercise translation
 and high address bits. Both simulators detect a deliberate bit-31
 truncation. This sparse RTL test is separate from the dense hardware test.
 
-The regression includes \BackendStalls{} backend stalls, \MergedStalls{}
-during merged writes. Stalled writes block grant replacement and new
-admission until backend acceptance and response retirement; the old
-early-acknowledgement implementation fails its negative control.
-Control tests cover malformed ranges, overflow, decoder commit/decommit,
-locking, and busy updates. Both simulators complete \PIOTransfers{} PIO
-and \CAFUTransfers{} configuration transfers, including all 256 SAT entries.
-These are digital protocol tests, not metastability proofs.
+Stalled writes prevent grant replacement until backend acceptance and
+response retirement; the early-acknowledgement mutation fails.
+Control tests cover malformed/overflowing ranges, decoder commit/decommit,
+locking and busy updates. Both simulators complete \PIOTransfers{} PIO
+and \CAFUTransfers{} configuration transfers, including all 256 SAT
+entries. These digital tests do not prove metastability safety.
 
 On hardware, four patterns over 2\,MiB, 256\,MiB, 1\,GiB and the full
 exposed 4\,GiB pass with subword/neighbour preservation checks. The
@@ -134,32 +130,24 @@ intervals or pooled averages. Tier ratios use application checks on.}
 \end{table}
 
 \paragraph{Workloads and enforcement scope}
-\emph{libpgas} exercises real get/put/atomic APIs with local handle
-bounds, rights and liveness checks: 10 configurations at 64\,B, 4\,KiB
-and 32\,KiB, including a separate changing-value PUT harness.
-\emph{Splash GAPBS} runs BFS, PageRank, triangle counting, connected
-components and unit-weight SSSP on PGAS-backed CSR arrays, with property
-vectors in DRAM: 24 configurations, 4,096--524,288 vertices, one/four
-threads; CC/SSSP are single-threaded. Independent oracles check results;
-this is not full weighted-GAPBS compliance.
-\emph{Splash memcached} measures its in-process PGAS GET/SET storage
-engine: 12 configurations, 128\,B--32\,KiB values, 4,096/8,192 keys and
-0--100\% GET mixes, one worker. Payload checks are outside each timed
-API call; no TCP/BPF service is measured.
-\emph{Damer arVM} uses real Store/DSec/SpinLock with read/search/append/mixed
-agent traces: 36 configurations, one/two/four agents and
-4\,KiB/64\,KiB/1\,MiB capacity limits. It excludes LLM inference; the
-metric sums worker API latencies rather than measuring throughput.
-DAX holds records and locks; DRAM uses tmpfs payload and page-cache
-control arenas.
-\emph{Tigon} runs single-process TwoPLPasha YCSB read--modify--write with
-\texttt{pre\_migrate=All}, NoOP coherence and a DAX/POSIX allocator
-adapter: 16 configurations, 4,096/65,536 keys, one/four workers and
-0/50/95/100\% reads. Its time metric is inverse commit rate, not
-transaction latency. Each run discards two of seven nominal one-second
-bins; observed five-second windows drift by at most 0.043\%.
-Content/schema checks do not constitute a serializability oracle;
-TPC-C and physical multi-host operation are unmeasured.
+\emph{libpgas}: 10 get/put/atomic configurations check handle bounds,
+rights and liveness; fixed and changing PUT harnesses remain separate.
+\emph{Splash GAPBS}: 24 BFS/PR/TC/CC/unit-weight-SSSP configurations
+place CSR in PGAS and property vectors in DRAM. CC/SSSP use one worker;
+independent result oracles do not establish full weighted-GAPBS compliance.
+\emph{Splash memcached}: 12 single-worker in-process PGAS GET/SET
+configurations; payload verification is outside each timed API call.
+No TCP/BPF service is measured.
+\emph{Damer arVM}: 36 Store/DSec/SpinLock read/search/append/mixed traces,
+one/two/four agents; summed worker API latency excludes LLM inference.
+DAX holds records/locks; DRAM uses tmpfs and page-cache control arenas.
+\emph{Tigon}: 16 single-process TwoPLPasha YCSB RMW configurations,
+4,096/65,536 keys, one/four workers, 0/50/95/100\% reads, full premigration
+and NoOP coherence. Its metric is inverse commit rate, not transaction
+latency. The first two of seven nominal seconds are warmup; measured
+window drift is at most 0.043\%. Content/schema checks do not prove
+serializability, TPC-C or physical multi-host operation. The artifact
+retains exact dimensions and all 101 cohort/configuration records.
 
 \paragraph{Costs follow the check being performed}
 For the previously selected illustrative configurations, DAX overhead is
@@ -176,12 +164,10 @@ lookup or a checked adjacency borrow. Hardware caching and application
 caching remain enabled; a DAX allocation does not imply every logical
 access reaches the FPGA.
 
-The Linux 7.0 PUT supplement adds 84 samples in three independent
-configurations. DAX overhead is +0.50\%, $-0.99$\% and $-0.01$\% for
+The separate Linux 7.0 PUT supplement adds 84 samples. DAX overhead is +0.50\%, $-0.99$\% and $-0.01$\% for
 64\,B, 4\,KiB and 32\,KiB changing writes, with checks-on tier ratios
 2.60, 4.17 and 4.29. It does not repeat the other 95 configurations.
-All 101 cohort/configuration records and 404 overhead/tier estimates
-are independently recomputed from the raw samples.
+All 404 overhead/tier estimates are independently recomputed.
 
 \begin{figure}[t]
 \centering
@@ -204,35 +190,81 @@ line over 256\,MiB. On DAX, borrowing reduces median hot runtime from
 mutation lock; it is not equivalent hardware per-object offload.
 The earlier Linux 6.18 allocator's 84 samples remain a separate cohort.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/eval-qwen.pdf}
-\caption{Deployed Qwen3-0.6B: three observations and medians per arm,
-Linux 7.0, four CPU threads. Storage changes from FP32 to original BF16;
-computation stays FP32 and includes matrix conversion. Decode uses a
-logarithmic scale. KV cache and scratch remain in DRAM.}
+\includegraphics[width=\textwidth]{figures/eval-permission-cache.pdf}
+\caption{Tigon, Linux 7.0, 95\% reads; eight-way object-descriptor cache.
+(a,b) Seven paired check-overhead observations, medians and exploratory
+unadjusted 95\% bootstrap intervals. ``None'' retains checks without caching;
+zero is checks-off. (c) Hit rates include setup and warmup. SAT/CEU stays
+enabled in every arm. Configurations differ in both keys and workers.}
+\label{fig:permission-cache}
+\end{figure*}
+
+\paragraph{Caching object permissions}
+Figure~\ref{fig:permission-cache} evaluates off, uncached, 64-entry and
+16K-entry modes in 112 matched runs; mode order rotates within seven
+shuffled repetition groups per tier/configuration. With 4K keys and one
+worker, the 16K-entry cache achieves \PermSmallHit{}\% hits and reduces
+DAX check overhead from \PermSmallUncached{}\% to \PermSmallCached{}\%
+(\PermSmallSpeedup{}$\times$ throughput versus uncached checks), using
+514\,KiB per checking thread. With 64K keys and four workers, hits fall to
+\PermLargeHit{}\% and overhead rises from \PermLargeUncached{}\% to
+\PermLargeCached{}\%. A separate 42-run follow-up with 64K entries
+(2,056\,KiB/thread) reaches \PermFollowupHit{}\% hits: its DAX overhead
+falls from \PermFollowupUncached{}\% to \PermFollowupCached{}\%
+(\PermFollowupSpeedup{}$\times$ throughput), under contemporaneous controls.
+An earlier 112-run linear-search cohort also regresses and is retained
+separately. Ten current-source allocator cases and four mutation controls validate
+warmed bounds/rights, cross-thread revocation, free/reuse and fork fallback.
+These performance runs have no steady-state allocation churn; update-rate
+cost and an arVM cache remain unmeasured. This is software permission
+reuse, distinct from the payload cache below.
+Timing uses the frozen implementation before an additional fork-prepare
+hardening; these timed workloads never fork.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/eval-qwen.pdf}
+\caption{Qwen3-0.6B, Linux 7.0, four CPU threads: three observations and
+medians per arm. (a) Earlier FP32/BF16 storage controls and the new hybrid
+832\,MiB cache configuration; FP32 arithmetic throughout. (b,c) New
+cache-budget sweep with paired DRAM controls. Cold weight-cache fills
+are timed in the first token. KV cache and scratch stay in DRAM.
+The 4$\times$ target uses original FP32 decode, not total request time.}
 \label{fig:qwen}
-\end{figure}
+\end{figure*}
 
-\paragraph{Reducing bytes without changing arithmetic}
+\paragraph{Representation and bounded caching}
 Qwen3-0.6B~\cite{qwen3model} uses PyTorch 2.9.1 and Transformers 5.5.4,
-eager FP32 CPU computation, batch one, 128 input tokens and 32 generated
-tokens. Three repetitions pair DRAM and DAX, alternating placement order.
-All 310 unique parameter tensors reside in DAX in the device arm.
+eager FP32 CPU computation, batch one, 128 input and 32 output tokens.
+Three repetitions pair DRAM and DAX, alternating placement order.
+All 310 unique master tensors reside in DAX in the device arm.
 Original BF16 storage halves their 2.384\,GB FP32 footprint; each linear
-matrix is staged to FP32 within the timed forward pass. Three functional
-prompts match tokens and full first-token logits exactly; measured token
-sequences and pre/post weights also match.
+matrix is promoted to FP32 inside the timed forward pass. Three functional
+prompts match tokens and full first-token logits exactly; benchmark tokens
+and pre/post weights also match.
 
-Figure~\ref{fig:qwen} shows decode improving from \QwenBeforeRate{} to
-\QwenAfterRate{} tokens/s (\QwenSpeedup{}$\times$); first-token time
-falls from \QwenBeforeTTFT{} to \QwenAfterTTFT{}\,s and the full loop
-from \QwenBeforeLoop{} to \QwenAfterLoop{}\,s. DAX remains
-\QwenDRAMSlowdown{}$\times$ slower than its optimized DRAM control.
-Storage configurations ran consecutively, not interleaved; three samples
-are diagnostic evidence. Retaining the reference model prevents a claim
-about total host-memory savings. This experiment neither quantizes the
-original checkpoint further nor isolates hardware CEU cost.
+Figure~\ref{fig:qwen}(a) shows representation alone improving decode from
+\QwenBeforeRate{} to \QwenAfterRate{} tokens/s
+(\QwenSpeedup{}$\times$). The new runner additionally sweeps
+0/384/640/768/832\,MiB of explicit DRAM weight-cache budget. It selects the
+largest linear matrices first, clears the cache before each generation
+and counts cold loads, hits and resident bytes. At a 832\,MiB budget,
+\QwenCacheResident{}\,MiB is resident: decode reaches
+\QwenCachedRate{} tokens/s (\QwenCachedSpeedup{}$\times$ original FP32),
+while first-token time is \QwenCachedTTFT{}\,s. The complete loop takes
+\QwenCachedLoop{}\,s (\QwenCachedLoopSpeedup{}$\times$), so decode's
+speedup does not describe end-to-end latency.
+
+This hybrid configuration serves cache hits from DRAM; it is not an
+increase in endpoint bandwidth or isolated CEU performance. Hardware
+SAT/CEU stays enabled for device accesses. Cache-zero reruns separate harness changes from caching. The 768\,MiB
+pilot exceeded 4$\times$, but its three-repeat follow-up did not; the
+832\,MiB configuration is a subsequent iteration. Budgets ran consecutively on the shared
+host with variable frequency; three samples provide diagnostic evidence,
+not a confidence interval. The full DRAM reference remains allocated for
+validation, precluding a total host-memory-saving claim.
 
 \begin{figure*}[t]
 \centering
@@ -250,23 +282,18 @@ clock, no receiver stalls. (b) Preserved fairness study: credit 64,
 Figure~\ref{fig:rtl}(a) holds predecessor traffic and responder constant.
 Retirement/admission overlap changes the zero-delay interval from seven
 to six cycles: modeled mixed throughput rises from \BeforeMixed{} to
-\AfterMixed{}\,GB/s (\MixedGain{}\%). At 0/4/20/80 added responder
-cycles it saves the same 1,023 cycles over 1,024 operations, but the last
-case gains only 1.16\%. The adapter still accepts at most one operation,
-regardless of offered credits 1/4/16/64. All 336 matched profiles have
-nondecreasing throughput; 144 non-board profiles are unchanged. Receiver
-stalls nevertheless raise accepted-response p99 by up to 8\,ns and
-maximum presentation-to-response time by 4\,ns. The artifact retains
-all profiles and cycle accounting, including these adverse changes.
+\AfterMixed{}\,GB/s (\MixedGain{}\%). Long backend waits reduce that gain; offered credits do not change the
+single-operation occupancy. All 336 matched profiles have nondecreasing
+throughput, but receiver stalls raise response p99 by up to 8\,ns.
+The artifact preserves these regressions and complete cycle accounting.
 
 Round robin in the separate fairness snapshot lowers the observed
 maximum read admission wait from 14,338 to 50\,ns, with unchanged
 2.285555\,GB/s aggregate throughput (Fig.~\ref{fig:rtl}b). It raises
 write wait from 22 to 50\,ns. These finite-profile maxima are not
-universal bounds. Predecessor validation detects 14 unsafe mutations in
-497 profile executions, matches 336 stream/48 bulk rows across tools,
-and proves 16 control assertions under symbolic SAT outputs; that
-abstraction does not prove SAT semantics or the current composition.
+universal bounds. Predecessor validation includes
+14 mutation witnesses, cross-tool agreement and 16 control assertions
+under symbolic SAT decisions; these do not prove the current composition.
 
 The native read-window candidate instead retains multiple authorized
 read owners. Depths 1/2/16/32 pass ordered-ID, denied-burst, corrupt-ID/last,
@@ -278,25 +305,37 @@ Depth-one induction, reachability and three mutation controls remain
 separate from the window's functional tests. This candidate has no new
 board fit, timing/CDC result or deployed performance measurement.
 
-\subsection{RQ6: Physical Integration and Open Comparisons}
-The accepted SPD image's full-board fit contains 235,130 ALMs, 689,436
-registers and 9,056,328 block-memory bits, including vendor logic; these
-are totals, not incremental CEU cost. Both 256-entry SATs and both payload
-paths are retained. At the 450\,MHz integration target, five modeled
-corners have zero timing violations and worst setup slack +0.005\,ns;
-scoped CSR/key/FIFO/BAR CDC checks pass. Full signoff remains open:
-Quartus 25.1 reports a non-final device model and vendor coverage findings.
-A distinct, unprogrammed CEU-ablation build has +0.008\,ns worst setup
-slack and passing scoped CDC, but 342 NoClock items and high-severity
-Design Assistant findings remain. Neither report certifies the new
-read-window sources. Historical checker-shell fits and retention tests
-are also preserved under their original scope.
+The positive SAT cache passes native tests in both simulators and the
+read-window integration in Verilator. Three mutations detect missing
+invalidation, stale refill and incomplete footprint keys. Standalone
+hits take one cycle versus four for misses; integrated policy completion
+takes three versus four because CEU/HDM still execute. These directed
+tests do not establish workload hit rates or deployed speedup.
+An exact-request cache may miss on streams filtered by host caches;
+spatial reuse of segment descriptors remains a separate design question.
 
-Hardware CEU on/off, policy-update pause cost, physical multi-host
-scalability, area/power attribution and hostile-process enforcement are
-unmeasured. The companion \texttt{papereval} catalog maps every experiment
-family, diagnostic exclusion and figure to its source digest. It includes
-full configuration plots and earlier acceptance cohorts, without requiring
-access to the hardware for reanalysis. Rebuilding some workloads still
-requires locally archived upstream files absent from their public HEADs;
-this limitation is separate from reproducing the published analysis.
+\subsection{RQ6: Physical Integration and Open Comparisons}
+The accepted SPD image's full-board fit uses 235,130 ALMs, 689,436
+registers and 9,056,328 memory bits, including vendor logic. These totals
+are not incremental CEU cost. Both SATs and payload paths are retained.
+At 450\,MHz, five modeled corners have no timing violations and worst
+setup slack +0.005\,ns; scoped CSR/key/FIFO/BAR CDC checks pass.
+Full signoff remains open because of Quartus 25.1's non-final device model
+and vendor coverage findings. A separate unprogrammed CEU-ablation build
+has +0.008\,ns setup and passing scoped CDC, but 342 NoClock items and
+high-severity Design Assistant findings. Neither report certifies the new
+cache or read window; historical checker-shell fits retain their own scope.
+
+For the current SAT cache, matched 450\,MHz registered-shell fits retain
+all 256 SAT entries. Worst setup slack across five modeled corners is
++\PermCacheSetup{}\,ns with four cache entries and
++\PermNoCacheSetup{}\,ns without caching. The first cache fit missed
+at \PermFirstCacheSetup{}\,ns; mapping keys to logic and removing
+hit-dependent snapshot enables closes timing without new exceptions.
+These single-seed isolated fits do not establish full-board timing or CDC.
+
+Hardware CEU on/off, update pauses, physical multi-host scaling, area/power
+attribution and hostile-process enforcement are unmeasured. The
+\texttt{papereval} catalog maps experiments and exclusions to source digests;
+published data reproduce the analysis without hardware. Rebuilding some
+workloads requires locally archived inputs absent from their public HEADs.

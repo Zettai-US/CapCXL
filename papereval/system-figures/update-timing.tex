@@ -1,0 +1,28 @@
+\documentclass[border=0pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\path[use as bounding box] (0,0) rectangle (88.9,62);
+\node[anchor=west,font=\bfseries] at (0,59) {A stalled write delays policy replacement};
+\draw[response] (27,53) -- (88,53);
+\node[anchor=east] at (26,53) {time};
+\foreach \x/\l in {34/1,53/2,64/3,74/4,84/5}{
+  \draw[guide,dashed] (\x,10) -- (\x,51);
+  \node[badge] at (\x,53) {\l};
+}
+\foreach \y/\label in {44/Paused,36/Write valid,28/Write ready,20/Response,12/Policy}{
+  \node[anchor=east] at (26,\y) {\label};
+}
+\draw[draw=ink,line width=.8pt] (28,42)--(34,42)--(34,46)--(84,46)--(84,42)--(88,42);
+\draw[draw=cxlblue,line width=.8pt] (28,38)--(53,38)--(53,34)--(88,34);
+\draw[draw=cxlblue,line width=.8pt] (28,26)--(50,26)--(50,30)--(88,30);
+\draw[draw=ink,line width=.8pt] (28,18)--(58,18)--(58,22)--(64,22)--(64,18)--(88,18);
+\fill[black!5] (28,10) rectangle (74,14);
+\fill[hostgold!15] (74,10) rectangle (88,14);
+\draw[draw=ink,line width=.55pt] (28,10) rectangle (74,14);
+\draw[draw=ink,line width=.55pt] (74,10) rectangle (88,14);
+\node at (48,12) {old policy stable};
+\node at (81,12) {new};
+\node[anchor=west] at (0,3) {Update waits for both stripes and lookups to drain.};
+\end{tikzpicture}
+\end{document}

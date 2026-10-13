@@ -65,10 +65,7 @@ mechanism, such as allocator quarantine and capability
 revocation~\cite{cheribsdtemporal}.
 
 \subsection{Software Compatibility Is a Separate Obligation}
-The repository includes a libc allocation interposer with a legacy
-metadata programming interface. Its conformance tests cover alignment,
-overflow, resizing, and handling pointers owned by another allocator.
-Those tests can use anonymous host memory and a file-backed MMIO model.
-They measure software behavior and do not establish a protected native
-CXL heap. The native profile instead begins with an exclusively owned
-devdax region and privileged range provisioning.
+The libc interposer's alignment, overflow, resize and foreign-pointer
+conformance tests can use host RAM and fake MMIO. They do not establish
+a protected native heap. Native validation instead uses an exclusively
+owned devdax region and privileged range provisioning.

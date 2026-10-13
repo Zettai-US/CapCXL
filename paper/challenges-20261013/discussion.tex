@@ -1,33 +1,20 @@
-\section{Measurement Plan and Design Implications}\label{sec:discussion}
+\section{Design Implications}\label{sec:discussion}
 \subsection{Policy-Update Cost}
-Policy replacement requires a separate measurement because its main
-costs are absent from steady-state payload timing. For the serial
-protocol, a useful decomposition is
+Steady-state timing omits reconfiguration. For the serial protocol,
 \begin{equation}
 T_{\mathrm{update}} = T_{\mathrm{host}} + T_{\mathrm{drain}}
  + T_{\mathrm{program}} + T_{\mathrm{resume}}.
 \end{equation}
-The host term includes stopping clients and completing cache operations;
-the drain term ends when both endpoint stripes are idle; programming
-includes invalidation, installation, and readback. Measuring only CSR
-write time would omit the workload interruption caused by reconfiguration.
-No value for these terms is inferred from the deterministic RTL tests.
+The host stops clients and completes cache operations; drain waits for
+both stripes; programming includes invalidation, installation and readback.
+CSR write time alone would omit workload interruption. These terms remain
+unmeasured; deterministic RTL tests cannot supply host costs.
 
-\subsection{Scalability and Security Tradeoffs}
-The common context makes ownership and policy replacement tractable, but
-all clients sharing it also share a reconfiguration pause. More contexts
-would require a trustworthy request-to-context binding and rules for
-draining only the affected transactions. The read-window candidate retains response
-ownership across overlapping reads, but has not yet quantified hardware
-area, timing or fairness costs. Neither context scaling nor additional
-concurrency is obtained simply by enlarging the SAT.
-
-The 256-entry pipeline trades logic and registers for lookup structure.
-Larger tables change reduction depth, fanout and programming cost; an
-indexed replacement must preserve whole-footprint and overlapping-grant
-semantics. Current retention checks do not quantify that scaling curve.
-
-Stronger pointer safety additionally needs trustworthy identity and
-metadata that the physical-address interface does not carry. The present
-optimizations preserve trusted-context authorization and cooperative
-revocation; neither adds per-pointer provenance.
+\subsection{Scalability and Security}
+Clients sharing a context also share its reconfiguration pause. Additional
+contexts need trustworthy request binding and selective drain. Larger
+SATs change fanout, reduction depth and programming cost; indexing must
+preserve full footprints and overlapping grants. Retention checks do not
+establish a scaling curve. The read window additionally needs physical
+area, timing and fairness evaluation. None of these optimizations provides
+per-pointer identity absent from the device-visible interface.

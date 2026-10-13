@@ -1,0 +1,271 @@
+Fitter Place Stage Report for capcxl_sat_timing
+Tue Oct 13 04:23:50 2026
+Quartus Prime Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Fitter Resource Usage Summary
+  3. Fitter Resource Utilization by Entity
+  4. Global & Other Fast Signals Summary
+  5. Global Signal Visualization
+  6. Global & Other Fast Signals Details
+  7. Non-Global High Fan-Out Signals
+  8. Place Messages
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Your use of Altera Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Altera Program License 
+Subscription Agreement, the Altera Quartus Prime License Agreement,
+the Altera IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Altera and sold by Altera or its authorized distributors.  Please
+refer to the Altera Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++------------------------------------------------------------------------------------------+
+; Fitter Resource Usage Summary                                                            ;
++-------------------------------------------------------------+--------------------+-------+
+; Resource                                                    ; Usage              ; %     ;
++-------------------------------------------------------------+--------------------+-------+
+; Usage Report Generated after: Place                         ;                    ;       ;
+;                                                             ;                    ;       ;
+; Logic utilization (ALMs needed / total ALMs on device)      ; 63,771 / 782,400   ; 8 %   ;
+; ALMs needed [=A-B+C]                                        ; 63,771             ;       ;
+;     [A] ALMs used in final placement [=a+b+c+d]             ; 71,261 / 782,400   ; 9 %   ;
+;         [a] ALMs used for LUT logic and register circuitry  ; 20,634             ;       ;
+;         [b] ALMs used for LUT logic                         ; 33,441             ;       ;
+;         [c] ALMs used for register circuitry                ; 17,186             ;       ;
+;         [d] ALMs used for memory (up to half of total ALMs) ; 0                  ;       ;
+;     [B] Estimate of ALMs recoverable by dense packing       ; 9,087 / 782,400    ; 1 %   ;
+;     [C] Estimate of ALMs unavailable [=a+b+c+d]             ; 1,597 / 782,400    ; < 1 % ;
+;         [a] Due to location constrained logic               ; 0                  ;       ;
+;         [b] Due to LAB-wide signal conflicts                ; 0                  ;       ;
+;         [c] Due to LAB input limits                         ; 1,307              ;       ;
+;         [d] Due to virtual I/Os                             ; 290                ;       ;
+;                                                             ;                    ;       ;
+; Difficulty packing design                                   ; Low                ;       ;
+;                                                             ;                    ;       ;
+; Total LABs:  partially or completely used                   ; 8,655 / 78,240     ; 11 %  ;
+;     -- Logic LABs                                           ; 8,655              ;       ;
+;     -- Memory LABs (up to half of total LABs)               ; 0                  ;       ;
+;                                                             ;                    ;       ;
+; Combinational ALUT usage for logic                          ; 92,266             ;       ;
+;     -- 8 input functions                                    ; 4,096              ;       ;
+;     -- 7 input functions                                    ; 0                  ;       ;
+;     -- 6 input functions                                    ; 1,483              ;       ;
+;     -- 5 input functions                                    ; 15,311             ;       ;
+;     -- 4 input functions                                    ; 38,153             ;       ;
+;     -- <=3 input functions                                  ; 33,223             ;       ;
+; Combinational ALUT usage for route-throughs                 ; 9,433              ;       ;
+;                                                             ;                    ;       ;
+; Dedicated logic registers                                   ; 79,362             ;       ;
+;     -- By type:                                             ;                    ;       ;
+;         -- LAB logic registers:                             ;                    ;       ;
+;             -- Primary logic registers                      ; 75,638 / 1,564,800 ; 5 %   ;
+;             -- Secondary logic registers                    ; 3,724 / 1,564,800  ; < 1 % ;
+;         -- Hyper-Registers:                                 ; 0                  ;       ;
+;                                                             ;                    ;       ;
+; Register control circuitry for power estimation             ; 0                  ;       ;
+;                                                             ;                    ;       ;
+; ALMs adjustment for power estimation                        ; 9,719              ;       ;
+;                                                             ;                    ;       ;
+; I/O pins                                                    ; 1 / 636            ; < 1 % ;
+;     -- Clock pins                                           ; 1 / 54             ; 2 %   ;
+;     -- Dedicated input pins                                 ; 0 / 70             ; 0 %   ;
+;                                                             ;                    ;       ;
+; M20K blocks                                                 ; 0 / 10,464         ; 0 %   ;
+; Total MLAB memory bits                                      ; 0                  ;       ;
+; Total block memory bits                                     ; 0 / 214,302,720    ; 0 %   ;
+; eSRAMs                                                      ; 0 / 1              ; 0 %   ;
+;                                                             ;                    ;       ;
+; DSP Blocks Needed [=A+B+C-D]                                ; 0 / 1,640          ; 0 %   ;
+;     [A] Total Fixed Point DSP Blocks                        ; 0                  ;       ;
+;     [B] Total Floating Point DSP Blocks                     ; 0                  ;       ;
+;     [C] Total DSP_PRIME Blocks                              ; 0                  ;       ;
+;     [D] Estimate of DSP Blocks recoverable by dense merging ; 0                  ;       ;
+;                                                             ;                    ;       ;
+; IOPLLs                                                      ; 0 / 15             ; 0 %   ;
+;     -- Fabric-Feeding IOPLLs                                ; 0 / 5              ; 0 %   ;
+;     -- I/O Bank IOPLLs                                      ; 0 / 10             ; 0 %   ;
+; Global signals                                              ; 1                  ;       ;
+; Impedance control blocks                                    ; 0 / 10             ; 0 %   ;
+; Maximum fan-out                                             ; 79362              ;       ;
+; Highest non-global fan-out                                  ; 2199               ;       ;
+; Total fan-out                                               ; 599104             ;       ;
+; Average fan-out                                             ; 3.64               ;       ;
++-------------------------------------------------------------+--------------------+-------+
+The Fitter Resource Usage Summary report displays a detailed analysis of logic utilization based on calculations of ALM usage. Refer to <a class="xref" href="https://www.intel.com/content/www/us/en/programmable/quartushelp/current/index.htm#mapIdTopics/mwh1465496451103.htm" target="_blank">Fitter Resource Usage Summary Report</a> in the <i>Intel® Quartus® Prime Pro Edition Help</i> for more information.
+
+
++-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Fitter Resource Utilization by Entity                                                                                                                                                                                                                                                                                                                                                                                                                                                                 ;
++----------------------------+----------------------+----------------------------------+---------------------------------------------------+----------------------------------+----------------------+---------------------+---------------------------+---------------+-------------------+-------+--------------------------+----------------------------------------+---------------------------------------------------+------+--------+---------------------+-----------------------+--------------+
+; Compilation Hierarchy Node ; ALMs needed [=A-B+C] ; [A] ALMs used in final placement ; [B] Estimate of ALMs recoverable by dense packing ; [C] Estimate of ALMs unavailable ; ALMs used for memory ; Combinational ALUTs ; Dedicated Logic Registers ; I/O Registers ; Block Memory Bits ; M20Ks ; DSP Blocks needed [=A-B] ; [A] DSP Blocks used in final placement ; [B] Estimate of DSPs recoverable by dense merging ; Pins ; IOPLLs ; Full Hierarchy Name ; Entity Name           ; Library Name ;
++----------------------------+----------------------+----------------------------------+---------------------------------------------------+----------------------------------+----------------------+---------------------+---------------------------+---------------+-------------------+-------+--------------------------+----------------------------------------+---------------------------------------------------+------+--------+---------------------+-----------------------+--------------+
+; |                          ; 63751.6 (509.2)      ; 71244.1 (228.5)                  ; 9089.2 (9.2)                                      ; 1596.7 (289.9)                   ; 0.0 (0.0)            ; 92266 (1)           ; 79362 (508)               ; 0 (0)         ; 0                 ; 0     ; 0                        ; 0                                      ; 0                                                 ; 2    ; 0 (0)  ; |                   ; capcxl_sat_timing_top ; altera_work  ;
+;    |u_reset_sync|          ; 0.9 (0.9)            ; 0.9 (0.9)                        ; 0.0 (0.0)                                         ; 0.0 (0.0)                        ; 0.0 (0.0)            ; 0 (0)               ; 3 (3)                     ; 0 (0)         ; 0                 ; 0     ; 0                        ; 0                                      ; 0                                                 ; 0    ; 0 (0)  ; u_reset_sync        ; capcxl_reset_sync     ; altera_work  ;
+;    |u_sat|                 ; 63240.9 (63240.9)    ; 71014.7 (71014.7)                ; 9080.6 (9080.6)                                   ; 1306.8 (1306.8)                  ; 0.0 (0.0)            ; 92265 (92265)       ; 78851 (78851)             ; 0 (0)         ; 0                 ; 0     ; 0                        ; 0                                      ; 0                                                 ; 0    ; 0 (0)  ; u_sat               ; capcxl_access_control ; altera_work  ;
++----------------------------+----------------------+----------------------------------+---------------------------------------------------+----------------------------------+----------------------+---------------------+---------------------------+---------------+-------------------+-------+--------------------------+----------------------------------------+---------------------------------------------------+------+--------+---------------------+-----------------------+--------------+
+Note: For table entries with two numbers listed, the numbers in parentheses indicate the number of resources of the given type used by the specific entity alone. The numbers listed outside of parentheses indicate the total resources of the given type used by the specific entity and all of its sub-entities in the hierarchy.
+
+
++------------------------------------------------------+
+; Global & Other Fast Signals Summary                  ;
++------+----------+---------+--------------------------+
+; Name ; Location ; Fan-Out ; Clock Region             ;
++------+----------+---------+--------------------------+
+; clk  ; PIN_CR11 ; 79362   ; Sectors (0, 2) to (3, 4) ;
++------+----------+---------+--------------------------+
+
+
+-------------------------------
+; Global Signal Visualization ;
+-------------------------------
+This report is unavailable in plain text report export.
+
+
++--------------------------------------------------------------------------------------------------+
+; Global & Other Fast Signals Details                                                              ;
++---------------------------------------------------+----------------------------------------------+
+; Property                                          ; Value                                        ;
++---------------------------------------------------+----------------------------------------------+
+; Name                                              ; clk                                          ;
+;     -- Source Node                                ; clk~pad                                      ;
+;     -- Source Type                                ; I/O pad                                      ;
+;     -- Source Location                            ; PIN_CR11                                     ;
+;     -- Fan-Out                                    ; 79362                                        ;
+;     -- Promotion Reason                           ; Mandatory                                    ;
+;     -- Clock Region                               ; Sectors (0, 2) to (3, 4)                     ;
+;     -- Clock Partition Ownership for Preservation ; root_partition                               ;
+;     -- Clock Region Size (in Sectors)             ; 4 x 3 (12 total)                             ;
+;     -- Clock Region Bounding Box                  ; (11, 85) to (238, 207)                       ;
+;     -- Clock Region Constraint                    ; SX0 SY2 SX3 SY4                              ;
+;     -- Terminating Spine Index                    ; 23                                           ;
+;     -- Path Length                                ; 6.5 clock sector wire(s) and 1 layer jump(s) ;
+;         -- Length from Clock Source to Clock Tree ; 4.0 clock sector wire(s) and 1 layer jump(s) ;
+;         -- Clock Tree Length                      ; 2.5 clock sector wire(s) and 0 layer jump(s) ;
++---------------------------------------------------+----------------------------------------------+
+To visualize how these signals are routed, use the Chip Planner task "Report Clock Details".
+To manually specify the size and placement of these signals, use the Assignment Editor to make Clock Region assignments.
+
+
++----------------------------------------------------------+
+; Non-Global High Fan-Out Signals                          ;
++-----------------------------+---------+------------------+
+; Name                        ; Fan-Out ; Physical Fan-Out ;
++-----------------------------+---------+------------------+
+; u_sat|request_hi_gt_q~0     ; 2199    ; 1443             ;
+; in_q.addr[33]               ; 515     ; 515              ;
+; in_q.addr[34]               ; 515     ; 515              ;
+; in_q.addr[35]               ; 515     ; 515              ;
+; in_q.addr[36]               ; 515     ; 515              ;
+; in_q.addr[37]               ; 515     ; 515              ;
+; in_q.addr[38]               ; 515     ; 515              ;
+; in_q.addr[39]               ; 515     ; 515              ;
+; in_q.addr[40]               ; 515     ; 515              ;
+; in_q.addr[41]               ; 515     ; 515              ;
+; in_q.addr[42]               ; 515     ; 515              ;
+; in_q.addr[43]               ; 515     ; 515              ;
+; in_q.addr[44]               ; 515     ; 515              ;
+; in_q.addr[45]               ; 515     ; 515              ;
+; in_q.addr[46]               ; 515     ; 515              ;
+; in_q.addr[47]               ; 515     ; 515              ;
+; in_q.addr[48]               ; 515     ; 515              ;
+; in_q.addr[49]               ; 515     ; 515              ;
+; in_q.addr[50]               ; 515     ; 515              ;
+; in_q.addr[51]               ; 515     ; 515              ;
+; in_q.addr[52]               ; 515     ; 515              ;
+; in_q.addr[53]               ; 515     ; 515              ;
+; in_q.addr[54]               ; 515     ; 515              ;
+; in_q.addr[55]               ; 515     ; 515              ;
+; in_q.addr[56]               ; 515     ; 515              ;
+; in_q.addr[57]               ; 515     ; 515              ;
+; in_q.addr[58]               ; 515     ; 515              ;
+; in_q.addr[59]               ; 515     ; 515              ;
+; in_q.addr[60]               ; 515     ; 515              ;
+; in_q.addr[61]               ; 515     ; 515              ;
+; in_q.addr[62]               ; 515     ; 515              ;
+; in_q.addr[63]               ; 515     ; 515              ;
+; in_q.limit[33]              ; 515     ; 515              ;
+; in_q.limit[34]              ; 515     ; 515              ;
+; in_q.limit[35]              ; 515     ; 515              ;
+; in_q.limit[36]              ; 515     ; 515              ;
+; in_q.limit[37]              ; 515     ; 515              ;
+; in_q.limit[38]              ; 515     ; 515              ;
+; in_q.limit[39]              ; 515     ; 515              ;
+; in_q.limit[40]              ; 515     ; 515              ;
+; in_q.limit[41]              ; 515     ; 515              ;
+; in_q.limit[42]              ; 515     ; 515              ;
+; in_q.limit[43]              ; 515     ; 515              ;
+; in_q.limit[44]              ; 515     ; 515              ;
+; in_q.limit[45]              ; 515     ; 515              ;
+; in_q.limit[46]              ; 515     ; 515              ;
+; in_q.limit[47]              ; 515     ; 515              ;
+; in_q.limit[48]              ; 515     ; 515              ;
+; in_q.limit[49]              ; 515     ; 515              ;
+; in_q.limit[50]              ; 515     ; 515              ;
+; in_q.limit[51]              ; 515     ; 515              ;
+; in_q.limit[52]              ; 515     ; 515              ;
+; in_q.limit[53]              ; 515     ; 515              ;
+; in_q.limit[54]              ; 515     ; 515              ;
+; in_q.limit[55]              ; 515     ; 515              ;
+; in_q.limit[56]              ; 515     ; 515              ;
+; in_q.limit[57]              ; 515     ; 515              ;
+; in_q.limit[58]              ; 515     ; 515              ;
+; in_q.limit[59]              ; 515     ; 515              ;
+; in_q.limit[60]              ; 515     ; 515              ;
+; in_q.limit[61]              ; 515     ; 515              ;
+; in_q.limit[62]              ; 515     ; 515              ;
+; in_q.limit[63]              ; 515     ; 515              ;
+; in_q.limit[64]              ; 515     ; 515              ;
+; u_sat|partial_range_valid~0 ; 512     ; 512              ;
+; u_sat|match_q[255]~0        ; 512     ; 225              ;
++-----------------------------+---------+------------------+
+
+
++----------------+
+; Place Messages ;
++----------------+
+Info (20032): Parallel compilation is enabled and will use up to 4 processors
+Info: *******************************************************************
+Info: Running Quartus Prime Fitter
+    Info: Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+    Info: Processing started: Tue Oct 13 04:09:38 2026
+    Info: System process ID: 723422
+Info: Command: quartus_fit --read_settings_files=on --write_settings_files=off capcxl_sat_timing -c capcxl_sat_timing --dni
+Info: qfit2_default_script.tcl version: #1
+Info: Project  = capcxl_sat_timing
+Info: Revision = capcxl_sat_timing
+Info (11165): Fitter preparation operations ending: elapsed time is 00:01:54
+Info (18252): The Fitter is using Physical Synthesis.
+Info (22300): Design uses Placement Effort Multiplier = 1.0.
+Info (18258): Fitter Physical Synthesis operations beginning
+Info (18259): Fitter Physical Synthesis operations ending: elapsed time is 00:00:02
+Info (11888): Total time spent on timing analysis during Physical Synthesis is 0.00 seconds.
+Info (11178): Promoted 1 clock 
+    Info (18386): clk (79362 fanout) drives clock sectors (0, 2) to (3, 4)
+Info (22300): Design uses Placement Effort Multiplier = 1.0.
+Info (170189): Fitter placement preparation operations beginning
+Info (11888): Total time spent on timing analysis during Physical Synthesis is 0.00 seconds.
+Info (22300): Design uses Placement Effort Multiplier = 1.0.
+Info (170191): Fitter placement operations beginning
+Info (170137): Fitter placement was successful
+Info (170192): Fitter placement operations ending: elapsed time is 00:05:05
+Info (11888): Total time spent on timing analysis during Placement is 0.01 seconds.
+
+

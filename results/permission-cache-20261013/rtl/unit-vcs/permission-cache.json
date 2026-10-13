@@ -1,0 +1,82 @@
+{
+  "passed": true,
+  "simulator": "vcs",
+  "cases": [
+    {
+      "name": "disabled",
+      "entries": 0,
+      "passed": true,
+      "negative_control": false,
+      "source_sha256": {
+        "rtl/capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449",
+        "/tmp/capcxl-permission-cache-20261013/build/unit/disabled/capcxl_access_control.sv": "f2553b022adede261a5ce72cdbd99133e54d5855f6654cef0e7baf9bca003725",
+        "rtl/tb/tb_capcxl_permission_cache.sv": "6a472046ef923efc9df941c95900c883ad9691255103d0d154c8a1cebbbb20c8"
+      },
+      "simulator_exit_code": 0,
+      "evidence": [
+        "SAT_PERMISSION_CACHE_PASS entries=0 transactions=17 hits=0 misses=18 hit_cycles=0 miss_cycles=4"
+      ]
+    },
+    {
+      "name": "enabled",
+      "entries": 4,
+      "passed": true,
+      "negative_control": false,
+      "source_sha256": {
+        "rtl/capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449",
+        "/tmp/capcxl-permission-cache-20261013/build/unit/enabled/capcxl_access_control.sv": "f2553b022adede261a5ce72cdbd99133e54d5855f6654cef0e7baf9bca003725",
+        "rtl/tb/tb_capcxl_permission_cache.sv": "6a472046ef923efc9df941c95900c883ad9691255103d0d154c8a1cebbbb20c8"
+      },
+      "simulator_exit_code": 0,
+      "evidence": [
+        "SAT_PERMISSION_CACHE_PASS entries=4 transactions=17 hits=3 misses=15 hit_cycles=1 miss_cycles=4"
+      ]
+    },
+    {
+      "name": "no-invalidation",
+      "entries": 4,
+      "passed": true,
+      "negative_control": true,
+      "source_sha256": {
+        "rtl/capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449",
+        "/tmp/capcxl-permission-cache-20261013/build/unit/no-invalidation/capcxl_access_control.sv": "0a429c472c0fb716f76efb89ae7de533619184a907a52f69a0f0b927ae1d69c4",
+        "rtl/tb/tb_capcxl_permission_cache.sv": "6a472046ef923efc9df941c95900c883ad9691255103d0d154c8a1cebbbb20c8"
+      },
+      "simulator_exit_code": 0,
+      "evidence": [
+        "SAT_CACHE_WRONG_HIT transaction=11"
+      ]
+    },
+    {
+      "name": "stale-refill",
+      "entries": 4,
+      "passed": true,
+      "negative_control": true,
+      "source_sha256": {
+        "rtl/capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449",
+        "/tmp/capcxl-permission-cache-20261013/build/unit/stale-refill/capcxl_access_control.sv": "f4a0d96e23e5b61abc84373b00571584847d525c02deacb3d8569e890e83c8a0",
+        "rtl/tb/tb_capcxl_permission_cache.sv": "6a472046ef923efc9df941c95900c883ad9691255103d0d154c8a1cebbbb20c8"
+      },
+      "simulator_exit_code": 0,
+      "evidence": [
+        "SAT_CACHE_WRONG_HIT transaction=14"
+      ]
+    },
+    {
+      "name": "ignore-footprint",
+      "entries": 4,
+      "passed": true,
+      "negative_control": true,
+      "source_sha256": {
+        "rtl/capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449",
+        "/tmp/capcxl-permission-cache-20261013/build/unit/ignore-footprint/capcxl_access_control.sv": "ebb0db4ba2c9aeaa6b87f990f891583b13756f0a8ff6a91a6ab813e74aa215b8",
+        "rtl/tb/tb_capcxl_permission_cache.sv": "6a472046ef923efc9df941c95900c883ad9691255103d0d154c8a1cebbbb20c8"
+      },
+      "simulator_exit_code": 0,
+      "evidence": [
+        "SAT_CACHE_WRONG_HIT transaction=5"
+      ]
+    }
+  ],
+  "scope": "Positive SAT decisions only; standalone cycle counts exclude CEU/HDM and backend service"
+}

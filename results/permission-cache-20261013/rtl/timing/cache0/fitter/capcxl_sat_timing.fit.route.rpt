@@ -1,0 +1,426 @@
+Fitter Route Stage Report for capcxl_sat_timing
+Tue Oct 13 04:33:57 2026
+Quartus Prime Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Nets with Highest Wire Count
+  3. Delay Chain Summary
+  4. Routing Usage Summary
+  5. Route Messages
+  6. Estimated Delay Added for Hold Timing Summary
+  7. Estimated Delay Added for Hold Timing Details
+  8. Global Router Wire Utilization Map
+  9. Peak Wire Demand Summary
+ 10. Peak Wire Demand Details
+ 11. Peak Total Grid Crossings
+ 12. Global Router Congestion Hotspot Summary
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Your use of Altera Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Altera Program License 
+Subscription Agreement, the Altera Quartus Prime License Agreement,
+the Altera IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Altera and sold by Altera or its authorized distributors.  Please
+refer to the Altera Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++---------------------------------------------------------+
+; Nets with Highest Wire Count                            ;
++-------------------------+----------------------+--------+
+; Net                     ; Number of Wires Used ; Fanout ;
++-------------------------+----------------------+--------+
+; u_sat|request_hi_gt_q~0 ; 4547                 ; 1444   ;
+; in_q.limit[43]          ; 1903                 ; 516    ;
+; in_q.addr[35]           ; 1875                 ; 516    ;
+; in_q.limit[50]          ; 1874                 ; 516    ;
+; in_q.limit[39]          ; 1871                 ; 516    ;
+; in_q.limit[38]          ; 1842                 ; 516    ;
+; in_q.limit[44]          ; 1837                 ; 516    ;
+; in_q.limit[45]          ; 1829                 ; 516    ;
+; in_q.limit[35]          ; 1829                 ; 516    ;
+; in_q.limit[51]          ; 1827                 ; 516    ;
++-------------------------+----------------------+--------+
+
+
++-------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Delay Chain Summary                                                                                                                                   ;
++------+----------+---------------------+--------------------+----------------+-----------------------------------+-------------------------------------+
+; Name ; Pin Type ; Input Delay Chain 0 ; Output Delay Chain ; OE Delay Chain ; IO_12_LANE Input Data Delay Chain ; IO_12_LANE Input Strobe Delay Chain ;
++------+----------+---------------------+--------------------+----------------+-----------------------------------+-------------------------------------+
+; clk  ; Input    ; 0                   ; --                 ; --             ; --                                ; --                                  ;
++------+----------+---------------------+--------------------+----------------+-----------------------------------+-------------------------------------+
+
+
++------------------------------------------------------------+
+; Routing Usage Summary                                      ;
++-----------------------------+------------------------------+
+; Routing Resource Type       ; Usage                        ;
++-----------------------------+------------------------------+
+; Block Input Mux Wrapbacks   ; 68 / 705,200 ( < 1 % )       ;
+; Block Input Muxes           ; 470,657 / 8,081,920 ( 6 % )  ;
+; Block interconnects         ; 376,933 / 8,659,200 ( 4 % )  ;
+; C1 interconnects            ; 234,407 / 3,921,600 ( 6 % )  ;
+; C4 interconnects            ; 110,387 / 3,739,200 ( 3 % )  ;
+; C8 interconnects            ; 12,419 / 373,920 ( 3 % )     ;
+; DCM_muxes                   ; 1 / 1,024 ( < 1 % )          ;
+; DELAY_CHAINs                ; 0 / 15,240 ( 0 % )           ;
+; Direct links                ; 44,479 / 8,659,200 ( < 1 % ) ;
+; HIO Buffers                 ; 0 / 73,472 ( 0 % )           ;
+; Programmable Invert Buffers ; 0 / 480 ( 0 % )              ;
+; Programmable Invert Inputs  ; 8,314 / 699,048 ( 1 % )      ;
+; Programmable Inverts        ; 8,314 / 699,048 ( 1 % )      ;
+; R0 interconnects            ; 302,724 / 6,543,600 ( 5 % )  ;
+; R1 interconnects            ; 181,107 / 3,739,200 ( 5 % )  ;
+; R12 interconnects           ; 12,282 / 560,880 ( 2 % )     ;
+; R2 interconnects            ; 85,267 / 1,876,160 ( 5 % )   ;
+; R4 interconnects            ; 62,949 / 1,889,280 ( 3 % )   ;
+; R6 interconnects            ; 64,193 / 1,895,840 ( 3 % )   ;
+; Redundancy Muxes            ; 0 / 145,248 ( 0 % )          ;
+; Row Clock Tap-Offs          ; 7,595 / 560,880 ( 1 % )      ;
+; Switchbox_clock_muxes       ; 28 / 17,280 ( < 1 % )        ;
+; VIO Buffers                 ; 0 / 19,200 ( 0 % )           ;
+; Vertical_seam_tap_muxes     ; 28 / 9,216 ( < 1 % )         ;
++-----------------------------+------------------------------+
+
+
++----------------+
+; Route Messages ;
++----------------+
+Info (20032): Parallel compilation is enabled and will use up to 4 processors
+Info: *******************************************************************
+Info: Running Quartus Prime Fitter
+    Info: Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+    Info: Processing started: Tue Oct 13 04:09:38 2026
+    Info: System process ID: 723422
+Info: Command: quartus_fit --read_settings_files=on --write_settings_files=off capcxl_sat_timing -c capcxl_sat_timing --dni
+Info: qfit2_default_script.tcl version: #1
+Info: Project  = capcxl_sat_timing
+Info: Revision = capcxl_sat_timing
+Info (22300): Design uses Placement Effort Multiplier = 1.0.
+Info (170193): Fitter routing operations beginning
+Info (20215): Router estimated peak short interconnect demand : 97% of up directional wire in region X84_Y120 to X95_Y127
+    Info (20265): Estimated peak short right directional wire demand : 85% in region X24_Y168 to X35_Y175
+    Info (20265): Estimated peak short left directional wire demand : 57% in region X156_Y160 to X167_Y167
+    Info (20265): Estimated peak short up directional wire demand : 97% in region X84_Y120 to X95_Y127
+    Info (20265): Estimated peak short down directional wire demand : 71% in region X48_Y184 to X59_Y191
+Info (20215): Router estimated peak long high speed interconnect demand : 145% of up directional wire in region X120_Y168 to X131_Y175
+    Info (20265): Estimated peak long high speed right directional wire demand : 112% in region X120_Y160 to X131_Y167
+    Info (20265): Estimated peak long high speed left directional wire demand : 110% in region X120_Y144 to X131_Y151
+    Info (20265): Estimated peak long high speed up directional wire demand : 145% in region X120_Y168 to X131_Y175
+    Info (20265): Estimated peak long high speed down directional wire demand : 131% in region X108_Y144 to X119_Y151
+    Info (20315): Note that the router may use short wires to implement long connections at higher delay
+Info (170239): Router is attempting to preserve 0.00 percent of routes from an earlier compilation, a user specified Routing Constraints File, or internal routing requirements.
+Info (11888): Total time spent on timing analysis during Routing is 41.92 seconds.
+Warning (18291): Timing characteristics of device AGIB023R18A1E2VR0 are preliminary
+Info (16607): Fitter routing operations ending: elapsed time is 00:10:06
+
+
++------------------------------------------------------------+
+; Estimated Delay Added for Hold Timing Summary              ;
++-----------------+----------------------+-------------------+
+; Source Clock(s) ; Destination Clock(s) ; Delay Added in ns ;
++-----------------+----------------------+-------------------+
+Note: For more information on problematic transfers, consider running the Fitter again with the Optimize hold timing option (Settings Menu) turned off.
+This will disable optimization of problematic paths and expose them for further analysis using the Timing Analyzer.
+
+
++-----------------------------------------------------------------------------------------+
+; Estimated Delay Added for Hold Timing Details                                           ;
++-------------------------------------+-------------------------------+-------------------+
+; Source Register                     ; Destination Register          ; Delay Added in ns ;
++-------------------------------------+-------------------------------+-------------------+
+; u_sat|sat_dcd_region_limit[208][64] ; u_sat|partial_q[208].eligible ; 0.082             ;
+; u_sat|sat_dcd_region_size[39][16]   ; u_sat|cfg_read_bank_q[9][16]  ; 0.017             ;
+; u_sat|sat_dcd_region_base[39][16]   ; u_sat|cfg_read_bank_q[9][16]  ; 0.013             ;
++-------------------------------------+-------------------------------+-------------------+
+Note: This table only shows the top 3 path(s) that have the largest delay added for hold.
+
+
+--------------------------------------
+; Global Router Wire Utilization Map ;
+--------------------------------------
+This report is unavailable in plain text report export.
+
+
++-------------------------------------------------------------------------------+
+; Peak Wire Demand Summary                                                      ;
++-----------------+-----------+-----------------------------------+-------------+
+; Wire            ; Direction ; Grid [(Xmin, Ymin), (Xmax, Ymax)] ; Peak Demand ;
++-----------------+-----------+-----------------------------------+-------------+
+; short           ; right     ; [(24, 168), (35, 175)]            ; 85.208 %    ;
+; short           ; left      ; [(156, 160), (167, 167)]          ; 57.411 %    ;
+; short           ; up        ; [(84, 120), (95, 127)]            ; 97.639 %    ;
+; short           ; down      ; [(48, 184), (59, 191)]            ; 71.250 %    ;
+; long high speed ; right     ; [(120, 160), (131, 167)]          ; 112.500 %   ;
+; long high speed ; left      ; [(120, 144), (131, 151)]          ; 110.764 %   ;
+; long high speed ; up        ; [(120, 168), (131, 175)]          ; 145.833 %   ;
+; long high speed ; down      ; [(108, 144), (119, 151)]          ; 131.548 %   ;
++-----------------+-----------+-----------------------------------+-------------+
+
+
++---------------------------------------------------------------------------------------------------------------------------+
+; Peak Wire Demand Details                                                                                                  ;
++-----------------+-----------+-----------------------------------+-------------+-------------------------------------------+
+; Wire            ; Direction ; Grid [(Xmin, Ymin), (Xmax, Ymax)] ; Peak Demand ; Net Names                                 ;
++-----------------+-----------+-----------------------------------+-------------+-------------------------------------------+
+; short           ; right     ; [(24, 168), (35, 175)]            ; 85.208 %    ;    High Routing Fan-Out                   ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_local_address[40][5]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_size_select[173]           ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_limit_base_we_q[172]~SynDup_1   ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[40][57]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[43][45]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[35][60]             ;
+;     --          ;           ;                                   ;             ; u_sat|g_cfg_distribution.bank_reset_n[35] ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[40][61]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[40][47]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[35][40]             ;
+; short           ; right     ; [(24, 168), (35, 175)]            ; 85.208 %    ;    Long Distance                          ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_size_we_q[174]                  ;
+;     --          ;           ;                                   ;             ; u_sat|sat_dcd_region_base[161][37]        ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_base_we_q[160]                  ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_meta_we_q[162]~SynDup           ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_size_we_q[143]                  ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[35][55]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_size_we_q[162]                  ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[35][53]             ;
+;     --          ;           ;                                   ;             ; u_sat|sat_dcd_region_base[162][57]        ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_base_we_q[172]                  ;
+; short           ; left      ; [(156, 160), (167, 167)]          ; 57.411 %    ;    High Routing Fan-Out                   ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_local_address[19][6]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_local_address[19][4]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_local_address[19][3]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_base_select[77]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_size_select[77]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_limit_base_we_q[73]~SynDup      ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_limit_base_we_q[77]~SynDup_1    ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_limit_base_we_q[75]~SynDup_1    ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[19][54]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[19][46]             ;
+; short           ; left      ; [(156, 160), (167, 167)]          ; 57.411 %    ;    Long Distance                          ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_base_we_q[72]                   ;
+;     --          ;           ;                                   ;             ; u_sat|sat_dcd_region_limit[88][46]        ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[18][45]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[18][47]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[19][57]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_size_we_q[72]                   ;
+;     --          ;           ;                                   ;             ; u_sat|sat_dcd_region_limit[88][42]        ;
+;     --          ;           ;                                   ;             ; u_sat|sat_dcd_region_limit[204][62]       ;
+;     --          ;           ;                                   ;             ; u_sat|sat_dcd_region_limit[204][61]       ;
+;     --          ;           ;                                   ;             ; u_sat|sat_dcd_region_base[75][36]         ;
+; short           ; up        ; [(84, 120), (95, 127)]            ; 97.639 %    ;    High Routing Fan-Out                   ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_local_address[13][6]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_local_address[13][5]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_local_address[13][3]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_local_address[13][4]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_size_select[54]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_meta_select[49]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_meta_select[53]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_base_select[52]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_meta_select[50]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_meta_select[54]            ;
+; short           ; up        ; [(84, 120), (95, 127)]            ; 97.639 %    ;    Long Distance                          ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[9][55]              ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[13][49]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[12][37]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[12][39]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[13][54]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_size_we_q[52]                   ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_size_we_q[38]                   ;
+;     --          ;           ;                                   ;             ; u_sat|sat_dcd_region_base[53][37]         ;
+;     --          ;           ;                                   ;             ; u_sat|sat_dcd_region_base[53][35]         ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[13][30]             ;
+; short           ; down      ; [(48, 184), (59, 191)]            ; 71.250 %    ;    High Routing Fan-Out                   ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_bank_select_q[45]          ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_base_select[129]           ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_limit_base_we_q[180]~SynDup     ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_limit_base_we_q[182]~SynDup_1   ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_limit_base_we_q[180]~SynDup_1   ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_limit_base_we_q[183]~SynDup_1   ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[45][39]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[45][51]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[45][60]             ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_writedata_q[45][38]             ;
+; short           ; down      ; [(48, 184), (59, 191)]            ; 71.250 %    ;    Long Distance                          ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_meta_we_q[183]~SynDup           ;
+;     --          ;           ;                                   ;             ; u_sat|sat_dcd_region_limit[134][46]       ;
+;     --          ;           ;                                   ;             ; u_sat|sat_dcd_region_limit[135][38]       ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_base_we_q[130]~SynDup           ;
+;     --          ;           ;                                   ;             ; u_sat|sat_dcd_region_limit[135][36]       ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_meta_we_q[181]~SynDup           ;
+;     --          ;           ;                                   ;             ; u_sat|sat_dcd_region_limit[135][34]       ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_base_we_q[180]                  ;
+;     --          ;           ;                                   ;             ; u_sat|sat_dcd_region_limit[134][40]       ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_meta_we_q[180]~SynDup           ;
+; long high speed ; right     ; [(120, 160), (131, 167)]          ; 112.500 %   ;    High Routing Fan-Out                   ;
+;     --          ;           ;                                   ;             ; u_sat|request_hi_gt_q~0                   ;
+;     --          ;           ;                                   ;             ; in_q.addr[40]                             ;
+;     --          ;           ;                                   ;             ; in_q.limit[62]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[59]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[61]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[63]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[60]                            ;
+;     --          ;           ;                                   ;             ; in_q.addr[57]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[52]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[49]                             ;
+; long high speed ; right     ; [(120, 160), (131, 167)]          ; 112.500 %   ;    Long Distance                          ;
+;     --          ;           ;                                   ;             ; u_sat|request_hi_gt_q~0                   ;
+;     --          ;           ;                                   ;             ; in_q.addr[17]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[21]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[23]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[3]                              ;
+;     --          ;           ;                                   ;             ; in_q.addr[4]                              ;
+;     --          ;           ;                                   ;             ; in_q.addr[7]                              ;
+;     --          ;           ;                                   ;             ; in_q.addr[13]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[0]                              ;
+;     --          ;           ;                                   ;             ; in_q.addr[58]                             ;
+; long high speed ; left      ; [(120, 144), (131, 151)]          ; 110.764 %   ;    High Routing Fan-Out                   ;
+;     --          ;           ;                                   ;             ; in_q.limit[27]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[28]                            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_bank_select_q[20]          ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_size_select[118]           ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_size_select[82]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_meta_select[82]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_meta_select[81]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_base_select[80]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_size_select[80]            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_meta_select[80]            ;
+; long high speed ; left      ; [(120, 144), (131, 151)]          ; 110.764 %   ;    Long Distance                          ;
+;     --          ;           ;                                   ;             ; in_q.limit[28]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[27]                            ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_root_q[1][39]              ;
+;     --          ;           ;                                   ;             ; u_sat|g_cfg_distribution.group_reset_n[1] ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_root_q[1][51]              ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_root_q[1][52]              ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_root_q[1][18]              ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_root_q[1][28]              ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_root_q[1][55]              ;
+;     --          ;           ;                                   ;             ; u_sat|cfg_read_root_q[1][59]              ;
+; long high speed ; up        ; [(120, 168), (131, 175)]          ; 145.833 %   ;    High Routing Fan-Out                   ;
+;     --          ;           ;                                   ;             ; in_q.addr[53]                             ;
+;     --          ;           ;                                   ;             ; in_q.limit[64]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[50]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[47]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[35]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[33]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[52]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[46]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[37]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[48]                            ;
+; long high speed ; up        ; [(120, 168), (131, 175)]          ; 145.833 %   ;    Long Distance                          ;
+;     --          ;           ;                                   ;             ; in_q.addr[7]                              ;
+;     --          ;           ;                                   ;             ; in_q.addr[23]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[13]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[5]                              ;
+;     --          ;           ;                                   ;             ; in_q.addr[30]                             ;
+;     --          ;           ;                                   ;             ; in_q.limit[22]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[18]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[20]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[14]                            ;
+;     --          ;           ;                                   ;             ; in_q.addr[24]                             ;
+; long high speed ; down      ; [(108, 144), (119, 151)]          ; 131.548 %   ;    High Routing Fan-Out                   ;
+;     --          ;           ;                                   ;             ; in_q.limit[48]                            ;
+;     --          ;           ;                                   ;             ; in_q.addr[37]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[40]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[46]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[52]                             ;
+;     --          ;           ;                                   ;             ; in_q.limit[60]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[63]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[34]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[36]                            ;
+;     --          ;           ;                                   ;             ; in_q.limit[39]                            ;
+; long high speed ; down      ; [(108, 144), (119, 151)]          ; 131.548 %   ;    Long Distance                          ;
+;     --          ;           ;                                   ;             ; in_q.addr[3]                              ;
+;     --          ;           ;                                   ;             ; in_q.addr[4]                              ;
+;     --          ;           ;                                   ;             ; in_q.addr[50]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[7]                              ;
+;     --          ;           ;                                   ;             ; in_q.addr[9]                              ;
+;     --          ;           ;                                   ;             ; in_q.addr[13]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[23]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[21]                             ;
+;     --          ;           ;                                   ;             ; in_q.addr[5]                              ;
+;     --          ;           ;                                   ;             ; in_q.addr[24]                             ;
++-----------------+-----------+-----------------------------------+-------------+-------------------------------------------+
+
+
++------------------------------------------------+
+; Peak Total Grid Crossings                      ;
++-------------------------+----------------------+
+; Net Name                ; Total Grid Crossings ;
++-------------------------+----------------------+
+; u_sat|request_hi_gt_q~0 ; 114                  ;
+; in_q.req_type[0]        ; 104                  ;
+; in_q.req_type[2]        ; 103                  ;
+; in_q.req_type[1]        ; 102                  ;
+; in_q.addr[27]           ; 98                   ;
+; in_q.addr[29]           ; 96                   ;
+; in_q.addr[28]           ; 95                   ;
+; in_q.addr[30]           ; 94                   ;
+; in_q.addr[5]            ; 93                   ;
+; in_q.addr[15]           ; 93                   ;
+; in_q.addr[3]            ; 93                   ;
+; in_q.addr[17]           ; 92                   ;
+; in_q.addr[16]           ; 92                   ;
+; in_q.addr[31]           ; 92                   ;
+; in_q.addr[26]           ; 91                   ;
+; in_q.addr[25]           ; 91                   ;
+; in_q.addr[24]           ; 91                   ;
+; in_q.addr[23]           ; 91                   ;
+; in_q.addr[20]           ; 91                   ;
+; in_q.addr[14]           ; 91                   ;
+; in_q.addr[8]            ; 91                   ;
+; in_q.addr[0]            ; 91                   ;
+; in_q.addr[19]           ; 91                   ;
+; in_q.addr[7]            ; 91                   ;
+; in_q.addr[4]            ; 91                   ;
+; in_q.addr[22]           ; 91                   ;
+; in_q.addr[21]           ; 90                   ;
+; in_q.addr[11]           ; 90                   ;
+; in_q.addr[18]           ; 90                   ;
+; in_q.addr[12]           ; 90                   ;
+; in_q.addr[6]            ; 90                   ;
+; in_q.addr[10]           ; 90                   ;
+; in_q.addr[2]            ; 89                   ;
+; in_q.addr[13]           ; 89                   ;
+; in_q.addr[1]            ; 89                   ;
+; in_q.addr[9]            ; 88                   ;
+; in_q.addr[50]           ; 80                   ;
+; in_q.addr[41]           ; 80                   ;
+; in_q.addr[56]           ; 80                   ;
+; in_q.addr[55]           ; 80                   ;
+; in_q.addr[58]           ; 79                   ;
+; in_q.addr[43]           ; 79                   ;
+; in_q.addr[53]           ; 79                   ;
+; in_q.addr[54]           ; 79                   ;
+; in_q.limit[31]          ; 78                   ;
+; in_q.addr[57]           ; 78                   ;
+; in_q.addr[40]           ; 78                   ;
+; in_q.addr[44]           ; 78                   ;
+; in_q.addr[38]           ; 78                   ;
+; in_q.addr[42]           ; 78                   ;
++-------------------------+----------------------+
+
+
+--------------------------------------------
+; Global Router Congestion Hotspot Summary ;
+--------------------------------------------
+No congestion hotspots found where global router short wire usage exceeded 100%.
+If the design is hard to route, use other techniques to analyze congestion. Refer to the Estimated Delay Added for Hold Timing section in the Fitter report and routing utilization in the Chip Planner.
+
+

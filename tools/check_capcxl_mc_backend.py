@@ -9,7 +9,7 @@ from bench_capcxl_core import ROOT, execute
 from check_capcxl_core_correctness import compile_top
 
 
-def generate_models(build, sat=False, csr=False, native=False, read_depth=1, read_window_test=False):
+def generate_models(build, sat=False, csr=False, native=False, read_depth=1, read_window_test=False,lookup_cache_entries=0):
     text = '''`timescale 1ns/1ps
 // Functional show-ahead FIFO model. No metastability or vendor timing claim.
 module backend_fifo_model #(parameter W=16, D=256, A=$clog2(D)) (
@@ -126,7 +126,31 @@ capcxl_cafu_avmm_router csr_router (
                               .replace(f'.mc_rlast(dut_hdm2ip_aximm_rlast[{channel}])',
                                f'.mc_rlast(dut_hdm2ip_aximm_rlast[{channel}] && !corrupt_read_last)')
                              for c in conns]
-                instance += f'capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1), .MEMORY_POLICY(1), .MC_READ_DEPTH({read_depth})) sat{channel} (' + ',\n'.join(conns) + ');\n'
+                instance += f'capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1), .MEMORY_POLICY(1), .MC_READ_DEPTH({read_depth}), .SAT_LOOKUP_CACHE_ENTRIES({lookup_cache_entries})) sat{channel} (' + ',\n'.join(conns) + ');\n'
+                if lookup_cache_entries:
+                    instance += f'''// Observe integrated policy completion, not DDR latency.
+integer cache_tick{channel}=0, cache_start{channel}=0;
+integer cache_hits{channel}=0, cache_misses{channel}=0;
+integer cache_hit_cycles{channel}=0, cache_miss_cycles{channel}=0;
+bit cache_was_hit{channel}=0;
+always @(posedge ipclk) begin
+  cache_tick{channel} <= cache_tick{channel}+1;
+  if (ipresetn && sat{channel}.sat_req_valid && sat{channel}.sat_req_ready) begin
+    cache_start{channel} <= cache_tick{channel};
+    cache_was_hit{channel} <= sat{channel}.u_sat.lookup_cache_hit;
+  end
+  if (ipresetn && sat{channel}.sat_busy && sat{channel}.sat_out_valid) begin
+    if (cache_was_hit{channel}) begin
+      cache_hits{channel} <= cache_hits{channel}+1;
+      cache_hit_cycles{channel} <= cache_hit_cycles{channel}+cache_tick{channel}-cache_start{channel};
+    end else begin
+      cache_misses{channel} <= cache_misses{channel}+1;
+      cache_miss_cycles{channel} <= cache_miss_cycles{channel}+cache_tick{channel}-cache_start{channel};
+    end
+  end
+end
+final $display("MC_BACKEND_CACHE: stripe={channel} allowed_hits=%0d allowed_misses=%0d hit_policy_cycles=%0d miss_policy_cycles=%0d",cache_hits{channel},cache_misses{channel},cache_hit_cycles{channel},cache_miss_cycles{channel});
+'''
         else:
             instance += 'capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1)) sat (' + ',\n'.join(connections) + ');\n'
     (build / 'mc_backend_dut.svh').write_text(instance)
@@ -143,6 +167,7 @@ def main():
     parser.add_argument('--ceu-ablation', action='store_true', help='Exercise lab-only CEU switch while retaining SAT and HDM')
     parser.add_argument('--extended-policy', action='store_true', help='Both-stripe permission and full-line boundary matrix (requires native memory)')
     parser.add_argument('--sparse-capacity', action='store_true', help='Sparse address-bit and partial-write sweep across 4 GiB (requires native memory)')
+    parser.add_argument('--lookup-cache-entries',type=int,choices=(0,1,2,4,8,16,32,64),default=0)
     parser.add_argument('--read-depth',type=int,choices=(1,2,4,8,16,32),default=1)
     parser.add_argument('--read-window-test',action='store_true',help='Queued Avalon read/denial/pause/reset stress and throughput (requires native memory)')
     parser.add_argument('--rmw-source', type=Path, help='Alternate RMW RTL for regression negative controls')
@@ -151,7 +176,7 @@ def main():
     args = parser.parse_args()
     if args.native_memory:
         args.csr = args.sat = True
-    if (args.read_depth != 1 or args.read_window_test) and not args.native_memory:
+    if (args.read_depth != 1 or args.read_window_test or args.lookup_cache_entries) and not args.native_memory:
         parser.error('Read-window options require --native-memory')
     if args.ceu_ablation and not args.native_memory:
         parser.error('--ceu-ablation requires --native-memory')
@@ -168,7 +193,7 @@ def main():
     if len(modes) != 1:
         raise ValueError('Cannot identify board backend selection')
     mode = '0' if args.negative_axi_mode else modes[0]
-    generate_models(build, args.sat, args.csr, args.native_memory,args.read_depth,args.read_window_test)
+    generate_models(build, args.sat, args.csr, args.native_memory,args.read_depth,args.read_window_test,args.lookup_cache_entries)
     modules = ['ddr_mc_top_common_pkg', 'hdm_axi_if_pkg', 'mc_ecc_pkg', 'mc_top',
                'mc_single_chan_ip2hdm_axi_req_chans', 'mc_single_chan_hdm2ip_axi_resp_chans',
                'mc_single_chan_cdc_reqfifo_ver2', 'mc_single_chan_ram_init_ver2',
@@ -218,7 +243,7 @@ def main():
               'extended_policy': args.extended_policy,
               'ceu_ablation': args.ceu_ablation,
               'sparse_capacity': args.sparse_capacity,
-              'read_depth':args.read_depth,'read_window_test':args.read_window_test,
+              'lookup_cache_entries':args.lookup_cache_entries,'read_depth':args.read_depth,'read_window_test':args.read_window_test,
               'scope': 'Actual mc_top control/data RTL; functional FIFO/Avalon RAM models; shortened RAM init; no DDR PHY, CDC metastability, or ECC proof',
               'source_sha256': {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
               'evidence': [line for line in output.splitlines() if 'MC_BACKEND_' in line or 'MC_READ_WINDOW_' in line]}

@@ -18,6 +18,11 @@ import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.ticker import ScalarFormatter, NullLocator
 from matplotlib.text import Text
+from matplotlib import font_manager
+# Register the explicit Times-compatible TTF family; do not silently fall back.
+for font in Path('/usr/share/fonts/truetype/liberation').glob('LiberationSerif-*.ttf'):
+    font_manager.fontManager.addfont(str(font))
+assert any(f.name == 'Liberation Serif' for f in font_manager.fontManager.ttflist)
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,7 +47,7 @@ DIMS = {
     'tigon-ycsb': ('keys', 'read_pct', 'workers'),
 }
 plt.rcParams.update({
-    'font.family': 'serif', 'font.serif': ['DejaVu Serif'], 'font.size': 8,
+    'font.family': 'serif', 'font.serif': ['Liberation Serif'], 'font.size': 8,
     'axes.labelsize': 8, 'axes.titlesize': 8, 'xtick.labelsize': 8,
     'ytick.labelsize': 8, 'legend.fontsize': 8, 'pdf.fonttype': 42,
     'ps.fonttype': 42, 'svg.fonttype': 'none', 'svg.hashsalt': 'capcxl-papereval-v1',
@@ -78,7 +83,7 @@ def write_csv(name, rows):
     assert rows
     fields = list(dict.fromkeys(k for row in rows for k in row))
     with (DATA / name).open('w') as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator='\n')
         writer.writeheader()
         for row in rows:
             writer.writerow({k: json.dumps(v, sort_keys=True) if isinstance(v, (dict, list)) else v
@@ -187,6 +192,8 @@ def finish(fig, name, paper=False, book=None):
     assert not outside, (name, outside)
     fig.savefig(FIG / (name + '.pdf'), metadata={'CreationDate': None, 'ModDate': None})
     fig.savefig(FIG / (name + '.svg'), metadata={'Date': None})
+    svg = FIG / (name + '.svg')
+    svg.write_text('\n'.join(line.rstrip() for line in svg.read_text().splitlines())+'\n')
     if paper:
         shutil.copyfile(FIG / (name + '.pdf'), PAPER / 'figures' / ('eval-' + name + '.pdf'))
     if book is not None:
@@ -331,7 +338,7 @@ def draw_memory(mem, scaling):
             vals=[r['GB_s'] for r in scaling if r['tier']==b and r['threads']==t]
             dots(axes[2],i,vals,tier)
             med.append(st.median(vals))
-        axes[2].plot(range(4),med,color=tier[1],linestyle='-' if b=='dax' else '--')
+        axes[2].plot(range(len(med)),med,color=tier[1],linestyle='-' if b=='dax' else '--')
     axes[0].set_xticks([0,1],['Cold read','Store + WB']);axes[0].set_ylabel('Useful GB/s');axes[0].set_ylim(0,8.4)
     axes[1].set_xticks([0,1],['CapCXL','DRAM']);axes[1].set_ylabel('Mean ns / load');axes[1].set_ylim(0,600)
     axes[2].set_xticks(range(4),['1','2','4','8']);axes[2].set_xlabel('CPU threads');axes[2].set_ylabel('Useful GB/s');axes[2].set_ylim(0,34)
@@ -373,20 +380,112 @@ def draw_allocator(rows,name='allocator',paper=True,book=None,size=(3.5,2.15)):
     finish(fig,name,paper,book)
 
 
-def draw_qwen(rows):
-    fig,axes=plt.subplots(1,2,figsize=(3.5,2.15))
-    fig.subplots_adjust(left=.14,right=.985,bottom=.24,top=.74,wspace=.58)
+def draw_qwen(rows, cache_audit):
+    fig,axes=plt.subplots(1,3,figsize=(7.25,2.25))
+    fig.subplots_adjust(left=.075,right=.985,bottom=.29,top=.76,wspace=.49)
+    cached=cache_audit['samples']
     for j,tier in enumerate(TIERS):
-        for i,storage in enumerate(('FP32','BF16')):
-            group=[r for r in rows if r['backend']==tier[0] and r['storage']==storage]
-            for ax,metric,scale in zip(axes,('decode_tokens_s','ttft_ms'),(1,.001)):
-                dots(ax,i+(j-.5)*.22,[r[metric]*scale for r in group],tier,tier[3] if i==0 else None)
-    for ax in axes:ax.set_xticks([0,1],['FP32','BF16']);tidy(ax)
-    axes[0].set_yscale('log');axes[0].set_ylim(.25,20);axes[0].set_yticks([.3,1,3,10],['0.3','1','3','10']);axes[0].yaxis.set_minor_locator(NullLocator())
-    axes[0].set_ylabel('Decode tokens/s (log)');axes[0].set_title('(a) Decode')
-    axes[1].set_ylim(0,3.7);axes[1].set_ylabel('First token (s)');axes[1].set_title('(b) First token')
+        for i,storage in enumerate(('FP32','BF16','Hybrid')):
+            group=([r for r in rows if r['backend']==tier[0] and r['storage']==storage]
+                   if i<2 else [r for r in cached if r['backend']==tier[0] and r['budget_mib']==832])
+            dots(axes[0],i+(j-.5)*.22,[r['decode_tokens_s'] for r in group],tier,tier[3] if i==0 else None)
+        med=[]
+        for i,budget in enumerate((0,384,640,768,832)):
+            group=[r for r in cached if r['backend']==tier[0] and r['budget_mib']==budget]
+            dots(axes[2],i,[r['ttft_ms']/1000 for r in group],tier)
+            med.append(st.median(r['ttft_ms']/1000 for r in group))
+        axes[2].plot(range(len(med)),med,color=tier[1],linestyle='-' if j==0 else '--')
+    axes[0].set_xticks([0,1,2],['FP32','BF16','BF16 +\n832 MiB'])
+    axes[0].set_yscale('log');axes[0].set_ylim(.25,20)
+    axes[0].set_yticks([.3,1,3,10],['0.3','1','3','10']);axes[0].yaxis.set_minor_locator(NullLocator())
+    axes[0].set_ylabel('Decode tokens/s (log)')
+    budgets=(0,384,640,768,832)
+    rates=[]
+    for budget in budgets:
+        vals=[r['decode_tokens_s'] for r in cached if r['backend']=='dax' and r['budget_mib']==budget]
+        axes[1].scatter([budget]*len(vals),vals,marker='|',color=INK,s=24,zorder=4)
+        rates.append(st.median(vals))
+    axes[1].plot(budgets,rates,color=BLUE,marker='o',markersize=4)
+    target=cache_audit['target_tokens_s']
+    axes[1].axhline(target,color=INK,linestyle='--',linewidth=.7)
+    axes[1].text(20,target+.045,'4× FP32 target',fontsize=8,va='bottom')
+    axes[1].set_ylim(0,max(2.2,max(rates)*1.12));axes[1].set_xlim(-35,875)
+    axes[1].set_xticks([0,256,512,832]);axes[1].set_xlabel('DRAM cache budget (MiB)')
+    axes[1].set_ylabel('Decode tokens/s')
+    axes[2].set_xticks(range(5),[str(v) for v in budgets]);axes[2].set_ylim(0,3.2)
+    axes[2].set_xlabel('DRAM cache budget (MiB)');axes[2].set_ylabel('First token (s)')
+    for ax,title in zip(axes,['(a) Weight placement','(b) Cache budget: device arm','(c) Cold-cache first token']):
+        ax.set_title(title,pad=8);tidy(ax)
     fig.legend(*axes[0].get_legend_handles_labels(),loc='upper center',ncols=2,frameon=False,bbox_to_anchor=(.5,1.0))
     finish(fig,'qwen',True)
+
+
+def draw_permission_cache(audit):
+    rows=audit['summaries']
+    COLORS={t[0]:t[1] for t in TIERS};MARKERS={t[0]:t[2] for t in TIERS};LABELS={t[0]:t[3] for t in TIERS}
+    def select(cohort,tier,keys,mode):
+        found=[r for r in rows if r['cohort']==cohort and r['backend']==tier and r['keys']==keys and r['mode']==mode]
+        assert len(found)==1
+        return found[0]
+    fig,axes=plt.subplots(1,3,figsize=(7.25,2.25),gridspec_kw={'width_ratios':[1,1,1.08]})
+    for ax,keys,title in zip(axes[:2],(4096,65536),('(a) 4K keys, 1 worker','(b) 64K keys, 4 workers')):
+        observed=[]
+        for tier,offset in (('dax',-.11),('dram',.11)):
+            for j,mode in enumerate(('uncached','cache64','cache16384')):
+                r=select('set8',tier,keys,mode);v=r['paired_overhead_pct'];lo,hi=empirical_median_interval(v)
+                observed.extend(v)
+                x=j+offset
+                ax.scatter([x]*7,v,s=8,color=COLORS[tier],alpha=.35,zorder=2)
+                ax.errorbar([x],[r['overhead_pct']],yerr=[[r['overhead_pct']-lo],[hi-r['overhead_pct']]],
+                    fmt=MARKERS[tier],color=COLORS[tier],mfc=COLORS[tier] if tier=='dax' else 'white',
+                    ms=4,capsize=2,lw=.8,label=LABELS[tier] if j==0 else None,zorder=3)
+        ax.axhline(0,color='#555555',lw=.7,ls='--');ax.set_xticks(range(3),['None','64','16K'])
+        ax.set_ylim(min(0,10*math.floor(min(observed)/10)),10*math.ceil(max(observed)/10))
+        ax.set_xlabel('Permission-cache entries');ax.set_title(title,loc='left');tidy(ax)
+    axes[0].set_ylabel('Check overhead vs. off (%)');axes[0].legend(frameon=False,fontsize=8,loc='upper right')
+    for tier,offset in (('dax',-.1),('dram',.1)):
+        for j,(keys,mode) in enumerate(((4096,'cache64'),(4096,'cache16384'),(65536,'cache64'),(65536,'cache16384'))):
+            r=select('set8',tier,keys,mode);values=[100*v for v in r['hit_rates']]
+            axes[2].scatter([j+offset]*7,values,s=8,color=COLORS[tier],alpha=.3)
+            axes[2].plot(j+offset,100*r['hit_rate'],MARKERS[tier],color=COLORS[tier],
+                mfc=COLORS[tier] if tier=='dax' else 'white',ms=4)
+    axes[2].set_title('(c) Permission reuse',loc='left');axes[2].set_ylabel('Hit rate (%)')
+    axes[2].set_xticks(range(4),['64','16K','64','16K']);axes[2].set_xlabel('4K keys            64K keys')
+    axes[2].set_ylim(-3,105);axes[2].set_yticks([0,25,50,75,100]);tidy(axes[2]);fig.subplots_adjust(left=.085,right=.99,bottom=.24,top=.87,wspace=.43)
+    finish(fig,'permission-cache',paper=True)
+    # Preserve the unsuccessful first design with all paired observations.
+    fig,axes=plt.subplots(1,2,figsize=(7.25,2.25))
+    for ax,keys,title in zip(axes,(4096,65536),('(a) 4K keys, 1 worker','(b) 64K keys, 4 workers')):
+        observed=[]
+        for tier,offset in (('dax',-.10),('dram',.10)):
+            for j,mode in enumerate(('uncached','cache4','cache64')):
+                r=select('linear',tier,keys,mode);v=r['paired_overhead_pct'];lo,hi=empirical_median_interval(v);x=j+offset
+                observed.extend(v)
+                ax.scatter([x]*7,v,s=9,color=COLORS[tier],alpha=.35)
+                ax.errorbar([x],[r['overhead_pct']],yerr=[[r['overhead_pct']-lo],[hi-r['overhead_pct']]],fmt=MARKERS[tier],
+                    color=COLORS[tier],mfc=COLORS[tier] if tier=='dax' else 'white',ms=4,capsize=2,lw=.8,
+                    label=LABELS[tier] if j==0 else None)
+        ax.set_xticks(range(3),['None','4','64']);ax.set_xlabel('Linear-search permission-cache entries')
+        ax.set_ylim(min(0,10*math.floor(min(observed)/10)),10*math.ceil(max(observed)/10))
+        ax.set_title(title,loc='left');ax.axhline(0,color='#555555',ls='--',lw=.7);tidy(ax)
+    axes[0].set_ylabel('Check overhead vs. off (%)');axes[0].legend(frameon=False,fontsize=8)
+    fig.subplots_adjust(left=.09,right=.98,bottom=.25,top=.88,wspace=.25)
+    finish(fig,'permission-cache-linear')
+    fig,ax=plt.subplots(figsize=(3.5,2.25));observed=[]
+    for tier,offset in (('dax',-.10),('dram',.10)):
+        for j,mode in enumerate(('uncached','cache65536')):
+            r=select('set8-large',tier,65536,mode);v=r['paired_overhead_pct'];lo,hi=empirical_median_interval(v);x=j+offset
+            observed.extend(v);ax.scatter([x]*7,v,s=9,color=COLORS[tier],alpha=.35)
+            ax.errorbar([x],[r['overhead_pct']],yerr=[[r['overhead_pct']-lo],[hi-r['overhead_pct']]],fmt=MARKERS[tier],
+                color=COLORS[tier],mfc=COLORS[tier] if tier=='dax' else 'white',ms=4,capsize=2,lw=.8,
+                label=LABELS[tier] if j==0 else None)
+    ax.set_xticks(range(2),['None','64K']);ax.set_xlim(-.45,1.5)
+    ax.set_ylim(min(0,10*math.floor(min(observed)/10)),10*math.ceil(max(observed)/10))
+    ax.set_xlabel('Permission-cache entries');ax.set_ylabel('Check overhead vs. off (%)')
+    ax.set_title('64K keys, 4 workers: larger-cache follow-up',loc='left')
+    ax.axhline(0,color='#555555',ls='--',lw=.7);tidy(ax);ax.legend(frameon=False,fontsize=8,loc='upper right')
+    fig.subplots_adjust(left=.17,right=.98,bottom=.24,top=.86)
+    finish(fig,'permission-cache-large')
 
 
 def draw_rtl(comparison,fairness,windows):
@@ -516,7 +615,56 @@ def main():
         for r in rows:
             same(r['decode_tokens_s'],31/sum(r['step_seconds'][1:]));same(r['ttft_ms'],r['step_seconds'][0]*1000)
             qwen.append(dict(r,storage=storage,source=prefix))
-    write_csv('qwen.csv',qwen);draw_qwen(qwen)
+    cache_audit=read('results/optimization-20261013/independent-audit.json')
+    assert cache_audit['passed']
+    for path,sha in cache_audit['source_sha256'].items():
+        read(path);assert USED[path]==sha
+    write_csv('qwen-cache.csv',cache_audit['samples'])
+    write_csv('qwen.csv',qwen);draw_qwen(qwen,cache_audit)
+    selected=cache_audit['configurations'][-1]
+    macros={'QwenCachedRate':selected['medians']['dax']['decode_tokens_s'],
+        'QwenCachedSpeedup':selected['speedup_over_original_fp32'],
+        'QwenCachedTTFT':selected['medians']['dax']['ttft_ms']/1000,
+        'QwenCachedLoop':selected['medians']['dax']['total_seconds'],
+        'QwenCacheResident':selected['selected_mib'],
+        'QwenCachedLoopSpeedup':selected['loop_speedup_over_original_fp32']}
+    (PAPER/'cache-results.tex').write_text('% Generated from audited cache measurements.\n'+''.join(
+        '\\newcommand{\\'+k+'}{'+f'{v:.2f}'+'}\n' for k,v in macros.items()))
+    permissions=read('results/permission-cache-20261013/independent-audit.json')
+    assert permissions['passed'] and permissions['positive_allocator_tests']==16 and permissions['detected_software_mutations']==3
+    assert permissions['current_allocator_tests']==10 and permissions['current_detected_mutations']==4
+    for path,sha in permissions['source_sha256'].items():
+        read(path,'json' if path.endswith('.json') else 'text');assert USED[path]==sha
+    write_csv('permission-cache-summary.csv',permissions['summaries'])
+    write_csv('permission-cache.csv',[dict(r,cohort=c) for c in ('linear','set8','set8-large')
+        for r in read(f'results/permission-cache-20261013/{c}/matrix/measurements.json')])
+    draw_permission_cache(permissions)
+    pr={(r['keys'],r['mode']):r for r in permissions['summaries'] if r['cohort']=='set8' and r['backend']=='dax'}
+    macros={'PermSmallUncached':pr[4096,'uncached']['overhead_pct'],
+        'PermSmallCached':pr[4096,'cache16384']['overhead_pct'],
+        'PermSmallSpeedup':pr[4096,'cache16384']['speedup_vs_uncached'],
+        'PermSmallHit':100*pr[4096,'cache16384']['hit_rate'],
+        'PermLargeUncached':pr[65536,'uncached']['overhead_pct'],
+        'PermLargeCached':pr[65536,'cache16384']['overhead_pct'],
+        'PermLargeHit':100*pr[65536,'cache16384']['hit_rate']}
+    followup={r['mode']:r for r in permissions['summaries'] if r['cohort']=='set8-large' and r['backend']=='dax'}
+    macros.update(PermFollowupUncached=followup['uncached']['overhead_pct'],
+        PermFollowupCached=followup['cache65536']['overhead_pct'],
+        PermFollowupSpeedup=followup['cache65536']['speedup_vs_uncached'],
+        PermFollowupHit=100*followup['cache65536']['hit_rate'])
+    rtl_cache=read('results/permission-cache-20261013/rtl/independent-audit.json')
+    assert rtl_cache['passed'] and rtl_cache['current_rtl_matches_reports']
+    for path,sha in rtl_cache['source_sha256'].items():
+        read(path);assert USED[path]==sha
+    timing=read('results/permission-cache-20261013/rtl/timing/characterization.json')
+    assert timing['evidence_validated'] and timing['final_pair_timing_met']
+    fits={r['name']:r for r in timing['runs']}
+    timing_macros={'PermCacheSetup':fits['cache4-v2']['worst_slack_ns']['setup'],
+        'PermNoCacheSetup':fits['cache0-v2']['worst_slack_ns']['setup'],
+        'PermFirstCacheSetup':fits['cache4']['worst_slack_ns']['setup']}
+    (PAPER/'permission-results.tex').write_text('% Generated from matched permission-cache runs.\n'+''.join(
+        '\\newcommand{\\'+k+'}{'+f'{v:.2f}'+'}\n' for k,v in macros.items())+''.join(
+        '\\newcommand{\\'+k+'}{'+f'{v:.3f}'+'}\n' for k,v in timing_macros.items()))
     comparison=read('papereval/evidence/retire-admit-20260930/comparison.json')
     assert comparison['matched_profiles']==336 and comparison['throughput_regressions']==0
     fairness=read('papereval/evidence/fairness-validation.json')
@@ -550,7 +698,8 @@ def main():
     write_json('audit.json',dict(passed=True,assessment='Share with caveats',checks=CHECKS,
         all_application_samples=2828,application_configurations_by_cohort={'Linux6.18':98,'Linux7.0':3},
         application_estimates_recomputed=404,allocator_samples=168,memory_kernel_samples=90,
-        cold_read_samples=24,qwen_samples=12,predecessor_profiles=336,
+        cold_read_samples=24,qwen_samples=12,qwen_cache_samples=30,permission_cache_samples=266,predecessor_profiles=336,
+        permission_cache_rtl_current_sources=True,permission_cache_450mhz_shell_timing=True,
         interval_method='Exact empirical bootstrap percentiles for median of seven paired ratios; independently reproduced seeded 10000-draw tier median-ratio intervals.',
         source_sha256=USED,layout_checks=LAYOUT_CHECKS,remaining=['Variable CPU frequency and shared host','Exploratory intervals, no multiplicity correction','Three Qwen repetitions, noninterleaved storage configurations','No hardware CEU on/off or deployed read-window result','No whole-system hostile-process security or physical multi-host claim','All plot PDFs require visual QA in the final paper'],
         submission_ready=False))

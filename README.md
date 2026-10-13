@@ -44,6 +44,9 @@ remain necessary for object-level authorization. See the
 - [Qwen3-0.6B inference](docs/CAPCXL_QWEN_INFERENCE.txt): CPU FP32 inference
   with model weights in CapCXL DAX, paired DRAM controls, tensor/operator
   placement verification and exact generated-token comparisons.
+- [Permission caching](docs/CAPCXL_PERMISSION_CACHE.txt): opt-in Tigon object
+  checks, matched capacity experiments, revocation/fork tests and a separately
+  validated RTL SAT cache. The running image remains unchanged.
 - [Application suite](sw/workloads/README.txt): hash-pinned Splash libpgas,
   GAPBS, memcached storage engine, Damer arVM sharing API, and Tigon YCSB.
   Each measurement records correctness, CEU readiness, AER and boot state.

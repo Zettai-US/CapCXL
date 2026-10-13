@@ -1,0 +1,57 @@
+// Real allocator integration: warm permissions must not survive mutation.
+#include "cxlalloc.h"
+#include <atomic>
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <thread>
+#include <vector>
+#include <sys/wait.h>
+#include <unistd.h>
+extern "C" bool capcxl_tigon_permitted(const void*,size_t,unsigned);
+extern "C" void capcxl_tigon_set_perms(void*,unsigned);
+static void require_at(bool ok,int line){if(!ok){std::fprintf(stderr,"PERMISSION_ORACLE_FAILED line=%d\n",line);std::abort();}}
+#define require(value) require_at((value),__LINE__)
+int main(){
+ cxlalloc_init_backend("mmap");cxlalloc_init("/dev/dax0.0",1UL<<30,0,1,0,1);
+ void *p=cxlalloc_malloc(64);
+ for(int i=0;i<100;i++){
+  require(capcxl_tigon_permitted(p,64,1));require(capcxl_tigon_permitted(p,64,2));
+ }
+ require(!capcxl_tigon_permitted((char*)p+63,2,1));
+ require(!capcxl_tigon_permitted(p,SIZE_MAX,1));
+ require(!capcxl_tigon_permitted(p,8,4));
+ require(!capcxl_tigon_permitted(p,8,0));
+ // Synchronize after each mutation: the next access must see its effect.
+ std::atomic<unsigned> phase{0},done{0};std::vector<std::thread> workers;
+ for(unsigned i=0;i<4;i++)workers.emplace_back([&]{
+  for(unsigned step=0;step<20;step++){
+   while(phase.load(std::memory_order_acquire)!=step+1)std::this_thread::yield();
+   for(int n=0;n<1000;n++){
+    require(capcxl_tigon_permitted(p,64,1));
+    require(capcxl_tigon_permitted(p,64,2)==(step%2==0));
+   }
+   done.fetch_add(1,std::memory_order_release);
+  }
+ });
+ for(unsigned step=0;step<20;step++){
+  capcxl_tigon_set_perms(p,step%2==0?3:1);
+  phase.store(step+1,std::memory_order_release);
+  while(done.load(std::memory_order_acquire)!=4*(step+1))std::this_thread::yield();
+ }
+ for(auto &t:workers)t.join();
+ require(!capcxl_tigon_permitted(p,8,2));
+ require(capcxl_tigon_permitted(p,64,1)); // Warm this thread before free.
+ cxlalloc_free(p);require(!capcxl_tigon_permitted(p,8,1));
+ void *q=cxlalloc_malloc(64);capcxl_tigon_set_perms(q,1);
+ require(capcxl_tigon_permitted(q,64,1));require(!capcxl_tigon_permitted(q,8,2));
+ // The cache is explicitly single-process. Fork disables it in BOTH copies;
+ // a child changing shared allocator metadata must not leave a parent hit.
+ pid_t child=fork();require(child>=0);
+ if(child==0){cxlalloc_free(q);_exit(0);}
+ int status;require(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==0);
+ require(!capcxl_tigon_permitted(q,8,1));
+ cxlalloc_close();require(!capcxl_tigon_permitted(q,8,1));
+ puts("TIGON_PERMISSION_CACHE_PASS: warm bounds/rights, 20 cross-thread revocations, free/reuse, fork fallback, close");
+}

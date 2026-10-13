@@ -8,31 +8,16 @@ completion before the endpoint reports media ready.
 The advertised capacity is 4\,GiB, the configured logical capacity rather
 than a claim that all physically installed DRAM is exposed.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\begin{tikzpicture}[font=\small,>=Latex,
- box/.style={draw,align=center,minimum height=8mm,text width=28mm},
- arr/.style={->,thick}]
-\node[box,text width=70mm] (host) at (0,0) {Host caches and coherence\\outside endpoint enforcement};
-\node[box,text width=70mm] (ip) at (0,-1.3) {CXL IP: HPA and cache-line transactions};
-\node[box] (s0) at (-1.85,-2.6) {Stripe 0\\SAT $\land$ CEU $\land$ HDM};
-\node[box] (s1) at (1.85,-2.6) {Stripe 1\\SAT $\land$ CEU $\land$ HDM};
-\node[box] (d0) at (-1.85,-3.9) {DPA translation\\DDR channel 0};
-\node[box] (d1) at (1.85,-3.9) {DPA translation\\DDR channel 1};
-\draw[arr] (host)--(ip);
-\draw[arr] (ip.south)--(s0.north);
-\draw[arr] (ip.south)--(s1.north);
-\draw[arr] (s0)--(d0); \draw[arr] (s1)--(d1);
-\node[draw,dashed,align=center,text width=70mm]
- (mgr) at (0,-5.2) {Trusted manager: shared grants, pause, drain, readback};
-\draw[arr,dashed] (mgr.west) -| ([xshift=-3mm]s0.west) -- (s0.west);
-\draw[arr,dashed] (mgr.east) -| ([xshift=3mm]s1.east) -- (s1.east);
-\end{tikzpicture}
-\caption{Native profile. Solid arrows carry transactions; dashed arrows
-represent privileged policy. Pointer tokens and process identities are
-not inferred from the physical address.}
+\includegraphics[width=\textwidth]{figures/system-architecture.pdf}
+\caption{CapCXL's deployed architecture. Both memory stripes authorize the
+complete host-physical cache line before DPA translation and DDR access.
+Blue arrows carry requests; dashed arrows carry privileged management.
+The endpoint does not observe cache hits or recover pointer provenance.
+Responses and ownership are expanded in Figure~\ref{fig:datapath}.}
 \label{fig:architecture}
-\end{figure}
+\end{figure*}
 
 \subsection{Authorization Before Translation}
 Let a request cover $[a,a+n)$ with required rights $r$, the active
@@ -88,6 +73,7 @@ the old request through that edge; the new request gets its own decision
 (Section~\ref{sec:contract}). This saves one cycle without speculation
 or additional outstanding transactions.
 
+Figure~\ref{fig:datapath} separates these ownership events.
 The optional read window instead reuses the authorization slot once an
 approved read enters the backend. An ID ring records each issued owner;
 separate counts track responses still owed by the backend and reads not
@@ -99,6 +85,18 @@ competing grant, then waits for retirement. Both counts and response
 validity clear on reset. This candidate retains serialized authorization
 and single-write behavior; the deployed image keeps the original depth
 of one.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/system-datapath.pdf}
+\caption{Read data path: (1) admission captures one request; (2) backend
+acceptance transfers an authorized read to memory; (3) retirement releases
+its response obligation. The deployed path reuses its slot at (3); the
+candidate reuses it at (2), retaining ownership until (3). The candidate
+stores owners in an ID ring and separately tracks backend and retirement
+credits. Denials wait for older reads; mismatched responses become errors.}
+\label{fig:datapath}
+\end{figure}
 
 \subsection{Policy Updates and the Drain Boundary}
 Reset pauses admission, clears descriptor validity, and invalidates SAT

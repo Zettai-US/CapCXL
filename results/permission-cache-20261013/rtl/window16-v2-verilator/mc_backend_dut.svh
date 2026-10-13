@@ -1,0 +1,316 @@
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                         dut_ip2hdm_aximm_awvalid;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_WAC_ID_BW-1:0]      dut_ip2hdm_aximm_awid;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_WAC_ADDR_BW-1:0]    dut_ip2hdm_aximm_awaddr;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_WAC_BLEN_BW-1:0]    dut_ip2hdm_aximm_awlen;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_WAC_REGION_BW-1:0]  dut_ip2hdm_aximm_awregion;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_WAC_USER_BW-1:0]    dut_ip2hdm_aximm_awuser;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_AFU_AXI_SIZE_WIDTH-1:0]    dut_ip2hdm_aximm_awsize;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_AFU_AXI_BURST_WIDTH-1:0]   dut_ip2hdm_aximm_awburst;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_AFU_AXI_PROT_WIDTH-1:0]    dut_ip2hdm_aximm_awprot;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_AFU_AXI_QOS_WIDTH-1:0]     dut_ip2hdm_aximm_awqos;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_AFU_AXI_CACHE_WIDTH-1:0]   dut_ip2hdm_aximm_awcache;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_AFU_AXI_LOCK_WIDTH-1:0]    dut_ip2hdm_aximm_awlock;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                         dut_hdm2ip_aximm_awready;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                       dut_ip2hdm_aximm_wvalid;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_WDC_DATA_BW-1:0]  dut_ip2hdm_aximm_wdata;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_WDC_STRB_BW-1:0]  dut_ip2hdm_aximm_wstrb;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                       dut_ip2hdm_aximm_wlast;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_WDC_USER_BW-1:0]  dut_ip2hdm_aximm_wuser;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                       dut_hdm2ip_aximm_wready;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                       dut_hdm2ip_aximm_bvalid;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_WRC_ID_BW-1:0]    dut_hdm2ip_aximm_bid;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_WRC_USER_BW-1:0]  dut_hdm2ip_aximm_buser;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_AFU_AXI_RESP_WIDTH-1:0]  dut_hdm2ip_aximm_bresp;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                       dut_ip2hdm_aximm_bready;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                         dut_ip2hdm_aximm_arvalid;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_RAC_ID_BW-1:0]      dut_ip2hdm_aximm_arid;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_RAC_ADDR_BW-1:0]    dut_ip2hdm_aximm_araddr;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_RAC_BLEN_BW-1:0]    dut_ip2hdm_aximm_arlen;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_RAC_REGION_BW-1:0]  dut_ip2hdm_aximm_arregion;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_RAC_USER_BW-1:0]    dut_ip2hdm_aximm_aruser;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_AFU_AXI_SIZE_WIDTH-1:0]    dut_ip2hdm_aximm_arsize;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_AFU_AXI_BURST_WIDTH-1:0]   dut_ip2hdm_aximm_arburst;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_AFU_AXI_PROT_WIDTH-1:0]    dut_ip2hdm_aximm_arprot;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_AFU_AXI_QOS_WIDTH-1:0]     dut_ip2hdm_aximm_arqos;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_AFU_AXI_CACHE_WIDTH-1:0]   dut_ip2hdm_aximm_arcache;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_AFU_AXI_LOCK_WIDTH-1:0]    dut_ip2hdm_aximm_arlock;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                         dut_hdm2ip_aximm_arready;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                       dut_hdm2ip_aximm_rvalid;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                       dut_hdm2ip_aximm_rlast;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_RRC_ID_BW-1:0]    dut_hdm2ip_aximm_rid;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_RRC_DATA_BW-1:0]  dut_hdm2ip_aximm_rdata;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_RRC_USER_BW-1:0]  dut_hdm2ip_aximm_ruser;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_AFU_AXI_RESP_WIDTH-1:0]  dut_hdm2ip_aximm_rresp;
+logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]                                                       dut_ip2hdm_aximm_rready;
+mc_top #(.REG_ON_REQFIFO_INPUT_EN(1)) dut (.ip2hdm_aximm_awvalid(dut_ip2hdm_aximm_awvalid), .ip2hdm_aximm_awid(dut_ip2hdm_aximm_awid), .ip2hdm_aximm_awaddr(dut_ip2hdm_aximm_awaddr), .ip2hdm_aximm_awlen(dut_ip2hdm_aximm_awlen), .ip2hdm_aximm_awregion(dut_ip2hdm_aximm_awregion), .ip2hdm_aximm_awuser(dut_ip2hdm_aximm_awuser), .ip2hdm_aximm_awsize(dut_ip2hdm_aximm_awsize), .ip2hdm_aximm_awburst(dut_ip2hdm_aximm_awburst), .ip2hdm_aximm_awprot(dut_ip2hdm_aximm_awprot), .ip2hdm_aximm_awqos(dut_ip2hdm_aximm_awqos), .ip2hdm_aximm_awcache(dut_ip2hdm_aximm_awcache), .ip2hdm_aximm_awlock(dut_ip2hdm_aximm_awlock), .hdm2ip_aximm_awready(dut_hdm2ip_aximm_awready), .ip2hdm_aximm_wvalid(dut_ip2hdm_aximm_wvalid), .ip2hdm_aximm_wdata(dut_ip2hdm_aximm_wdata), .ip2hdm_aximm_wstrb(dut_ip2hdm_aximm_wstrb), .ip2hdm_aximm_wlast(dut_ip2hdm_aximm_wlast), .ip2hdm_aximm_wuser(dut_ip2hdm_aximm_wuser), .hdm2ip_aximm_wready(dut_hdm2ip_aximm_wready), .hdm2ip_aximm_bvalid(dut_hdm2ip_aximm_bvalid), .hdm2ip_aximm_bid(dut_hdm2ip_aximm_bid), .hdm2ip_aximm_buser(dut_hdm2ip_aximm_buser), .hdm2ip_aximm_bresp(dut_hdm2ip_aximm_bresp), .ip2hdm_aximm_bready(dut_ip2hdm_aximm_bready), .ip2hdm_aximm_arvalid(dut_ip2hdm_aximm_arvalid), .ip2hdm_aximm_arid(dut_ip2hdm_aximm_arid), .ip2hdm_aximm_araddr(dut_ip2hdm_aximm_araddr), .ip2hdm_aximm_arlen(dut_ip2hdm_aximm_arlen), .ip2hdm_aximm_arregion(dut_ip2hdm_aximm_arregion), .ip2hdm_aximm_aruser(dut_ip2hdm_aximm_aruser), .ip2hdm_aximm_arsize(dut_ip2hdm_aximm_arsize), .ip2hdm_aximm_arburst(dut_ip2hdm_aximm_arburst), .ip2hdm_aximm_arprot(dut_ip2hdm_aximm_arprot), .ip2hdm_aximm_arqos(dut_ip2hdm_aximm_arqos), .ip2hdm_aximm_arcache(dut_ip2hdm_aximm_arcache), .ip2hdm_aximm_arlock(dut_ip2hdm_aximm_arlock), .hdm2ip_aximm_arready(dut_hdm2ip_aximm_arready), .hdm2ip_aximm_rvalid(dut_hdm2ip_aximm_rvalid), .hdm2ip_aximm_rlast(dut_hdm2ip_aximm_rlast), .hdm2ip_aximm_rid(dut_hdm2ip_aximm_rid), .hdm2ip_aximm_rdata(dut_hdm2ip_aximm_rdata), .hdm2ip_aximm_ruser(dut_hdm2ip_aximm_ruser), .hdm2ip_aximm_rresp(dut_hdm2ip_aximm_rresp), .ip2hdm_aximm_rready(dut_ip2hdm_aximm_rready), .*);
+logic [15:0] routed_sat_address;
+logic routed_sat_read, routed_sat_write, routed_sat_readdatavalid, routed_sat_waitrequest;
+logic [63:0] routed_sat_writedata, routed_sat_readdata;
+capcxl_cafu_avmm_router #(.NATIVE_MEMORY(1)) csr_router (
+ .memory_ready(mc_sr_status_ipclk[0] == 5'b11110 && mc_sr_status_ipclk[1] == 5'b11110),
+ .memory_idle(&memory_idle), .memory_pause(memory_pause), .memory_hdm_enable(memory_hdm_enable),
+ .memory_base(memory_base), .memory_size(memory_size), .memory_cap(memory_cap),
+ .clk(ipclk), .rst_n(ipresetn), .cafu2ip_csr0_cfg_if(), .ip2cafu_csr0_cfg_if(7'b0),
+ .ip_address(native_cfg_write ? native_cfg_address : {6'h1c, sat_cfg_address}), .ip_read(1'b0), .ip_write(sat_cfg_write || native_cfg_write),
+ .ip_writedata(native_cfg_write ? native_cfg_writedata : sat_cfg_writedata), .ip_byteenable(native_cfg_write ? native_cfg_be : 8'hff),
+ .ip_waitrequest(), .ip_readdata(), .ip_readdatavalid(),
+ .ceu_address(), .ceu_read(), .ceu_write(), .ceu_writedata(), .ceu_byteenable(),
+ .ceu_readdata(64'b0), .ceu_readdatavalid(1'b0), .ceu_waitrequest(1'b0),
+ .sat_address(routed_sat_address), .sat_read(routed_sat_read),
+ .sat_write(routed_sat_write), .sat_writedata(routed_sat_writedata),
+ .sat_readdata(routed_sat_readdata), .sat_readdatavalid(routed_sat_readdatavalid),
+ .sat_waitrequest(routed_sat_waitrequest));
+capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1), .MEMORY_POLICY(1), .MC_READ_DEPTH(16), .SAT_LOOKUP_CACHE_ENTRIES(4)) sat0 (.clk(ipclk),
+.rst_n(ipresetn),
+.host_id(16'd1),
+.sat_cfg_address(routed_sat_address),
+.sat_cfg_write(routed_sat_write),
+.sat_cfg_read(routed_sat_read),
+.sat_cfg_writedata(routed_sat_writedata),
+.sat_cfg_readdata(),
+.sat_cfg_readdatavalid(),
+.sat_cfg_waitrequest(),
+.violation_irq(),
+.ip_awvalid(ip2hdm_aximm_awvalid[0]),
+.mc_awvalid(dut_ip2hdm_aximm_awvalid[0]),
+.ip_awid(ip2hdm_aximm_awid[0]),
+.mc_awid(dut_ip2hdm_aximm_awid[0]),
+.ip_awaddr(ip2hdm_aximm_awaddr[0]),
+.mc_awaddr(dut_ip2hdm_aximm_awaddr[0]),
+.ip_awlen(ip2hdm_aximm_awlen[0]),
+.mc_awlen(dut_ip2hdm_aximm_awlen[0]),
+.ip_awregion(ip2hdm_aximm_awregion[0]),
+.mc_awregion(dut_ip2hdm_aximm_awregion[0]),
+.ip_awuser(ip2hdm_aximm_awuser[0]),
+.mc_awuser(dut_ip2hdm_aximm_awuser[0]),
+.ip_awsize(ip2hdm_aximm_awsize[0]),
+.mc_awsize(dut_ip2hdm_aximm_awsize[0]),
+.ip_awburst(ip2hdm_aximm_awburst[0]),
+.mc_awburst(dut_ip2hdm_aximm_awburst[0]),
+.ip_awprot(ip2hdm_aximm_awprot[0]),
+.mc_awprot(dut_ip2hdm_aximm_awprot[0]),
+.ip_awqos(ip2hdm_aximm_awqos[0]),
+.mc_awqos(dut_ip2hdm_aximm_awqos[0]),
+.ip_awcache(ip2hdm_aximm_awcache[0]),
+.mc_awcache(dut_ip2hdm_aximm_awcache[0]),
+.ip_awlock(ip2hdm_aximm_awlock[0]),
+.mc_awlock(dut_ip2hdm_aximm_awlock[0]),
+.ip_awready(hdm2ip_aximm_awready[0]),
+.mc_awready(dut_hdm2ip_aximm_awready[0]),
+.ip_wvalid(ip2hdm_aximm_wvalid[0]),
+.mc_wvalid(dut_ip2hdm_aximm_wvalid[0]),
+.ip_wdata(ip2hdm_aximm_wdata[0]),
+.mc_wdata(dut_ip2hdm_aximm_wdata[0]),
+.ip_wstrb(ip2hdm_aximm_wstrb[0]),
+.mc_wstrb(dut_ip2hdm_aximm_wstrb[0]),
+.ip_wlast(ip2hdm_aximm_wlast[0]),
+.mc_wlast(dut_ip2hdm_aximm_wlast[0]),
+.ip_wuser(ip2hdm_aximm_wuser[0]),
+.mc_wuser(dut_ip2hdm_aximm_wuser[0]),
+.ip_wready(hdm2ip_aximm_wready[0]),
+.mc_wready(dut_hdm2ip_aximm_wready[0]),
+.ip_bvalid(hdm2ip_aximm_bvalid[0]),
+.mc_bvalid(dut_hdm2ip_aximm_bvalid[0]),
+.ip_bid(hdm2ip_aximm_bid[0]),
+.mc_bid(dut_hdm2ip_aximm_bid[0]),
+.ip_buser(hdm2ip_aximm_buser[0]),
+.mc_buser(dut_hdm2ip_aximm_buser[0]),
+.ip_bresp(hdm2ip_aximm_bresp[0]),
+.mc_bresp(dut_hdm2ip_aximm_bresp[0]),
+.ip_bready(ip2hdm_aximm_bready[0]),
+.mc_bready(dut_ip2hdm_aximm_bready[0]),
+.ip_arvalid(ip2hdm_aximm_arvalid[0]),
+.mc_arvalid(dut_ip2hdm_aximm_arvalid[0]),
+.ip_arid(ip2hdm_aximm_arid[0]),
+.mc_arid(dut_ip2hdm_aximm_arid[0]),
+.ip_araddr(ip2hdm_aximm_araddr[0]),
+.mc_araddr(dut_ip2hdm_aximm_araddr[0]),
+.ip_arlen(ip2hdm_aximm_arlen[0]),
+.mc_arlen(dut_ip2hdm_aximm_arlen[0]),
+.ip_arregion(ip2hdm_aximm_arregion[0]),
+.mc_arregion(dut_ip2hdm_aximm_arregion[0]),
+.ip_aruser(ip2hdm_aximm_aruser[0]),
+.mc_aruser(dut_ip2hdm_aximm_aruser[0]),
+.ip_arsize(ip2hdm_aximm_arsize[0]),
+.mc_arsize(dut_ip2hdm_aximm_arsize[0]),
+.ip_arburst(ip2hdm_aximm_arburst[0]),
+.mc_arburst(dut_ip2hdm_aximm_arburst[0]),
+.ip_arprot(ip2hdm_aximm_arprot[0]),
+.mc_arprot(dut_ip2hdm_aximm_arprot[0]),
+.ip_arqos(ip2hdm_aximm_arqos[0]),
+.mc_arqos(dut_ip2hdm_aximm_arqos[0]),
+.ip_arcache(ip2hdm_aximm_arcache[0]),
+.mc_arcache(dut_ip2hdm_aximm_arcache[0]),
+.ip_arlock(ip2hdm_aximm_arlock[0]),
+.mc_arlock(dut_ip2hdm_aximm_arlock[0]),
+.ip_arready(hdm2ip_aximm_arready[0]),
+.mc_arready(dut_hdm2ip_aximm_arready[0]),
+.ip_rvalid(hdm2ip_aximm_rvalid[0]),
+.mc_rvalid(dut_hdm2ip_aximm_rvalid[0]),
+.ip_rlast(hdm2ip_aximm_rlast[0]),
+.mc_rlast(dut_hdm2ip_aximm_rlast[0] && !corrupt_read_last),
+.ip_rid(hdm2ip_aximm_rid[0]),
+.mc_rid(dut_hdm2ip_aximm_rid[0] ^ (corrupt_read_id ? 8'h80 : 8'h00)),
+.ip_rdata(hdm2ip_aximm_rdata[0]),
+.mc_rdata(dut_hdm2ip_aximm_rdata[0]),
+.ip_ruser(hdm2ip_aximm_ruser[0]),
+.mc_ruser(dut_hdm2ip_aximm_ruser[0]),
+.ip_rresp(hdm2ip_aximm_rresp[0]),
+.mc_rresp(dut_hdm2ip_aximm_rresp[0]),
+.ip_rready(ip2hdm_aximm_rready[0]),
+.mc_rready(dut_ip2hdm_aximm_rready[0]),
+.memory_pause,
+.memory_hdm_enable,
+.memory_base,
+.memory_size,
+.memory_cap,
+.memory_idle(memory_idle[0]));
+// Observe integrated policy completion, not DDR latency.
+integer cache_tick0=0, cache_start0=0;
+integer cache_hits0=0, cache_misses0=0;
+integer cache_hit_cycles0=0, cache_miss_cycles0=0;
+bit cache_was_hit0=0;
+always @(posedge ipclk) begin
+  cache_tick0 <= cache_tick0+1;
+  if (ipresetn && sat0.sat_req_valid && sat0.sat_req_ready) begin
+    cache_start0 <= cache_tick0;
+    cache_was_hit0 <= sat0.u_sat.lookup_cache_hit;
+  end
+  if (ipresetn && sat0.sat_busy && sat0.sat_out_valid) begin
+    if (cache_was_hit0) begin
+      cache_hits0 <= cache_hits0+1;
+      cache_hit_cycles0 <= cache_hit_cycles0+cache_tick0-cache_start0;
+    end else begin
+      cache_misses0 <= cache_misses0+1;
+      cache_miss_cycles0 <= cache_miss_cycles0+cache_tick0-cache_start0;
+    end
+  end
+end
+final $display("MC_BACKEND_CACHE: stripe=0 allowed_hits=%0d allowed_misses=%0d hit_policy_cycles=%0d miss_policy_cycles=%0d",cache_hits0,cache_misses0,cache_hit_cycles0,cache_miss_cycles0);
+capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1), .MEMORY_POLICY(1), .MC_READ_DEPTH(16), .SAT_LOOKUP_CACHE_ENTRIES(4)) sat1 (.clk(ipclk),
+.rst_n(ipresetn),
+.host_id(16'd1),
+.sat_cfg_address(routed_sat_address),
+.sat_cfg_write(routed_sat_write),
+.sat_cfg_read(routed_sat_read),
+.sat_cfg_writedata(routed_sat_writedata),
+.sat_cfg_readdata(routed_sat_readdata),
+.sat_cfg_readdatavalid(routed_sat_readdatavalid),
+.sat_cfg_waitrequest(routed_sat_waitrequest),
+.violation_irq(sat_violation),
+.ip_awvalid(ip2hdm_aximm_awvalid[1]),
+.mc_awvalid(dut_ip2hdm_aximm_awvalid[1]),
+.ip_awid(ip2hdm_aximm_awid[1]),
+.mc_awid(dut_ip2hdm_aximm_awid[1]),
+.ip_awaddr(ip2hdm_aximm_awaddr[1]),
+.mc_awaddr(dut_ip2hdm_aximm_awaddr[1]),
+.ip_awlen(ip2hdm_aximm_awlen[1]),
+.mc_awlen(dut_ip2hdm_aximm_awlen[1]),
+.ip_awregion(ip2hdm_aximm_awregion[1]),
+.mc_awregion(dut_ip2hdm_aximm_awregion[1]),
+.ip_awuser(ip2hdm_aximm_awuser[1]),
+.mc_awuser(dut_ip2hdm_aximm_awuser[1]),
+.ip_awsize(ip2hdm_aximm_awsize[1]),
+.mc_awsize(dut_ip2hdm_aximm_awsize[1]),
+.ip_awburst(ip2hdm_aximm_awburst[1]),
+.mc_awburst(dut_ip2hdm_aximm_awburst[1]),
+.ip_awprot(ip2hdm_aximm_awprot[1]),
+.mc_awprot(dut_ip2hdm_aximm_awprot[1]),
+.ip_awqos(ip2hdm_aximm_awqos[1]),
+.mc_awqos(dut_ip2hdm_aximm_awqos[1]),
+.ip_awcache(ip2hdm_aximm_awcache[1]),
+.mc_awcache(dut_ip2hdm_aximm_awcache[1]),
+.ip_awlock(ip2hdm_aximm_awlock[1]),
+.mc_awlock(dut_ip2hdm_aximm_awlock[1]),
+.ip_awready(hdm2ip_aximm_awready[1]),
+.mc_awready(dut_hdm2ip_aximm_awready[1]),
+.ip_wvalid(ip2hdm_aximm_wvalid[1]),
+.mc_wvalid(dut_ip2hdm_aximm_wvalid[1]),
+.ip_wdata(ip2hdm_aximm_wdata[1]),
+.mc_wdata(dut_ip2hdm_aximm_wdata[1]),
+.ip_wstrb(ip2hdm_aximm_wstrb[1]),
+.mc_wstrb(dut_ip2hdm_aximm_wstrb[1]),
+.ip_wlast(ip2hdm_aximm_wlast[1]),
+.mc_wlast(dut_ip2hdm_aximm_wlast[1]),
+.ip_wuser(ip2hdm_aximm_wuser[1]),
+.mc_wuser(dut_ip2hdm_aximm_wuser[1]),
+.ip_wready(hdm2ip_aximm_wready[1]),
+.mc_wready(dut_hdm2ip_aximm_wready[1]),
+.ip_bvalid(hdm2ip_aximm_bvalid[1]),
+.mc_bvalid(dut_hdm2ip_aximm_bvalid[1]),
+.ip_bid(hdm2ip_aximm_bid[1]),
+.mc_bid(dut_hdm2ip_aximm_bid[1]),
+.ip_buser(hdm2ip_aximm_buser[1]),
+.mc_buser(dut_hdm2ip_aximm_buser[1]),
+.ip_bresp(hdm2ip_aximm_bresp[1]),
+.mc_bresp(dut_hdm2ip_aximm_bresp[1]),
+.ip_bready(ip2hdm_aximm_bready[1]),
+.mc_bready(dut_ip2hdm_aximm_bready[1]),
+.ip_arvalid(ip2hdm_aximm_arvalid[1]),
+.mc_arvalid(dut_ip2hdm_aximm_arvalid[1]),
+.ip_arid(ip2hdm_aximm_arid[1]),
+.mc_arid(dut_ip2hdm_aximm_arid[1]),
+.ip_araddr(ip2hdm_aximm_araddr[1]),
+.mc_araddr(dut_ip2hdm_aximm_araddr[1]),
+.ip_arlen(ip2hdm_aximm_arlen[1]),
+.mc_arlen(dut_ip2hdm_aximm_arlen[1]),
+.ip_arregion(ip2hdm_aximm_arregion[1]),
+.mc_arregion(dut_ip2hdm_aximm_arregion[1]),
+.ip_aruser(ip2hdm_aximm_aruser[1]),
+.mc_aruser(dut_ip2hdm_aximm_aruser[1]),
+.ip_arsize(ip2hdm_aximm_arsize[1]),
+.mc_arsize(dut_ip2hdm_aximm_arsize[1]),
+.ip_arburst(ip2hdm_aximm_arburst[1]),
+.mc_arburst(dut_ip2hdm_aximm_arburst[1]),
+.ip_arprot(ip2hdm_aximm_arprot[1]),
+.mc_arprot(dut_ip2hdm_aximm_arprot[1]),
+.ip_arqos(ip2hdm_aximm_arqos[1]),
+.mc_arqos(dut_ip2hdm_aximm_arqos[1]),
+.ip_arcache(ip2hdm_aximm_arcache[1]),
+.mc_arcache(dut_ip2hdm_aximm_arcache[1]),
+.ip_arlock(ip2hdm_aximm_arlock[1]),
+.mc_arlock(dut_ip2hdm_aximm_arlock[1]),
+.ip_arready(hdm2ip_aximm_arready[1]),
+.mc_arready(dut_hdm2ip_aximm_arready[1]),
+.ip_rvalid(hdm2ip_aximm_rvalid[1]),
+.mc_rvalid(dut_hdm2ip_aximm_rvalid[1]),
+.ip_rlast(hdm2ip_aximm_rlast[1]),
+.mc_rlast(dut_hdm2ip_aximm_rlast[1] && !corrupt_read_last),
+.ip_rid(hdm2ip_aximm_rid[1]),
+.mc_rid(dut_hdm2ip_aximm_rid[1] ^ (corrupt_read_id ? 8'h80 : 8'h00)),
+.ip_rdata(hdm2ip_aximm_rdata[1]),
+.mc_rdata(dut_hdm2ip_aximm_rdata[1]),
+.ip_ruser(hdm2ip_aximm_ruser[1]),
+.mc_ruser(dut_hdm2ip_aximm_ruser[1]),
+.ip_rresp(hdm2ip_aximm_rresp[1]),
+.mc_rresp(dut_hdm2ip_aximm_rresp[1]),
+.ip_rready(ip2hdm_aximm_rready[1]),
+.mc_rready(dut_ip2hdm_aximm_rready[1]),
+.memory_pause,
+.memory_hdm_enable,
+.memory_base,
+.memory_size,
+.memory_cap,
+.memory_idle(memory_idle[1]));
+// Observe integrated policy completion, not DDR latency.
+integer cache_tick1=0, cache_start1=0;
+integer cache_hits1=0, cache_misses1=0;
+integer cache_hit_cycles1=0, cache_miss_cycles1=0;
+bit cache_was_hit1=0;
+always @(posedge ipclk) begin
+  cache_tick1 <= cache_tick1+1;
+  if (ipresetn && sat1.sat_req_valid && sat1.sat_req_ready) begin
+    cache_start1 <= cache_tick1;
+    cache_was_hit1 <= sat1.u_sat.lookup_cache_hit;
+  end
+  if (ipresetn && sat1.sat_busy && sat1.sat_out_valid) begin
+    if (cache_was_hit1) begin
+      cache_hits1 <= cache_hits1+1;
+      cache_hit_cycles1 <= cache_hit_cycles1+cache_tick1-cache_start1;
+    end else begin
+      cache_misses1 <= cache_misses1+1;
+      cache_miss_cycles1 <= cache_miss_cycles1+cache_tick1-cache_start1;
+    end
+  end
+end
+final $display("MC_BACKEND_CACHE: stripe=1 allowed_hits=%0d allowed_misses=%0d hit_policy_cycles=%0d miss_policy_cycles=%0d",cache_hits1,cache_misses1,cache_hit_cycles1,cache_miss_cycles1);

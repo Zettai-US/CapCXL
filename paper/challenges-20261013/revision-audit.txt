@@ -1,69 +1,96 @@
-Internal evaluation and figure audit — 2026-10-13
+Internal evidence and figure audit — 2026-10-13
 ================================================
-Assessment: Share with caveats. This is not external peer review or final
-conference signoff. The earlier Challenges revision is retained in Git.
+Assessment: Share with caveats. This is an internal audit, not external peer
+review or final conference signoff. Earlier revisions remain in Git.
 
-Completed
----------
-- Rewrote Evaluation around platform/method and six research questions.
-- Added all available experiment families with 30 catalog entries and an
-  index of 210 local engineering reports; excluded runs remain explicit.
-- Included every 98-configuration application point, plus all three
-  independent kernel7 PUT reruns, without pooling kernels or policies.
-- Independently recomputed 404 overhead/tier estimates from 2,828 samples
-  with exact-fraction point estimates and complete pair/deduplication checks.
-- Recomputed 202 tier bootstrap intervals; paired-median percentile intervals
-  use the exact empirical bootstrap distribution of seven observations.
-- Validated 168 allocator, 90 memory-kernel, 24 cold-read and 12 inference
-  observations; matched the four window-depth source sets and retained all
-  336 historical admission profiles, including adverse latency changes.
-- Verified all 166 checksums in the four original results packages and
-  preserved 25 historical/previously local evidence files with exact hashes.
-- Corrected stale statements about hardware availability and distinguished
-  deployed-image fit (+0.005 ns), lab CEU-ablation fit (+0.008 ns), and the
-  unimplemented read-window candidate. Full vendor signoff remains open.
-- Kept application software checks separate from hardware authorization;
-  highlighted expensive Tigon/arVM policies and negative estimates without
-  inventing a hardware capability benefit.
-- Replaced the old evaluation plot with five source-generated vector figures.
-  Per-configuration detail is an 8-page artifact; other cohorts and profiles
-  occupy a separate 4-page artifact. Every configuration ID appears once.
-- Inspected manuscript figure placement and all eight configuration pages;
-  reviewed grayscale exports for series distinction. Added extra ratio-axis
-  ticks for the near-parity Tigon panel after visual review.
-- Figures use embedded fonts, at least 8 pt labels at final placement,
-  explicit log axes, sample counts and uncertainty scope; no raster plots.
-- Retained exactly 12 pages (11 body + 1 references) by condensing repeated
-  contract/design/method prose. Official class, font and margins unchanged.
-- All 20 mechanical paper checks pass; no undefined references, overfull
-  boxes, unembedded fonts, Type 3 text or private host/address text in PDF.
+Evidence and changes
+--------------------
+* The catalog maps 36 experiment/status entries, including incomplete attempts
+  and failed cache designs. The separate index of 210 older local engineering
+  reports is provenance, not 210 independent experiments.
+* The existing analysis independently reconstructs 404 application overhead/tier
+  estimates from 2,828 samples: all 98 Linux 6.18 configurations and three
+  independent kernel7 PUT reruns. Policies and kernels remain separate.
+* Earlier evidence includes 168 allocator, 90 memory-kernel, 24 cold-read and
+  12 inference observations, 336 predecessor admission profiles and four native
+  window depths. Historical source copies retain their original digests.
+* Added all 30 Qwen weight-cache observations at five budgets, plus the pilot.
+  The formal 768 MiB result misses 4x; 832 MiB reaches 4.546x original FP32.
+  All three 832 MiB samples exceed 4x. Exact tensor/logit/token checks pass.
+  This spends 830.75 MiB DRAM and retains a full DRAM reference model: no total
+  host-memory-saving claim and no attribution to permission caching.
+* Added 266 permission-cache jobs across three independent cohorts. A 16K-entry
+  eight-way cache cuts 4K-key DAX overhead 28.88% -> 3.40%. The larger key/thread
+  configuration regresses at that capacity. A separate 64K-entry follow-up cuts
+  39.52% -> 18.46%, with its own contemporaneous baseline. Linear-search and
+  small-cache regressions remain visible. No steady-state allocation churn was
+  observed; counter hit rates include initialization/warmup/verification.
+* Independently audited every throughput/counter record, pairing, source and
+  binary hash, hardware guard, sixteen older allocator tests/three mutants and
+  ten current-source allocator tests/four mutants. The latter catches stale
+  authority observed in an earlier parent atfork callback. Performance binaries
+  predate this prepare-handler hardening; timed jobs never fork. The exact
+  rebuilt current binary's performance has not been remeasured.
+* Current cache RTL source hashes match VCS/Verilator unit and native reports.
+  Both simulators agree on 2,239 native transactions; Verilator window integration
+  passes 3,827. Three unsafe RTL mutations are detected. Integrated allowed-policy
+  latency is 3/4 cycles hit/miss, versus standalone SAT's 1/4 cycles. CEU and HDM
+  remain active. Directed traffic does not establish workload cache locality.
+* Matched 450 MHz SAT-shell fits retain all 256 entries and pass five modeled
+  corners: +0.189 ns worst setup cache-on, +0.173 ns cache-off. The initial
+  -0.372 ns failure remains archived. Logic key storage and independent snapshot
+  enables fix the failure without additional timing exceptions. These are
+  single-seed isolated fits on a non-final device model, not full-board signoff.
+* Rewrote cache motivation using Mondrian and DeACT primary sources. Their
+  mechanisms and trust models are distinguished from this trusted application
+  adapter. Memory-semantic access, mismatched protection granularity and host
+  cache filtering motivate measurement; these properties are not unique to CXL.
 
-Scientific caveats retained in the manuscript
---------------------------------------------
-- Hardware CEU on/off cost and deployed read-window speedup remain unmeasured.
-- Seven application pairs, many exploratory comparisons, short trials,
-  shared host and unfixed CPU frequency limit inferential claims.
-- Qwen has three repeats and noninterleaved storage configurations, retained
-  DRAM reference weights and CPU scratch; no total host-memory-saving claim.
-- Trusted runtime API checks are not arbitrary-process isolation. Tigon is
-  single-process and lacks a serializability oracle; memcached is an engine
-  test; arVM excludes LLM inference; SSSP uses unit weights.
-- Public source HEADs do not contain every original workload input. The
-  analysis is fully reproducible from published data; rebuilding all source
-  binaries still depends on the recorded local baseline bundle.
-- Formal proof abstractions, finite RTL profiles and physical reports have
-  distinct source/scope boundaries. Vendor timing-model/coverage issues remain.
+Presentation and mechanical checks
+----------------------------------
+Six manuscript evaluation figures plus architecture, data path and update-order
+vector diagrams use consistent typography and visual encodings. Companion PDFs
+retain eight pages of complete application configurations, four pages of other
+experiments, failed linear-cache results, the larger cache follow-up and a
+permission-cache mechanism diagram. All 26 plot/diagram PDFs are checked for
+embedded non-Type-3 fonts, vector content and minimum 8 pt figure labels.
+Paired-median intervals use the exact empirical bootstrap distribution of seven
+observations; tier intervals reproduce 10,000 seeded draws. These are exploratory
+unadjusted intervals. Raw repetitions and adverse observations are retained.
 
-Outstanding submission work
+The manuscript remains 12 pages: 11 body pages and one references page. Repeated
+prose was condensed; the official IEEEtran class, 10 pt body and template margins
+were not changed. paper-audit.json records the mechanical result; figure-audit.json
+records figure checks. Visual review includes final placement and grayscale.
+
+Limits and remaining work
+-------------------------
+Hardware CEU on/off performance, endpoint-cache workload hit rates, arVM caching,
+high policy-update-rate performance, physical multi-host scaling and hostile-
+process enforcement remain unmeasured. Trusted API checks are not arbitrary-
+dereference isolation; fork requires quiescent adapter users. The first RTL cache
+uses exact request keys, so spatial descriptor reuse remains future work. A shared
+lock remains on every application hit. Tigon has no serializability oracle;
+memcached is an engine test, arVM excludes inference, and SSSP uses unit weights.
+
+Shared-host variation, variable CPU frequency, short runs, multiple comparisons
+and three inference repetitions limit generalization. The five Qwen budgets ran
+consecutively. Full-board cache/window timing, CDC, assembly and hardware acceptance
+are still required before deploying that RTL. Existing vendor timing-model and
+coverage issues remain. Some original workload inputs exist only in the recorded
+local bundle; public data reproduce the analysis but not every source binary.
+
+Novelty, stronger comparative baselines/statistics, missing hardware experiments,
+author declarations and final venue rules still need author review. The ISCA 2027
+CFP announces strict figure/readability checks and separate detailed instructions.
+The draft is not certified submission-ready.
+
+Delivery and hardware state
 ---------------------------
-Author assessment of novelty and comparative baselines, stronger controlled
-statistics, missing hardware experiments, final venue instructions, submission
-identity and declarations. The ISCA 2027 CFP was checked; detailed formatting
-rules are still announced separately. No submission-readiness claim is made.
-
-Synchronization
----------------
-GitHub receives the standalone paper and papereval package. Matching editable
-files are copied to the local manuscript checkout only after checking against
-the prior paper snapshot. Existing unrelated staged changes are preserved.
-No Overleaf remote update is claimed. No host or FPGA operation was performed.
+The standalone paper, source, measurements and papereval artifacts are delivered
+through the CapCXL repository. Matching editable manuscript sources are copied to
+the local Overleaf checkout only after checking against the prior paper snapshot;
+pre-existing staged changes are preserved. No Overleaf remote update is claimed.
+The application/inference tests used the accepted card. 6787p was not rebooted
+and its FPGA image was not changed. Final read-only checks confirm CEU ready,
+no active DAX mapping and unchanged PCIe error counters.

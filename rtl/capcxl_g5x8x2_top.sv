@@ -10,6 +10,9 @@
 
 // Optional performance candidate. Keep the accepted single-read profile by
 // default; deeper windows require a new full-board timing/CDC and hardware run.
+`ifndef CAPCXL_SAT_LOOKUP_CACHE_ENTRIES
+`define CAPCXL_SAT_LOOKUP_CACHE_ENTRIES 0
+`endif
 `ifndef CAPCXL_MC_READ_DEPTH
 `define CAPCXL_MC_READ_DEPTH 1
 `endif
@@ -1505,7 +1508,8 @@ module capcxl_g5x8x2_top
   //==========================================================================
 
   capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1'b1), .MEMORY_POLICY(1'b1),
-                          .MC_READ_DEPTH(`CAPCXL_MC_READ_DEPTH)) u_p0_interceptor (
+                          .MC_READ_DEPTH(`CAPCXL_MC_READ_DEPTH),
+                          .SAT_LOOKUP_CACHE_ENTRIES(`CAPCXL_SAT_LOOKUP_CACHE_ENTRIES)) u_p0_interceptor (
     .memory_pause, .memory_hdm_enable, .memory_base, .memory_size, .memory_cap,
     .memory_idle(memory_slice_idle[0]),
     .clk                (ip2hdm_clk),
@@ -1640,7 +1644,8 @@ module capcxl_g5x8x2_top
   assign p1_host_id = 16'h0001; // Trusted single-host binding; no multi-host claim.
 
   capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1'b1), .MEMORY_POLICY(1'b1),
-                          .MC_READ_DEPTH(`CAPCXL_MC_READ_DEPTH)) u_p1_interceptor (
+                          .MC_READ_DEPTH(`CAPCXL_MC_READ_DEPTH),
+                          .SAT_LOOKUP_CACHE_ENTRIES(`CAPCXL_SAT_LOOKUP_CACHE_ENTRIES)) u_p1_interceptor (
     .memory_pause, .memory_hdm_enable, .memory_base, .memory_size, .memory_cap,
     .memory_idle(memory_slice_idle[1]),
     .clk                (ip2hdm_clk),

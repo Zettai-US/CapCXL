@@ -1,0 +1,51 @@
+\documentclass[border=0pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\path[use as bounding box] (0,0) rectangle (184.15,57);
+% Physical domains and explicit trust boundary.
+\fill[black!3] (0,14) rectangle (35,54);
+\draw[guide] (0,14) rectangle (35,54);
+\node[anchor=west,font=\bfseries] at (2,51) {Trusted host};
+\draw[dashed,draw=cxlblue,line width=.7pt] (50,14) rectangle (183.5,54);
+\node[anchor=west,fill=white,inner sep=1pt,font=\bfseries] at (53,54)
+ {CapCXL endpoint};
+\node[anchor=east,fill=white,inner sep=1pt] at (181,54) {4 GiB exposed};
+\node[box,minimum width=28mm,minimum height=9mm] (cpu) at (17.5,42)
+ {CPU clients\\and caches};
+\node[box,draw=hostgold,minimum width=28mm,minimum height=8mm] (dram) at (17.5,24)
+ {Host DRAM};
+\draw[Latex-Latex,draw=hostgold,line width=.65pt] (cpu.south) -- (dram.north);
+\node[box,minimum width=19mm,minimum height=29mm] (ip) at (63,34)
+ {CXL IP\\\& stripe\\routing};
+\draw[payload] (cpu.east) -- node[above,align=center] {CXL.mem} (72.5-19,42);
+\node[align=center] at (43.5,34) {HPA\\64-B line};
+% Two complete, symmetric authorization paths.
+\foreach \s/\y in {0/42,1/24}{
+  \node[box,draw=cxlblue,fill=cxlblue!6,minimum width=43mm,minimum height=11mm]
+    (auth\s) at (101.5,\y) {};
+  \node[font=\bfseries] at (101.5,\y+2.7) {Stripe \s: authorize HPA};
+  \node at (101.5,\y-1.8) {SAT $\land$ context CEU $\land$ HDM};
+  \node[box,minimum width=19mm,minimum height=11mm] (xlat\s) at (139,\y)
+    {Translate\\DPA = HPA$-B$};
+  \node[box,minimum width=22mm,minimum height=11mm] (ddr\s) at (170,\y)
+    {Controller / CDC\\DDR channel \s};
+  \draw[payload] (72.5,\y) -- (auth\s.west);
+  \draw[payload] (auth\s.east) -- (xlat\s.west);
+  \draw[payload] (xlat\s.east) -- (ddr\s.west);
+}
+% Control is below payload, with a single branch at the policy blocks.
+\node[box,minimum width=31mm,minimum height=7mm] (mgr) at (17.5,5)
+ {Privileged manager};
+\node[box,minimum width=62mm,minimum height=7mm] (csr) at (105,5)
+ {Shared CSR fabric: PCI configuration / PF0 BAR};
+\draw[control] (mgr.east) -- node[above] {pause / drain / update} (csr.west);
+\draw[control] (csr.north) -- (105,16) -- (101.5,16) -- (auth1.south);
+\draw[dashed,draw=ink,line width=.65pt] (122,8.5) -- (125.5,8.5) -- (125.5,22.5);
+\draw[control] (125.5,25.5) -- (125.5,33) -- (101.5,33) -- (auth0.south);
+\node[anchor=west,align=left] at (142,5) {Both DDR channels ready\\before media-ready};
+\node[anchor=west] at (0,11) {Cache hits remain host-local};
+\node[anchor=west,fill=white,inner sep=1pt] at (53,14)
+ {Denied requests return errors; no DDR payload access};
+\end{tikzpicture}
+\end{document}

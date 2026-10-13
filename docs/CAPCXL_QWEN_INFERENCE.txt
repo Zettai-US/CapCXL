@@ -1,6 +1,15 @@
 Qwen3-0.6B inference with CapCXL weights
 ======================================
 
+2026-10-13 update: --storage bf16-stream --cache-mib 832 reaches 1.769019
+tokens/s median decode, 4.546x the original FP32 baseline. It retains
+830.75 MiB of BF16 weights in DRAM for one generation. All three timed
+observations exceed the requested 4x decode target. Cold fills are included
+in the 2.501771-second first-token time; the complete 32-token loop takes
+20.027024 seconds. This is hybrid placement, not a permission cache or
+hardware CEU speedup. See results/optimization-20261013/README.txt for the
+complete five-budget sweep, including the 768 MiB formal target miss.
+
 Optimization validated 2026-10-12: --storage bf16-stream stores the original
 checkpoint values in BF16 on CapCXL and converts each Linear matrix to FP32
 immediately before computation. CapCXL decode improves from 0.389149 to
@@ -28,7 +37,8 @@ The paired harness retains an FP32 DRAM reference for tier switching and
 exact weight verification. During DAX runs the model parameters refer to
 the DAX tensors, but this harness does not demonstrate reduced total host
 DRAM usage or production serving. Internal per-operation GEMM scratch is
-allowed; persistent weight repacking/offload is not enabled.
+allowed. Cross-request weight retention is disabled; --cache-mib explicitly
+enables the bounded per-generation BF16 DRAM cache described below.
 
 Run on an accepted, idle card
 ----------------------------
@@ -77,12 +87,39 @@ This mode does not perform additional lossy quantization or BF16 GEMM.
 Each Linear converts its DAX matrix to temporary FP32 DRAM storage during
 every forward call; the conversion is INCLUDED in inference timing.
 Embedding gathers requested BF16 rows, then promotes the output to FP32.
-Other activations and computation stay FP32. No persistent DRAM weight cache
-is added. The paired harness still retains its full FP32 reference copy.
+Other activations and computation stay FP32. The default cache budget is zero.
+The paired harness still retains its full FP32 reference copy.
 
 The current CPU lacks native BF16 instructions. This mode reduces bytes
 read from the slow device while retaining the existing FP32 calculation.
 It does not increase the card's measured read bandwidth or bypass SAT/CEU.
+
+Optional bounded DRAM cache
+--------------------------
+Add --cache-mib 832 to --storage bf16-stream to use hybrid placement.
+The budget must be an integer from 0 through 1024 MiB. Largest unique Linear
+matrices are selected first, with parameter-name tie breaking; cache-plan.json
+records the exact selection. The tied embedding/output matrix counts once.
+All master parameters remain in DAX, while selected BF16 copies occupy DRAM
+and serve subsequent forward calls. This explicitly changes the execution
+tier for cache hits; it is not an all-device execution or bandwidth claim.
+
+The cache is cleared before EVERY generation, including after the two-token
+warmup. First-use clones from DAX and every BF16-to-FP32 promotion occur inside
+forward timing. Cache deallocation before generation and initial model/DAX
+setup remain outside timing. The budget counts retained BF16 tensor payload,
+not allocator metadata, FP32 matrix scratch, activations or KV cache. The full
+FP32 reference remains allocated in this validation harness.
+
+The workload holds the existing cooperative device/policy locks. Integration
+into a service must discard these host copies before policy replacement and
+quiesce clients, just as it must handle CPU caches. A cache does not extend
+device enforcement to host DRAM. The runner never changes SAT/CEU policy.
+
+Per-generation records expose resident bytes, cold loads and cache hits.
+logical_dax_linear_bytes counts forward-call source bytes; it excludes
+embedding gathers and norm vectors and is not a PCIe traffic measurement.
+The placement trace separately distinguishes DAX clones from DAX promotions.
 
 What is verified
 ----------------
@@ -94,9 +131,10 @@ What is verified
 3. A separate eager-dispatch trace checks that decoder matrix operations
    receive operands inside the DAX mapping in FP32 mode. In BF16 streaming
    it checks DAX operands entering the matrix conversion and embedding
-   operations (197 conversions observed). The trace is disabled during
-   performance measurements. MKLDNN and compilation are disabled; there is
-   no persistent prepacked-weight copy or GPU offload in this runner.
+   operations (197 Linear matrices). With a positive cache budget, cold
+   DAX clones plus promotions must cover all 197 matrices. The trace is
+   disabled during performance measurements. MKLDNN, compilation and GPU
+   offload are disabled; the explicit BF16 cache is separately accounted.
 4. Arithmetic, factual and Chinese prompts run greedily with thinking off,
    stopping at EOS or 48 generated tokens. DRAM/DAX token sequences and
    the entire first-token logit vector must match exactly.

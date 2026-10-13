@@ -2,37 +2,431 @@
   "as_of": "2026-10-13",
   "scope": "All available CapCXL experiment families consolidated for paper Evaluation. Accepted performance observations, correctness/proof results, physical reports and diagnostic exclusions are separate. Source paths are repository-relative; no new hardware measurements are implied.",
   "experiments": [
-    {"id":"native-rtl", "layer":"functional RTL, earlier snapshot", "status":"PASS", "coverage":"2211 transactions, 2097 allowed, 114 denied, 776 partial writes, both stripes; same production sources in Verilator and VCS", "sources":["papereval/evidence/memory-complete-20261010/native-capacity/backend.json","papereval/evidence/memory-complete-20261010/vcs/native-capacity/backend.json"], "paper":"RQ1"},
-    {"id":"sparse-address-negative", "layer":"functional RTL", "status":"EXPECTED MUTANT FAILURE", "coverage":"56 lines over logical 4 GiB, DPA-bit-31 truncation detected in both simulators; not dense hardware validation", "sources":["papereval/evidence/memory-complete-20261010/address-alias-negative/validation.json","papereval/evidence/memory-complete-20261010/vcs/address-alias-negative/backend.json"], "paper":"RQ1"},
-    {"id":"csr-control-drain", "layer":"functional RTL", "status":"PASS with negative controls", "coverage":"963 PIO and 728 configuration transfers, all SAT entries, decoder/policy corner cases, stalled-write drain", "sources":["papereval/evidence/memory-complete-20261010/csr-native-unsplit/csr-fabric.json","papereval/evidence/memory-complete-20261010/control-expanded/memory-control.json","papereval/evidence/memory-complete-20261010/vcs/csr-native/csr-fabric.json","papereval/evidence/memory-complete-20261010/vcs/control-expanded/memory-control.json"], "paper":"RQ1"},
-    {"id":"native-retention", "layer":"historical synthesis", "status":"RETAINED", "coverage":"Both real memory payload FIFOs and SAT/CEU instances; not incremental hardware area or performance", "sources":["papereval/evidence/memory-complete-20261010/cxl116/backend-retention.json"], "paper":"RQ6"},
-    {"id":"memory-6.18-stream", "layer":"deployed hardware", "status":"PASS", "coverage":"Full exposed 4 GiB correctness, 5 runs of 3 kernels/tier, volatile stream loading", "sources":["papereval/evidence/native-ddr-20261011/hardware-spd-s10/spd-s10-accept/result.json"], "paper":"RQ2; other-experiments.pdf p1"},
-    {"id":"memory-6.18-flash", "layer":"deployed hardware", "status":"PASS", "coverage":"Independent flash-loaded acceptance; do not pool with stream or kernel7 cohort", "sources":["papereval/evidence/native-ddr-20261011/hardware-spd-s10/spd-s10-cold-ceu-accept/result.json"], "paper":"RQ2; other-experiments.pdf p1"},
-    {"id":"kernel7-memory", "layer":"deployed hardware", "status":"PASS current-boot laboratory validation", "coverage":"2 MiB/256 MiB/1 GiB/4 GiB correctness, 4 patterns and subword neighbours; 5 runs of 3 1-GiB kernels/tier", "sources":["results/kernel7-20261012/memory.json"], "paper":"RQ1/RQ2; memory.pdf"},
-    {"id":"kernel7-driver", "layer":"driver and hardware acceptance", "status":"PASS after corrected activation; initial failures retained", "coverage":"Source-pinned rebuild, symbol CRC, loaded module/image identity, read-only ready recheck and stale-boot rejection", "sources":["results/kernel7-20261012/build.json","results/kernel7-20261012/activation.json","results/kernel7-20261012/ready-recheck.json","results/kernel7-20261012/stale-boot-negative.json","results/kernel7-20261012/README.txt"], "paper":"RQ1; diagnostic context"},
-    {"id":"allocator-6.18", "layer":"deployed software", "status":"PASS", "coverage":"12 API tests, hot/scan x 3 modes x 2 tiers x 7 repetitions = 84 samples", "sources":["papereval/evidence/capcxl-apps-20261012/evidence/result.json"], "paper":"RQ4; other-experiments.pdf p2"},
-    {"id":"allocator-7.0", "layer":"deployed software", "status":"PASS", "coverage":"Separate 12 tests and 84 samples; borrow includes setup under shared mutation lock, not equivalent per-object hardware offload", "sources":["results/kernel7-20261012/allocator.json"], "paper":"RQ1/RQ4; allocator.pdf"},
-    {"id":"libc-compatibility", "layer":"host RAM and fake BAR", "status":"PASS", "coverage":"484 checks; not hardware protected-heap validation", "sources":["papereval/evidence/runtime-check.log"], "paper":"RQ1"},
-    {"id":"libpgas", "layer":"deployed application, Linux6.18", "status":"PASS", "coverage":"10 configurations, get/fixed-put/changing-put/atomic; fixed and changing PUT harnesses distinct", "sources":["results/workloads-20261012/measurements.jsonl","results/workloads-20261012/provenance/source-revisions.json"], "paper":"RQ3; applications.pdf; all-configurations.pdf p1"},
-    {"id":"splash-gapbs", "layer":"deployed application, Linux6.18", "status":"PASS tested algorithms", "coverage":"24 configurations; BFS/PR/TC/CC/unit-weight SSSP; CSR on PGAS, property vectors DRAM; CC/SSSP single worker", "sources":["results/workloads-20261012/measurements.jsonl"], "paper":"RQ3; all-configurations.pdf pp2-3"},
-    {"id":"splash-memcached", "layer":"deployed storage engine, Linux6.18", "status":"PASS", "coverage":"12 configurations, in-process one-worker PGAS GET/SET; no TCP/BPF service", "sources":["results/workloads-20261012/measurements.jsonl"], "paper":"RQ3; all-configurations.pdf p4"},
-    {"id":"damer-arvm", "layer":"deployed agent API, Linux6.18", "status":"PASS", "coverage":"36 configurations; Store/DSec/SpinLock traces; no LLM inference, summed worker API time rather than throughput", "sources":["results/workloads-20261012/measurements.jsonl","results/workloads-20261012/functional-validation/arvm-unit-v2/result.json"], "paper":"RQ3; all-configurations.pdf pp5-6"},
-    {"id":"tigon", "layer":"deployed transaction engine, Linux6.18", "status":"PASS content/schema checks", "coverage":"16 single-process YCSB RMW configurations, 448 jobs; inverse commit rate, no serializability oracle/TPC-C/physical multi-host claim", "sources":["results/workloads-20261012/measurements.jsonl","results/workloads-20261012/functional-validation/tigon-cap-negative-v1/result.json"], "paper":"RQ3; all-configurations.pdf p7"},
-    {"id":"kernel7-put", "layer":"deployed application, Linux7.0", "status":"PASS", "coverage":"3 changing-PUT configurations, 84 samples; not a repeat of the full application matrix", "sources":["results/kernel7-20261012/pgas-update/measurements.jsonl"], "paper":"RQ3; all-configurations.pdf p8"},
-    {"id":"application-oracles", "layer":"software functional controls", "status":"PASS including expected failures", "coverage":"20 arVM tests, Tigon negative capability checks, graph output/invalid-handle checks, deliberately dropped PUT rejected", "sources":["results/workloads-20261012/functional-validation/dropped-put-oracle.json","results/workloads-20261012/README.txt"], "paper":"RQ1"},
-    {"id":"cold-read-scaling", "layer":"deployed hardware, Linux7.0", "status":"PASS", "coverage":"512 MiB AVX2 checksum reads, 1/2/4/8 threads, 3 passes/tier; 24 samples", "sources":["results/optimization-20261012/read-scaling/stdout","results/optimization-20261012/read-scaling/result.json"], "paper":"RQ2; memory.pdf"},
-    {"id":"qwen-fp32", "layer":"deployed inference, Linux7.0", "status":"PASS", "coverage":"Pinned Qwen3-0.6B, FP32 storage/compute, 3 repeats per tier, exact output and weight checks", "sources":["results/qwen-20261012/inference/measurements.json","results/qwen-20261012/inference/correctness.json","results/qwen-20261012/result.json"], "paper":"RQ4; qwen.pdf"},
-    {"id":"qwen-bf16-storage", "layer":"deployed inference, Linux7.0", "status":"PASS", "coverage":"Original BF16 storage, timed FP32 matrix staging; 3 repeats per tier; not extra lossy quantization or a CEU ablation", "sources":["results/optimization-20261012/qwen-bf16-stream/inference/measurements.json","results/optimization-20261012/qwen-bf16-stream/inference/correctness.json","results/optimization-20261012/qwen-bf16-stream/result.json"], "paper":"RQ4; qwen.pdf; other-experiments.pdf p4"},
-    {"id":"predecessor-overlap", "layer":"preserved RTL simulation", "status":"PASS with observed latency regressions", "coverage":"336 matched profiles, 48 bulk rows, cycle accounting, 14 mutations/497 executions; different RTL from deployed image", "sources":["papereval/evidence/retire-admit-20260930/comparison.json","papereval/evidence/retire-admit-20260930/validation.json","papereval/evidence/retire-admit-20260930/optimized-final/streams.json"], "paper":"RQ5; rtl.pdf; other-experiments.pdf p3"},
-    {"id":"predecessor-fairness", "layer":"preserved RTL simulation", "status":"PASS", "coverage":"Round robin vs write priority; aggregate unchanged but read/write admission waits differ", "sources":["papereval/evidence/fairness-validation.json"], "paper":"RQ5; rtl.pdf"},
-    {"id":"predecessor-formal", "layer":"abstract control proof", "status":"PASS within abstraction", "coverage":"16 assertions, induction length 2, retirement/admission reachability; symbolic SAT decisions, no native SAT semantic proof", "sources":["papereval/evidence/retire-admit-20260930/formal-final/formal.json"], "paper":"RQ5"},
-    {"id":"read-window", "layer":"new RTL functional simulation", "status":"PASS in Verilator only", "coverage":"Depths 1/2/16/32, two stripes, stress, denial, ID/last fault, saturation/reset; no board fit/STA/CDC/deployment", "sources":["results/optimization-20261012/rtl/depth1/backend.json","results/optimization-20261012/rtl/depth2/backend.json","results/optimization-20261012/rtl/depth16/backend.json","results/optimization-20261012/rtl/depth32/backend.json"], "paper":"RQ5; rtl.pdf; other-experiments.pdf p4"},
-    {"id":"default-regression-formal", "layer":"new depth-one control", "status":"PASS", "coverage":"33 core cases, 9 timing contracts, induction/reachability/3 mutation controls; not window proof", "sources":["results/optimization-20261012/rtl/core-default.json","results/optimization-20261012/rtl/timing-contract.log","results/optimization-20261012/rtl/formal-default.json"], "paper":"RQ5"},
-    {"id":"physical-deployed-spd", "layer":"source-specific full-board fit", "status":"MODELED_TIMING_AND_SCOPED_CDC_PASS; FULL_SIGNOFF_OPEN", "coverage":"450 MHz integration target, 5 corners, setup +0.005 ns; vendor totals and non-final model remain separate from application data", "sources":["papereval/evidence/native-ddr-20261011/iter8-spd-board/timing_audit/summary.json","papereval/evidence/native-ddr-20261011/iter8-spd-logs/post-fit-audits.json","papereval/evidence/native-ddr-20261011/deployment/iter8-acceptance-review.json"], "paper":"RQ6"},
-    {"id":"physical-ceu-ablation", "layer":"unprogrammed lab candidate", "status":"MODELED_TIMING_AND_SCOPED_CDC_PASS; HARDWARE_COST_NOT_MEASURED", "coverage":"Setup +0.008 ns, 342 NoClock and vendor findings; neither this candidate nor hardware-off control was installed", "sources":["results/workloads-20261012/hardware-preparation/status.json","results/workloads-20261012/hardware-preparation/rtl-ablation-final.json"], "paper":"RQ6"},
-    {"id":"historical-physical", "layer":"older checker/interceptor shell", "status":"HISTORICAL_ONLY", "coverage":"4 ns registered-shell characterization and interrupted predecessor run; not board timing for current RTL", "sources":["papereval/evidence/retire-admit-20260930/timing/characterization.json","papereval/evidence/retire-admit-20260930/timing-host/characterization.json","papereval/diagnostic-index.json"], "paper":"RQ6 and inventory"},
-    {"id":"diagnostic-exclusions", "layer":"preflight/interrupted runs and engineering iterations", "status":"EXCLUDED_FROM_ACCEPTED_PERFORMANCE", "coverage":"Interrupted application-matrix-v1, Qwen affinity preflight, initial kernel7 CDAT/DAX activation failures, incomplete/failing board iterations; never silently converted into zero or successful measurements", "sources":["results/qwen-20261012/preflight-failure.json","results/kernel7-20261012/README.txt","results/workloads-20261012/README.txt","papereval/diagnostic-index.json"], "paper":"methods/catalog"}
+    {
+      "id": "native-rtl",
+      "layer": "functional RTL, earlier snapshot",
+      "status": "PASS",
+      "coverage": "2211 transactions, 2097 allowed, 114 denied, 776 partial writes, both stripes; same production sources in Verilator and VCS",
+      "sources": [
+        "papereval/evidence/memory-complete-20261010/native-capacity/backend.json",
+        "papereval/evidence/memory-complete-20261010/vcs/native-capacity/backend.json"
+      ],
+      "paper": "RQ1"
+    },
+    {
+      "id": "sparse-address-negative",
+      "layer": "functional RTL",
+      "status": "EXPECTED MUTANT FAILURE",
+      "coverage": "56 lines over logical 4 GiB, DPA-bit-31 truncation detected in both simulators; not dense hardware validation",
+      "sources": [
+        "papereval/evidence/memory-complete-20261010/address-alias-negative/validation.json",
+        "papereval/evidence/memory-complete-20261010/vcs/address-alias-negative/backend.json"
+      ],
+      "paper": "RQ1"
+    },
+    {
+      "id": "csr-control-drain",
+      "layer": "functional RTL",
+      "status": "PASS with negative controls",
+      "coverage": "963 PIO and 728 configuration transfers, all SAT entries, decoder/policy corner cases, stalled-write drain",
+      "sources": [
+        "papereval/evidence/memory-complete-20261010/csr-native-unsplit/csr-fabric.json",
+        "papereval/evidence/memory-complete-20261010/control-expanded/memory-control.json",
+        "papereval/evidence/memory-complete-20261010/vcs/csr-native/csr-fabric.json",
+        "papereval/evidence/memory-complete-20261010/vcs/control-expanded/memory-control.json"
+      ],
+      "paper": "RQ1"
+    },
+    {
+      "id": "native-retention",
+      "layer": "historical synthesis",
+      "status": "RETAINED",
+      "coverage": "Both real memory payload FIFOs and SAT/CEU instances; not incremental hardware area or performance",
+      "sources": [
+        "papereval/evidence/memory-complete-20261010/cxl116/backend-retention.json"
+      ],
+      "paper": "RQ6"
+    },
+    {
+      "id": "memory-6.18-stream",
+      "layer": "deployed hardware",
+      "status": "PASS",
+      "coverage": "Full exposed 4 GiB correctness, 5 runs of 3 kernels/tier, volatile stream loading",
+      "sources": [
+        "papereval/evidence/native-ddr-20261011/hardware-spd-s10/spd-s10-accept/result.json"
+      ],
+      "paper": "RQ2; other-experiments.pdf p1"
+    },
+    {
+      "id": "memory-6.18-flash",
+      "layer": "deployed hardware",
+      "status": "PASS",
+      "coverage": "Independent flash-loaded acceptance; do not pool with stream or kernel7 cohort",
+      "sources": [
+        "papereval/evidence/native-ddr-20261011/hardware-spd-s10/spd-s10-cold-ceu-accept/result.json"
+      ],
+      "paper": "RQ2; other-experiments.pdf p1"
+    },
+    {
+      "id": "kernel7-memory",
+      "layer": "deployed hardware",
+      "status": "PASS current-boot laboratory validation",
+      "coverage": "2 MiB/256 MiB/1 GiB/4 GiB correctness, 4 patterns and subword neighbours; 5 runs of 3 1-GiB kernels/tier",
+      "sources": [
+        "results/kernel7-20261012/memory.json"
+      ],
+      "paper": "RQ1/RQ2; memory.pdf"
+    },
+    {
+      "id": "kernel7-driver",
+      "layer": "driver and hardware acceptance",
+      "status": "PASS after corrected activation; initial failures retained",
+      "coverage": "Source-pinned rebuild, symbol CRC, loaded module/image identity, read-only ready recheck and stale-boot rejection",
+      "sources": [
+        "results/kernel7-20261012/build.json",
+        "results/kernel7-20261012/activation.json",
+        "results/kernel7-20261012/ready-recheck.json",
+        "results/kernel7-20261012/stale-boot-negative.json",
+        "results/kernel7-20261012/README.txt"
+      ],
+      "paper": "RQ1; diagnostic context"
+    },
+    {
+      "id": "allocator-6.18",
+      "layer": "deployed software",
+      "status": "PASS",
+      "coverage": "12 API tests, hot/scan x 3 modes x 2 tiers x 7 repetitions = 84 samples",
+      "sources": [
+        "papereval/evidence/capcxl-apps-20261012/evidence/result.json"
+      ],
+      "paper": "RQ4; other-experiments.pdf p2"
+    },
+    {
+      "id": "allocator-7.0",
+      "layer": "deployed software",
+      "status": "PASS",
+      "coverage": "Separate 12 tests and 84 samples; borrow includes setup under shared mutation lock, not equivalent per-object hardware offload",
+      "sources": [
+        "results/kernel7-20261012/allocator.json"
+      ],
+      "paper": "RQ1/RQ4; allocator.pdf"
+    },
+    {
+      "id": "libc-compatibility",
+      "layer": "host RAM and fake BAR",
+      "status": "PASS",
+      "coverage": "484 checks; not hardware protected-heap validation",
+      "sources": [
+        "papereval/evidence/runtime-check.log"
+      ],
+      "paper": "RQ1"
+    },
+    {
+      "id": "libpgas",
+      "layer": "deployed application, Linux6.18",
+      "status": "PASS",
+      "coverage": "10 configurations, get/fixed-put/changing-put/atomic; fixed and changing PUT harnesses distinct",
+      "sources": [
+        "results/workloads-20261012/measurements.jsonl",
+        "results/workloads-20261012/provenance/source-revisions.json"
+      ],
+      "paper": "RQ3; applications.pdf; all-configurations.pdf p1"
+    },
+    {
+      "id": "splash-gapbs",
+      "layer": "deployed application, Linux6.18",
+      "status": "PASS tested algorithms",
+      "coverage": "24 configurations; BFS/PR/TC/CC/unit-weight SSSP; CSR on PGAS, property vectors DRAM; CC/SSSP single worker",
+      "sources": [
+        "results/workloads-20261012/measurements.jsonl"
+      ],
+      "paper": "RQ3; all-configurations.pdf pp2-3"
+    },
+    {
+      "id": "splash-memcached",
+      "layer": "deployed storage engine, Linux6.18",
+      "status": "PASS",
+      "coverage": "12 configurations, in-process one-worker PGAS GET/SET; no TCP/BPF service",
+      "sources": [
+        "results/workloads-20261012/measurements.jsonl"
+      ],
+      "paper": "RQ3; all-configurations.pdf p4"
+    },
+    {
+      "id": "damer-arvm",
+      "layer": "deployed agent API, Linux6.18",
+      "status": "PASS",
+      "coverage": "36 configurations; Store/DSec/SpinLock traces; no LLM inference, summed worker API time rather than throughput",
+      "sources": [
+        "results/workloads-20261012/measurements.jsonl",
+        "results/workloads-20261012/functional-validation/arvm-unit-v2/result.json"
+      ],
+      "paper": "RQ3; all-configurations.pdf pp5-6"
+    },
+    {
+      "id": "tigon",
+      "layer": "deployed transaction engine, Linux6.18",
+      "status": "PASS content/schema checks",
+      "coverage": "16 single-process YCSB RMW configurations, 448 jobs; inverse commit rate, no serializability oracle/TPC-C/physical multi-host claim",
+      "sources": [
+        "results/workloads-20261012/measurements.jsonl",
+        "results/workloads-20261012/functional-validation/tigon-cap-negative-v1/result.json"
+      ],
+      "paper": "RQ3; all-configurations.pdf p7"
+    },
+    {
+      "id": "kernel7-put",
+      "layer": "deployed application, Linux7.0",
+      "status": "PASS",
+      "coverage": "3 changing-PUT configurations, 84 samples; not a repeat of the full application matrix",
+      "sources": [
+        "results/kernel7-20261012/pgas-update/measurements.jsonl"
+      ],
+      "paper": "RQ3; all-configurations.pdf p8"
+    },
+    {
+      "id": "application-oracles",
+      "layer": "software functional controls",
+      "status": "PASS including expected failures",
+      "coverage": "20 arVM tests, Tigon negative capability checks, graph output/invalid-handle checks, deliberately dropped PUT rejected",
+      "sources": [
+        "results/workloads-20261012/functional-validation/dropped-put-oracle.json",
+        "results/workloads-20261012/README.txt"
+      ],
+      "paper": "RQ1"
+    },
+    {
+      "id": "cold-read-scaling",
+      "layer": "deployed hardware, Linux7.0",
+      "status": "PASS",
+      "coverage": "512 MiB AVX2 checksum reads, 1/2/4/8 threads, 3 passes/tier; 24 samples",
+      "sources": [
+        "results/optimization-20261012/read-scaling/stdout",
+        "results/optimization-20261012/read-scaling/result.json"
+      ],
+      "paper": "RQ2; memory.pdf"
+    },
+    {
+      "id": "qwen-fp32",
+      "layer": "deployed inference, Linux7.0",
+      "status": "PASS",
+      "coverage": "Pinned Qwen3-0.6B, FP32 storage/compute, 3 repeats per tier, exact output and weight checks",
+      "sources": [
+        "results/qwen-20261012/inference/measurements.json",
+        "results/qwen-20261012/inference/correctness.json",
+        "results/qwen-20261012/result.json"
+      ],
+      "paper": "RQ4; qwen.pdf"
+    },
+    {
+      "id": "qwen-bf16-storage",
+      "layer": "deployed inference, Linux7.0",
+      "status": "PASS",
+      "coverage": "Original BF16 storage, timed FP32 matrix staging; 3 repeats per tier; not extra lossy quantization or a CEU ablation",
+      "sources": [
+        "results/optimization-20261012/qwen-bf16-stream/inference/measurements.json",
+        "results/optimization-20261012/qwen-bf16-stream/inference/correctness.json",
+        "results/optimization-20261012/qwen-bf16-stream/result.json"
+      ],
+      "paper": "RQ4; qwen.pdf; other-experiments.pdf p4"
+    },
+    {
+      "id": "predecessor-overlap",
+      "layer": "preserved RTL simulation",
+      "status": "PASS with observed latency regressions",
+      "coverage": "336 matched profiles, 48 bulk rows, cycle accounting, 14 mutations/497 executions; different RTL from deployed image",
+      "sources": [
+        "papereval/evidence/retire-admit-20260930/comparison.json",
+        "papereval/evidence/retire-admit-20260930/validation.json",
+        "papereval/evidence/retire-admit-20260930/optimized-final/streams.json"
+      ],
+      "paper": "RQ5; rtl.pdf; other-experiments.pdf p3"
+    },
+    {
+      "id": "predecessor-fairness",
+      "layer": "preserved RTL simulation",
+      "status": "PASS",
+      "coverage": "Round robin vs write priority; aggregate unchanged but read/write admission waits differ",
+      "sources": [
+        "papereval/evidence/fairness-validation.json"
+      ],
+      "paper": "RQ5; rtl.pdf"
+    },
+    {
+      "id": "predecessor-formal",
+      "layer": "abstract control proof",
+      "status": "PASS within abstraction",
+      "coverage": "16 assertions, induction length 2, retirement/admission reachability; symbolic SAT decisions, no native SAT semantic proof",
+      "sources": [
+        "papereval/evidence/retire-admit-20260930/formal-final/formal.json"
+      ],
+      "paper": "RQ5"
+    },
+    {
+      "id": "read-window",
+      "layer": "new RTL functional simulation",
+      "status": "PASS in Verilator only",
+      "coverage": "Depths 1/2/16/32, two stripes, stress, denial, ID/last fault, saturation/reset; no board fit/STA/CDC/deployment",
+      "sources": [
+        "results/optimization-20261012/rtl/depth1/backend.json",
+        "results/optimization-20261012/rtl/depth2/backend.json",
+        "results/optimization-20261012/rtl/depth16/backend.json",
+        "results/optimization-20261012/rtl/depth32/backend.json"
+      ],
+      "paper": "RQ5; rtl.pdf; other-experiments.pdf p4"
+    },
+    {
+      "id": "default-regression-formal",
+      "layer": "new depth-one control",
+      "status": "PASS",
+      "coverage": "33 core cases, 9 timing contracts, induction/reachability/3 mutation controls; not window proof",
+      "sources": [
+        "results/optimization-20261012/rtl/core-default.json",
+        "results/optimization-20261012/rtl/timing-contract.log",
+        "results/optimization-20261012/rtl/formal-default.json"
+      ],
+      "paper": "RQ5"
+    },
+    {
+      "id": "physical-deployed-spd",
+      "layer": "source-specific full-board fit",
+      "status": "MODELED_TIMING_AND_SCOPED_CDC_PASS; FULL_SIGNOFF_OPEN",
+      "coverage": "450 MHz integration target, 5 corners, setup +0.005 ns; vendor totals and non-final model remain separate from application data",
+      "sources": [
+        "papereval/evidence/native-ddr-20261011/iter8-spd-board/timing_audit/summary.json",
+        "papereval/evidence/native-ddr-20261011/iter8-spd-logs/post-fit-audits.json",
+        "papereval/evidence/native-ddr-20261011/deployment/iter8-acceptance-review.json"
+      ],
+      "paper": "RQ6"
+    },
+    {
+      "id": "physical-ceu-ablation",
+      "layer": "unprogrammed lab candidate",
+      "status": "MODELED_TIMING_AND_SCOPED_CDC_PASS; HARDWARE_COST_NOT_MEASURED",
+      "coverage": "Setup +0.008 ns, 342 NoClock and vendor findings; neither this candidate nor hardware-off control was installed",
+      "sources": [
+        "results/workloads-20261012/hardware-preparation/status.json",
+        "results/workloads-20261012/hardware-preparation/rtl-ablation-final.json"
+      ],
+      "paper": "RQ6"
+    },
+    {
+      "id": "historical-physical",
+      "layer": "older checker/interceptor shell",
+      "status": "HISTORICAL_ONLY",
+      "coverage": "4 ns registered-shell characterization and interrupted predecessor run; not board timing for current RTL",
+      "sources": [
+        "papereval/evidence/retire-admit-20260930/timing/characterization.json",
+        "papereval/evidence/retire-admit-20260930/timing-host/characterization.json",
+        "papereval/diagnostic-index.json"
+      ],
+      "paper": "RQ6 and inventory"
+    },
+    {
+      "id": "diagnostic-exclusions",
+      "layer": "preflight/interrupted runs and engineering iterations",
+      "status": "EXCLUDED_FROM_ACCEPTED_PERFORMANCE",
+      "coverage": "Interrupted application-matrix-v1, Qwen affinity preflight, initial kernel7 CDAT/DAX activation failures, incomplete/failing board iterations; never silently converted into zero or successful measurements",
+      "sources": [
+        "results/qwen-20261012/preflight-failure.json",
+        "results/kernel7-20261012/README.txt",
+        "results/workloads-20261012/README.txt",
+        "papereval/diagnostic-index.json"
+      ],
+      "paper": "methods/catalog"
+    },
+    {
+      "id": "qwen-bounded-weight-cache",
+      "layer": "deployed hybrid inference, Linux7.0",
+      "status": "PASS; diagnostic three-repeat sweep",
+      "coverage": "30 samples, five budgets 0/384/640/768/832 MiB, exact logits/tokens; 832 MiB reaches 4.546x original FP32 decode using 830.75 MiB extra DRAM; separate from permission caching; 768 MiB pilot and formal target miss retained",
+      "sources": [
+        "results/optimization-20261013/independent-audit.json",
+        "results/optimization-20261013/README.txt"
+      ],
+      "paper": "RQ4; qwen.pdf"
+    },
+    {
+      "id": "permission-cache-linear",
+      "layer": "deployed trusted application, Linux7.0",
+      "status": "CORRECT; PERFORMANCE REGRESSIONS RETAINED",
+      "coverage": "112 matched Tigon jobs, 4/64-entry linear-search cache, two tiers, 4K/1-worker and 64K/4-worker configurations, seven pairs; separate cohort",
+      "sources": [
+        "results/permission-cache-20261013/linear/matrix/measurements.json",
+        "results/permission-cache-20261013/independent-audit.json"
+      ],
+      "paper": "RQ4; permission-cache-linear.pdf"
+    },
+    {
+      "id": "permission-cache-set8",
+      "layer": "deployed trusted application, Linux7.0",
+      "status": "PASS; BENEFIT DEPENDS ON WORKING SET",
+      "coverage": "112 matched Tigon jobs, uncached/off/64/16384 entries; 4K/1-worker DAX overhead 28.88% to 3.40%, 1.24x throughput; 64K/4-worker configuration does not improve; total 16 allocator tests and 3 detected mutations; subsequent prepare-handler hardening: ten current-source tests/four mutation controls; timed jobs never fork",
+      "sources": [
+        "results/permission-cache-20261013/independent-audit.json",
+        "results/permission-cache-20261013/set8/negative/validation.json",
+        "results/permission-cache-20261013/final-state-and-private-log-sha256.json",
+        "results/permission-cache-20261013/fork-hardening/evidence/validation.json"
+      ],
+      "paper": "RQ4; permission-cache.pdf"
+    },
+    {
+      "id": "permission-cache-rtl",
+      "layer": "unprogrammed SAT cache candidate",
+      "status": "FUNCTIONAL PASS; NOT DEPLOYED",
+      "coverage": "4-entry positive SAT cache, full footprint/context/operation key, update invalidation and stale-refill suppression; CEU/HDM always checked; 2239 native transactions in both tools, 3827 window16 transactions in Verilator; standalone hit/miss 1/4 cycles, integrated policy 3/4; no workload hit-rate claim",
+      "sources": [
+        "results/permission-cache-20261013/rtl/unit-verilator/permission-cache.json",
+        "results/permission-cache-20261013/rtl/unit-vcs/permission-cache.json",
+        "results/permission-cache-20261013/rtl/native4-verilator/backend.json",
+        "results/permission-cache-20261013/rtl/native4-vcs/backend.json",
+        "results/permission-cache-20261013/rtl/window16-verilator/backend.json",
+        "results/permission-cache-20261013/rtl/diagnostic-native4-before-join/backend.json",
+        "results/permission-cache-20261013/rtl/unit-v2-verilator/permission-cache.json",
+        "results/permission-cache-20261013/rtl/unit-v2-vcs/permission-cache.json",
+        "results/permission-cache-20261013/rtl/native4-v2-verilator/backend.json",
+        "results/permission-cache-20261013/rtl/native4-v2-vcs/backend.json",
+        "results/permission-cache-20261013/rtl/window16-v2-verilator/backend.json"
+      ],
+      "paper": "RQ5; system-permission-cache.pdf"
+    },
+    {
+      "id": "permission-cache-large-followup",
+      "layer": "deployed trusted application, Linux7.0",
+      "status": "PASS; separate contemporaneous controls",
+      "coverage": "42 jobs, 64K keys/four workers, off/uncached/64K-entry modes, seven repetitions/tier; DAX overhead 39.52% to 18.46%, throughput 1.17x, hits 86.94%, 2056 KiB/checking thread",
+      "sources": [
+        "results/permission-cache-20261013/set8-large/matrix/measurements.json",
+        "results/permission-cache-20261013/independent-audit.json"
+      ],
+      "paper": "RQ4; permission-cache-large.pdf"
+    },
+    {
+      "id": "permission-cache-physical",
+      "layer": "isolated registered SAT shell; Quartus 25.1 non-final device model",
+      "status": "V2 PASS at 450 MHz; initial cache fit fails",
+      "coverage": "Matched seed-1 cache-off/four-entry fits, five modeled corners and all 256 SAT entries retained: worst setup +0.173/+0.189 ns. Initial cache fit -0.372 ns retained. No new timing exceptions; not full-board timing/CDC or hardware cache performance.",
+      "sources": [
+        "results/permission-cache-20261013/rtl/timing/characterization.json",
+        "results/permission-cache-20261013/rtl/independent-audit.json"
+      ],
+      "paper": "RQ6"
+    }
   ],
-  "not_measured": ["hardware SAT/CEU on/off cost", "deployed read-window speedup", "policy-update interruption cost", "physical multi-host application deployment", "TPC-C", "arVM end-to-end LLM agent inference", "memcached network service", "weighted SSSP compliance", "incremental CEU area or power", "hostile-process isolation and recoverable denied CPU faults"],
+  "not_measured": [
+    "hardware SAT/CEU on/off cost",
+    "deployed read-window speedup",
+    "policy-update interruption cost",
+    "physical multi-host application deployment",
+    "TPC-C",
+    "arVM end-to-end LLM agent inference",
+    "memcached network service",
+    "weighted SSSP compliance",
+    "incremental CEU area or power",
+    "hostile-process isolation and recoverable denied CPU faults",
+    "deployed RTL SAT-cache performance",
+    "permission-cache update-rate performance",
+    "arVM permission cache"
+  ],
   "reproducibility_limit": "Published analysis replays offline from repository data. Rebuilding workload binaries can require local original-source bundles documented in sw/workloads/baseline-provenance.json; public upstream HEADs alone are insufficient. Diagnostic index may reference local-only intermediate reports."
 }

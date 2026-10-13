@@ -1,11 +1,8 @@
 \section{Challenges and Design Insights}
 \label{sec:challenges}
-Fast comparisons alone do not make a fast protected memory path.
-Authorization determines when a request may enter the backend; response
-ownership determines when its state may be reused; the application
-determines how many bytes must cross the memory tier. These are distinct
-constraints. Our host measurements and RTL experiments expose three
-challenges that guide the optimizations below.
+Authorization, response ownership, and transferred bytes impose distinct
+constraints on a protected memory path. Our measurements motivate three
+optimizations with different resource and correctness requirements.
 
 \subsection{Reusing Authorization State Without Losing Ownership}
 The deployed adapter admits one transaction per stripe and retains its
@@ -30,42 +27,49 @@ wait. Increasing $M$, however, requires more than releasing the lookup
 state early: an older response still owns its ID, and an idle lookup must
 not allow management to replace policy while authorized traffic remains.
 
-The design requirement is to \emph{separate authorization-state reuse from
-transaction retirement}. Our optional read window starts the next lookup
-after an approved read enters the backend, while retaining bounded owner
-IDs and credits until upstream completion. Denials wait behind older
-reads; writes and policy replacement require drain. Authorization remains
-serialized; its initiation interval and backend bandwidth still limit
-the benefit of a larger window. Section~\ref{sec:host-diagnosis}
-reports functional simulation evidence, not a deployed hardware speedup.
+The requirement is to \emph{separate authorization-state reuse from
+transaction retirement}. Our optional read window starts another lookup
+after an approved read enters the backend, retaining owner IDs and
+credits until completion. Denials wait behind older reads; writes and
+policy replacement require drain. Authorization remains serialized.
+The window has functional simulation evidence, not a deployed speedup.
 
 \subsection{Reducing Transfer Volume Without Changing Model Values}
-Even a correct concurrent endpoint can remain limited by bytes transferred
-per useful operation. Our initial CPU inference path expands the original
-BF16 checkpoint to FP32 in device memory, doubling stored weight bytes.
-The arithmetic format need not also be the storage format.
+Our initial inference path expands the BF16 checkpoint to FP32 in device
+memory, doubling weight bytes. Storage and arithmetic need not use the
+same format: we retain BF16 master weights and promote each linear matrix
+to temporary FP32 host storage immediately before use. Conversion remains
+timed and must recover the reference exactly; reduced traffic must offset
+its cost. This changes representation without additional quantization.
+A bounded BF16 DRAM cache further reuses matrices within one generation,
+including cold fills in prefill. Master weights remain in DAX, but hits
+execute from DRAM. Avoided transfers cost explicit host capacity; the
+cache clears between requests and before cooperative policy replacement.
+This hybrid-placement mechanism is distinct from permission reuse.
 
-We retain the checkpoint's BF16 values in device memory and promote each
-linear matrix to temporary FP32 host storage immediately before use.
-The benefit depends on whether reduced device traffic offsets conversion
-and staging costs, which remain inside the measured forward pass. Each
-stored tensor must convert back exactly to the FP32 reference. The result
-is a lossless representation change for this checkpoint, with unchanged
-FP32 computation, rather than additional lossy quantization. It reduces
-demand on the protected path without changing its authorization policy.
-It is complementary to the read window: one reduces bytes per operation,
-while the other permits more authorized operations in flight.
+\subsection{Reusing Permission Metadata Without Reusing Stale Authority}
+Our Tigon adapter acquires a shared lock, searches an object map and
+validates a capability on each instrumented access. arVM also checks
+its access lifecycle. Measured overhead is consistent with repeated
+metadata work but does not isolate lookup from synchronization. A
+descriptor cache can avoid rediscovery while still checking bounds,
+rights and validity on every access.
 
-\subsection{Attributing Gains While Holding Protection Constant}
-A higher application rate alone does not identify which constraint was
-removed. DRAM placement changes the memory path; persistent host copies
-can avoid device reads; disabling checks changes the protection contract.
-We therefore separate three comparisons: weight representation on one
-deployed image, window depth under matched simulated backend timing, and
-the still-needed matched hardware SAT/CEU ablation. Placement traces and
-exact-output checks constrain the representation study; ID, denial and
-drain checks constrain the window experiment.
-The measured representation gain does not establish isolated CEU overhead,
-and simulated cycle savings cannot be multiplied into a hardware bandwidth
-claim. This separation preserves both the security boundary and the
-meaning of the reported performance result.
+CXL's relevant distinction is placement of this work. Memory-semantic
+accesses lack a mandatory RPC boundary at which a service can amortize
+authorization. An object can span many cache lines or share a page with
+objects having different rights. Host-cached payload may still incur
+software checks, while an endpoint sees only transactions that reach it.
+Thus object locality and permission stability, rather than CXL placement
+alone, determine cache value. These properties also occur in other shared
+memory systems; they do not make permission caching uniquely a CXL idea.
+
+Mondrian's PLB and sidecars cache fine-grained permissions; DeACT separates
+host translation caching from trusted fabric-side access-control
+caching~\cite{mondrian2002,deact2021}. Our application cache similarly
+reuses positive descriptors under a synchronized mutation version. Free,
+reuse and revocation invalidate stale entries before later checks; a raw
+address remains insufficient to distinguish pointer lifetimes. The RTL
+cache reuses exact SAT decisions and retains CEU/HDM checks. Both must
+preserve denial and update ordering. Capacity and bounded lookup cost
+matter: a low-hit cache can cost more than the searches it avoids.

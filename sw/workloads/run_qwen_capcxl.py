@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Qwen3-0.6B CPU FP32 inference with all unique weights in native CapCXL DAX.
+"""Qwen3-0.6B FP32 CPU inference with master weights in native CapCXL DAX.
 
 Runs through run_guarded.py; overwrites the idle DAX arena. KV cache and scratch
-stay in DRAM. Does not program CEU, change drivers, use CUDA, or reboot.
+stay in DRAM. Optional --cache-mib explicitly enables hybrid placement with a
+bounded BF16 DRAM weight cache, cold-filled within each generation's timing.
+Does not program CEU, change drivers, use CUDA, or reboot.
 """
 import argparse
 import ctypes
@@ -65,7 +67,8 @@ def worker(a):
                     transformers=transformers.__version__, python=sys.version,
                     kernel=os.uname().release, threads=a.threads,
                     cpus=sorted(os.sched_getaffinity(0)), dtype='float32',
-                    dax_storage=a.storage,
+                    dax_storage=a.storage, cache_budget_bytes=a.cache_mib*2**20,
+                    weight_cache_tier='dram' if a.cache_mib else 'none',
                     attention='eager', mkldnn=False, cuda_visible_devices='',
                     weight_tiers=['dram','dax'], kv_cache_tier='dram',
                     scratch_tier='dram', app_capability_instrumentation=False,
@@ -86,13 +89,38 @@ def worker(a):
             'Expected tied embedding/head weights')
     storage_dtype = torch.bfloat16 if a.storage == 'bf16-stream' else torch.float32
     storage_bytes = 2 if a.storage == 'bf16-stream' else 4
+    # A bounded, per-generation BF16 cache is a separate hybrid-placement mode.
+    # It preserves numerical values, loads misses inside prefill timing and
+    # never silently relabels DRAM cache hits as device reads.
+    cache_state = dict(backend='dram', tensors={}, bytes=0, loads=0, hits=0,
+                       dax_linear_bytes=0, plan={})
     if a.storage == 'bf16-stream':
         # The official checkpoint is BF16. Retain those exact values in DAX,
         # materializing only one Linear weight at a time for FP32 CPU GEMM.
-        # No permanent DRAM weight cache, quantization, or GPU offload.
+        # Optional bounded caching is explicitly accounted separately below.
         import types
         def streamed_linear(module, inputs):
-            return torch.nn.functional.linear(inputs, module.weight.float(),
+            weight = module.weight
+            if cache_state['backend'] == 'dax':
+                name = module._capcxl_weight_name
+                amount = weight.numel()*weight.element_size()
+                if name in cache_state['plan']:
+                    if name not in cache_state['tensors']:
+                        copy = weight.clone()
+                        require(not (base <= copy.data_ptr() < base+length),
+                                'Weight cache unexpectedly aliases DAX')
+                        cache_state['tensors'][name] = copy
+                        cache_state['bytes'] += amount
+                        cache_state['loads'] += 1
+                        cache_state['dax_linear_bytes'] += amount
+                        require(cache_state['bytes'] <= a.cache_mib*2**20,
+                                'Weight cache exceeded its declared budget')
+                    else:
+                        cache_state['hits'] += 1
+                    weight = cache_state['tensors'][name]
+                else:
+                    cache_state['dax_linear_bytes'] += amount
+            return torch.nn.functional.linear(inputs, weight.float(),
                 None if module.bias is None else module.bias.float())
         for module in model.modules():
             if isinstance(module,torch.nn.Linear):
@@ -101,6 +129,23 @@ def worker(a):
                 # Gather only requested rows in BF16 before promoting activations.
                 module.register_forward_hook(lambda _m,_args,output:output.float())
     params = dict(model.named_parameters())
+    names_by_id = {id(p):name for name,p in params.items()}
+    linear_weights = {}
+    for module in model.modules():
+        if isinstance(module,torch.nn.Linear):
+            name = names_by_id[id(module.weight)]
+            module._capcxl_weight_name = name
+            linear_weights[name] = module.weight.numel()*storage_bytes
+    remaining = a.cache_mib*2**20
+    for name,amount in sorted(linear_weights.items(),key=lambda row:(-row[1],row[0])):
+        if amount <= remaining:
+            cache_state['plan'][name] = amount
+            remaining -= amount
+    save(out/'cache-plan.json',dict(budget_bytes=a.cache_mib*2**20,
+         selected_bytes=sum(cache_state['plan'].values()),weights=cache_state['plan'],
+         policy='largest linear matrices first; deterministic name tie-break',
+         lifetime='cleared before each generation; cold loads included in first-token time',
+         cache_dtype='bfloat16',permanent_dram_weight_offload=False))
     dram = {n:p.detach() for n,p in params.items()}
     layout, offset = {}, 0
     for name, p in params.items():
@@ -139,6 +184,8 @@ def worker(a):
     print('DAX_WEIGHTS_VERIFIED', len(params), 'tensors', length, 'mapped bytes', flush=True)
 
     def select(backend):
+        cache_state['tensors'].clear()
+        cache_state['backend'] = backend
         storage = dax if backend == 'dax' else dram
         for name, p in params.items():
             p.data = storage[name]
@@ -151,7 +198,11 @@ def worker(a):
 
     def generate(ids, count, stop_eos):
         # Explicit forward loop separates prefill/first-token and subsequent decode.
-        # No torch.compile, quantizer, GPU offloader, or persistent packed copy.
+        # No torch.compile, quantizer or GPU offloader. A requested cache lasts
+        # only this generation and its cold loads remain in the timed region.
+        cache_state['tensors'].clear()
+        for field in ('bytes','loads','hits','dax_linear_bytes'):
+            cache_state[field] = 0
         tokens, latencies, cache = [], [], None
         x = torch.tensor([ids], dtype=torch.long)
         first_logits = None
@@ -173,10 +224,19 @@ def worker(a):
             x = torch.tensor([[token]], dtype=torch.long)
         seconds = time.perf_counter()-started
         decode = sum(latencies[1:])
-        return dict(input_tokens=len(ids), generated_tokens=len(tokens), token_ids=tokens,
+        if cache_state['backend'] == 'dax':
+            require(cache_state['loads'] == len(cache_state['plan']), 'Missing cache load')
+            require(cache_state['hits'] == (len(tokens)-1)*len(cache_state['plan']),
+                    'Unexpected cache lifetime or hit count')
+        return (dict(input_tokens=len(ids), generated_tokens=len(tokens), token_ids=tokens,
                     text=tokenizer.decode(tokens,skip_special_tokens=True),
                     ttft_ms=1000*latencies[0], decode_tokens_s=(len(tokens)-1)/decode if decode else None,
-                    total_seconds=seconds, step_seconds=latencies), first_logits
+                    total_seconds=seconds, step_seconds=latencies,
+                    weight_cache=dict(budget_bytes=a.cache_mib*2**20,
+                        resident_bytes=cache_state['bytes'],loads=cache_state['loads'],
+                        hits=cache_state['hits'],logical_dax_linear_bytes=cache_state['dax_linear_bytes'],
+                        byte_counter_scope='forward-call source bytes; not measured PCIe traffic')),
+                    first_logits)
 
     # Observe real eager matrix-operation operands during one forward pass.
     from torch.utils._python_dispatch import TorchDispatchMode
@@ -195,8 +255,11 @@ def worker(a):
     with WeightTrace() as trace:
         generate([tokenizer.bos_token_id or 151643,9707],1,False)
     if a.storage == 'bf16-stream':
-        require(trace.calls.get('aten._to_copy.default',0) >= 28*7,
-                'Did not observe each linear weight streaming from DAX to FP32')
+        require(trace.calls.get('aten._to_copy.default',0) +
+                trace.calls.get('aten.clone.default',0) >= 28*7,
+                'Did not observe each linear weight copied or promoted from DAX')
+        require(trace.calls.get('aten.clone.default',0) == len(cache_state['plan']),
+                'Cache load count differs from the planned DAX matrices')
         require(trace.calls.get('aten.embedding.default',0) == 1,
                 'Embedding did not read DAX storage')
     else:
@@ -259,6 +322,9 @@ def worker(a):
                   decode_slowdown=medians['dram']['decode_tokens_s']/medians['dax']['decode_tokens_s'],
                   ttft_slowdown=medians['dax']['ttft_ms']/medians['dram']['ttft_ms'],
                   unique_weight_bytes=sum(v['bytes'] for v in layout.values()),
+                  weight_cache_budget_bytes=a.cache_mib*2**20,
+                  weight_cache_selected_bytes=sum(cache_state['plan'].values()),
+                  placement_mode='hybrid_bf16_cache' if a.cache_mib else 'all_weights_dax',
                   samples=len(samples),hardware_audit_required=True)
     save(out/'result.json',result)
     print('QWEN_CAPCXL_INFERENCE_PASS',json.dumps(result),flush=True)
@@ -272,11 +338,15 @@ def main():
     p.add_argument('--threads',type=int,choices=(1,2,4,8),default=4)
     p.add_argument('--storage',choices=('fp32','bf16-stream'),default='fp32',
                    help='DAX weight format; bf16-stream promotes one linear matrix at a time losslessly')
+    p.add_argument('--cache-mib',type=int,default=0,
+                   help='Explicit per-generation DRAM BF16 weight-cache budget; cold loads timed')
     p.add_argument('--repeats',type=int,default=3)
     p.add_argument('--prompt-tokens',type=int,default=128)
     p.add_argument('--new-tokens',type=int,default=32)
     p.add_argument('--worker',action='store_true',help=argparse.SUPPRESS)
     a=p.parse_args()
+    require(0 <= a.cache_mib <= 1024 and (a.cache_mib == 0 or a.storage == 'bf16-stream'),
+            'Cache requires BF16 storage and a budget of at most 1024 MiB')
     require(1 <= a.repeats <= 20 and 2 <= a.new_tokens <= 256
             and 8 <= a.prompt_tokens <= 2048, 'Unsupported test dimensions')
     if a.worker:
@@ -291,6 +361,7 @@ def main():
              '--model',str(a.model.resolve()),'--output',str(a.output/'inference'),
              '--threads',str(a.threads),'--repeats',str(a.repeats),
              '--storage',a.storage,
+             '--cache-mib',str(a.cache_mib),
              '--prompt-tokens',str(a.prompt_tokens),'--new-tokens',str(a.new_tokens)]
     save(a.output/'command.json',command)
     r=subprocess.run(command)

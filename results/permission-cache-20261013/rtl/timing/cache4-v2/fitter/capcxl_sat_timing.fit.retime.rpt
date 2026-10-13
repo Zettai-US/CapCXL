@@ -1,0 +1,250 @@
+Fitter Retime Stage Report for capcxl_sat_timing
+Tue Oct 13 05:03:50 2026
+Quartus Prime Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Hyper-Retimer Settings
+  3. Reset Sequence Requirement
+  4. Retiming Limit Summary
+  5. Critical Chain Summary for Clock Domain core_clk
+  6. Internal Retiming Statistics (Developer License only)
+  7. Hyper-Retimer INI Usage
+  8. Retime Messages
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Your use of Altera Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Altera Program License 
+Subscription Agreement, the Altera Quartus Prime License Agreement,
+the Altera IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Altera and sold by Altera or its authorized distributors.  Please
+refer to the Altera Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++--------------------------------------------------+
+; Hyper-Retimer Settings                           ;
++------------------------+---------+---------------+
+; Option                 ; Setting ; Default Value ;
++------------------------+---------+---------------+
+; Enable Auto-Pipelining ; On      ; On            ;
++------------------------+---------+---------------+
+
+
++------------------------------------------+
+; Reset Sequence Requirement               ;
++------------+-----------------------------+
+; Clock Name ; Number of additional cycles ;
++------------+-----------------------------+
+; core_clk   ; 2                           ;
++------------+-----------------------------+
+Note: Due to retiming optimizations, a clock domain may require a longer reset sequence to ensure correct functionality.  The table above indicates the minimum number of additional reset sequence cycles needed for each clock domain.
+
+
++------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Retiming Limit Summary                                                                                                                                                             ;
++-----------------------+------------------------+-----------------------------------------------------------------------------------------------------------------------------------+
+; Clock Transfer        ; Limiting Reason        ; Recommendation                                                                                                                    ;
++-----------------------+------------------------+-----------------------------------------------------------------------------------------------------------------------------------+
+; Clock Domain core_clk ; Insufficient Registers ; See the Fast Forward Timing Closure Recommendations report for step-by-step suggestions for RTL changes and estimated performance ;
++-----------------------+------------------------+-----------------------------------------------------------------------------------------------------------------------------------+
+
+
+Critical Chain Summary for Clock Domain core_clk
+===============================================================================
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Recommendations for Critical Chain                                                                                                                                                                                                                                 ;
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Recommendation                                                                                                                                                                                                                                                     ;
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; The critical chain is limited by: Insufficient Registers                                                                                                                                                                                                           ;
+;                                                                                                                                                                                                                                                                    ;
+; Reduce the delay of 'Long Paths' in the chain                                                                                                                                                                                                                      ;
+;   or insert more pipeline stages for 'Long Paths' in the chain                                                                                                                                                                                                     ;
+;   or remove retiming restrictions                                                                                                                                                                                                                                  ;
+;    Refer to <a href='https://www.intel.com/content/www/us/en/docs/programmable/683353/current/insufficient-registers.html'>Insufficient Registers</a> in the <i>Intel Hyperflex Architecture High-Performance Design Handbook</i> for more information.            ;
+;                                                                                                                                                                                                                                                                    ;
+; Retiming Restrictions at Register #1:                                                                                                                                                                                                                              ;
+;  u_sat|partial_valid_q                                                                                                                                                                                                                                             ;
+;   Node uses an asynchronous clear port                                                                                                                                                                                                                             ;
+;                                                                                                                                                                                                                                                                    ;
+; Retiming Restrictions at Register #2:                                                                                                                                                                                                                              ;
+;  u_sat|req_data_q[37]                                                                                                                                                                                                                                              ;
+;   Node is a synchronizer                                                                                                                                                                                                                                           ;
+;                                                                                                                                                                                                                                                                    ;
+; Retiming Restriction: Metastability Synchronizer                                                                                                                                                                                                                   ;
+;  Add additional pipeline stages to isolate the register(s), to allow retiming optimizations to improve performance                                                                                                                                                 ;
+;  or set Synchronization Register Chain Length to 1 if evaluating IP module performance                                                                                                                                                                             ;
+;   u_sat|req_data_q[37]                                                                                                                                                                                                                                             ;
+;    Refer to <a href='https://www.intel.com/content/www/us/en/docs/programmable/683353/current/hyper-pipelining-add-pipeline-registers.html'>Hyper-Pipelining</a> in the <i>Intel Hyperflex Architecture High-Performance Design Handbook</i> for more information. ;
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
++---------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Critical Chain Details                                                                                                                                  ;
++----------------------+------------------------------+-------------+-------------------------------------------------------------------------------------+
+; Path Info            ; Register                     ; Register ID ; Element                                                                             ;
++----------------------+------------------------------+-------------+-------------------------------------------------------------------------------------+
+; Retiming Restriction ; ALM Register                 ; #1          ; u_sat|partial_valid_q                                                               ;
+; Long Path (Critical) ;                              ;             ; u_sat|partial_valid_q|q                                                             ;
+; Long Path (Critical) ;                              ;             ; u_sat|partial_valid_q~LAB_RE_X95_Y171_N0_I94                                        ;
+; Long Path (Critical) ;                              ;             ; u_sat|partial_valid_q~LOCAL_INTERCONNECT_X95_Y171_N0_I18                            ;
+; Long Path (Critical) ; Bypassed Hyper-Register      ;             ; u_sat|partial_valid_q~BLOCK_INPUT_MUX_PASSTHROUGH_X95_Y171_N0_I68                   ;
+; Long Path (Critical) ;                              ;             ; u_sat|partial_valid_q~LAB_RE_X95_Y171_N0_I67                                        ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0|dataa                                                       ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0|combout                                                     ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0~cw_la_lab/lab_lut6outb[3]                                   ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0~_LAB_RE_X95_Y171_N0_I147                                    ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0~_R1_X95_Y171_N0_I32                                         ;
+; Long Path (Critical) ; Bypassed Hyper-Register      ;             ; u_sat|request_hi_gt_q~0~_R12_X83_Y171_N0_I4                                         ;
+; Long Path (Critical) ; Bypassed Hyper-Register      ;             ; u_sat|request_hi_gt_q~0~_R12_X71_Y171_N0_I4                                         ;
+; Long Path (Critical) ; Bypassed Hyper-Register      ;             ; u_sat|request_hi_gt_q~0~_R12_X59_Y171_N0_I4                                         ;
+; Long Path (Critical) ; Bypassed Hyper-Register      ;             ; u_sat|request_hi_gt_q~0~_R12_X47_Y171_N0_I4                                         ;
+; Long Path (Critical) ; Bypassed Hyper-Register      ;             ; u_sat|request_hi_gt_q~0~_R12_X35_Y171_N0_I4                                         ;
+; Long Path (Critical) ; Bypassed Hyper-Register      ;             ; u_sat|request_hi_gt_q~0~_C8_X34_Y163_N0_I2                                          ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0~_R0_X34_Y163_N0_I43                                         ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0~_R2_X33_Y163_N0_I2                                          ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0~_C1_X32_Y163_N0_I6                                          ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0~_R1_X32_Y164_N0_I6                                          ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0~_R1_X31_Y164_N0_I6                                          ;
+; Long Path (Critical) ; Bypassed Hyper-Register      ;             ; u_sat|request_hi_gt_q~0~_C4_X30_Y164_N0_I6                                          ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0~_R1_X30_Y168_N0_I4                                          ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0~_C1_X29_Y167_N0_I5                                          ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0~_LOCAL_INTERCONNECT_X29_Y167_N0_I14                         ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0~_BLOCK_INPUT_MUX_PASSTHROUGH_X29_Y167_N0_I82                ;
+; Long Path (Critical) ;                              ;             ; u_sat|request_hi_gt_q~0~_LAB_RE_X29_Y167_N0_I80                                     ;
+; Long Path (Critical) ; Bypassed Hyper-Register      ;             ; u_sat|req_data_q[37]~xtophalf/xale3/xcw_ml_le_regctrl/xcw_la_le_regctrl_reg/nce_out ;
+; Long Path (Critical) ;                              ;             ; u_sat|req_data_q[37]|ena                                                            ;
+; Long Path (Critical) ; REG (Metastability required) ; #2          ; u_sat|req_data_q[37]                                                                ;
++----------------------+------------------------------+-------------+-------------------------------------------------------------------------------------+
+
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Internal Negative Cycle Information (Developer License only)                                                                                                                                                                   ;
++-------------------------------------------------------------------------------------------------+-----------------------+---------+----------------------+---------+-----------------------------------------------------------+
+; Negative Cycle Info                                                                             ; TDB Node1             ; DebugID ; TDB Node2            ; DebugID ; Extra Constraint Info                                     ;
++-------------------------------------------------------------------------------------------------+-----------------------+---------+----------------------+---------+-----------------------------------------------------------+
+; 2068 --> 0  edge1(53593) edge2(4294967295)  w(0) type(synch_fw_only )                           ; u_sat|req_data_q[37]  ; 174736  ; -1                   ; -1      ; N/A                                                       ;
+; 2065 --> 2068  edge1(53593) edge2(4294967295)  w(0) type(basic)                                 ; u_sat|req_data_q[37]  ; 174736  ; -1                   ; -1      ; N/A                                                       ;
+; 1805 --> 2065  edge1(52408) edge2(53593)  w(-1) slack((190, 0.0855086)) super_ct(0) type(setup) ; u_sat|partial_valid_q ; 173973  ; u_sat|req_data_q[37] ; 174736  ; N/A                                                       ;
+; 0 --> 1805  edge1(52408) edge2(4294967295)  w(0) type(!touch)                                   ; u_sat|partial_valid_q ; 173973  ; -1                   ; -1      ; SRC_DONT_TOUCH (rdg_node=1805) HAS_ASYNCH_CLEAR           ;
+;                                                                                                 ;                       ;         ;                      ;         ;     u_sat|partial_valid_q:REGOUT:0 [FF]: HAS_ASYNCH_CLEAR ;
++-------------------------------------------------------------------------------------------------+-----------------------+---------+----------------------+---------+-----------------------------------------------------------+
+
+
+
++-------------------------------------------------------------------------------------------+
+; Internal Retiming Statistics (Developer License only)                                     ;
++------------------------------------------------------------------------------+------------+
+; Statistic                                                                    ; Value      ;
++------------------------------------------------------------------------------+------------+
+; Number of iterations                                                         ; 12         ;
+; Number of BF clock transfers                                                 ; 1          ;
+; Number of all-clock-transfer BF calls                                        ; 0          ;
+; Number of single-clock-transfer BF calls                                     ; 0          ;
+; Number of BF iterations                                                      ; 0          ;
+; Number of dual graph edges                                                   ; 843863     ;
+; Number of dual graph nodes                                                   ; 421393     ;
+; Number of dual graph nodes that failed EA                                    ; 0          ;
+; Number of register moves                                                     ; 37879      ;
+; Number of backward register moves attempted                                  ; 47055      ;
+; Number of failed register moves due to initial condition                     ; 0          ;
+; Number of failed register moves due to backward reconvergent                 ; 0          ;
+; Number of failed register moves due to incompatibility                       ; 0          ;
+; Number of failed register moves due to unsupported high power-ups on ALM FFs ; 0          ;
+; Number of failed register moves due to power-up unknown buried slots         ; 0          ;
+; Number of cumulative register moves                                          ; 19043      ;
+; Number of clock pairs with new timing paths                                  ; 0          ;
+; Number of dont_touch nodes                                                   ; 17012      ;
+; Number of dont_touch useless nodes                                           ; 0          ;
+; Number of traversed subdomains                                               ; 0          ;
+; Number of negative cycles found                                              ; 2          ;
+; Number of BF edges checked                                                   ; 0          ;
+; Number of constraints in the constraint graph                                ; 1763352    ;
+; Number of locations disabled due to clock overuse                            ; 0          ;
+; Number of dont_touch nodes to prevent self clock transfers                   ; 0          ;
+; Number of cut edges extended for variable latency by zero                    ; 356        ;
+; Number of cut edges extended for variable latency by one                     ; 156        ;
+; Number of cut edges extended for variable latency by two                     ; 2          ;
+; Number of cut edges extended for variable latency by three                   ; 0          ;
+; Number of cut edges extended for variable latency by four or more            ; 0          ;
+; Number of cut edges extended for variable latency already used               ; 0          ;
+; Number of sclr/ena slots that can't be used because only one retimable       ; 0          ;
+; Number of sclr/ena slots that must be retimed together                       ; 0          ;
+; Number of dynamic hold constraint calls made                                 ; 12         ;
+; Number of dynamic hold constraint call failures                              ; 10         ;
+; Number of dynamic hold constraints added                                     ; 6331       ;
+; Number of dynamic duplicate hold constraints skipped                         ; 0          ;
+; Number of dynamic hold clock conflict                                        ; 0          ;
+; Number of dynamic hold setup slack too small                                 ; 0          ;
+; Number of dynamic hold should already be fixed                               ; 0          ;
+; Number of dynamic hold fixed                                                 ; 0          ;
+; Number of setup constraints updated by setup constraints                     ; 2328       ;
+; Number of setup constraints updated by heuristic constraints                 ; 0          ;
+; Number of heuristic constraints updated by setup constraints                 ; 0          ;
+; Number of heuristic constraints updated by heuristic constraints             ; 89         ;
+; Number of setup constraints not updated by setup constraints                 ; 3553       ;
+; Number of setup constraints not updated by heuristic constraints             ; 581        ;
+; Number of heuristic constraints not updated by setup constraints             ; 0          ;
+; Number of heuristic constraints not updated by heuristic constraints         ; 70         ;
+; Number of heuristic constraints looser than setup constraints                ; 553        ;
+; Number of heuristic constraints tighter than setup constraints               ; 29         ;
+; Number of failing heuristic constraints that appear on final critical chains ; 0          ;
+; Number of clock legality calls                                               ; 1          ;
+; Number of clock legality call failures                                       ; 0          ;
+; Number of power-up legality calls                                            ; 1          ;
+; Number of power-up legality call failures                                    ; 0          ;
+; Number of ALM registers with power-up CARE                                   ; 0          ;
+; Maximum number of forward register moves over a dual graph node              ; 1          ;
+; Maximum number of backward register moves over a dual graph node             ; 1          ;
+; Fraction of relaxed nodes in BF                                              ; 0.000000   ;
+; RTM report generation time (seconds)                                         ; 1.210977   ;
+; Average retiming depth                                                       ; 1.893772   ;
+; Total retimer cpu time                                                       ; 160.820007 ;
+; Total retimer wall-clock time                                                ; 78.329468  ;
+; Total retimer giga instructions                                              ; 145.576675 ;
++------------------------------------------------------------------------------+------------+
+
+
++---------------------------------+
+; Hyper-Retimer INI Usage         ;
++-------------------------+-------+
+; Option                  ; Usage ;
++-------------------------+-------+
+;                         ;       ;
+; Internally Set INI's:   ;       ;
+; dap_load_complete_state ; on    ;
++-------------------------+-------+
+
+
++-----------------+
+; Retime Messages ;
++-----------------+
+Info (20032): Parallel compilation is enabled and will use up to 8 processors
+Info: *******************************************************************
+Info: Running Quartus Prime Fitter
+    Info: Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+    Info: Processing started: Tue Oct 13 04:42:45 2026
+    Info: System process ID: 759448
+Info: Command: quartus_fit --read_settings_files=on --write_settings_files=off capcxl_sat_timing -c capcxl_sat_timing --dni
+Info: qfit2_default_script.tcl version: #1
+Info: Project  = capcxl_sat_timing
+Info: Revision = capcxl_sat_timing
+Info (17966): Starting Hyper-Retimer operations.
+Info (17968): Completed Hyper-Retimer operations.
+Info (18821): Fitter Hyper-Retimer operations ending: elapsed time is 00:01:53
+
+

@@ -12,10 +12,13 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The manuscript covers every accepted experiment family. Its five evaluation
+The catalog covers 36 experiment/status entries. Six manuscript evaluation
 figures show protected memory kernels, every primary application configuration,
-allocator borrowing, Qwen weight representation, and separate RTL admission,
-fairness and read-window experiments. Dense per-configuration labels and
+allocator borrowing, Qwen bounded weight reuse, permission caching and separate
+RTL admission, fairness and read-window experiments. Three new system diagrams
+show architecture, enforcement data flow and policy-update ordering. A fourth
+permission-cache mechanism diagram and unsuccessful cache cohorts are retained
+as companion artifacts. Dense per-configuration labels and
 intervals are in the companion PDFs rather than unreadable manuscript panels.
 The companions are research artifacts, not extra body pages claimed exempt
 from a conference submission limit.
@@ -33,6 +36,15 @@ Coverage and denominators
   (6.18 stream, 6.18 flash, 7.0 flash), plus full exposed-capacity tests.
 * Cold AVX2 read scaling: 24 observations; Qwen: 12 timed observations across
   two storage formats and two tiers, with three repeats in each cell.
+* Qwen bounded weight cache: 30 timed observations, five capacities, three
+  repetitions per tier/capacity; separate 768 MiB pilot retained.
+* Application permission cache: 266 Tigon jobs/samples in three independent
+  cohorts (112 linear + 112 eight-way + 42 larger-capacity follow-up). All use
+  their own contemporaneous off/uncached controls and seven paired repeats.
+* Current cache RTL: cross-simulator unit/native tests, three mutation controls,
+  window integration, and matched 450 MHz SAT-shell fits. Cache-on/off worst
+  setup is +0.189/+0.173 ns; the initial -0.372 ns cache fit remains published.
+  These isolated physical reports do not establish full-board timing or CDC.
 * Earlier native RTL/control tests, negative controls, 336 matched predecessor
   profiles, fairness, proofs, synthesis retention and physical reports.
 * Read-window depths 1/2/16/32 remain functional simulation only.
@@ -60,6 +72,10 @@ Reproduce without hardware
 --------------------------
 From the repository root, with Python 3, NumPy and Matplotlib:
 
+  python3 tools/audit_qwen_cache.py
+  python3 tools/audit_permission_cache.py
+  python3 tools/audit_permission_cache_rtl.py
+  python3 papereval/system-figures/build.py
   python3 papereval/export.py
   python3 paper/challenges-20261013/export_optimization.py --repo .
   make -C paper/challenges-20261013
@@ -85,7 +101,11 @@ Limits and exclusions
 ---------------------
 Variable CPU frequency, shared-host effects, short runs, seven repeats and
 many comparisons limit significance claims. Three inference repeats and
-noninterleaved storage configurations are diagnostic. Negative overheads
+noninterleaved storage configurations are diagnostic. Application cache performance uses frozen sources predating fork-prepare
+hardening; timed workloads never fork. The current source separately passes
+ten real-allocator cases and four mutation controls. A shared lock remains on
+every hit; high update-rate cost, arVM caching and endpoint-cache locality are
+unmeasured. Negative overheads
 remain in all plots and do not establish a hardware protection benefit.
 Incomplete preflights/activation attempts and interrupted workload matrices
 are indexed in catalog.json, excluded from accepted performance denominators.
