@@ -12,7 +12,7 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 36 experiment/status entries. Six manuscript evaluation
+The catalog covers 39 experiment/status entries. Six manuscript evaluation
 figures show protected memory kernels, every primary application configuration,
 allocator borrowing, Qwen bounded weight reuse, permission caching and separate
 RTL admission, fairness and read-window experiments. Three new system diagrams
@@ -130,3 +130,24 @@ This is an audited working draft, not certification of submission readiness.
 The sources/PDF are pushed with the repository. Overleaf Git authentication
 was unavailable in the prior writing task; local manuscript synchronization
 does not imply an update to that remote service.
+
+Source-only shared-object revision (2026-10-14)
+---------------------------------------------
+The three new catalog entries retain deployed measurements as historical
+baselines. results/shared-20261014/audit.json reconciles eight packing controls,
+144 local cache/shared-tier cases and both simulators' authorization batches.
+No new CXL performance measurement is implied. The target below 1.2x DRAM
+slowdown with at most 50% aggregate DRAM data-structure budget is unverified.
+Local canonical payload is POSIX DRAM: its modeled budget is not physical
+DRAM savings. Nonadjacent/fallback cycle regressions remain visible.
+
+New tables: data/shared-{tigon,hybrid,rtl}.csv.
+New vector figures: figures/shared-{metadata,authorization,placement}.pdf/svg
+and figures/system-shared-objects.pdf (editable TikZ source).
+Four-page companion: ../paper/challenges-20261013/shared-optimization.pdf.
+Its source is shared-note.tex. The main manuscript remains 12 pages; the note
+is an artifact, not an exemption from a submission page limit.
+
+Reproduce new checks/plots with tools/audit_shared_optimization.py followed by
+papereval/export_shared.py. The full export.py also regenerates these plots.
+shared-audit.json binds them to their independent source audit.

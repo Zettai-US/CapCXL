@@ -1270,27 +1270,36 @@ out_unlock_lmeta:
 
 		lmeta->lock();
                 if (lmeta->is_migrated == false) {
-                        TwoPLPashaMetadataShared *smeta = reinterpret_cast<TwoPLPashaMetadataShared *>(cxl_memory.cxlalloc_malloc_wrapper(sizeof(TwoPLPashaMetadataShared), CXLMemory::METADATA_ALLOCATION));
-                        if (smeta == nullptr) {
-                                res = migration_result::FAIL_OOM;
-                                lmeta->unlock();
-                                return res;
-                        }
-
+                        TwoPLPashaMetadataShared *smeta = nullptr;
                         TwoPLPashaSharedDataSCC *scc_data = nullptr;
-                        if (lmeta->scc_data == nullptr || context.enable_scc == false) {
-                                // there is no cached copy in CXL - allocate SCC data
-                                scc_data = reinterpret_cast<TwoPLPashaSharedDataSCC *>(cxl_memory.cxlalloc_malloc_wrapper(sizeof(TwoPLPashaSharedDataSCC) + table->value_size(), CXLMemory::DATA_ALLOCATION));
-                                if (scc_data == nullptr) {
+                        void *pair_metadata = nullptr, *pair_data = nullptr;
+                        if ((lmeta->scc_data == nullptr || context.enable_scc == false) &&
+                            cxl_memory.cxlalloc_pair_wrapper(sizeof(TwoPLPashaMetadataShared),
+                                sizeof(TwoPLPashaSharedDataSCC) + table->value_size(), pair_metadata, pair_data)) {
+                                smeta = reinterpret_cast<TwoPLPashaMetadataShared *>(pair_metadata);
+                                scc_data = reinterpret_cast<TwoPLPashaSharedDataSCC *>(pair_data);
+                                lmeta->scc_data = scc_data;
+                        } else {
+                                smeta = reinterpret_cast<TwoPLPashaMetadataShared *>(cxl_memory.cxlalloc_malloc_wrapper(sizeof(TwoPLPashaMetadataShared), CXLMemory::METADATA_ALLOCATION));
+                                if (smeta == nullptr) {
                                         res = migration_result::FAIL_OOM;
                                         lmeta->unlock();
                                         return res;
                                 }
-
-                                lmeta->scc_data = scc_data;
-                        } else {
-                                // we have a cached copy in CXL - reuse it
-                                scc_data = lmeta->scc_data;
+                                scc_data = nullptr;
+                                if (lmeta->scc_data == nullptr || context.enable_scc == false) {
+                                        // there is no cached copy in CXL - allocate SCC data
+                                        scc_data = reinterpret_cast<TwoPLPashaSharedDataSCC *>(cxl_memory.cxlalloc_malloc_wrapper(sizeof(TwoPLPashaSharedDataSCC) + table->value_size(), CXLMemory::DATA_ALLOCATION));
+                                        if (scc_data == nullptr) {
+                                                res = migration_result::FAIL_OOM;
+                                                lmeta->unlock();
+                                                return res;
+                                        }
+                                        lmeta->scc_data = scc_data;
+                                } else {
+                                        // we have a cached copy in CXL - reuse it
+                                        scc_data = lmeta->scc_data;
+                                }
                         }
                         new(smeta) TwoPLPashaMetadataShared(scc_data);
 
@@ -1407,27 +1416,36 @@ out_unlock_lmeta:
                         cur_lmeta->lock();
                         if (cur_lmeta->is_migrated == false) {
                                 // allocate the CXL row
-                                TwoPLPashaMetadataShared *cur_smeta = reinterpret_cast<TwoPLPashaMetadataShared *>(cxl_memory.cxlalloc_malloc_wrapper(sizeof(TwoPLPashaMetadataShared), CXLMemory::METADATA_ALLOCATION));
-                                if (cur_smeta == nullptr) {
-                                        res = migration_result::FAIL_OOM;
-                                        cur_lmeta->unlock();
-                                        return;
-                                }
-
+                                TwoPLPashaMetadataShared *cur_smeta = nullptr;
                                 TwoPLPashaSharedDataSCC *cur_scc_data = nullptr;
-                                if (cur_lmeta->scc_data == nullptr || context.enable_scc == false) {
-                                        // there is no cached copy in CXL - allocate SCC data
-                                        cur_scc_data = reinterpret_cast<TwoPLPashaSharedDataSCC *>(cxl_memory.cxlalloc_malloc_wrapper(sizeof(TwoPLPashaSharedDataSCC) + table->value_size(), CXLMemory::DATA_ALLOCATION));
-                                        if (cur_scc_data == nullptr) {
+                                void *pair_metadata = nullptr, *pair_data = nullptr;
+                                if ((cur_lmeta->scc_data == nullptr || context.enable_scc == false) &&
+                                    cxl_memory.cxlalloc_pair_wrapper(sizeof(TwoPLPashaMetadataShared),
+                                        sizeof(TwoPLPashaSharedDataSCC) + table->value_size(), pair_metadata, pair_data)) {
+                                        cur_smeta = reinterpret_cast<TwoPLPashaMetadataShared *>(pair_metadata);
+                                        cur_scc_data = reinterpret_cast<TwoPLPashaSharedDataSCC *>(pair_data);
+                                        cur_lmeta->scc_data = cur_scc_data;
+                                } else {
+                                        cur_smeta = reinterpret_cast<TwoPLPashaMetadataShared *>(cxl_memory.cxlalloc_malloc_wrapper(sizeof(TwoPLPashaMetadataShared), CXLMemory::METADATA_ALLOCATION));
+                                        if (cur_smeta == nullptr) {
                                                 res = migration_result::FAIL_OOM;
                                                 cur_lmeta->unlock();
                                                 return;
                                         }
-
-                                        cur_lmeta->scc_data = cur_scc_data;
-                                } else {
-                                        // we have a cached copy in CXL - reuse it
-                                        cur_scc_data = cur_lmeta->scc_data;
+                                        cur_scc_data = nullptr;
+                                        if (cur_lmeta->scc_data == nullptr || context.enable_scc == false) {
+                                                // there is no cached copy in CXL - allocate SCC data
+                                                cur_scc_data = reinterpret_cast<TwoPLPashaSharedDataSCC *>(cxl_memory.cxlalloc_malloc_wrapper(sizeof(TwoPLPashaSharedDataSCC) + table->value_size(), CXLMemory::DATA_ALLOCATION));
+                                                if (cur_scc_data == nullptr) {
+                                                        res = migration_result::FAIL_OOM;
+                                                        cur_lmeta->unlock();
+                                                        return;
+                                                }
+                                                cur_lmeta->scc_data = cur_scc_data;
+                                        } else {
+                                                // we have a cached copy in CXL - reuse it
+                                                cur_scc_data = cur_lmeta->scc_data;
+                                        }
                                 }
                                 new(cur_smeta) TwoPLPashaMetadataShared(cur_scc_data);
 

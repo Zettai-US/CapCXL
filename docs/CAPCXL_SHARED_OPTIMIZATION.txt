@@ -1,0 +1,168 @@
+CapCXL shared objects, authorization batches and bounded placement
+================================================================
+Revision: 2026-10-14. Historical baseline: a7822a8fc2c8714c0869c8da9e59d9c4472f5b52.
+
+Status and evidence boundary
+----------------------------
+Source implementation and local/simulation validation are complete for the
+candidates below. The card on 6787p is assigned to another experiment. This
+revision does not reboot/reflash it, bind a driver, or access its payload.
+No new hardware benchmark or SOF acceptance is claimed.
+
+Target: slowdown strictly below 1.2x relative to equal-work pure DRAM, with an
+aggregate DRAM data-structure budget at most 50% of logical payload bytes.
+Private payload replicas, indexes, record metadata, page rounding, shared
+control and per-participant scratch reserves count. Runtime/OS RSS and page
+tables are outside this data-structure budget; it is not a whole-host RAM cap.
+The target is UNVERIFIED on CXL. Local POSIX canonical memory is DRAM-backed,
+so its modeled budget is not evidence of local physical DRAM savings.
+
+Read results/shared-20261014/README.txt and audit.json for exact evidence.
+The updated main paper is paper/challenges-20261013/capcxl.pdf. Its separate
+four-page research note is shared-optimization.pdf in the same directory.
+Editable mechanism and evaluation figures are under papereval/.
+
+1. Tigon: combine fresh key metadata and data
+-------------------------------------------
+Enable CAPCXL_TIGON_FUSE_OBJECTS=1; default 0 preserves separate allocations.
+The TwoPLPasha point/range migration paths co-allocate fresh metadata and data.
+Previously cached SCC data retains the original separate reuse path. This is
+therefore one allocation per fresh pair, not a claim of one allocation per
+key in every migration state or every Tigon protocol.
+
+Layout: 8-byte shared atomic live mask, first logical subrange, 8-byte-aligned
+padding, second subrange. Both logical bounds remain checked; padding and
+cross-subrange accesses are rejected. Either subrange may retire first, and
+only the final retirement frees the physical object. Rights changes through
+either live alias apply to the physical pair. A paired allocation cannot be
+reallocated. Metadata and payload requiring independently revocable rights
+must remain separate. Raw-pointer temporal safety is not provided.
+
+The trusted adapter invalidates cached checks on mutations and disables the
+permission cache in the fork prepare handler. Fork requires quiescent adapter
+users. A shared live mask exposes child retirement to the parent's uncached
+fallback; the process-local map is not a distributed allocation directory.
+
+CAPCXL_DIR_CAPACITY independently selects 1..1048576 directory slots; default
+is still 1048576. Do not copy the YCSB capacities to other workloads blindly.
+CAPCXL_SHM_NAME selects a unique local POSIX arena; it does not change DAX path.
+CAPCXL_TIGON_STORAGE reports directory capacity/live entries, pool commitment,
+requested live bytes and the host map key/value lower bound. The latter excludes
+tree nodes and allocator bookkeeping. Revised descriptors add two size fields
+even in feature-off mode, so that map is not the original baseline layout.
+
+Actual ABI: 56-byte block header, 96-byte directory entry, 200-byte region header.
+At 64K keys, 65537 pairs (including a sentinel) reduce live allocations from
+131864 to 66327. One removed header minus the 8-byte live mask saves 48 bytes
+per aligned pair: 3145776 heap bytes, about 3.00 MiB. The fixed 96 MiB directory
+DOES NOT shrink. Separately resizing the compared directories to 135168/69632
+slots saves another 6291456 bytes. Transaction/SCC metadata still exists.
+This reduces software allocator records, not the fixed hardware SAT or the
+number of logical capability checks. All eight local YCSB cases pass content
+oracles; TPCC also builds. Eviction churn and serializability are not certified.
+
+2. RTL: batch authorization, keep memory requests separate
+--------------------------------------------------------
+rtl/capcxl_auth_batch.sv is an opt-in candidate, not wired into the board top.
+It collects up to DEPTH adjacent complete footprints (default 4) with identical
+trusted context ID, host and rights. Context IDs must be supplied by trusted
+binding. Callers include all 64 bytes for partial-line writes; each request's
+ID, data and byte enables are retained separately in the opaque payload.
+
+An external policy query checks the full span against SAT, CEU AND HDM. Allowed
+groups replay each original decision. Aggregate denial falls back to individual
+queries because separately valid grants may not cover one combined span.
+Failed groups cost g+1 queries. Query/replay are stable under backpressure.
+Collection waiting is bounded. Denial exposes no usable payload/address.
+
+Management must pause input and wait for BOTH this front-end's idle and all
+backend response owners to drain before changing policy. This module does not
+own backend responses, authenticate a process, or merge physical CXL packets.
+The existing serial board admission needs further integration to fill a batch.
+No timing/CDC/area or deployable SOF result is claimed for this new module.
+
+The test instantiates the real pipelined SAT and decoded-capability checker;
+HDM range is modeled in the composition harness. Both Verilator and VCS pass
+at depths 1,2,4: 616 accepted, 615 completed and one reset discard per depth.
+Both detect ignored context, ignored host and whole-batch-denial mutations.
+For 64 adjacent requests, depth 1/2/4 gives 64/32/16 queries and 598/375/262
+cycles. Nonadjacent depth-four traffic regresses from 150 to 188 cycles;
+two adjacent but separately granted requests require 29 versus 21 cycles.
+These include collection/checker/replay delay and exclude backend service.
+
+3. Multiprocess private caches versus a shared hot tier
+------------------------------------------------------
+sw/workloads/hybrid_shared.cpp is a separate cooperative shared-object kernel,
+not multi-host Tigon or a full application-suite port. Each 1024-byte payload
+has 64 bytes of canonical lock/version/rights metadata. Children independently
+map the arena at different virtual addresses and use object IDs/offsets.
+
+--placement cache: each process has a bounded direct-mapped payload cache.
+All accesses retain the canonical shared lock and rights/version validation.
+Writes update canonical data and their local copy. Hits avoid payload copies
+but still consult canonical synchronization metadata.
+
+--placement tier: low-numbered hot records, including lock/version/rights, have
+one authoritative copy in a shared DRAM arena; other records remain in the
+canonical CXL mapping. No private replicas, dynamic migration or concurrent
+second writable copy. The reserved CXL address extent is not reduced. This
+static policy assumes hot-key knowledge and same-host shared DRAM.
+
+Budget = logical payload * --dram-percent / 100, at most 50. The allocator
+subtracts a shared 4096-byte control page and 65536 bytes of scratch reserve
+for each child AND the parent, then page-rounds private caches or the shared
+tier. Record headers, tags and padding count. Compiler stack-usage evidence
+bounds the explicit algorithm frames far below the scratch reserve. Zero
+payload-cache mode still consumes control metadata; it is not zero DRAM use.
+
+Oracles: full-pattern reads, version/write-count equality, final payload scan,
+prewarmed cross-process stale-copy tests, and revoked reads/writes. Private
+caches invalidate before the controlled pre-timing version reset. A deliberate
+missing-version check is detected. Cold private fills are timed; initial
+placement is excluded in every mode. The workload includes checksum/pattern
+CPU work, so its runtime is not raw memory latency or application performance.
+
+144 local cases cover 1/2/4/8 processes, 100/95/50% reads, uniform or 90%-to-1/16
+skew, 0/25/50% budgets, and both policies. At 95% reads / skew / 50% budget,
+private caches avoid canonical payload access for 70.78% (4 processes) and
+43.13% (8); the shared tier covers 93.94% and 93.42%. These are recorded local
+operation counters, not measured CXL wire traffic or slowdown. The two policies
+also differ in whether synchronization metadata resides in CXL or DRAM.
+
+Reproduce without hardware
+--------------------------
+Requires GCC, Clang/LLD 18, /usr/bin/cmake, glog/gflags/jemalloc development
+libraries and Verilator. Use a fresh output directory. The included allocator
+snapshot retains its upstream license. From the repository root:
+
+python3 sw/workloads/run_shared_local.py \
+  --allocator-source results/shared-20261014/validated-v2/sources/allocator \
+  --build build/shared-reproduction --output build/shared-reproduction-results
+python3 tools/check_capcxl_auth_batch.py --output build/auth-batch-reproduction
+
+Use --simulator vcs for the second simulator where it is installed. VCS may
+return zero after $fatal; the runner requires the specific fatal oracle marker
+for mutation detection and rejects fatal markers in positive runs.
+
+python3 tools/audit_shared_optimization.py
+python3 papereval/export_shared.py
+python3 papereval/system-figures/build.py
+
+The auditor checks the published results and their source snapshots. New local
+runs do not silently overwrite the frozen evidence. Historical cache/inference
+measurements keep their original source hashes and remain separate baselines.
+
+Hardware plan (prepared, not executed)
+-------------------------------------
+Once the card is returned to accepted CapCXL service, build hybrid_shared.cpp
+and run sw/workloads/run_shared_hardware.py with --binary, --native-acceptance
+and a fresh --output. Each DAX arm overwrites its exclusively assigned extent;
+the existing run_guarded.py checks boot/image, CEU, DAX ownership and errors.
+Do not bypass a failed guard, reuse old-boot evidence or run on the current card.
+
+Defaults: 256 MiB logical payload, 200000 operations/process, 2/4/8 processes,
+100/95/50% reads, uniform/skew, seven paired repetitions. Six rotated modes:
+pure DRAM, full canonical DAX, 25/50% private cache and 25/50% shared hot tier.
+CPU/NUMA binding comes from the guard. Compare maximum worker time at equal
+work against the contemporaneous pure-DRAM control; keep all workloads and
+repetitions. No pooled or selected local result may establish the 1.2x target.

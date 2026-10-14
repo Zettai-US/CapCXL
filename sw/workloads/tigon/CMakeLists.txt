@@ -1,12 +1,20 @@
 cmake_minimum_required(VERSION 3.2)
+# Honor explicit compilers; preserve Clang 15 where it is installed.
+if(NOT DEFINED CMAKE_C_COMPILER)
+  find_program(CAPCXL_CLANG NAMES clang-15 clang REQUIRED)
+  set(CMAKE_C_COMPILER "${CAPCXL_CLANG}")
+endif()
+if(NOT DEFINED CMAKE_CXX_COMPILER)
+  find_program(CAPCXL_CLANGXX NAMES clang++-15 clang++ REQUIRED)
+  set(CMAKE_CXX_COMPILER "${CAPCXL_CLANGXX}")
+endif()
+find_program(CAPCXL_LLD NAMES ld.lld-15 ld.lld REQUIRED)
 project(tigon)
 set(CAPCXL_ALLOCATOR_ROOT "" CACHE PATH "Prepared Kaustav allocator root")
 if(NOT EXISTS "${CAPCXL_ALLOCATOR_ROOT}/bin/shm_alloc.o")
   message(FATAL_ERROR "Set CAPCXL_ALLOCATOR_ROOT to the validated allocator build")
 endif()
 
-set(CMAKE_C_COMPILER /usr/bin/clang-15)
-set(CMAKE_CXX_COMPILER /usr/bin/clang++-15)
 
 set(CMAKE_C_STANDARD 14)
 set(CMAKE_CXX_STANDARD 14)
@@ -17,7 +25,7 @@ set(CMAKE_CXX_FLAGS "-pthread -Wall -fno-omit-frame-pointer -pedantic -O3 -march
                     -Wno-variadic-macros -Wno-unused-lambda-capture -Wno-c99-extensions \
                     -Wno-zero-length-array -Wno-deprecated-declarations"
 )
-set(CMAKE_EXE_LINKER_FLAGS "-O3 -march=native -no-pie -fuse-ld=lld-15")
+set(CMAKE_EXE_LINKER_FLAGS "-O3 -march=native -no-pie -fuse-ld=${CAPCXL_LLD}")
 
 # include path
 include_directories(

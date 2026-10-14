@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-10-13",
+  "as_of": "2026-10-14",
   "scope": "All available CapCXL experiment families consolidated for paper Evaluation. Accepted performance observations, correctness/proof results, physical reports and diagnostic exclusions are separate. Source paths are repository-relative; no new hardware measurements are implied.",
   "experiments": [
     {
@@ -411,6 +411,41 @@
         "results/permission-cache-20261013/rtl/independent-audit.json"
       ],
       "paper": "RQ6"
+    },
+    {
+      "id": "shared-object-packing",
+      "layer": "local source correctness and exact allocator accounting",
+      "status": "PASS; hardware performance unmeasured",
+      "coverage": "Six allocator cases, three mutants, eight local YCSB packing/directory controls; 64K-key allocations 131864 to 66327; 3145776 heap bytes saved; separate directory-capacity ablation",
+      "sources": [
+        "results/shared-20261014/validated-v2/report.json",
+        "results/shared-20261014/validated-v2/tigon/measurements.json",
+        "results/shared-20261014/audit.json"
+      ],
+      "paper": "Challenges, RQ5 and companion shared-optimization note"
+    },
+    {
+      "id": "authorization-batching",
+      "layer": "standalone SAT/CEU composition, HDM harness predicate",
+      "status": "PASS in Verilator/VCS; not board-integrated",
+      "coverage": "Depths 1/2/4, 616 accepted/615 completed/one reset discard each; three mutants per simulator; 64 adjacent queries reduce to 16; nonadjacent/fallback regressions retained",
+      "sources": [
+        "results/shared-20261014/rtl/verilator/report.json",
+        "results/shared-20261014/rtl/vcs/report.json"
+      ],
+      "paper": "Challenges, RQ5 and companion note"
+    },
+    {
+      "id": "hybrid-shared-placement",
+      "layer": "local POSIX proxy correctness, operation counters and modeled budgets",
+      "status": "144 local cases PASS; CXL slowdown target UNVERIFIED",
+      "coverage": "Private caches versus shared hot tier, 1/2/4/8 processes, three read mixes, uniform/skew, three budgets; source supports DAX but hardware runner not executed; modeled DRAM <=50%, target slowdown <1.2x pending",
+      "sources": [
+        "results/shared-20261014/validated-v2/hybrid/measurements.json",
+        "results/shared-20261014/validated-v2/hybrid-mutant.json",
+        "results/shared-20261014/audit.json"
+      ],
+      "paper": "Challenges, RQ5 and companion note"
     }
   ],
   "not_measured": [

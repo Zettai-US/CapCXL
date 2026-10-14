@@ -68,3 +68,20 @@ quiescent adapter users. It does not enforce arbitrary pointer dereferences or
 distributed object lifetimes. TPCC is a build target; the published cache
 experiments measure YCSB. See the [cache contract](../../../docs/CAPCXL_PERMISSION_CACHE.txt)
 and [measured results](../../../results/permission-cache-20261013/README.txt).
+
+## Shared-object revision (source/local tests, 2026-10-14)
+
+`CAPCXL_TIGON_FUSE_OBJECTS=1` combines fresh TwoPLPasha metadata/data pairs,
+retaining separate bounds and retirement. The default is `0`; reused SCC data
+keeps the separate path. Both subranges share physical-object permissions.
+`CAPCXL_DIR_CAPACITY` independently selects directory capacity; its default is
+still 1,048,576. `CAPCXL_SHM_NAME` isolates POSIX test arenas. These controls do
+not change the fixed hardware SAT. Current CMake also honors explicit compilers;
+the new local validation builds YCSB/TPCC with Clang/LLD 18.
+
+See the [contracts and reproduction guide](../../../docs/CAPCXL_SHARED_OPTIMIZATION.txt)
+for actual metadata savings, allocator tests and limitations. The eight new
+YCSB runs validate local content and storage accounting, not CXL speedup or
+serializability. Original import hashes remain historical; post-import revisions
+have their own hashes in the provenance manifest. The separately implemented
+multiprocess hybrid kernel is not a multi-host Tigon measurement.

@@ -703,6 +703,9 @@ def main():
         interval_method='Exact empirical bootstrap percentiles for median of seven paired ratios; independently reproduced seeded 10000-draw tier median-ratio intervals.',
         source_sha256=USED,layout_checks=LAYOUT_CHECKS,remaining=['Variable CPU frequency and shared host','Exploratory intervals, no multiplicity correction','Three Qwen repetitions, noninterleaved storage configurations','No hardware CEU on/off or deployed read-window result','No whole-system hostile-process security or physical multi-host claim','All plot PDFs require visual QA in the final paper'],
         submission_ready=False))
+    # New local/simulation candidates remain a separately audited evidence layer.
+    from export_shared import main as export_shared
+    export_shared()
     print(f'Recomputed {len(records)+len(k7)} cohort/configurations; wrote {len(list(FIG.glob("*.pdf")))} PDFs. No hardware accessed.')
 
 

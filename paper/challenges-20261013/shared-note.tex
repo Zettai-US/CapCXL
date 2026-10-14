@@ -1,0 +1,235 @@
+\documentclass[conference,letterpaper,10pt]{IEEEtran}
+\usepackage{amsmath,amssymb,graphicx,booktabs,url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdfauthor={},pdftitle={CapCXL Shared Objects: Metadata, Authorization Batching, and Bounded Placement}}
+\begin{document}
+\title{CapCXL Shared Objects: Metadata, Authorization Batching, and Bounded Placement}
+\author{Companion research note --- October 14, 2026\\Source and simulation results; hardware performance pending}
+\maketitle
+\begin{abstract}
+Repeated permission lookup is only one cost of protected shared memory.
+Allocation granularity controls metadata replication, authorization granularity
+controls checker work, and placement determines whether DRAM copies multiply
+across clients. We implement paired Tigon allocations, a bounded authorization
+batch, and a multiprocess shared-object harness with private caches or shared
+hot placement. Packing saves one 56-byte block header while introducing an
+8-byte lifetime mask. Four-request batching cuts 64 adjacent authorization
+queries to 16, but nonadjacent traffic regresses. Shared hot placement avoids
+private-copy replication in local traces. The new evidence establishes source
+behavior, metadata accounting and simulated cycles; it does not establish a
+CXL speedup or the requested below-1.2$\times$ DRAM slowdown target.
+\end{abstract}
+
+\section{Question and Evidence Boundary}
+The target is runtime below 1.2$\times$ an equal-work pure-DRAM control,
+with a DRAM data-structure budget no larger than half the logical payload.
+Private replicas, indexes, record metadata and control structures count.
+Processes on one host emulate cooperative clients, not independent coherent
+hosts. Endpoint SAT/CEU does not infer process identity from an ordinary load.
+
+The artifact freezes the prior CapCXL revision at commit \texttt{a7822a8}
+as its historical baseline. Existing application/inference measurements are
+not relabeled as measurements of these mechanisms. The card is assigned to
+another experiment, so this revision uses local POSIX memory and simulation.
+The local nominal CXL arena is physically DRAM-backed: enforcing a modeled
+cache budget does not demonstrate physical DRAM consumption below 50\%.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../../papereval/figures/system-shared-objects.pdf}
+\caption{Three implemented candidates. (a) Packing preserves subrange
+lifetimes. (b) Batching shares authorization but preserves requests and
+owners; board connection remains future work. (c) Shared hot placement
+keeps one authoritative hot record across local processes.}
+\label{fig:mechanisms}
+\end{figure*}
+
+\section{Packing Reduces Allocator Metadata}
+\subsection{Mechanism}
+TwoPLPasha migration initially allocates shared metadata and shared-data
+header/payload separately. The optional paired path uses one physical
+allocation: an 8-byte atomic live mask, metadata, alignment padding and
+data. Each logical subrange retains its bounds. Padding and accesses
+spanning subranges do not acquire rights. Free clears the appropriate bit
+and invalidates cached descriptors; only final retirement frees the block.
+Both aliases share physical-object permissions. Previously cached SCC data
+uses the original separate-allocation path instead of forced relocation.
+Paired resize is unsupported. Transaction locks and versions remain.
+
+The trusted adapter retains synchronization, checks and fork-before-mutation
+cache disabling. The shared mask exposes a child's retirement to the
+parent's fallback. This is not a distributed directory or hostile-process
+isolation. Packing software objects neither reduces the fixed 256-entry
+hardware SAT nor installs one native CEU descriptor per key.
+
+\subsection{Accounting}
+The measured allocator ABI has a 56-byte block header, 96-byte directory
+entry and 200-byte region header. A fresh aligned pair saves $56-8=48$
+heap bytes. Removing a live directory entry saves allocated directory
+space only if capacity is also resized. Fewer allocations do not halve
+the number of logical permission checks.
+
+Eight local YCSB runs cross 4K/64K keys, one/four workers, packing off/on,
+and fixed/compact directories, using 95\% reads, full premigration, NoOP
+coherence and active checks. Content tests pass. YCSB and TPCC compile,
+but these runs do not evaluate TPCC, eviction churn or serializability.
+At 64K keys, allocations fall from 131,864 to 66,327 (49.70\%). The
+65,537 pairs include a sentinel; heap commitment falls by 3,145,776 bytes
+(3.00\,MiB). The default 1,048,576-slot directory remains 96\,MiB plus
+its header. Compact capacities of 135,168 and 69,632 save a separate
+6.00\,MiB between packing controls. At 4K keys, packing removes 4,097
+allocations and saves 196,656 heap bytes. Capacities are workload-specific.
+
+The host map is recorded as a key/value lower bound, excluding tree nodes,
+allocator bookkeeping and RSS. Revised descriptors add two size fields
+even with packing disabled, so that feature-off map is not the exact old
+revision's map. Packing controls use one new executable; historical hardware
+performance retains its original source identity.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../../papereval/figures/shared-metadata.pdf}
+\caption{64K-key local allocator accounting. Packing and directory capacity
+are independent ablations. The stack includes block padding and pair state,
+but excludes unchanged application metadata, payload and the host map.}
+\label{fig:metadata}
+\end{figure}
+
+\section{Batch Authorization, Preserve Requests}
+The front-end collects up to four exactly adjacent footprints with the
+same trusted descriptor identity, host and rights. Extended endpoints
+reject overflow; a four-cycle collection bound limits waiting. Callers
+supply the complete backend footprint, including all 64 bytes for partial
+line writes. Each ID, payload and byte mask remains separately queued.
+
+A full-span SAT/CEU/HDM query can authorize the group. Aggregate denial
+requires individual fallback: adjacent requests may each fit a different
+SAT grant although no single grant covers their union. A failed group
+of size $g$ can therefore cost $g+1$ queries. Denied replay carries no
+usable forwarding address or payload. Query and replay remain stable
+under stalls. Policy updates require input pause, batch drain \emph{and}
+downstream owner drain; checker idle alone is insufficient. Reset flushes
+the queue. These are decisions, not completed memory responses.
+
+The module is not connected to the board top. The deployed serialized
+admission path cannot fill a batch without further integration. Neither
+the module nor its test merges physical CXL transactions.
+
+The test composes the real pipelined SAT and decoded-capability checker
+with an HDM range predicate. Depths one/two/four each accept 616 requests,
+retire 615 decisions and discard one explicitly during reset. A separate
+per-request oracle checks 440 denials, context/host/rights, full footprints,
+overflow, partial-write ownership, stalls, policy pause and revocation.
+Verilator 5.032 and VCS W-2024.09-SP1 agree on decisions and cycle profiles;
+both detect ignored context, ignored host and whole-batch denial mutations.
+
+For 64 adjacent requests, depths one/two/four issue 64/32/16 queries and
+complete in 598/375/262 cycles. For 16 nonadjacent requests, depth four
+instead costs 188 versus 150 cycles. The two-request SAT-boundary case
+costs three versus two queries and 29 versus 21 cycles. Collection,
+checker latency and replay stalls are included. Backend memory, achieved
+frequency, board timing/CDC and hardware locality are not measured.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../../papereval/figures/shared-authorization.pdf}
+\caption{All deterministic profiles at three depths. Panel (b) normalizes
+cycles by each profile's request count. Grant-boundary and nonadjacent
+regressions remain visible. These are authorization completions, not
+memory service throughput.}
+\label{fig:batch}
+\end{figure*}
+
+\section{Sharing Under an Aggregate DRAM Budget}
+\subsection{Private Caches and a Shared Hot Tier}
+A separate kernel uses 1,024-byte payloads and 64-byte lock/version/rights
+headers. Children independently remap records at different addresses,
+using IDs/offsets. Each operation takes a process-shared object lock and
+checks rights. Writes increment a nonwrapping version and update a
+pattern; reads validate the entire deterministic payload. Final version
+sums must equal completed writes. This kernel is not multi-host Tigon.
+
+With \emph{private caching}, canonical records remain in the mapped arena.
+Each process has a direct-mapped payload cache with key/version tags.
+Hits check canonical version and rights under the lock; misses fill;
+writes update canonical data and the local copy. Other caches detect
+staleness through shared versions. Hits still access canonical metadata.
+
+With \emph{shared hot placement}, low-numbered keys reside in one shared
+DRAM arena, including payload and lock/version/rights. Other keys remain
+in the CXL arena. Each key has one authoritative location: there is no
+writable second copy or dynamic migration. The reserved CXL address extent
+is unchanged. Static hot-key selection assumes workload knowledge and
+same-host shared DRAM does not model access to another host's local DRAM.
+
+\subsection{Budget and Oracles}
+For $P$ processes, logical payload $NV$, and requested fraction $b$,
+\begin{equation}
+ D_{\mathrm{control}}+P D_{\mathrm{private}}+D_{\mathrm{shared}}
+ \le bNV,\quad b\le0.5.
+\end{equation}
+Policies use private caches or a shared tier, not both. Entries include
+tags/headers and alignment; mapped lengths round to pages. Control cost
+includes a shared 4\,KiB page and 64\,KiB scratch reserve per participant,
+including the parent. Compiler stack reports bound explicit algorithm
+frames well below this reserve. Baseline runtime/OS RSS and page tables
+are excluded; this is not a whole-host memory bound. The zero-payload-cache
+control still consumes control metadata.
+
+Before timing, all clients warm one object, another writes it, and all
+verify the new value. Revocation then denies reads and writes despite
+warmed copies. Caches invalidate before the controlled version reset and
+timed cold-start phase. Disabling version checks causes a stale-payload
+failure; remaining barrier participants are terminated by the runner.
+All 144 local combinations pass: one/two/four/eight processes, 100/95/50\%
+reads, uniform/skewed keys, 0/25/50\% budgets and both policies. They use
+4,096 objects and 20,000 operations/process; skew directs 90\% of accesses
+to the first 1/16 of keys. Local timing is not CXL performance evidence.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../../papereval/figures/shared-placement.pdf}
+\caption{Local trace counts at the 50\% aggregate budget, including cold
+private fills. The denominator is all operations. Private hits still
+consult canonical metadata; shared-tier operations use DRAM for both
+payload and metadata. These percentages are neither measured CXL traffic
+reductions nor slowdown measurements.}
+\label{fig:placement}
+\end{figure*}
+
+\subsection{A Testable Performance Hypothesis}
+In the 95\%-read skewed traces at 50\% budget, private caches avoid canonical
+payload access for 70.78\% of operations with four processes and 43.13\%
+with eight. Shared placement covers 93.94\% and 93.42\%. Private replicas
+compete for one allowance; shared placement counts hot records once.
+These single-run counters can vary with write interleaving. All cases and
+raw observations remain available; the hardware target is unverified.
+
+An optimistic non-overlapped per-access model with canonical/DRAM service
+ratio $R$ and local fraction $h$ gives $S=h+(1-h)R$, ignoring extra cache
+and synchronization cost. For $R>1.2$, the target requires
+$h>(R-1.2)/(R-1)$. This is a modeling condition, not a universal application
+bound. With uniform independent requests and equal private partitions,
+a 50\% aggregate allowance covers at most $0.5/P$ of each client's working
+set, before metadata. Shared placement avoids this replication factor;
+uniform access still cannot guarantee near-DRAM performance.
+
+\section{Reproducibility and Next Hardware Experiment}
+Source snapshots, ABI measurements, positive/negative logs, all local
+configurations, both simulators' profiles and editable vector figures
+accompany this note. Six allocator cases and three deliberate mutations
+cover paired bounds, retirement orders, revocation, fork state and overflow.
+The independent auditor recounts every trace's reads/writes, hot-tier
+membership, directory storage and page-rounded budget. It also checks the
+stale-version mutation and source hashes.
+
+A prepared hardware runner uses equal process counts, work and locking
+in DRAM/DAX controls. Its default 256\,MiB logical payload exceeds the
+previous host's 96\,MiB LLC, rotating six modes within seven paired
+repetitions. Initial placement is excluded in all modes; private cold
+fills remain timed. The existing guard requires same-boot native
+acceptance, exclusive DAX ownership, CEU readiness and clean hardware
+error counters. This runner has not been executed in this revision.
+Board integration, timing/CDC and hardware validation remain required
+before deployment or performance conclusions.
+\end{document}

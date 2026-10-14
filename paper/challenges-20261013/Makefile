@@ -5,6 +5,7 @@ CAPCXL_REPO ?= ../..
 .PHONY: all evidence audit clean
 all:
 	$(LATEXMK) -pdf -interaction=nonstopmode -halt-on-error -outdir=build main.tex
+	$(LATEXMK) -pdf -interaction=nonstopmode -halt-on-error -outdir=build shared-note.tex
 
 evidence:
 	$(PYTHON) export_optimization.py --repo $(CAPCXL_REPO)

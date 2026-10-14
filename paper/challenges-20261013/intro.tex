@@ -12,9 +12,8 @@ bounds comparison is insufficient if a response releases ownership too
 early, one DDR stripe bypasses the checker, or management updates the grant
 while a buffered write remains outstanding.
 
-Linear address masking removes pointer metadata before paging~\cite{intellam};
-physical addresses do not recover it. Host cache hits require cooperative
-revocation, and drain must wait for backend acceptance, not local admission.
+Linear address masking removes pointer metadata before paging~\cite{intellam}.
+Host cache hits require cooperative revocation; drain must await backend acceptance.
 
 \sys addresses these issues with a bounded, implementable contract.
 Privileged software binds one physical host to a context, installs

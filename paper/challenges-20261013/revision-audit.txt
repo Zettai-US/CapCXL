@@ -94,3 +94,40 @@ pre-existing staged changes are preserved. No Overleaf remote update is claimed.
 The application/inference tests used the accepted card. 6787p was not rebooted
 and its FPGA image was not changed. Final read-only checks confirm CEU ready,
 no active DAX mapping and unchanged PCIe error counters.
+
+2026-10-14 addendum: shared-object candidates
+--------------------------------------------
+The dated 2026-10-13 findings above remain historical. The current revision
+adds opt-in paired Tigon allocations, a standalone authorization-batching RTL
+front-end, and a separate multiprocess private-cache/shared-hot-tier kernel.
+The existing SAT/cache/native board RTL is unchanged. Old hardware data are
+not attributed to the new source; no hardware CEU speedup is claimed.
+
+Independent audit reconciles six allocator cases, three paired-object mutants,
+eight local YCSB storage controls and 144 local placement configurations. Full
+YCSB/TPCC builds pass. Read/write operation counts are recomputed from seeds;
+shared-tier membership and page-rounded budgets are independently checked.
+The missing-version mutant fails the stale-payload oracle. The algorithm budget
+includes explicit metadata and per-participant scratch reserve, excludes OS/
+runtime RSS, and is modeled in POSIX memory rather than a physical DRAM result.
+
+Both simulators agree at batch depths one/two/four, with 616 accepted requests,
+615 retired decisions and one reset discard each. Three unsafe mutations are
+detected in both. Nonadjacent and grant-boundary regressions remain visible.
+The front-end is not board-integrated; HDM is modeled in the test harness while
+SAT and decoded CEU are actual modules. No full-board timing/CDC result applies.
+
+The main draft remains 12 pages (11 body + one references). Repeated prose was
+condensed, with class, body size and margins unchanged. The separate four-page
+shared-optimization.pdf is a research artifact, not a page-limit exemption.
+Thirty vector plot/diagram PDFs now pass the mechanical figure audit. New
+plots use 8.25 pt labels, retaining at least 8.125 PDF points when placed in the
+companion. Visual review covers all four companion pages, new figures and the
+main draft's changed final pages; a fallback-arrow label overlap was corrected.
+Color, marker/hatch and line-style distinctions remain usable in grayscale.
+
+The card is assigned to another experiment. This revision did not reboot,
+reflash, bind drivers or access device payload. VCS ran on the isolated EDA VM.
+The requested below-1.2x CXL slowdown at <=50% DRAM data-structure budget remains
+UNVERIFIED. Board integration, hardware comparison, physical multi-host behavior
+and final submission/novelty review remain outstanding.

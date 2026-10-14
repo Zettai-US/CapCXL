@@ -1,0 +1,85 @@
+COMMAND ['verilator', '--binary', '--timing', '--assert', '-Wno-fatal', '-j', '4', '--top-module', 'tb_capcxl_auth_batch', '--Mdir', '/root/CapCXL/build/shared-20261014/rtl-verified/ignore-host/obj', '+define+AUTH_DEPTH=4', '/root/CapCXL/rtl/capcxl_pkg.sv', '/root/CapCXL/build/shared-20261014/rtl-verified/ignore-host/capcxl_auth_batch.sv', '/root/CapCXL/rtl/capcxl_access_control.sv', '/root/CapCXL/rtl/capcxl_cheri_check.sv', '/root/CapCXL/rtl/tb/tb_capcxl_auth_batch.sv']
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:342:37: Signal has multiple driving blocks with different clocking: 'tb_capcxl_auth_batch.sat.g_cfg_distribution.bank_reset_n'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:372:11: ... Location of first driving block
+  372 |           bank_reset_n[bank] <= 1'b1;
+      |           ^~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:372:11: ... Location of other driving block
+  372 |           bank_reset_n[bank] <= 1'b1;
+      |           ^~~~~~~~~~~~
+                      ... For warning description see https://verilator.org/warn/MULTIDRIVEN?v=5.032
+                      ... Use "/* verilator lint_off MULTIDRIVEN */" and lint_on around source to disable this message.
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:327:51: Signal has multiple driving blocks with different clocking: 'tb_capcxl_auth_batch.sat.cfg_local_write'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:374:11: ... Location of first driving block
+  374 |           cfg_local_write[bank] <= write_q[bank/CFG_BANKS_PER_GROUP];
+      |           ^~~~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:374:11: ... Location of other driving block
+  374 |           cfg_local_write[bank] <= write_q[bank/CFG_BANKS_PER_GROUP];
+      |           ^~~~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:312:31: Signal has multiple driving blocks with different clocking: 'tb_capcxl_auth_batch.sat.cfg_limit_base_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:535:11: ... Location of first driving block
+  535 |           cfg_limit_base_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd1;
+      |           ^~~~~~~~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:535:11: ... Location of other driving block
+  535 |           cfg_limit_base_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd1;
+      |           ^~~~~~~~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:310:31: Signal has multiple driving blocks with different clocking: 'tb_capcxl_auth_batch.sat.cfg_meta_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:532:11: ... Location of first driving block
+  532 |           cfg_meta_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd0;
+      |           ^~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:532:11: ... Location of other driving block
+  532 |           cfg_meta_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd0;
+      |           ^~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:310:46: Signal has multiple driving blocks with different clocking: 'tb_capcxl_auth_batch.sat.cfg_base_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:533:11: ... Location of first driving block
+  533 |           cfg_base_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd1;
+      |           ^~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:533:11: ... Location of other driving block
+  533 |           cfg_base_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd1;
+      |           ^~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:310:61: Signal has multiple driving blocks with different clocking: 'tb_capcxl_auth_batch.sat.cfg_size_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:534:11: ... Location of first driving block
+  534 |           cfg_size_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd2;
+      |           ^~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:534:11: ... Location of other driving block
+  534 |           cfg_size_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd2;
+      |           ^~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:312:52: Signal has multiple driving blocks with different clocking: 'tb_capcxl_auth_batch.sat.cfg_limit_size_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:536:11: ... Location of first driving block
+  536 |           cfg_limit_size_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd2;
+      |           ^~~~~~~~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:536:11: ... Location of other driving block
+  536 |           cfg_limit_size_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd2;
+      |           ^~~~~~~~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:75:31: Signal has multiple driving blocks with different clocking: 'tb_capcxl_auth_batch.sat.sat_valid'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:547:13: ... Location of first driving block
+  547 |             sat_valid[bank*CFG_READ_BANK_SIZE+slot] <= cfg_writedata_q[bank][28];
+      |             ^~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:547:13: ... Location of other driving block
+  547 |             sat_valid[bank*CFG_READ_BANK_SIZE+slot] <= cfg_writedata_q[bank][28];
+      |             ^~~~~~~~~
+make: Entering directory '/root/CapCXL/build/shared-20261014/rtl-verified/ignore-host/obj'
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated.o /usr/share/verilator/include/verilated.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_timing.o /usr/share/verilator/include/verilated_timing.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_threads.o /usr/share/verilator/include/verilated_threads.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -x c++-header Vtb_capcxl_auth_batch__pch.h -o Vtb_capcxl_auth_batch__pch.h.fast.gch
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -x c++-header Vtb_capcxl_auth_batch__pch.h -o Vtb_capcxl_auth_batch__pch.h.slow.gch
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_auth_batch__pch.h.fast -c -o Vtb_capcxl_auth_batch.o Vtb_capcxl_auth_batch.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_auth_batch__pch.h.fast -c -o Vtb_capcxl_auth_batch___024root__DepSet_h2c9c820d__0.o Vtb_capcxl_auth_batch___024root__DepSet_h2c9c820d__0.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_auth_batch__pch.h.fast -c -o Vtb_capcxl_auth_batch___024root__DepSet_h2c9c820d__1.o Vtb_capcxl_auth_batch___024root__DepSet_h2c9c820d__1.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_auth_batch__pch.h.fast -c -o Vtb_capcxl_auth_batch___024root__DepSet_ha58d7da3__0.o Vtb_capcxl_auth_batch___024root__DepSet_ha58d7da3__0.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_auth_batch__pch.h.fast -c -o Vtb_capcxl_auth_batch___024root__DepSet_ha58d7da3__1.o Vtb_capcxl_auth_batch___024root__DepSet_ha58d7da3__1.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_auth_batch__pch.h.fast -c -o Vtb_capcxl_auth_batch___024root__DepSet_ha58d7da3__2.o Vtb_capcxl_auth_batch___024root__DepSet_ha58d7da3__2.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_auth_batch__pch.h.fast -c -o Vtb_capcxl_auth_batch___024root__DepSet_ha58d7da3__3.o Vtb_capcxl_auth_batch___024root__DepSet_ha58d7da3__3.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_auth_batch__pch.h.fast -c -o Vtb_capcxl_auth_batch__main.o Vtb_capcxl_auth_batch__main.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_auth_batch__pch.h.slow -c -o Vtb_capcxl_auth_batch__ConstPool_0.o Vtb_capcxl_auth_batch__ConstPool_0.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_auth_batch__pch.h.slow -c -o Vtb_capcxl_auth_batch___024root__Slow.o Vtb_capcxl_auth_batch___024root__Slow.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_auth_batch__pch.h.slow -c -o Vtb_capcxl_auth_batch___024root__DepSet_h2c9c820d__0__Slow.o Vtb_capcxl_auth_batch___024root__DepSet_h2c9c820d__0__Slow.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_auth_batch__pch.h.slow -c -o Vtb_capcxl_auth_batch___024root__DepSet_ha58d7da3__0__Slow.o Vtb_capcxl_auth_batch___024root__DepSet_ha58d7da3__0__Slow.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_auth_batch__pch.h.slow -c -o Vtb_capcxl_auth_batch__Syms.o Vtb_capcxl_auth_batch__Syms.cpp
+echo "" > Vtb_capcxl_auth_batch__ALL.verilator_deplist.tmp
+g++    verilated.o verilated_timing.o verilated_threads.o Vtb_capcxl_auth_batch__ALL.a    -pthread -lpthread -latomic   -o Vtb_capcxl_auth_batch
+rm Vtb_capcxl_auth_batch__ALL.verilator_deplist.tmp
+make: Leaving directory '/root/CapCXL/build/shared-20261014/rtl-verified/ignore-host/obj'
+- V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
+- Verilator: Built from 0.184 MB sources in 6 modules, into 3.069 MB in 13 C++ files needing 0.005 MB
+- Verilator: Walltime 6.128 s (elab=0.025, cvt=0.276, bld=5.791); cpu 0.377 s on 4 threads; alloced 42.266 MB

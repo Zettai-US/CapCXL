@@ -1,0 +1,84 @@
+COMMAND ['/root/CapCXL/build/shared-20261014/verified/tigon/bench_ycsb', '--logtostderr=1', '--id=0', '--servers=127.0.0.1:19824', '--threads=4', '--io=1', '--partition_num=1', '--protocol=TwoPLPasha', '--query=rmw', '--keys=65536', '--read_write_ratio=95', '--read_only_ratio=0', '--cross_ratio=0', '--cxl_backend=dax', '--cxl_memory_resource=/dev/dax0.0', '--pre_migrate=All', '--enable_scc=1', '--scc_mechanism=NoOP', '--migration_policy=Eagerly', '--use_cxl_transport=1', '--time_to_run=3', '--time_to_warmup=1', '--cpu_affinity=0']
+I20261014 22:53:04.824153 3854331 bench_ycsb.cpp:66] RW_RATIO = 95, ZIPF_THETA = 0, CROSS_RATIO = 0
+I20261014 22:53:04.824208 3854331 bench_ycsb.cpp:67] checkpoint 0 to 
+I20261014 22:53:04.824211 3854331 bench_ycsb.cpp:68] cross_part_num 2
+I20261014 22:53:04.824215 3854331 bench_ycsb.cpp:69] lotus_sp_parallel_exec_commit 0
+I20261014 22:53:04.824219 3854331 bench_ycsb.cpp:70] granules_per_partition 1
+I20261014 22:53:04.824222 3854331 bench_ycsb.cpp:71] keysPerGranule 65536
+I20261014 22:53:05.013602 3854331 Database.h:81] ycsb initialization finished in 189 milliseconds.
+CAPCXL_TIGON_MAPPING backend=dram bytes=1073741824 base=0x7d505ac00000
+I20261014 22:53:05.789239 3854331 CXLMemory.h:74] cxlalloc initialized for thread 0 (global ID = 0) on host 0: backend=dax resource=/dev/dax0.0
+I20261014 22:53:05.789302 3854331 MPSCRingBuffer.h:35] entry_struct_size: 8192 entry_num: 4096
+I20261014 22:53:05.795063 3854331 Coordinator.h:423] Coordinator 0 initializes CXL transport metadata (1 ringbuffers each with 4096 entries (each 8183 Bytes)
+I20261014 22:53:05.795096 3854331 Coordinator.h:445] created global CXL EBR metadata
+I20261014 22:53:05.795193 3854331 Coordinator.h:97] WAL Group Commiting off. Log to file _non_group_commit.txt using Blackhole Logger
+I20261014 22:53:05.795198 3854331 Coordinator.h:101] Coordinator initializes 4 workers.
+I20261014 22:53:05.795305 3854331 Database.h:227] YCSB initializes data migration metadata
+I20261014 22:53:05.795313 3854331 TwoPLPashaExecutor.h:52] total hardware budget = 209715200 per host = 208666624
+I20261014 22:53:05.897433 3854331 Dispatcher.h:38] IncomingDispatcher 0 coord_id 0
+I20261014 22:53:05.897480 3854331 Dispatcher.h:210] OutgoingDispatcher 0 coord_id 0
+I20261014 22:53:05.897562 3854331 Coordinator.h:647] pinned thread to allowed core 0
+I20261014 22:53:05.897565 3854331 Coordinator.h:217] Coordinator starts to run 5 workers.
+I20261014 22:53:05.897583 3854372 Dispatcher.h:57] Incoming Dispatcher started, numCoordinators = 1, numWorkers = 4, group id = 0, coordinator = 0
+I20261014 22:53:05.897601 3854331 Coordinator.h:647] pinned thread to allowed core 1
+I20261014 22:53:05.897655 3854331 Coordinator.h:647] pinned thread to allowed core 2
+I20261014 22:53:05.897691 3854331 Coordinator.h:647] pinned thread to allowed core 3
+I20261014 22:53:05.897706 3854375 Executor.h:79] Executor 2 starts.
+I20261014 22:53:05.897872 3854375 CXLMemory.h:74] cxlalloc initialized for thread 3 (global ID = 3) on host 0: backend=dax resource=/dev/dax0.0
+I20261014 22:53:05.897902 3854375 CXL_EBR.h:84] init local EBR metadata, coordinator_id = 0 thread_id = 0
+I20261014 22:53:05.897735 3854374 Executor.h:79] Executor 1 starts.
+I20261014 22:53:05.897784 3854373 Executor.h:79] Executor 0 starts.
+I20261014 22:53:05.898895 3854373 CXLMemory.h:74] cxlalloc initialized for thread 1 (global ID = 1) on host 0: backend=dax resource=/dev/dax0.0
+I20261014 22:53:05.897781 3854331 Coordinator.h:647] pinned thread to allowed core 4
+I20261014 22:53:05.898908 3854373 CXL_EBR.h:84] init local EBR metadata, coordinator_id = 0 thread_id = 1
+I20261014 22:53:05.899008 3854377 Manager.h:228] Manager(worker id = 4) on the coordinator node started.
+I20261014 22:53:05.898813 3854374 CXLMemory.h:74] cxlalloc initialized for thread 2 (global ID = 2) on host 0: backend=dax resource=/dev/dax0.0
+I20261014 22:53:05.897802 3854376 Executor.h:79] Executor 3 starts.
+I20261014 22:53:05.899863 3854376 CXLMemory.h:74] cxlalloc initialized for thread 4 (global ID = 4) on host 0: backend=dax resource=/dev/dax0.0
+I20261014 22:53:05.899876 3854376 CXL_EBR.h:84] init local EBR metadata, coordinator_id = 0 thread_id = 3
+I20261014 22:53:05.899756 3854374 CXL_EBR.h:84] init local EBR metadata, coordinator_id = 0 thread_id = 2
+I20261014 22:53:06.899056 3854331 Coordinator.h:308] commit: 189793 abort: 124 (0/124/0), persistence latency 0, txn latency 0, queued lock latency 0, lock latency 0, active_txns 0, n_failed_read_lock 0, n_failed_write_lock 0, n_failed_cmd_not_ready 0, n_failed_no_cmd 0, network size: 0, avg network size: 0, si_in_serializable: 0 0 %, local: 0 %, local_access: 1898754, local_cxl_access: 91596 (4.82401%), remote_access: 0, remote_access_with_req: 0 (-nan%), data_move_in: 65537, data_move_out: 0
+I20261014 22:53:07.899200 3854331 Coordinator.h:308] commit: 206426 abort: 199 (0/199/0), persistence latency 0, txn latency 0, queued lock latency 0, lock latency 0, active_txns 0, n_failed_read_lock 0, n_failed_write_lock 0, n_failed_cmd_not_ready 0, n_failed_no_cmd 0, network size: 0, avg network size: 0, si_in_serializable: 0 0 %, local: 0 %, local_access: 2065727, local_cxl_access: 103126 (4.99224%), remote_access: 0, remote_access_with_req: 0 (-nan%), data_move_in: 0, data_move_out: 0
+I20261014 22:53:08.899328 3854331 Coordinator.h:308] commit: 200534 abort: 83 (0/83/0), persistence latency 0, txn latency 0, queued lock latency 0, lock latency 0, active_txns 0, n_failed_read_lock 0, n_failed_write_lock 0, n_failed_cmd_not_ready 0, n_failed_no_cmd 0, network size: 0, avg network size: 0, si_in_serializable: 0 0 %, local: 0 %, local_access: 2005962, local_cxl_access: 100378 (5.00398%), remote_access: 0, remote_access_with_req: 0 (-nan%), data_move_in: 0, data_move_out: 0
+I20261014 22:53:08.899376 3854331 Coordinator.h:346] average commit: 203480 abort: 141 (0/141/0), abort_rate: 0.000692463, network size: 0, avg network size: 0, si_in_serializable: 0 0 %, local: 0 %, local_access: 4071689, local_cxl_access: 203504 (4.99802%), remote_access: 0, remote_access_with_req: 0 (-nan%), data_move_in: 0, data_move_out: 0
+I20261014 22:53:08.899411 3854377 Manager.h:230] Manager(worker id = 4) on the coordinator node exits.
+I20261014 22:53:08.899407 3854374 CXL_EBR.h:183] EBR Statistics for worker 2: GC size 100% = 0 99% = 0 50% = 0 avg = 0 max = 0
+I20261014 22:53:08.899408 3854375 CXL_EBR.h:183] EBR Statistics for worker 0: GC size 100% = 0 99% = 0 50% = 0 avg = 0 max = 0
+I20261014 22:53:08.899407 3854373 CXL_EBR.h:183] EBR Statistics for worker 1: GC size 100% = 0 99% = 0 50% = 0 avg = 0 max = 0
+I20261014 22:53:08.899437 3854374 Executor.h:226] Executor 1 exits.
+I20261014 22:53:08.899451 3854373 Executor.h:226] Executor 0 exits.
+I20261014 22:53:08.899441 3854375 Executor.h:226] Executor 2 exits.
+I20261014 22:53:08.899408 3854376 CXL_EBR.h:183] EBR Statistics for worker 3: GC size 100% = 0 99% = 0 50% = 0 avg = 0 max = 0
+I20261014 22:53:08.899470 3854376 Executor.h:226] Executor 3 exits.
+I20261014 22:53:08.899385 3854331 Executor.h:231] Worker 0 latency: 18 us (50%) 21 us (75%) 26 us (95%) 31 us (99%). dist txn latency: 0 us (50%) 0 us (75%) 0 us (95%) 0 us (99%)  avg 0 us . local txn latency: 18 us (50%) 21 us (75%) 26 us (95%) 31 us (99%)  avg 19 us. txn commit latency: 18 us (50%) 21 us (75%) 26 us (95%) 31 us (99%) avg 18 us.
+ LOCAL txn stall 0 us,  local_work 17 us,  remote_work 0 us,  commit_work 0 us,  commit_prepare 0 us,  commit_persistence 0 us,  commit_write_back 0 us,  commit_replication 0 us,  commit_release_lock 0 us 
+ DIST txn stall 0 us,  local_work 0 us,  remote_work 0 us,  commit_work 0 us,  commit_prepare 0 us,  commit_persistence 0 us,  commit_write_back 0 us,  commit_replication 0 us,  commit_release_lock 0 us 
+I20261014 22:53:08.899650 3854331 Executor.h:262] message stats, type: 0 count: 0 total size: 0
+I20261014 22:53:08.899655 3854331 Executor.h:262] message stats, type: 1 count: 0 total size: 0
+I20261014 22:53:08.899659 3854331 Executor.h:262] message stats, type: 2 count: 0 total size: 0
+I20261014 22:53:08.899664 3854331 Executor.h:262] message stats, type: 3 count: 0 total size: 0
+I20261014 22:53:08.899670 3854331 Executor.h:262] message stats, type: 4 count: 0 total size: 0
+I20261014 22:53:08.899675 3854331 Executor.h:262] message stats, type: 5 count: 0 total size: 0
+I20261014 22:53:08.899679 3854331 Executor.h:262] message stats, type: 6 count: 0 total size: 0
+I20261014 22:53:08.899685 3854331 Executor.h:262] message stats, type: 7 count: 0 total size: 0
+I20261014 22:53:08.899689 3854331 Executor.h:262] message stats, type: 8 count: 0 total size: 0
+I20261014 22:53:08.899694 3854331 Executor.h:262] message stats, type: 9 count: 0 total size: 0
+I20261014 22:53:08.899698 3854331 Executor.h:262] message stats, type: 10 count: 0 total size: 0
+I20261014 22:53:08.899703 3854331 Executor.h:262] message stats, type: 11 count: 0 total size: 0
+I20261014 22:53:08.899711 3854331 Executor.h:231] Worker 1 latency: 20 us (50%) 24 us (75%) 29 us (95%) 33 us (99%). dist txn latency: 0 us (50%) 0 us (75%) 0 us (95%) 0 us (99%)  avg 0 us . local txn latency: 20 us (50%) 24 us (75%) 29 us (95%) 34 us (99%)  avg 21 us. txn commit latency: 20 us (50%) 24 us (75%) 29 us (95%) 33 us (99%) avg 21 us.
+ LOCAL txn stall 0 us,  local_work 19 us,  remote_work 0 us,  commit_work 0 us,  commit_prepare 0 us,  commit_persistence 0 us,  commit_write_back 0 us,  commit_replication 0 us,  commit_release_lock 0 us 
+ DIST txn stall 0 us,  local_work 0 us,  remote_work 0 us,  commit_work 0 us,  commit_prepare 0 us,  commit_persistence 0 us,  commit_write_back 0 us,  commit_replication 0 us,  commit_release_lock 0 us 
+I20261014 22:53:08.899925 3854331 Executor.h:231] Worker 2 latency: 18 us (50%) 20 us (75%) 24 us (95%) 27 us (99%). dist txn latency: 0 us (50%) 0 us (75%) 0 us (95%) 0 us (99%)  avg 0 us . local txn latency: 18 us (50%) 20 us (75%) 24 us (95%) 27 us (99%)  avg 18 us. txn commit latency: 18 us (50%) 20 us (75%) 24 us (95%) 27 us (99%) avg 18 us.
+ LOCAL txn stall 0 us,  local_work 17 us,  remote_work 0 us,  commit_work 0 us,  commit_prepare 0 us,  commit_persistence 0 us,  commit_write_back 0 us,  commit_replication 0 us,  commit_release_lock 0 us 
+ DIST txn stall 0 us,  local_work 0 us,  remote_work 0 us,  commit_work 0 us,  commit_prepare 0 us,  commit_persistence 0 us,  commit_write_back 0 us,  commit_replication 0 us,  commit_release_lock 0 us 
+I20261014 22:53:08.900146 3854331 Executor.h:231] Worker 3 latency: 18 us (50%) 20 us (75%) 24 us (95%) 27 us (99%). dist txn latency: 0 us (50%) 0 us (75%) 0 us (95%) 0 us (99%)  avg 0 us . local txn latency: 18 us (50%) 20 us (75%) 24 us (95%) 27 us (99%)  avg 18 us. txn commit latency: 18 us (50%) 20 us (75%) 24 us (95%) 27 us (99%) avg 18 us.
+ LOCAL txn stall 0 us,  local_work 17 us,  remote_work 0 us,  commit_work 0 us,  commit_prepare 0 us,  commit_persistence 0 us,  commit_write_back 0 us,  commit_replication 0 us,  commit_release_lock 0 us 
+ DIST txn stall 0 us,  local_work 0 us,  remote_work 0 us,  commit_work 0 us,  commit_prepare 0 us,  commit_persistence 0 us,  commit_write_back 0 us,  commit_replication 0 us,  commit_release_lock 0 us 
+I20261014 22:53:08.900404 3854331 CXLMemory.h:259] local CXL memory usage: size_index_usage: 2685880 size_metadata_usage: 524296 size_data_usage: 68813850 size_transport_usage: 33554488 size_misc_usage: 344 total_size_hw_cc_usage: 3210520 total_usage: 105578858
+I20261014 22:53:08.900410 3854331 SCCManager.h:40] software cache-coherence statistics: num_clflush: 0 num_clwb: 0 num_cache_hit: 0 num_cache_miss: 0 cache hit rate: -nan%
+I20261014 22:53:08.900416 3854331 Coordinator.h:611] Global Stats: total_commit: 203480 total_size_index_usage: 2685880 total_size_metadata_usage: 524296 total_size_data_usage: 68813850 total_size_transport_usage: 33554488 total_size_misc_usage: 344 total_hw_cc_usage: 3210520 total_usage: 105578858
+I20261014 22:53:09.900517 3854372 Dispatcher.h:154] Incoming Dispatcher exits, network size: 0. socket_message_recv_latency(50th) 0 socket_message_recv_latency(75th) 0 socket_message_recv_latency(95th) 0 socket_message_recv_latency(99th) 0 internal_message_recv_latency(50th) 0 socket_message_recv_cnt 0 socket_read_syscall 0 internal_message_recv_cnt 0
+I20261014 22:53:09.900689 3854331 Coordinator.h:408] Coordinator exits.
+I20261014 22:53:10.069249 3854331 bench_ycsb.cpp:116] CAPCXL_YCSB_CONTENT_PASS keys=65536 checksum=12238181030514735426
+CAPCXL_TIGON_STORAGE {"fused":false,"pairs":0,"blocks":131864,"directory_live":131864,"directory_capacity":135168,"heap_used_bytes":113356464,"reserved_header_directory_bytes":12976328,"requested_live_bytes":105578858,"map_value_bytes_lower_bound":7384384}
+CAPCXL_TIGON {"app_check":1,"scc_reads":6032477,"scc_writes":662764,"read_bytes":6092801770,"write_bytes":669391640,"request_reads":5671836,"request_writes":298757,"objects":131864,"permission_cache_entries":16384,"permission_cache_ways":8,"permission_cache_bytes_per_thread":526336,"permission_policy_version":131865,"permission_cache_hits":1904608,"permission_cache_misses":4790633,"permission_cache_process_local":true}

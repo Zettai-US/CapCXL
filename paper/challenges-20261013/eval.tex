@@ -314,6 +314,20 @@ tests do not establish workload hit rates or deployed speedup.
 An exact-request cache may miss on streams filtered by host caches;
 spatial reuse of segment descriptors remains a separate design question.
 
+\paragraph{Packing, batching and shared placement}
+New source candidates retain deployed results as their baseline. Eight
+local YCSB content checks isolate packing and directory resizing. At 64K
+keys, packing reduces allocations 131,864$\to$66,327 and saves 3.00\,MiB;
+compact directories save a separate 6.00\,MiB. Both simulators validate
+batch depths 1/2/4 and detect three mutations each. For 64 adjacent requests,
+depth four reduces queries 64$\to$16 and cycles 598$\to$262; nonadjacent
+traffic regresses 150$\to$188 cycles. Board integration remains open.
+A separate shared-object kernel passes 144 local configurations spanning
+one/two/four/eight processes, private caches and shared hot placement.
+These POSIX tests validate logic and modeled budgets, not CXL performance
+or physical DRAM savings. The artifact's companion note details mechanisms,
+counter plots and the unverified 1.2$\times$ target.
+
 \subsection{RQ6: Physical Integration and Open Comparisons}
 The accepted SPD image's full-board fit uses 235,130 ALMs, 689,436
 registers and 9,056,328 memory bits, including vendor logic. These totals

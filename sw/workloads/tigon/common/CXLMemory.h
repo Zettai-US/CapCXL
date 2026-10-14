@@ -12,6 +12,9 @@
 #include "cxlalloc.h"
 #include <glog/logging.h>
 
+extern "C" bool capcxl_tigon_fuse_enabled();
+extern "C" void capcxl_tigon_alloc_pair(size_t,size_t,void**,void**);
+
 namespace star
 {
 
@@ -126,6 +129,19 @@ class CXLMemory {
                 default:
                         CHECK(0);
                 }
+        }
+
+        // Co-allocate one key's metadata/data while retaining both logical
+        // subrange lifetimes in the allocator. Reused SCC data stays separate.
+        bool cxlalloc_pair_wrapper(size_t metadata, size_t data, void *&a, void *&b)
+        {
+                if (!capcxl_tigon_fuse_enabled()) return false;
+                capcxl_tigon_alloc_pair(metadata, data, &a, &b);
+                size_metadata_usage.fetch_add(metadata);
+                size_data_usage.fetch_add(data);
+                size_total_hw_cc_usage.fetch_add(metadata + (context.migration_policy == "LRU" ? 24 : 0));
+                if (!context.enable_scc) size_total_hw_cc_usage.fetch_add(data);
+                return true;
         }
 
         // new APIs

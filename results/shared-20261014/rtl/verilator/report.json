@@ -1,0 +1,94 @@
+{
+  "passed": true,
+  "simulator": "verilator",
+  "cases": [
+    {
+      "name": "depth1",
+      "depth": 1,
+      "passed": true,
+      "negative_control": false,
+      "exit_code": 0,
+      "candidate_sha256": "f096aa5b61fd5835bc9b9c2db963b3aee3311d318b18e3685318c41def4fca6c",
+      "evidence": [
+        "AUTH_BATCH_METRIC name=adjacent depth=1 queries=64 cycles=598",
+        "AUTH_BATCH_METRIC name=grant_boundary_fallback depth=1 queries=2 cycles=21",
+        "AUTH_BATCH_METRIC name=nonadjacent depth=1 queries=16 cycles=150",
+        "AUTH_BATCH_PASS depth=1 accepted=616 completed=615 reset_discard=1 denied=440 queries=616"
+      ]
+    },
+    {
+      "name": "depth2",
+      "depth": 2,
+      "passed": true,
+      "negative_control": false,
+      "exit_code": 0,
+      "candidate_sha256": "f096aa5b61fd5835bc9b9c2db963b3aee3311d318b18e3685318c41def4fca6c",
+      "evidence": [
+        "AUTH_BATCH_METRIC name=adjacent depth=2 queries=32 cycles=375",
+        "AUTH_BATCH_METRIC name=grant_boundary_fallback depth=2 queries=3 cycles=28",
+        "AUTH_BATCH_METRIC name=nonadjacent depth=2 queries=16 cycles=188",
+        "AUTH_BATCH_PASS depth=2 accepted=616 completed=615 reset_discard=1 denied=440 queries=588"
+      ]
+    },
+    {
+      "name": "depth4",
+      "depth": 4,
+      "passed": true,
+      "negative_control": false,
+      "exit_code": 0,
+      "candidate_sha256": "f096aa5b61fd5835bc9b9c2db963b3aee3311d318b18e3685318c41def4fca6c",
+      "evidence": [
+        "AUTH_BATCH_METRIC name=adjacent depth=4 queries=16 cycles=262",
+        "AUTH_BATCH_METRIC name=grant_boundary_fallback depth=4 queries=3 cycles=29",
+        "AUTH_BATCH_METRIC name=nonadjacent depth=4 queries=16 cycles=188",
+        "AUTH_BATCH_PASS depth=4 accepted=616 completed=615 reset_discard=1 denied=440 queries=572"
+      ]
+    },
+    {
+      "name": "ignore-context",
+      "depth": 4,
+      "passed": true,
+      "negative_control": true,
+      "exit_code": -6,
+      "candidate_sha256": "d080db7ad0e5fe2a006f96cee1fb35cf25a3c3401ca34811ba7c70702aec45b6",
+      "evidence": [
+        "AUTH_BATCH_METRIC name=adjacent depth=4 queries=16 cycles=262",
+        "AUTH_BATCH_METRIC name=grant_boundary_fallback depth=4 queries=3 cycles=29",
+        "[1674000] %Fatal: tb_capcxl_auth_batch.sv:120: Assertion failed in tb_capcxl_auth_batch: WRONG_DECISION_OR_OWNER id=69 expected=1 got=0"
+      ]
+    },
+    {
+      "name": "ignore-host",
+      "depth": 4,
+      "passed": true,
+      "negative_control": true,
+      "exit_code": -6,
+      "candidate_sha256": "8ca3497da4c871aec51f94d9bcc5a56f1275cf3e22a31dfbc7678b88a3e9206a",
+      "evidence": [
+        "AUTH_BATCH_METRIC name=adjacent depth=4 queries=16 cycles=262",
+        "AUTH_BATCH_METRIC name=grant_boundary_fallback depth=4 queries=3 cycles=29",
+        "[1698000] %Fatal: tb_capcxl_auth_batch.sv:120: Assertion failed in tb_capcxl_auth_batch: WRONG_DECISION_OR_OWNER id=70 expected=0 got=1"
+      ]
+    },
+    {
+      "name": "deny-whole-batch",
+      "depth": 4,
+      "passed": true,
+      "negative_control": true,
+      "exit_code": -6,
+      "candidate_sha256": "6c1cba014d4b4a03a2fb998665e3e58db9f1f2de44e6a0c717e9d3e1d36a746f",
+      "evidence": [
+        "AUTH_BATCH_METRIC name=adjacent depth=4 queries=16 cycles=262",
+        "[1466000] %Fatal: tb_capcxl_auth_batch.sv:120: Assertion failed in tb_capcxl_auth_batch: WRONG_DECISION_OR_OWNER id=65 expected=1 got=0"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "rtl/capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449",
+    "rtl/capcxl_auth_batch.sv": "f096aa5b61fd5835bc9b9c2db963b3aee3311d318b18e3685318c41def4fca6c",
+    "rtl/capcxl_access_control.sv": "b9b8e543c086d40a15cbc590f95a1cdafe4c22a4879ca7cbc8ba7098d71f1a6e",
+    "rtl/capcxl_cheri_check.sv": "230c6fc12b1b30ceeff9128c152e4e499d675f3afe98c722bc6f578b8bcdd9f9",
+    "rtl/tb/tb_capcxl_auth_batch.sv": "ba5b33d176f177d76609953f6ba72924da5d062310265176c8f944511e789263"
+  },
+  "scope": "Standalone authorization composition with real SAT and CEU. HDM bounds modeled in harness. No memory backend, board connection, achieved clock or physical CXL packet coalescing."
+}

@@ -73,3 +73,13 @@ address remains insufficient to distinguish pointer lifetimes. The RTL
 cache reuses exact SAT decisions and retains CEU/HDM checks. Both must
 preserve denial and update ordering. Capacity and bounded lookup cost
 matter: a low-hit cache can cost more than the searches it avoids.
+
+
+\subsection{Aligning Object, Request, and Placement Granularity}
+Packing a Tigon key's metadata and payload removes an allocation record,
+but must retain subrange bounds and retirement. Adjacent requests may
+share authorization under identical context/rights, with individual
+fallback after aggregate denial. Private copies also multiply across
+clients; shared hot placement retains one authoritative DRAM record.
+Our unverified target is below 1.2$\times$ DRAM runtime, spending at most
+50\% of logical payload bytes on aggregate DRAM copies, indexes and control.

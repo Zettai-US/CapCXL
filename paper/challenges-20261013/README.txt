@@ -38,7 +38,7 @@ Tigon permission caching reduces 4K-key DAX check overhead from 28.88% to
 3.40%; a separate 64K-key/64K-entry run changes 39.52% to 18.46%. Too-small
 caches and the first linear implementation regress and remain in the artifact.
 Performance uses frozen pre-fork-prepare sources; timed jobs never fork.
-Current-source lifecycle hardening passes ten allocator cases/four mutants.
+The 2026-10-13 lifecycle snapshot passes ten allocator cases/four mutants.
 Three inference repeats, seven Tigon pairs and shared-host variation limit
 generalization. Current RTL cache tests agree across VCS/Verilator. Matched
 450 MHz SAT-shell fits pass (+0.189 ns with cache, +0.173 ns without), but
@@ -85,3 +85,21 @@ Overleaf Git authentication was unavailable, so no remote service update
 is claimed. Import the .tex/.bib files, IEEEtran.cls and figures/ using
 main.tex as the main document. Application and inference measurements used the already accepted device.
 6787p was not rebooted and its FPGA image was not changed.
+
+2026-10-14 source/simulation update
+---------------------------------
+The main draft remains 12 pages, including references. Challenges and Evaluation
+now describe object packing, authorization batching and bounded shared placement,
+retaining prior hardware measurements as the historical baseline. The companion
+shared-optimization.pdf (four pages; source shared-note.tex) contains complete
+mechanisms, negative results, local/simulation figures and the planned hardware
+experiment. It is not a conference page-limit exemption.
+
+Six allocator cases, three allocator mutants, eight local YCSB controls,
+144 private-cache/shared-tier cases and a stale-version mutant pass. VCS and
+Verilator agree at batch depths 1/2/4 and detect three RTL mutants each. These
+are not new hardware results: the card is assigned elsewhere. No 1.2x slowdown,
+physical 50% DRAM saving, board integration or timing/CDC acceptance is claimed.
+See ../../docs/CAPCXL_SHARED_OPTIMIZATION.txt and the source audit in
+../../results/shared-20261014/audit.json. New paper-note citations to local
+results are supported by those snapshots; no new external-paper claim is added.
