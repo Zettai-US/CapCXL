@@ -15,6 +15,10 @@ ordinary POSIX DRAM on 6787p. Both simulated placement tiers use DRAM. The
 cold extent is sized against a modeled 32 GiB device. This is software scaling
 and allocation accounting, not an actual 32 GiB DAX mapping or CXL benchmark.
 
+tigon-dram-contract/: 31 actual 1 GiB allocations in a 32 GiB DRAM pool,
+with object checks enabled, high-offset translation, independent first/last
+word validation and denied invalid/freed accesses. No CXL device was used.
+
 kernel-accounting/: installed kernel source and BTF observations, plus a
 source-derived vmemmap-backing estimate. It is not a measured total RAM delta.
 

@@ -44,6 +44,10 @@ RTL and software changes
   Pointer/offset translation and memcpy classification use the actual arena
   size, replacing the old hard-coded 1 GiB limit. Mapping bounds do not grant
   object permissions: unallocated high-address access is still rejected.
+  The upstream 128-bit software capability retains 32-bit per-object length:
+  each object must fit below 4 GiB. Its 64-bit offset can address the whole
+  32 GiB pool; the capacity contract uses multiple 1 GiB allocations rather
+  than changing this object ABI or truncating a larger object's bounds.
 
 Capacity accounting
 -------------------
@@ -98,6 +102,15 @@ bytes count in the model. Baseline runtime/OS RSS is a separate cost.
 
 Large-count software validation
 -------------------------------
+The Tigon capacity contract also allocates 31 separate 1 GiB objects in a
+32 GiB ordinary-DRAM arena with application checks enabled. It verifies
+pointer/offset round trips at high offsets, independent first/last words after
+writeback, rejection of unallocated access and one-past-arena pointers, and
+rejection after object release. This checks aggregate allocator capacity
+without exceeding the software capability ABI's per-object length bound.
+Exact source and observations are in results/capacity-20261015/tigon-dram-contract.
+It is not hardware evidence or a dense payload integrity test.
+
 The retained results/capacity-20261015/large-dram-layout run checks the maximum
 compact layouts for a modeled 32 GiB cold extent and a 50% DRAM budget, using
 ordinary POSIX DRAM for BOTH tiers. All four processes pass independent

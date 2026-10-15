@@ -5,6 +5,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <initializer_list>
+#include <vector>
+#include <x86intrin.h>
 #include <sys/wait.h>
 #include <sys/resource.h>
 #include <unistd.h>
@@ -37,7 +39,33 @@ int main(){
   }
   int status;check(waitpid(child,&status,0)==child&&WIFSIGNALED(status)&&WTERMSIG(status)==SIGABRT);
  }
+ // The upstream capability has 32-bit per-object bounds and a 64-bit offset.
+ // Fill the aggregate arena with representable objects, then independently
+ // validate their first/last words after writeback, including offsets >16 GiB.
+ constexpr uint64_t chunk=1ULL<<30;
+ const size_t chunks=size_t(bytes/chunk-1);
+ std::vector<void*> large;
+ for(size_t i=0;i<chunks;i++){
+  void *p=cxlalloc_malloc(chunk);large.push_back(p);
+  check(cxlalloc_pointer_to_offset(p,&off)&&cxlalloc_offset_to_pointer(off)==p);
+  char *last=(char*)p+chunk-sizeof(uint64_t);
+  check(cxlalloc_pointer_to_offset(last,&off)&&cxlalloc_offset_to_pointer(off)==last);
+  check(capcxl_tigon_permitted(p,chunk,3));
+  check(!capcxl_tigon_permitted((char*)p+chunk,1,1));
+  uint64_t first_value=0x1234567800000000ULL+i,last_value=~first_value;
+  capcxl_tigon_memcpy(p,&first_value,sizeof(first_value));
+  capcxl_tigon_memcpy(last,&last_value,sizeof(last_value));
+  _mm_clflush(p);_mm_clflush(last);
+ }
+ _mm_mfence();
+ for(size_t i=0;i<large.size();i++){
+  uint64_t first_value=0,last_value=0;
+  capcxl_tigon_memcpy(&first_value,large[i],sizeof(first_value));
+  capcxl_tigon_memcpy(&last_value,(char*)large[i]+chunk-sizeof(last_value),sizeof(last_value));
+  check(first_value==0x1234567800000000ULL+i && last_value==~first_value);
+ }
+ for(void *p:large){cxlalloc_free(p);check(!capcxl_tigon_permitted(p,1,1));}
  cxlalloc_free(object);cxlalloc_close();
  check(!cxlalloc_pointer_to_offset(object,&off));
- printf("TIGON_CAPACITY_PASS bytes=%llu high_offsets unallocated_access_rejected one_past_end_rejected\n",(unsigned long long)bytes);
+ printf("TIGON_CAPACITY_PASS bytes=%llu allocated_payload_bytes=%llu objects=%zu high_offsets unallocated_access_rejected one_past_end_rejected\n",(unsigned long long)bytes,(unsigned long long)(chunks*chunk),chunks);
 }
