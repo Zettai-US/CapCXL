@@ -1,0 +1,74 @@
+Ubuntu linux-source-7.0.0 7.0.0-38.38: mm/sparse-vmemmap.c
+506: static int __meminit vmemmap_populate_compound_pages(unsigned long start_pfn,
+507: 						     unsigned long start,
+508: 						     unsigned long end, int node,
+509: 						     struct dev_pagemap *pgmap)
+510: {
+511: 	unsigned long size, addr;
+512: 	pte_t *pte;
+513: 	int rc;
+514: 
+515: 	if (reuse_compound_section(start_pfn, pgmap)) {
+516: 		pte = compound_section_tail_page(start);
+517: 		if (!pte)
+518: 			return -ENOMEM;
+519: 
+520: 		/*
+521: 		 * Reuse the page that was populated in the prior iteration
+522: 		 * with just tail struct pages.
+523: 		 */
+524: 		return vmemmap_populate_range(start, end, node, NULL,
+525: 					      pte_pfn(ptep_get(pte)),
+526: 					      VMEMMAP_POPULATE_PAGEREF);
+527: 	}
+528: 
+529: 	size = min(end - start, pgmap_vmemmap_nr(pgmap) * sizeof(struct page));
+530: 	for (addr = start; addr < end; addr += size) {
+531: 		unsigned long next, last = addr + size;
+532: 
+533: 		/* Populate the head page vmemmap page */
+534: 		pte = vmemmap_populate_address(addr, node, NULL, -1, 0);
+535: 		if (!pte)
+536: 			return -ENOMEM;
+537: 
+538: 		/* Populate the tail pages vmemmap page */
+539: 		next = addr + PAGE_SIZE;
+540: 		pte = vmemmap_populate_address(next, node, NULL, -1, 0);
+541: 		if (!pte)
+542: 			return -ENOMEM;
+543: 
+544: 		/*
+545: 		 * Reuse the previous page for the rest of tail pages
+546: 		 * See layout diagram in Documentation/mm/vmemmap_dedup.rst
+547: 		 */
+548: 		next += PAGE_SIZE;
+549: 		rc = vmemmap_populate_range(next, last, node, NULL,
+550: 					    pte_pfn(ptep_get(pte)),
+551: 					    VMEMMAP_POPULATE_PAGEREF);
+552: 		if (rc)
+553: 			return -ENOMEM;
+554: 	}
+555: 
+556: 	return 0;
+557: }
+558: 
+559: #endif
+560: 
+561: struct page * __meminit __populate_section_memmap(unsigned long pfn,
+562: 		unsigned long nr_pages, int nid, struct vmem_altmap *altmap,
+563: 		struct dev_pagemap *pgmap)
+564: {
+565: 	unsigned long start = (unsigned long) pfn_to_page(pfn);
+566: 	unsigned long end = start + nr_pages * sizeof(struct page);
+567: 	int r;
+568: 
+569: 	if (WARN_ON_ONCE(!IS_ALIGNED(pfn, PAGES_PER_SUBSECTION) ||
+570: 		!IS_ALIGNED(nr_pages, PAGES_PER_SUBSECTION)))
+571: 		return NULL;
+572: 
+573: 	if (vmemmap_can_optimize(altmap, pgmap))
+574: 		r = vmemmap_populate_compound_pages(pfn, start, end, nid, pgmap);
+575: 	else
+576: 		r = vmemmap_populate(start, end, nid, altmap);
+577: 
+578: 	if (r < 0)

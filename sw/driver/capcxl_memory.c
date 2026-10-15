@@ -226,7 +226,7 @@ static int capcxl_memory_probe(struct pci_dev *pdev, const struct pci_device_id 
         if (capcxl_check_policy(&policy) != CAPCXL_CHECK_DISARMED)
                 return dev_err_probe(&pdev->dev, -EPERM,
                         "SAT/CEU must be disarmed and DDR ready before memory registration\n");
-        if (!capacity || capacity > 16ULL * SZ_1G || !IS_ALIGNED(capacity, SZ_256M))
+        if (!capacity || capacity > 32ULL * SZ_1G || !IS_ALIGNED(capacity, SZ_256M))
                 return dev_err_probe(&pdev->dev, -EINVAL, "invalid hardware capacity %#llx\n", capacity);
 
         /* The matching core explicitly supports RCiEP endpoints aliased to a

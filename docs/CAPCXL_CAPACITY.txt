@@ -1,0 +1,153 @@
+CapCXL full physical capacity and metadata accounting — 2026-10-15
+================================================================
+
+Requested target
+----------------
+Expose the installed physical DDR through native CXL while retaining SAT/CEU.
+The two retained, CRC-verified SPD captures identify Samsung M471A2G43CB2-CWE
+16 GiB SO-DIMMs. Total installed capacity is 32 GiB. The October 12/15 accepted
+image exposes 4 GiB; unused physical DDR is a configuration limit, not a
+measured capability-metadata cost.
+
+Current candidate status
+------------------------
+32 GiB source integration, native datapath/control simulations in Verilator
+and VCS, and a 32 GiB host-DRAM test-program self-test pass. A deliberately
+restored 26-bit physical address port fails the sparse alias oracle. The full
+initialization simulation passes: each channel accepts 268,435,456 writes,
+including a stalled final write before readiness. Seed-10/11 routed board
+builds are in progress.
+The live FPGA remains the accepted 4 GiB image. No 32 GiB hardware-capacity
+claim is made until the complete deployment and native tests pass.
+
+RTL and software changes
+------------------------
+* The IA780I Avalon line address grows from 26 to 28 bits. Each address selects
+  64 bytes, covering all 16 GiB of one DIMM. The generated EMIF already exposes
+  a 28-bit port; removing the old two zero bits preserves the high addresses.
+* The board derives native advertised capacity from two physical channel
+  geometries and passes it through the shared CSR fabric to the router. DVSEC,
+  policy capacity and HDM commit/admission use that same capacity. The legacy
+  mc2ip_memsize remains zero to avoid the earlier premature firmware range.
+* The existing initialization controller now covers all 2^28 lines/channel.
+  Readiness still waits for the final accepted write on both channels.
+* Native driver registration and CEU status validation permit up to 32 GiB.
+  The sole root-managed R/W context, full-range checks, metadata drain and
+  disarmed startup remain required. The early DAX-autoprobe fence remains.
+* Destructive correctness and memory-benchmark programs accept up to 32 GiB
+  and still verify that their mappings fit the actual device-DAX capacity.
+* Kernel-7 activation, acceptance and workload guards accept an explicit
+  reviewed image profile. The default stays pinned to the old accepted image;
+  a capacity argument alone cannot authorize a different image or stale boot.
+* CAPCXL_ARENA_BYTES explicitly selects a 2 MiB-aligned Tigon arena up to
+  34359738368 bytes. Without it, the caller's original arena size is retained.
+  Pointer/offset translation and memcpy classification use the actual arena
+  size, replacing the old hard-coded 1 GiB limit. Mapping bounds do not grant
+  object permissions: unallocated high-address access is still rejected.
+
+Capacity accounting
+-------------------
+Physical expansion is 4 -> 32 GiB (8x addressable bytes), not an 8x reduction
+in metadata bytes. A fixed 96 MiB software directory consumes 2.34375% of a
+4 GiB region or 0.29296875% of a 32 GiB region. Its bytes do not disappear.
+One fresh Tigon metadata/data pair saves 48 net heap bytes; independently
+resizing its directory removes additional unused 96-byte slots. See the
+separate measured 64K-key results in CAPCXL_SHARED_OPTIMIZATION.txt.
+
+SAT/CEU state is on the FPGA. This capacity change does not allocate a DDR
+permission table per cacheline, nor install one hardware SAT entry per key.
+The accepted host profile still uses one privileged range context. Application
+object permission checks are a different layer and remain enabled.
+
+The dynamic device_dax path keeps Linux page metadata in host RAM and exposes
+the full DAX extent. In this kernel, device_dax does not consult the
+memmap_on_memory attribute; that setting is relevant to the kmem path. The
+acceptance policy retains memmap_on_memory=0 and prohibits kmem binding, but
+must not credit that flag with removing metadata. Any total-system overhead
+claim must count host metadata separately. Likewise,
+DRAM used as an authoritative hot tier is useful payload placement, whereas a
+private cached copy is replicated capacity. They must not be conflated.
+
+The running kernel's BTF identifies a 64-byte struct page. The installed
+kernel source enables DAX vmemmap deduplication: at the retained 2 MiB DAX
+alignment it backs each compound range with two 4 KiB metadata pages. For
+32 GiB, this gives a source-derived 128 MiB (0.390625%) backing estimate,
+instead of the unoptimized 512 MiB. Page tables, slab and other OS structures
+are additional costs; this estimate is not a measured total-RAM delta. See
+results/capacity-20261015/kernel-accounting for the exact source and host pins.
+
+Optional compact shared-tier source
+----------------------------------
+hybrid_shared.cpp --canonical-layout compact --placement tier subtracts the
+hot-object count from cold-object offsets and reserves only cold records in
+CXL. The baseline default remains reserved. Both versions maintain independent
+object rights, process-shared locks/versions, distinct virtual mappings, hot
+and cold revocation/staleness checks, and full final payload validation.
+
+plan_shared_capacity.py computes aligned extents and maximum object counts
+for a supplied accepted capacity. It is a model, not physical acceptance.
+For example, after a real 32 GiB acceptance:
+  python3 sw/workloads/plan_shared_capacity.py --cxl-bytes 34359738368 \
+    --dram-percent 7 --payload-bytes 1024 --processes 4
+
+The default payload remains 1 KiB with 64 bytes of record metadata. Building
+with CAPCXL_PAYLOAD_BYTES=4096 or 16384 models larger independently protected
+objects; it does not justify coarsening independent keys' revocation domains.
+Explicit control, per-participant scratch, page rounding and all tier/cache
+bytes count in the model. Baseline runtime/OS RSS is a separate cost.
+
+Large-count software validation
+-------------------------------
+The retained results/capacity-20261015/large-dram-layout run checks the maximum
+compact layouts for a modeled 32 GiB cold extent and a 50% DRAM budget, using
+ordinary POSIX DRAM for BOTH tiers. All four processes pass independent
+mapping, hot/cold revocation, stale-data, lost-update and full-payload checks:
+
+  Payload/object   Objects       Logical payload (GiB)   Capacity overhead
+  1 KiB            59,651,745     56.8883                 6.25054%
+  4 KiB            16,268,656     62.0600                 1.56301%
+  16 KiB            4,161,748     63.5032                 0.39112%
+
+The last column counts record metadata, page rounding, control and scratch;
+it excludes baseline runtime/OS memory. The raw result's historical field
+metadata_overhead_fraction denotes this total allocation overhead. These are
+software correctness observations, not physical CXL capacity or throughput.
+Each row uses a different independently protected object size. It is not an
+optimization that merges unrelated objects' permission or revocation domains.
+Simulation reports, their exact source hashes and the deliberate truncated-
+address failure are retained under results/capacity-20261015/simulation.
+
+Reproduction and acceptance sequence
+-----------------------------------
+  python3 tools/check_capcxl_capacity.py --source-root BUILD \
+    --spd-dir build/native-ddr-20261011/data-diagnostic --output geometry.json
+  python3 tools/check_capcxl_mc_backend.py --build-dir NEW_SIM_DIR \
+    --native-memory --extended-policy --sparse-capacity --capacity-gib 32
+  python3 tools/check_capcxl_memory_control.py --build-dir NEW_CONTROL_DIR \
+    --capacity-gib 32
+  python3 tools/check_capcxl_csr_fabric.py --build-dir NEW_CSR_DIR \
+    --native-memory --capacity-gib 32
+  python3 tools/check_capcxl_ddr_init.py --build-dir NEW_INIT_DIR
+
+Run the integrated control/datapath cases with --simulator vcs as well.
+The sparse sweep writes all test addresses before reading any, covers both
+stripes and HPA bits 6..34, checks partial writes, and independently tests
+high-end SAT/CEU/HDM denial with allowed neighbours. It is not a dense test.
+
+After reviewing actual fitted timing, custom CDC, source/IP hashes and factory
+rollback, assemble and verify the new image, then program under exclusive
+maintenance. Use a new profile binding the reviewed RBF SHA256, image name,
+card serial, capacity and actual firmware HDM base. Retain the accepted image
+as a verified rollback artifact. Do not publish a profile with a guessed hash.
+
+  python3 tools/activate_capcxl_kernel7.py --stage STAGE --profile PROFILE \
+    --image-evidence SAME_BOOT_BMC_EVIDENCE --evidence NEW_ACTIVATION_DIR
+  python3 tools/accept_capcxl_kernel7.py --activation NEW_ACTIVATION_DIR \
+    --driver-dir STAGE/driver --profile PROFILE --output NEW_ACCEPTANCE_DIR
+
+Acceptance increases dense coverage through 2 MiB, 256 MiB, 1 GiB, 4 GiB,
+8 GiB, 16 GiB and 32 GiB, with four patterns, writeback, address-dependent
+values and subword-neighbour checks. Each stage requires unchanged AER,
+healthy CEU and the same boot/image/driver. This is controlled laboratory
+acceptance: Quartus 25.1's non-final device timing model remains a separate
+vendor-signoff limitation.

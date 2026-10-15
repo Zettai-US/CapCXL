@@ -48,6 +48,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--binary', type=Path, required=True)
     p.add_argument('--native-acceptance', type=Path)
+    p.add_argument('--profile', type=Path)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--repeats', type=int, default=7)
     p.add_argument('--resume', action='store_true')
@@ -63,7 +64,10 @@ def main():
     out = a.output.resolve()
     plan = cases(a.repeats)
     frozen = {str(f): sha(f) for f in (binary, Path(__file__).resolve(),
-        ROOT/'sw/workloads/run_guarded.py', ROOT/'tools/capcxl_kernel_log.py')}
+        ROOT/'sw/workloads/run_guarded.py', ROOT/'tools/capcxl_kernel_log.py',ROOT/'tools/capcxl_hardware_profile.py')}
+    if a.profile:
+        frozen[str(a.profile.resolve())] = sha(a.profile)
+    profile_args = ['--profile', str(a.profile.resolve())] if a.profile else []
     manifest = dict(plan_only=a.plan_only, cases=plan, source_sha256=frozen,
         permission_cache_entries=16384, app_check=1, read_percent=95,
         nominal_seconds=7, warmup_seconds=2, cpu_binding=list(range(2, 10)),
@@ -112,7 +116,7 @@ def main():
                    CAPCXL_PERM_CACHE_ENTRIES='16384')
         guard = [sys.executable, str(ROOT/'sw/workloads/run_guarded.py'), '--out', str(dest),
                  '--backend', c['backend'], '--threads', '8', '--app-check', '1',
-                 '--native-acceptance', str(acceptance), *command]
+                 '--native-acceptance', str(acceptance), *profile_args, *command]
         print(f"{index}/{len(plan)} {c['name']}", flush=True)
         try:
             with (out/(c['name']+'-guard.log')).open('w') as log:

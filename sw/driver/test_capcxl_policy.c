@@ -55,6 +55,13 @@ int main(void)
         REJECT(bad.sat_size++);
         bad = reset; bad.cap[3] = 16;
         assert(capcxl_check_policy(&bad) == CAPCXL_CHECK_INVALID);
+        good.capacity = good.size = good.sat_size = 32ULL << 30;
+        good.cap[1] = good.hpa + good.size;
+        assert(capcxl_check_policy(&good) == CAPCXL_CHECK_READY);
+        REJECT(bad.capacity = 64ULL << 30);
+        REJECT(bad.size = 32ULL << 30 | 64);
+        REJECT(bad.sat_size = 4ULL << 30);
+        REJECT(bad.cap[1] = good.hpa + (4ULL << 30));
         puts("PASS: disarmed, paused, active, busy and malformed/revoked/lab-bypass policy cases");
         return 0;
 }

@@ -11,15 +11,16 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--build-dir',type=Path,required=True)
     p.add_argument('--simulator',choices=['verilator','vcs'],default='verilator')
+    p.add_argument('--capacity-gib',type=int,choices=(4,8,16,32),default=4)
     args=p.parse_args()
     build=args.build_dir.resolve()
     cases=[('tb_capcxl_memory_control','MEMORY_CONTROL_PASS:', ['rtl/capcxl_cafu_avmm_router.sv']),
            ('tb_capcxl_avmm_write_commit','WRITE_COMMIT_PASS:', ['rtl/mc_top/ddr_mc_top_common_pkg.sv','rtl/mc_top/mc_single_chan_avmm_fsm.sv'])]
-    report={'cases':[], 'source_sha256':{}}
+    report={'capacity_bytes':args.capacity_gib*2**30,'cases':[], 'source_sha256':{}}
     for top,marker,sources in cases:
         sources += [f'rtl/tb/{top}.sv']
         d=build/top
-        binary=compile_top(args.simulator,d,top,sources,['+define+IA780I=1'])
+        binary=compile_top(args.simulator,d,top,sources,['+define+IA780I=1','+define+CAPCXL_TEST_CAPACITY_BITS='+str(30+args.capacity_gib.bit_length()-1)])
         code,out,_=execute([binary],d,d/'run.log',30)
         ok=code==0 and marker in out and 'Fatal:' not in out
         report['cases'].append({'name':top,'passed':ok,'evidence':out})

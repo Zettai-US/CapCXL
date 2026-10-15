@@ -1,0 +1,12 @@
+Ubuntu linux-source-7.0.0 7.0.0-38.38: drivers/dax/device.c
+450: 			return -EBUSY;
+451: 		}
+452: 	}
+453: 
+454: 	pgmap->type = MEMORY_DEVICE_GENERIC;
+455: 	if (dev_dax->align > PAGE_SIZE)
+456: 		pgmap->vmemmap_shift =
+457: 			order_base_2(dev_dax->align >> PAGE_SHIFT);
+458: 	addr = devm_memremap_pages(dev, pgmap);
+459: 	if (IS_ERR(addr))
+460: 		return PTR_ERR(addr);

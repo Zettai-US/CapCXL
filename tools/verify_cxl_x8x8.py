@@ -1085,7 +1085,7 @@ def check_ia780i_ddr_emif_backend(repo):
         pkg_text,
         [
             "`ifdef IA780I",
-            "localparam MCTOP_EMIF_AMM_ADDR_WIDTH      = 26;",
+            "localparam MCTOP_EMIF_AMM_ADDR_WIDTH      = 28;",
             "localparam MCTOP_EMIF_AMM_DATA_WIDTH      = 512;",
             "localparam MCTOP_EMIF_AMM_BE_WIDTH        = (MCTOP_EMIF_AMM_DATA_WIDTH/8);",
         ],

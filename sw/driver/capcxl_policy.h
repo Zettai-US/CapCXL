@@ -35,7 +35,7 @@ capcxl_check_policy(const struct capcxl_policy_snapshot *s)
 
         if (s->status & ~(capcxl_u64)31 || s->status & 4 ||
             !(s->status & 8) || !s->capacity ||
-            s->capacity > ((capcxl_u64)16 << 30) ||
+            s->capacity > ((capcxl_u64)32 << 30) ||
             (s->capacity & (((capcxl_u64)1 << 28) - 1)) ||
             s->diagnostic != (((capcxl_u64)0x20261011 << 32) |
                              ((capcxl_u64)1 << 16) | (30 << 5) | 30))

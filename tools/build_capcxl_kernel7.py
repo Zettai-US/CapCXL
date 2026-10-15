@@ -94,7 +94,7 @@ def main():
         modules[str(f.relative_to(out))] = dict(sha256=digest(f),vermagic=vermagic,
             srcversion=subprocess.check_output(['modinfo','-F','srcversion',f],text=True).strip())
     for name in ('activate_capcxl_kernel7.py','accept_capcxl_kernel7.py',
-                 'capcxl_kernel_log.py','run_capcxl_allocator.py',
+                 'capcxl_kernel_log.py','capcxl_hardware_profile.py','run_capcxl_allocator.py',
                  'summarize_capcxl_memory_bench.py'):
         shutil.copy2(ROOT/'tools'/name, out/name)
     for name in ('run_guarded.py','run_matrix.py'):

@@ -16,6 +16,7 @@ def main():
     parser.add_argument('--pipeline-config-read', action='store_true')
     parser.add_argument('--negative-control', action='store_true')
     parser.add_argument('--native-memory', action='store_true')
+    parser.add_argument('--capacity-gib',type=int,choices=(4,8,16,32),default=4)
     args = parser.parse_args()
     if args.native_memory and args.negative_control:
         parser.error('Native memory cannot use the legacy disconnected control')
@@ -25,7 +26,7 @@ def main():
                'rtl/capcxl_csr_cdc.sv', 'rtl/capcxl_csr_guard.sv', 'rtl/capcxl_csr_arbiter.sv', 'rtl/capcxl_csr_fabric.sv',
                'rtl/capability_extension_unit.sv', 'rtl/capcxl_access_control.sv',
                'rtl/tb/tb_capcxl_csr_fabric.sv']
-    defines = []
+    defines = ['+define+CAPCXL_TEST_CAPACITY_BITS='+str(30+args.capacity_gib.bit_length()-1)]
     if args.pipeline_config_read:
         defines.append('+define+CAPCXL_PIPELINE_CFG_READ')
     if args.negative_control:
@@ -60,7 +61,7 @@ def main():
     report = dict(passed=passed, expectation_met=expectation_met,
                   negative_control=args.negative_control, simulator=args.simulator,
                   pipeline_config_read=args.pipeline_config_read,
-                  native_memory=args.native_memory,
+                  native_memory=args.native_memory,capacity_bytes=args.capacity_gib*2**30,
                   guard_boundary_passed=guard_passed,
                   simulator_exit_code=code, source_sha256=hashes,
                   evidence=[line for line in output.splitlines() if 'CSR_' in line or 'timeout' in line],

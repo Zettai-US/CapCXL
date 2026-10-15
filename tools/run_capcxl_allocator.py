@@ -18,6 +18,7 @@ import statistics
 import subprocess
 import time
 from capcxl_kernel_log import kernel_log_delta
+from capcxl_hardware_profile import load_profile
 
 
 def main():
@@ -25,6 +26,7 @@ def main():
     ap.add_argument('--bin-dir', type=Path, required=True)
     ap.add_argument('--output', type=Path, required=True)
     ap.add_argument('--native-acceptance', type=Path, required=True)
+    ap.add_argument('--profile', type=Path)
     ap.add_argument('--device', default='/dev/dax0.0')
     ap.add_argument('--repeats', type=int, default=7)
     args = ap.parse_args()
@@ -34,10 +36,13 @@ def main():
     binary = args.bin_dir.resolve()
     boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
     accepted = json.loads(args.native_acceptance.read_text())
+    profile = load_profile(args.profile)
+    size = profile['capacity_bytes']
+    assert accepted.get('profile', load_profile()) == profile
     assert accepted['passed'] and accepted['hardware'] and accepted['native_capcxl_memory']
     assert accepted['image']['boot_id'] == boot
-    assert accepted['correctness_capacity_bytes'] == 2**32
-    assert accepted['image']['rbf_sha256'] == '6937307aee136e79e661d66cfd97dca464b48799ea68de79c259d295b75be668'
+    assert accepted['correctness_capacity_bytes'] == size
+    assert accepted['image']['rbf_sha256'] == profile['rbf_sha256']
     manifest = json.loads((binary/'manifest.json').read_text())
     assert manifest['commit'] == 'ce7f071895f76106c6a88d5cdca42640cd7f9986'
     for name, digest in manifest['binary_sha256'].items():
@@ -46,15 +51,17 @@ def main():
     assert device.parent == Path('/dev') and re.fullmatch(r'dax[0-9]+\.[0-9]+', device.name)
     dax = Path('/sys/bus/dax/devices')/device.name
     assert (dax/'driver').resolve().name == 'device_dax'
-    assert int((dax/'size').read_text(), 0) == 2**32
+    assert int((dax/'size').read_text(), 0) == size
+    assert int((dax/'align').read_text(), 0) == 2**21
     assert (dax/'memmap_on_memory').read_text().strip() == '0'
     assert not Path('/sys/module/kmem').exists()
     hpa = int((dax/'resource').read_text(), 0)
+    assert hpa == profile['hpa']
     for line in Path('/proc/iomem').read_text().splitlines():
         m = re.match(r'\s*([0-9a-f]+)-([0-9a-f]+) : System RAM$',line)
         if m:
             lo,hi = (int(x,16) for x in m.groups())
-            assert not (lo < hpa+2**32 and hi >= hpa)
+            assert not (lo < hpa+size and hi >= hpa)
     assert subprocess.run(['fuser',str(device)],capture_output=True).returncode == 1
     policy_lock = open('/run/lock/capcxl-0000:3b:00.0.lock','a')
     fcntl.flock(policy_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -71,7 +78,7 @@ def main():
         assert (p/'driver').resolve().name == 'capcxl_memory'
         state = json.loads((p/'ceu_check').read_text())
         assert state['state'] == 'ready' and state['scope'] == 'context_range'
-        assert state['hpa'] == hpa and state['bytes'] == 2**32 and state['sat_live'] == 1
+        assert state['hpa'] == hpa and state['bytes'] == size and state['sat_live'] == 1
         return state
 
     def aer():
@@ -109,7 +116,7 @@ def main():
     save('aer-before.json',before_aer)
     (out/'dmesg-before.log').write_text(before_log)
     (out/'lscpu.json').write_text(subprocess.check_output(['lscpu','-J'],text=True))
-    save('start.json',dict(boot_id=boot,device=str(device),hpa=hpa,bytes=2**32,
+    save('start.json',dict(boot_id=boot,device=str(device),hpa=hpa,bytes=size,profile=profile,
          image=accepted['image'],ceu=snapshot(),manifest=manifest,
          driver_srcversion=Path('/sys/module/capcxl_memory/srcversion').read_text().strip(),
          allocator_scope='single host, exclusively owned devdax; fork test is two processes, not two physical hosts'))
@@ -152,7 +159,7 @@ def main():
             if row['workload'] != workload: continue
             row['capcxl_vs_dram_time_ratio'] = med['dax',row['mode']] / med['posix',row['mode']]
             row['cap_check_vs_this_mode_speedup'] = med[row['backend'],'cap_check_each'] / row['median_ns']
-    save('result.json',dict(passed=True,hardware=True,boot_id=boot,image=accepted['image'],
+    save('result.json',dict(passed=True,hardware=True,boot_id=boot,image=accepted['image'],profile=profile,
          test_suites=logs,measurements=measurements,summary=summaries,ceu_after=snapshot(),
          aer_files_unchanged=len(before_aer),new_hardware_errors=False,
          capability_hardware_offload_speedup_measured=False,

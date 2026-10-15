@@ -9,7 +9,7 @@ from bench_capcxl_core import ROOT, execute
 from check_capcxl_core_correctness import compile_top
 
 
-def generate_models(build, sat=False, csr=False, native=False, read_depth=1, read_window_test=False,lookup_cache_entries=0):
+def generate_models(build, sat=False, csr=False, native=False, read_depth=1, read_window_test=False,lookup_cache_entries=0, capacity_bytes=2**32):
     text = '''`timescale 1ns/1ps
 // Functional show-ahead FIFO model. No metastability or vendor timing claim.
 module backend_fifo_model #(parameter W=16, D=256, A=$clog2(D)) (
@@ -102,7 +102,7 @@ capcxl_cafu_avmm_router csr_router (
             connections += [f'.ip_{suffix}({name}[1])', f'.mc_{suffix}(dut_{name}[1])']
         if native:
             instance = instance.replace('capcxl_cafu_avmm_router csr_router (',
-                'capcxl_cafu_avmm_router #(.NATIVE_MEMORY(1)) csr_router (\n'
+                f"capcxl_cafu_avmm_router #(.NATIVE_MEMORY(1), .MEMORY_BYTES(64'd{capacity_bytes})) csr_router (\n"
                 " .memory_ready(mc_sr_status_ipclk[0] == 5'b11110 && mc_sr_status_ipclk[1] == 5'b11110),\n"
                 ' .memory_idle(&memory_idle), .memory_pause(memory_pause), .memory_hdm_enable(memory_hdm_enable),\n'
                 ' .memory_base(memory_base), .memory_size(memory_size), .memory_cap(memory_cap),')
@@ -166,13 +166,15 @@ def main():
     parser.add_argument('--native-memory', action='store_true', help='Both slices with real HDM control, SAT and CEU')
     parser.add_argument('--ceu-ablation', action='store_true', help='Exercise lab-only CEU switch while retaining SAT and HDM')
     parser.add_argument('--extended-policy', action='store_true', help='Both-stripe permission and full-line boundary matrix (requires native memory)')
-    parser.add_argument('--sparse-capacity', action='store_true', help='Sparse address-bit and partial-write sweep across 4 GiB (requires native memory)')
+    parser.add_argument('--sparse-capacity', action='store_true', help='Sparse address-bit and partial-write sweep across selected capacity (requires native memory)')
+    parser.add_argument('--capacity-gib',type=int,choices=(4,8,16,32),default=4)
     parser.add_argument('--lookup-cache-entries',type=int,choices=(0,1,2,4,8,16,32,64),default=0)
     parser.add_argument('--read-depth',type=int,choices=(1,2,4,8,16,32),default=1)
     parser.add_argument('--read-window-test',action='store_true',help='Queued Avalon read/denial/pause/reset stress and throughput (requires native memory)')
     parser.add_argument('--rmw-source', type=Path, help='Alternate RMW RTL for regression negative controls')
     parser.add_argument('--response-source', type=Path, help='Alternate response RTL for regression negative controls')
     parser.add_argument('--request-source', type=Path, help='Alternate request RTL for timing candidates')
+    parser.add_argument('--geometry-source',type=Path,help='Alternate MC geometry for address-truncation negative controls')
     args = parser.parse_args()
     if args.native_memory:
         args.csr = args.sat = True
@@ -193,7 +195,7 @@ def main():
     if len(modes) != 1:
         raise ValueError('Cannot identify board backend selection')
     mode = '0' if args.negative_axi_mode else modes[0]
-    generate_models(build, args.sat, args.csr, args.native_memory,args.read_depth,args.read_window_test,args.lookup_cache_entries)
+    generate_models(build, args.sat, args.csr, args.native_memory,args.read_depth,args.read_window_test,args.lookup_cache_entries,args.capacity_gib*2**30)
     modules = ['ddr_mc_top_common_pkg', 'hdm_axi_if_pkg', 'mc_ecc_pkg', 'mc_top',
                'mc_single_chan_ip2hdm_axi_req_chans', 'mc_single_chan_hdm2ip_axi_resp_chans',
                'mc_single_chan_cdc_reqfifo_ver2', 'mc_single_chan_ram_init_ver2',
@@ -201,6 +203,8 @@ def main():
                'mc_single_chan_avmm_fsm', 'mc_single_chan_avmm_rsp', 'mc_single_chan_hdm_axi_fsm',
                'mc_single_chan_devmem_errors', 'mc_devmem_top']
     sources = ['rtl/mc_top/' + name + '.sv' for name in modules]
+    if args.geometry_source:
+        sources[sources.index('rtl/mc_top/ddr_mc_top_common_pkg.sv')] = str(args.geometry_source.resolve())
     if args.rmw_source:
         sources[sources.index('rtl/mc_top/mc_single_chan_rmw_block_ver2.sv')] = str(args.rmw_source.resolve())
     if args.response_source:
@@ -216,7 +220,7 @@ def main():
     if args.csr:
         sources = ['rtl/capcxl_cafu_avmm_router.sv'] + sources
     binary = compile_top(args.simulator, build, 'tb_capcxl_mc_backend', sources,
-                         ['+define+IA780I=1', '+define+SIM_MC_RAM_INIT_W_ZERO_PARTIAL_ONLY=1',
+                         ['+define+IA780I=1', '+define+CAPCXL_TEST_CAPACITY_BITS='+str(30+args.capacity_gib.bit_length()-1), '+define+SIM_MC_RAM_INIT_W_ZERO_PARTIAL_ONLY=1',
                           '+define+CAPCXL_BOARD_BACKEND_MODE=' + mode, '+incdir+' + str(build)] +
                          (['+define+CAPCXL_BACKEND_SAT=1'] if args.sat else []) +
                          (['+define+CAPCXL_BACKEND_CSR=1'] if args.csr else []) +
@@ -236,13 +240,15 @@ def main():
     if args.negative_axi_mode:
         # VCS can return zero for $fatal; the expected assertion is decisive.
         passed = 'MC_BACKEND_TIMEOUT:' in output and 'MC_BACKEND_PASS:' not in output
+    if args.sparse_capacity:
+        passed &= 'MC_BACKEND_CAPACITY_PASS:' in output
     paths = [ROOT / s for s in sources] + [board, build / 'mc_backend_ports.svh', build / 'mc_backend_init.svh', build / 'mc_backend_dut.svh']
     report = {'passed': passed, 'simulator': args.simulator, 'mode': int(mode),
               'negative_control': args.negative_axi_mode, 'sat_interceptor': args.sat,
               'csr_router': args.csr, 'native_memory': args.native_memory,
               'extended_policy': args.extended_policy,
               'ceu_ablation': args.ceu_ablation,
-              'sparse_capacity': args.sparse_capacity,
+              'sparse_capacity': args.sparse_capacity, 'capacity_bytes': args.capacity_gib*2**30,
               'lookup_cache_entries':args.lookup_cache_entries,'read_depth':args.read_depth,'read_window_test':args.read_window_test,
               'scope': 'Actual mc_top control/data RTL; functional FIFO/Avalon RAM models; shortened RAM init; no DDR PHY, CDC metastability, or ECC proof',
               'source_sha256': {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},

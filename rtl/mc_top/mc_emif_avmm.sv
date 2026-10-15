@@ -126,7 +126,7 @@ logic calbus_clk;   // emif_cal_0:calbus_clk -> [emif_fm_0:calbus_clk, emif_fm_1
            .emif_usr_clk         (emif_usr_clk[chanCount]      ), //  output, width = 1,       emif_usr_clk.clk
            // The fitted 16 GiB DIMM has a 28-bit cacheline address.
            // Retain the 26-bit MC aperture; select its low 4 GiB explicitly.
-           .amm_address_0        ({2'b00, emif_amm_address[chanCount]}),
+           .amm_address_0        (emif_amm_address[chanCount]),
            .amm_read_0           (emif_amm_read[chanCount]          ), //   input,  width = 1,   .read
            .amm_write_0          (emif_amm_write[chanCount]         ), //   input,  width = 1,   .write
            .amm_writedata_0      (emif_amm_writedata[chanCount]     ), //   input,  width = 512, .writedata

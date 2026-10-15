@@ -118,7 +118,10 @@ localparam MCTOP_MC_HA_DDR4_DBI_WIDTH      = 9;
 localparam MCTOP_MEMCNTRL_ADDR_WIDTH = 46;
 
 `ifdef IA780I
-localparam MCTOP_EMIF_AMM_ADDR_WIDTH      = 26;
+// Two 16 GiB SO-DIMMs: each 512-bit Avalon address selects one 64-byte line.
+// All 28 address bits must reach EMIF; zero-extending the old 26-bit port
+// aliases the upper three quarters of each DIMM onto the first 4 GiB.
+localparam MCTOP_EMIF_AMM_ADDR_WIDTH      = 28;
 localparam MCTOP_EMIF_AMM_DATA_WIDTH      = 512;
 `else
 localparam MCTOP_EMIF_AMM_ADDR_WIDTH      = 27;

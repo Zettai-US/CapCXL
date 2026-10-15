@@ -1,5 +1,9 @@
 `timescale 1ns/1ps
 module tb_capcxl_memory_control;
+`ifndef CAPCXL_TEST_CAPACITY_BITS
+`define CAPCXL_TEST_CAPACITY_BITS 32
+`endif
+  localparam logic [63:0] CAPACITY = 64'd1 << `CAPCXL_TEST_CAPACITY_BITS;
   logic clk=0, rst_n=0;
   always #5 clk=~clk;
   logic [21:0] addr=0;
@@ -12,7 +16,7 @@ module tb_capcxl_memory_control;
   logic [95:0] sideband;
   logic ceu_rd,ceu_wr,sat_wr;
   int sat_writes=0;
-  capcxl_cafu_avmm_router #(.NATIVE_MEMORY(1)) dut (
+  capcxl_cafu_avmm_router #(.NATIVE_MEMORY(1), .MEMORY_BYTES(CAPACITY)) dut (
     .clk,.rst_n,.memory_ready(ready),.memory_idle(idle),
     .memory_status(10'b0),.cafu_trace(64'b0),
     .memory_pause(pause_mem),.memory_hdm_enable(enable_mem),
@@ -41,11 +45,12 @@ module tb_capcxl_memory_control;
     repeat(3) @(negedge clk); rst_n=1;
     read64(22'hf00,64'h03811e98_00010023);
     read64(22'hf08,64'h00000002_00160000);
-    read64(22'hf18,64'h00000001_00000001);
+    read64(22'hf18,{32'h1,CAPACITY[63:32]});
     assert(!ceu_rd && !ceu_wr && pause_mem && !enable_mem && cap==0)
       else $fatal(1,"Reset must deny authority; DVSEC must not select CEU");
+    read64(22'h1c3008,CAPACITY);
     ready=1;
-    read64(22'hf18,64'h00000003_00000001);
+    read64(22'hf18,{32'h3,CAPACITY[63:32]});
     write64(22'h151f10,64'h4100000000);
     write64(22'h151f18,64'h10000000);
     write64(22'h151f20,64'h1200);
@@ -55,7 +60,7 @@ module tb_capcxl_memory_control;
     write64(22'h151f18,0);
     write64(22'h151f20,64'h1200);
     read64(22'h151f20,64'h1a00);
-    write64(22'h151f18,64'h200000000);
+    write64(22'h151f18,CAPACITY*2);
     write64(22'h151f20,64'h1200);
     read64(22'h151f20,64'h1a00);
     write64(22'h151f18,64'h10000000);

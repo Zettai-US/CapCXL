@@ -536,7 +536,12 @@ module capcxl_g5x8x2_top
   logic [63:0] memory_base, memory_size;
   logic [255:0] memory_cap;
   wire memory_ready = mc2ip_0_sr_status == 5'b11110 && mc2ip_1_sr_status == 5'b11110;
-  capcxl_csr_fabric #(.NATIVE_MEMORY(1)) u_csr_fabric (
+  // Both SPD-qualified 16 GiB channels, with 64-byte interleaving. Keep the
+  // DVSEC capacity, HDM admission limit and physical Avalon geometry identical.
+  localparam logic [63:0] NATIVE_MEMORY_BYTES =
+    (64'd1 << (ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_ADDR_WIDTH + 6)) *
+    ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL;
+  capcxl_csr_fabric #(.NATIVE_MEMORY(1), .MEMORY_BYTES(NATIVE_MEMORY_BYTES)) u_csr_fabric (
     .memory_ready, .memory_idle(&memory_slice_idle),
     .memory_status({mc2ip_1_sr_status, mc2ip_0_sr_status}),
     .memory_pause, .memory_hdm_enable, .memory_base, .memory_size, .memory_cap,
@@ -1870,7 +1875,7 @@ module capcxl_g5x8x2_top
   logic [1:0][ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_DATA_WIDTH-1:0]   emif2hdm_readdata;
   logic [1:0]       emif2hdm_readdatavalid;
 
-  // Truncated address and constant burstcount for mc_emif_avmm (27-bit address, burst=1)
+  // Physical 28-bit cacheline address per 16 GiB DIMM, burst=1.
   logic [1:0][ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_ADDR_WIDTH-1:0]   emif_amm_address;
   logic [1:0][ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_BURST_WIDTH-1:0]  emif_amm_burstcount;
 

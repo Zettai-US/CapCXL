@@ -1,0 +1,23 @@
+CapCXL capacity work, 2026-10-15
+
+Status: 32 GiB candidate; physical hardware acceptance is pending.
+The running accepted board image still exposes 4 GiB. No new hardware
+throughput or available-capacity claim may be derived from this directory yet.
+
+simulation/: seven positive Verilator/VCS cases plus an expected failing
+26-bit physical-port alias control. Exact tested RTL, generated models and
+testbench revisions are content-addressed in sources/, with per-case indexes.
+The full initializer accepts 268,435,456 writes on EACH channel and tests
+backpressure on its final write. Behavioral models do not validate DDR PHY.
+
+large-dram-layout/: three large-count compact-layout correctness runs on
+ordinary POSIX DRAM on 6787p. Both simulated placement tiers use DRAM. The
+cold extent is sized against a modeled 32 GiB device. This is software scaling
+and allocation accounting, not an actual 32 GiB DAX mapping or CXL benchmark.
+
+kernel-accounting/: installed kernel source and BTF observations, plus a
+source-derived vmemmap-backing estimate. It is not a measured total RAM delta.
+
+See docs/CAPCXL_CAPACITY.txt for constraints, exact accounting scope, hardware
+acceptance gates and reproduction commands. The prior accepted 4 GiB hardware
+cohorts remain in results/hardware-20261015 and must remain separate.

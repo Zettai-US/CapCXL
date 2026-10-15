@@ -1,5 +1,9 @@
 `timescale 1ns/1ps
 module tb_capcxl_csr_fabric;
+`ifndef CAPCXL_TEST_CAPACITY_BITS
+`define CAPCXL_TEST_CAPACITY_BITS 32
+`endif
+  localparam logic [63:0] CAPACITY = 64'd1 << `CAPCXL_TEST_CAPACITY_BITS;
 `ifdef CAPCXL_NATIVE_MEMORY_TEST
   localparam bit NATIVE_PROFILE = 1;
 `else
@@ -72,7 +76,7 @@ module tb_capcxl_csr_fabric;
   assign csr_fault = 0;
   assign cafu_fault = 0;
 `else
-  capcxl_csr_fabric #(.NATIVE_MEMORY(NATIVE_PROFILE), .TARGET_TIMEOUT_CYCLES(32), .CAFU_TIMEOUT_CYCLES(128)) dut (
+  capcxl_csr_fabric #(.NATIVE_MEMORY(NATIVE_PROFILE), .MEMORY_BYTES(CAPACITY), .TARGET_TIMEOUT_CYCLES(32), .CAFU_TIMEOUT_CYCLES(128)) dut (
     .memory_status,
     .memory_ready(1'b1), .memory_idle(1'b1), .memory_pause(), .memory_hdm_enable(),
     .memory_base(), .memory_size(), .memory_cap(),
@@ -202,6 +206,9 @@ module tb_capcxl_csr_fabric;
       memory_status = {5'b00101,5'b00000};
       pio_transfer(0, 22'h1c3040, {32'h20261011,16'h0001,6'b0,memory_status});
       $display("CSR_CASE_PASS: tagged CAFU DVSEC reads/writes and unmapped configuration isolation");
+      pio_transfer(0, 22'h1c3008, CAPACITY);
+      cafu_transfer(0, 22'h200f18, {32'h3,CAPACITY[63:32]});
+      $display("CSR_CAPACITY_PASS: bytes=%0d PIO_capacity CAFU_DVSEC",CAPACITY);
       reset_all();
       // A live core must not publish memory readiness before the slower
       // management clock has observed Mem Enable. Use only public CSRs.
@@ -276,7 +283,7 @@ module tb_capcxl_csr_fabric;
     pio_transfer(1, 22'h1c3008, 64'hfeedface);
     cafu_transfer(1, 22'h003008, 64'hdeadbeef);
     cafu_transfer(0, 22'h001008, 64'h1234567800000000);
-    pio_transfer(0, 22'h1c3008, NATIVE_PROFILE ? 64'h100000000 : 64'h0);
+    pio_transfer(0, 22'h1c3008, NATIVE_PROFILE ? CAPACITY : 64'h0);
     $display("CSR_CASE_PASS: all 256 SAT entries, both aliases, no page alias or end wrap");
 
     if (NATIVE_PROFILE) begin
@@ -286,7 +293,7 @@ module tb_capcxl_csr_fabric;
       cafu_transfer(0, 22'hf08, 64'h00000002_00160000);
       cafu_transfer(1, 22'hf08, 64'h00000006_00000000, 8'h30);
       pio_transfer(0, 22'hf08, 64'h00000006_00160000);
-      cafu_transfer(0, 22'hf18, 64'h00000003_00000001);
+      cafu_transfer(0, 22'hf18, {32'h3,CAPACITY[63:32]});
       pio_transfer(1, 22'h1c3020, 64'h0123456789abcdef);
       cafu_transfer(0, 22'h1c3020, 64'h0123456789abcdef);
       cafu_transfer(1, 22'h1c3020, 64'hff00000000000000, 8'h80);

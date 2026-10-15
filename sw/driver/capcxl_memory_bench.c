@@ -120,7 +120,7 @@ int main(int argc, char **argv)
         bool dram = !strcmp(argv[1], "--dram");
         uint64_t requested = number(argv[2]), repeats = number(argv[3]);
         uint64_t cpu = number(argv[4]), seed = number(argv[5]);
-        if (requested < 4096 || requested > UINT64_C(0x100000000) || requested % 64 ||
+        if (requested < 4096 || requested > UINT64_C(0x800000000) || requested % 64 ||
             repeats < 3 || repeats > 31 || cpu >= CPU_SETSIZE)
                 fail("invalid size/repeat/CPU limits");
         bytes = requested; words = bytes / 8; lines = bytes / 64;

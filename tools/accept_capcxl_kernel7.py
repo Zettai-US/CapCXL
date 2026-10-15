@@ -10,7 +10,8 @@ import re
 import subprocess
 import time
 
-from activate_capcxl_kernel7 import BDF, HPA, KERNEL, SIZE, RBF_SHA256, require, read
+from activate_capcxl_kernel7 import BDF, KERNEL, require, read
+from capcxl_hardware_profile import load_profile
 from capcxl_kernel_log import kernel_log_delta
 
 
@@ -19,7 +20,13 @@ def main():
     p.add_argument('--activation', type=Path, required=True)
     p.add_argument('--driver-dir', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--profile',type=Path,help='Must match the activation profile')
     a = p.parse_args()
+    profile = load_profile(a.profile)
+    HPA, SIZE, RBF_SHA256 = profile['hpa'],profile['capacity_bytes'],profile['rbf_sha256']
+    active_profile = a.activation/'hardware-profile.json'
+    require((json.loads(active_profile.read_text()) if active_profile.exists() else load_profile()) == profile,
+            'Activation and acceptance profiles differ')
     require(os.geteuid() == 0 and os.uname().release == KERNEL, 'Matching root/kernel required')
     boot = read('/proc/sys/kernel/random/boot_id')
     activation = json.loads((a.activation/'state.json').read_text())
@@ -56,6 +63,7 @@ def main():
                 and c['sat_live'] == 1 and c['scope'] == 'context_range', 'CEU not ready')
         require((dax/'driver').resolve().name == 'device_dax'
                 and int(read(dax/'resource'),0) == HPA and int(read(dax/'size'),0) == SIZE
+                and int(read(dax/'align'),0) == 2**21
                 and read(dax/'memmap_on_memory') == '0', 'Unexpected DAX mapping')
         require(not Path('/sys/module/kmem').exists(), 'kmem is active')
         require(subprocess.run(['fuser','/dev/dax0.0'],capture_output=True).returncode == 1,
@@ -73,6 +81,7 @@ def main():
                 'Missing PF0 AER counters')
         return values
 
+    save('hardware-profile.json',profile)
     before = aer()
     log = subprocess.check_output(['dmesg','--time-format','raw'],text=True)
     save('aer-before.json',before)
@@ -111,7 +120,8 @@ def main():
          seed=20261011,governor=read('/sys/devices/system/cpu/cpu2/cpufreq/scaling_governor'),
          binaries={f.name:hashlib.sha256(f.read_bytes()).hexdigest()
                    for f in (driver/'capcxl-memory-test',driver/'capcxl-memory-bench')}))
-    for size, threads in ((2**21,1),(2**28,1),(2**30,4),(SIZE,4)):
+    sizes = [(2**21,1),(2**28,1),(2**30,4)] + [(2**power,4) for power in range(32,SIZE.bit_length())]
+    for size, threads in sizes:
         name = 'correctness-'+str(size)
         journal = out/(name+'.jsonl')
         text = run(name,['numactl','--membind=0','--physcpubind=2-5',
@@ -131,7 +141,7 @@ def main():
         summaries[backend] = json.loads(summary.read_text())
     audit()
     save('result.json',dict(passed=True,hardware=True,native_capcxl_memory=True,
-         boot_id=boot,kernel=KERNEL,image=image,correctness_capacity_bytes=SIZE,
+         boot_id=boot,kernel=KERNEL,image=image,profile=profile,correctness_capacity_bytes=SIZE,
          passes=4,subword_neighbors_checked=True,measurements=summaries,stages=records,
          ceu_after=preflight(),aer_files_unchanged=len(before),new_hardware_errors=False,
          scope='Current-boot laboratory acceptance; single-thread 1 GiB kernels, five repeats; '

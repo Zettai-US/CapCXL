@@ -43,7 +43,8 @@ if lock.exists():
     shutil.copytree(lock, out/'sources/damer/workloads/agent_sharing/third_party/mutex_benchmark')
 shutil.copytree(h, out/'harness', ignore=shutil.ignore_patterns('__pycache__'))
 for dest in (out, out/'harness'):
-    shutil.copy2(h.parents[1]/'tools/capcxl_kernel_log.py', dest/'capcxl_kernel_log.py')
+    for helper in ('capcxl_kernel_log.py', 'capcxl_hardware_profile.py'):
+        shutil.copy2(h.parents[1]/'tools'/helper, dest/helper)
 for name in ('run_guarded.py', 'run_matrix.py', 'node.conf'): shutil.copy2(h/name, out/name)
 hashes = {str(f.relative_to(out)): hashlib.sha256(f.read_bytes()).hexdigest()
           for f in (out/'sources').rglob('*') if f.is_file() and '.git' not in f.parts}

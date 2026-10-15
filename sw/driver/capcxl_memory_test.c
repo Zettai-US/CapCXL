@@ -143,7 +143,7 @@ int main(int argc, char **argv)
         bool selftest = corrupt || !strcmp(argv[1], "--self-test");
         bytes = number(argv[2]);
         uint64_t nt = number(argv[3]), np = number(argv[4]);
-        if (bytes < 128 || bytes > UINT64_C(0x100000000) || bytes % 64 ||
+        if (bytes < 128 || bytes > UINT64_C(0x800000000) || bytes % 64 ||
             nt < 1 || nt > 32 || nt * 64 > bytes || np < 4 || np > 32)
                 fail("invalid size/thread/pass limit (4 or more passes required)");
         unsigned threads = nt, passes = np;

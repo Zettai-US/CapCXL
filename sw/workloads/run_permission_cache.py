@@ -15,6 +15,7 @@ p.add_argument('--root',type=Path,required=True)
 p.add_argument('--output',type=Path,required=True)
 p.add_argument('--repeats',type=int,default=7)
 p.add_argument('--native-acceptance',type=Path,required=True)
+p.add_argument('--profile',type=Path)
 p.add_argument('--resume',action='store_true')
 p.add_argument('--large-only',action='store_true')
 p.add_argument('--cache-entries',type=int,nargs='+',default=[64,16384])
@@ -34,8 +35,10 @@ for tier,keys,workers,rep in groups:
   mode,checking,entries=modes[(rep+shift)%len(modes)]
   cases.append(dict(name=f'{tier}-k{keys}-w{workers}-r{rep}-{mode}',backend=tier,
                     keys=keys,workers=workers,rep=rep,mode=mode,app_check=checking,entries=entries))
-sources={str(path):sha(path) for path in (binary,guard,root/'capcxl_kernel_log.py',
+sources={str(path):sha(path) for path in (binary,guard,root/'capcxl_kernel_log.py',root/'capcxl_hardware_profile.py',
             root/'tigon_cxlalloc.cpp',Path(__file__).resolve(),a.native_acceptance.resolve())}
+if a.profile:sources[str(a.profile.resolve())]=sha(a.profile)
+profile_args=['--profile',str(a.profile.resolve())] if a.profile else []
 manifest=dict(cases=cases,repeats=a.repeats,sha256=sources,kernel=os.uname().release,
     boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),read_pct=95,
     threads_bound=list(range(2,10)),nominal_seconds=7,warmup_seconds=2,
@@ -58,7 +61,7 @@ for number,case in enumerate(cases,1):
        '--use_cxl_transport=1','--time_to_run=7','--time_to_warmup=2','--cpu_affinity=0']
  command=[sys.executable,str(guard),'--out',str(dest),'--backend',case['backend'],
           '--threads','8','--app-check',str(case['app_check']),
-          '--native-acceptance',str(a.native_acceptance.resolve()),*args]
+          '--native-acceptance',str(a.native_acceptance.resolve()),*profile_args,*args]
  env=dict(os.environ,CAPCXL_PERM_CACHE_ENTRIES=str(case['entries']))
  print(f"{number}/{len(cases)} {case['name']}",flush=True)
  result=subprocess.run(command,env=env,capture_output=True,text=True)

@@ -16,6 +16,7 @@
 #include <array>
 #include <vector>
 #include <limits>
+#include <cerrno>
 #include <pthread.h>
 #include <new>
 #include <shared_mutex>
@@ -90,6 +91,11 @@ void cxlalloc_init(const char*,size_t size,uint8_t,uint8_t,uint8_t pid,uint8_t h
   // callback is too late if an earlier parent handler waits for child writes.
   insist(pthread_atfork(disable_cache_after_fork,disable_cache_after_fork,disable_cache_after_fork)==0);
   if(const char *f=getenv("CAPCXL_TIGON_FUSE_OBJECTS")){insist(!strcmp(f,"0")||!strcmp(f,"1"));fuse_objects=f[0]=='1';}
+  if(const char *value=getenv("CAPCXL_ARENA_BYTES")){
+   char *end=nullptr;errno=0;unsigned long long n=strtoull(value,&end,10);
+   insist(!errno&&value[0]&&value[0]!='-'&&!*end&&n>=2ULL*1024*1024&&n<=32ULL*1024*1024*1024&&n%(2ULL*1024*1024)==0);
+   size=size_t(n);
+  }
   arena_bytes=size;
   bool dax=!strcmp(b,"dax");shm_region_open_opts_t opts{};opts.backend=dax?SHM_BACKEND_DAX:SHM_BACKEND_POSIX;opts.flags=SHM_OPEN_CREATE;opts.dir_capacity=1048576;opts.mode=0600;
   if(const char *d=getenv("CAPCXL_DIR_CAPACITY")){
@@ -145,8 +151,8 @@ void *cxlalloc_memalign(size_t size,size_t align){void*p=cxlalloc_malloc(size);i
 void *cxlalloc_get_root(size_t i){insist(i<64);std::shared_lock<std::shared_timed_mutex> g(mutex);return roots[i];}
 void cxlalloc_set_root(size_t i,void*p){insist(i<64);std::unique_lock<std::shared_timed_mutex> g(mutex);roots[i]=p;}
 void cxlalloc_close(void){std::unique_lock<std::shared_timed_mutex> g(mutex);invalidate_permissions();if(region){shm_region_close(region,false);region=nullptr;}objects.clear();}
-bool cxlalloc_pointer_to_offset(const void*p,uint64_t*off){uintptr_t base=(uintptr_t)shm_region_base(region),addr=(uintptr_t)p;if(addr<base || addr-base>=1UL<<30)return false;*off=addr-base;return true;}
-void *cxlalloc_offset_to_pointer(uint64_t off){insist(off<(1UL<<30));return (char*)shm_region_base(region)+off;}
+bool cxlalloc_pointer_to_offset(const void*p,uint64_t*off){if(!region||!off)return false;uintptr_t base=(uintptr_t)shm_region_base(region),addr=(uintptr_t)p;if(addr<base || addr-base>=arena_bytes)return false;*off=addr-base;return true;}
+void *cxlalloc_offset_to_pointer(uint64_t off){insist(region&&off<arena_bytes);return (char*)shm_region_base(region)+off;}
 bool capcxl_tigon_permitted(const void *p,size_t bytes,unsigned perms){
  if(!checking)return true;
  if(!perms || (perms&~3u))return false;
@@ -198,7 +204,7 @@ void capcxl_tigon_check(const void *p,size_t bytes,unsigned perms){
 }
 void* capcxl_tigon_memcpy(void *dst,const void *src,size_t bytes){
  uintptr_t base=region?(uintptr_t)shm_region_base(region):0;
- auto inside=[&](const void*p){return region && (uintptr_t)p>=base && (uintptr_t)p-base<(1UL<<30);};
+ auto inside=[&](const void*p){return region && (uintptr_t)p>=base && (uintptr_t)p-base<arena_bytes;};
  if(inside(src))capcxl_tigon_check(src,bytes,1);
  if(inside(dst))capcxl_tigon_check(dst,bytes,2);
  return std::memcpy(dst,src,bytes);

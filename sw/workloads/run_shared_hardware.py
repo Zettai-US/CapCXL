@@ -16,6 +16,7 @@ def main():
     p.add_argument('--binary',type=Path,required=True);p.add_argument('--native-acceptance',type=Path)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--repeats',type=int,default=7)
     p.add_argument('--objects',type=int,default=262144);p.add_argument('--operations',type=int,default=200000)
+    p.add_argument('--profile',type=Path)
     p.add_argument('--plan-only',action='store_true');p.add_argument('--resume',action='store_true')
     a=p.parse_args()
     if not (7<=a.repeats<=15 and 131072<=a.objects<=1048576 and 20000<=a.operations<=100000000):p.error('Unsupported matrix bounds')
@@ -27,7 +28,9 @@ def main():
     groups=list(__import__('itertools').product([2,4,8],[100,95,50],[0,90],range(a.repeats)))
     random.Random(14027).shuffle(groups);rows=[]
     modes=[('dram','cache',0),('dax','cache',0),('dax','cache',25),('dax','cache',50),('dax','tier',25),('dax','tier',50)]
-    frozen={str(f):sha(f) for f in (binary,Path(__file__).resolve(),ROOT/'sw/workloads/run_guarded.py',ROOT/'tools/capcxl_kernel_log.py')}
+    frozen={str(f):sha(f) for f in (binary,Path(__file__).resolve(),ROOT/'sw/workloads/run_guarded.py',ROOT/'tools/capcxl_kernel_log.py',ROOT/'tools/capcxl_hardware_profile.py')}
+    if a.profile:frozen[str(a.profile.resolve())]=sha(a.profile)
+    profile_args=['--profile',str(a.profile.resolve())] if a.profile else []
     manifest=dict(hardware_experiment=True,plan_only=a.plan_only,binary_sha256=sha(binary),source_sha256=frozen,
         objects=a.objects,operations_per_process=a.operations,repeats=a.repeats,groups=groups,modes=modes,
         budget='aggregate explicit payload/index/control data plus 64 KiB scratch reserve per participant; excludes baseline runtime/OS RSS',
@@ -57,7 +60,7 @@ def main():
                 rows.append(row);continue
             cmd=[str(binary),'--objects',str(a.objects),'--operations',str(a.operations),'--processes',str(procs),'--read-percent',str(read),'--hot-percent',str(hot),'--placement',placement,'--dram-percent',str(dram)]
             if backend=='dax':cmd+=['--dax','/dev/dax0.0','--offset','0']
-            guard=[sys.executable,str(ROOT/'sw/workloads/run_guarded.py'),'--out',str(out/name),'--backend',backend,'--threads',str(procs),'--native-acceptance',str(a.native_acceptance.resolve()),*cmd]
+            guard=[sys.executable,str(ROOT/'sw/workloads/run_guarded.py'),'--out',str(out/name),'--backend',backend,'--threads',str(procs),'--native-acceptance',str(a.native_acceptance.resolve()),*profile_args,*cmd]
             subprocess.run(guard,check=True)
             result=json.loads((out/name/'result.json').read_text());assert result['passed']
             row=json.loads((out/name/'stdout').read_text());assert row['passed'] and row['hardware']==(backend=='dax')

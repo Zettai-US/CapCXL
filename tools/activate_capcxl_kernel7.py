@@ -15,6 +15,7 @@ import subprocess
 import time
 from contextlib import contextmanager
 from capcxl_kernel_log import kernel_log_delta
+from capcxl_hardware_profile import load_profile
 
 KERNEL = '7.0.0-38-generic'
 IMAGE = 'capcxl_spd_20261012_s10_agib023_450mhz.rbf'
@@ -61,8 +62,12 @@ def main():
     p.add_argument('--stage', type=Path, default=Path('/root/capcxl-kernel7-20261012'))
     p.add_argument('--evidence', type=Path, required=True)
     p.add_argument('--image-evidence', type=Path, required=True)
+    p.add_argument('--profile',type=Path,help='Reviewed image/capacity pins; default is the accepted 4 GiB image')
     p.add_argument('--control-only', action='store_true')
     a = p.parse_args()
+    profile = load_profile(a.profile)
+    IMAGE, RBF_SHA256 = profile["image"], profile["rbf_sha256"]
+    HPA, SIZE = profile["hpa"], profile["capacity_bytes"]
     require(os.geteuid() == 0 and os.uname().release == KERNEL, 'Matching root/kernel required')
     boot = read('/proc/sys/kernel/random/boot_id')
     image = json.loads(a.image_evidence.read_text())
@@ -95,6 +100,7 @@ def main():
         require(read('/proc/sys/kernel/random/boot_id') == boot, 'Boot changed')
         return r.stdout
 
+    save('hardware-profile.json',profile)
     pf0 = Path('/sys/bus/pci/devices')/BDF
     for pf, cls in ((pf0, '0x050210'), (pf0.with_name('0000:3b:00.1'), '0x120000')):
         require({k: read(pf/k) for k in ('vendor','device','class','revision')} ==
@@ -161,7 +167,8 @@ def main():
         if read('/sys/module/capcxl_memory/parameters/enable_memory') == 'Y':
             d = Path('/sys/bus/dax/devices/dax0.0')
             require(ceu()['state'] == 'ready' and (d/'driver').resolve().name == 'device_dax'
-                    and int(read(d/'resource'),0) == HPA and int(read(d/'size'),0) == SIZE,
+                    and int(read(d/'resource'),0) == HPA and int(read(d/'size'),0) == SIZE
+                    and int(read(d/'align'),0) == 2**21,
                     'Existing memory is not ready; do not reinitialize it')
             audit()
             save('state.json', dict(state='ALREADY_READY', boot_id=boot, ceu=ceu(),
@@ -244,11 +251,13 @@ def main():
         devices = list((dax/'devices').iterdir())
         require(len(devices) == 1, 'Expected one DAX device')
         d = devices[0]
-        require(int(read(d/'resource'),0) == HPA and int(read(d/'size'),0) == SIZE,
+        require(int(read(d/'resource'),0) == HPA and int(read(d/'size'),0) == SIZE
+                and int(read(d/'align'),0) == 2**21,
                 'DAX geometry mismatch')
         require(not (d/'driver').exists(), 'DAX was bound before explicit activation')
-        # Ubuntu 7.0 defaults this attribute to 1. Keep metadata on host RAM
-        # and the full exposed range available to the exclusive DAX tests.
+        # Retain the explicit no-kmem acceptance policy. Dynamic device_dax
+        # already keeps vmemmap backing on host RAM; this attribute controls
+        # the kmem path, not the device_dax allocation itself.
         save('dax-memmap-intent.json',dict(device=d.name,memmap_on_memory=0))
         (d/'memmap_on_memory').write_text('0\n')
         require(read(d/'memmap_on_memory') == '0', 'DAX metadata policy did not latch')

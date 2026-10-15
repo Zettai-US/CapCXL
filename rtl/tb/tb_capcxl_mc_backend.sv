@@ -50,6 +50,8 @@ module tb_capcxl_mc_backend;
   integer read_latency=0, ipcycles=0, window_peak=0;
   always @(posedge ipclk) ipcycles++;
 `endif
+  logic [1:0][MCTOP_EMIF_AMM_ADDR_WIDTH-1:0] physical_address;
+  for(genvar c=0;c<2;c++) assign physical_address[c] = hdm2emif_avmm_address_emifclk[c][MCTOP_EMIF_AMM_ADDR_WIDTH-1:0];
   integer mem_cycles = 0, backend_reads = 0, backend_writes = 0;
   integer backend_reads_by_channel[2]='{0,0};
   integer transactions = 0, partial_writes = 0, backend_stalls = 0;
@@ -116,7 +118,7 @@ module tb_capcxl_mc_backend;
             for (int b = 0; b < 64; b++)
               if (hdm2emif_avmm_byteenable_emifclk[c][b])
                 `ifdef CAPCXL_BACKEND_SPARSE_CAPACITY
-                memory[c][int'(hdm2emif_avmm_address_emifclk[c])][b*8+:8] = hdm2emif_avmm_writedata_emifclk[c][b*8+:8];
+                memory[c][int'(physical_address[c])][b*8+:8] = hdm2emif_avmm_writedata_emifclk[c][b*8+:8];
                 `else
                 // Dense tests retain only low addresses. Initialization at
                 // the top of DDR must not alias this storage after reset.
@@ -128,7 +130,7 @@ module tb_capcxl_mc_backend;
           if (hdm2emif_avmm_read_emifclk[c]) begin
 `ifdef CAPCXL_BACKEND_READ_WINDOW
             assert(read_tail[c]-read_head[c]<256) else $fatal(1,"Avalon model read queue overflow");
-            queued_data[c][read_tail[c]%256] = memory[c][int'(hdm2emif_avmm_address_emifclk[c])];
+            queued_data[c][read_tail[c]%256] = memory[c][int'(physical_address[c])];
             queued_due[c][read_tail[c]%256] = mem_cycles + read_latency + 2 + mem_cycles%9;
             if (read_tail[c]>read_head[c] && queued_due[c][read_tail[c]%256] <= queued_due[c][(read_tail[c]-1)%256])
               queued_due[c][read_tail[c]%256] = queued_due[c][(read_tail[c]-1)%256]+1;
@@ -136,7 +138,7 @@ module tb_capcxl_mc_backend;
 `else
             assert (countdown[c] == 0) else $fatal(1, "Unexpected concurrent backend read");
             `ifdef CAPCXL_BACKEND_SPARSE_CAPACITY
-            pending_data[c] = memory[c][int'(hdm2emif_avmm_address_emifclk[c])];
+            pending_data[c] = memory[c][int'(physical_address[c])];
             `else
             pending_data[c] = memory[c][hdm2emif_avmm_address_emifclk[c][5:0]];
             `endif
@@ -569,43 +571,73 @@ module tb_capcxl_mc_backend;
 
 `ifdef CAPCXL_BACKEND_SPARSE_CAPACITY
   task automatic sparse_capacity_sweep;
-    logic [255:0] saved_cap, wide_cap;
+    logic [255:0] saved_cap, wide_cap, edge_cap;
+    logic [63:0] edge_hpa;
     logic [511:0] data;
-    int points[28];
+    localparam int CAPACITY_BITS = `CAPCXL_TEST_CAPACITY_BITS;
+    localparam int CHANNEL_BITS = CAPACITY_BITS-7;
+    localparam int POINTS = CHANNEL_BITS+3;
+    localparam logic [63:0] CAPACITY = 64'd1 << CAPACITY_BITS;
+    int points[POINTS];
     points[0]=0; points[1]=1;
-    for(int bit_index=1;bit_index<=24;bit_index++) points[bit_index+1]=1<<bit_index;
-    points[26]=(1<<25)-2; points[27]=(1<<25)-1;
+    for(int bit_index=1;bit_index<CHANNEL_BITS;bit_index++) points[bit_index+1]=1<<bit_index;
+    points[POINTS-2]=(1<<CHANNEL_BITS)-2; points[POINTS-1]=(1<<CHANNEL_BITS)-1;
     saved_cap=memory_cap;
-    wide_cap=saved_cap; wide_cap[128:64]=65'(TEST_HPA)+65'h100000000;
+    wide_cap=saved_cap; wide_cap[128:64]=65'(TEST_HPA)+65'(CAPACITY);
     pause_memory();
     configure_memory(22'h151f20,0);
-    configure_memory(22'h151f18,64'h100000000);
+    configure_memory(22'h151f18,CAPACITY);
     configure_memory(22'h151f20,64'h1200);
-    configure_sat(SAT_TEST_ENTRY+16,64'h100000000);
+    configure_sat(SAT_TEST_ENTRY+16,CAPACITY);
     program_cap(wide_cap);
-    assert(memory_size==64'h100000000 && memory_hdm_enable)
+    assert(memory_size==CAPACITY && memory_hdm_enable)
       else $fatal(1,"Full-capacity decoder did not activate");
     // Write all distinct locations before reading any of them, so a truncated
     // high bit cannot pass a write-then-immediate-read test at an aliased slot.
-    for(int chan=0;chan<2;chan++) for(int i=0;i<28;i++) begin
+    for(int chan=0;chan<2;chan++) for(int i=0;i<POINTS;i++) begin
       expected[chan][points[i]]='0;
       for(int word=0;word<16;word++)
         data[word*32+:32]=32'(points[i]) ^ (32'(chan)<<30) ^ (32'(word)<<24) ^ 32'h6ab32fc1;
       write_line(chan,points[i],data,'1,8'h31);
     end
-    for(int chan=0;chan<2;chan++) for(int i=0;i<28;i++) read_line(chan,points[i],8'h32);
-    for(int chan=0;chan<2;chan++) for(int i=0;i<28;i++) begin
-      data={16{32'h9137cdef ^ 32'(i+chan*28)}};
+    for(int chan=0;chan<2;chan++) for(int i=0;i<POINTS;i++) read_line(chan,points[i],8'h32);
+    for(int chan=0;chan<2;chan++) for(int i=0;i<POINTS;i++) begin
+      data={16{32'h9137cdef ^ 32'(i+chan*POINTS)}};
       write_line(chan,points[i],data,64'h8102040810204081,8'h33);
     end
-    for(int chan=0;chan<2;chan++) for(int i=0;i<28;i++) read_line(chan,points[i],8'h34);
+    for(int chan=0;chan<2;chan++) for(int i=0;i<POINTS;i++) read_line(chan,points[i],8'h34);
+    // Check the high end independently in SAT, CEU and HDM. A 32-bit bounds
+    // truncation must not be hidden by another checker rejecting the access.
+    for(int chan=0;chan<2;chan++) begin
+      edge_hpa=64'(TEST_HPA)+CAPACITY-128+64*chan;
+      configure_sat(SAT_TEST_ENTRY+8,edge_hpa);
+      configure_sat(SAT_TEST_ENTRY+16,64);
+      read_line(chan,points[POINTS-1],8'h35);
+      configure_sat(SAT_TEST_ENTRY+16,63);
+      denied_line(0,chan,points[POINTS-1]); denied_line(1,chan,points[POINTS-1]);
+      configure_sat(SAT_TEST_ENTRY+8,64'(TEST_HPA));
+      configure_sat(SAT_TEST_ENTRY+16,CAPACITY);
+      edge_cap=wide_cap; edge_cap[63:0]=edge_hpa; edge_cap[128:64]=65'(edge_hpa)+63;
+      program_cap(edge_cap);
+      denied_line(0,chan,points[POINTS-1]); denied_line(1,chan,points[POINTS-1]);
+      edge_cap[128:64]=65'(edge_hpa)+64; program_cap(edge_cap);
+      read_line(chan,points[POINTS-1],8'h36);
+      program_cap(wide_cap);
+    end
+    edge_cap=wide_cap; edge_cap[128:64]+=128;
+    program_cap(edge_cap); configure_sat(SAT_TEST_ENTRY+16,CAPACITY+128);
+    for(int chan=0;chan<2;chan++) begin
+      denied_line(0,chan,1<<CHANNEL_BITS); denied_line(1,chan,1<<CHANNEL_BITS);
+      read_line(chan,points[POINTS-1],8'h37);
+    end
+    $display("MC_BACKEND_HIGH_POLICY_PASS: independent_SAT_CEU_HDM stripes=2 high_end_denials=12 allowed_neighbours");
     pause_memory();
     configure_memory(22'h151f20,0);
     configure_memory(22'h151f18,64'h10000000);
     configure_memory(22'h151f20,64'h1200);
     configure_sat(SAT_TEST_ENTRY+16,8192);
     program_cap(saved_cap);
-    $display("MC_BACKEND_CAPACITY_PASS: logical_bytes=4294967296 sparse_lines=56 stripes=2 HPA_bits_6_to_31 end_of_range partial_writes no_dense_4GiB_test");
+    $display("MC_BACKEND_CAPACITY_PASS: logical_bytes=%0d sparse_lines=%0d stripes=2 HPA_bits_6_to_%0d end_of_range partial_writes no_dense_capacity_test",CAPACITY,2*POINTS,CAPACITY_BITS-1);
   endtask
 `endif
 
