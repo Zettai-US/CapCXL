@@ -1,0 +1,262 @@
+[
+  {
+    "name": "readonly-preflight",
+    "command": [
+      "python3",
+      "/root/capcxl-shared-hw-20261015/tools/probe_capcxl_hardware.py",
+      "--output",
+      "/root/capcxl-shared-hw-20261015/preparation/hardware-preflight.json"
+    ],
+    "exit_code": 2,
+    "seconds": 0.3165206260018749
+  },
+  {
+    "name": "shm_alloc",
+    "command": [
+      "gcc",
+      "-std=c11",
+      "-D_GNU_SOURCE",
+      "-O2",
+      "-pthread",
+      "-I/root/capcxl-shared-hw-20261015/allocator/upstream/include",
+      "-I/root/capcxl-shared-hw-20261015/allocator/upstream/src",
+      "-c",
+      "/root/capcxl-shared-hw-20261015/allocator/upstream/src/shm_alloc.c",
+      "-o",
+      "/root/capcxl-shared-hw-20261015/allocator/bin/shm_alloc.o"
+    ],
+    "exit_code": 0,
+    "seconds": 0.5172011920076329
+  },
+  {
+    "name": "shm_cap",
+    "command": [
+      "gcc",
+      "-std=c11",
+      "-D_GNU_SOURCE",
+      "-O2",
+      "-pthread",
+      "-I/root/capcxl-shared-hw-20261015/allocator/upstream/include",
+      "-I/root/capcxl-shared-hw-20261015/allocator/upstream/src",
+      "-c",
+      "/root/capcxl-shared-hw-20261015/allocator/upstream/src/shm_cap.c",
+      "-o",
+      "/root/capcxl-shared-hw-20261015/allocator/bin/shm_cap.o"
+    ],
+    "exit_code": 0,
+    "seconds": 0.16578276199288666
+  },
+  {
+    "name": "shm_ns",
+    "command": [
+      "gcc",
+      "-std=c11",
+      "-D_GNU_SOURCE",
+      "-O2",
+      "-pthread",
+      "-I/root/capcxl-shared-hw-20261015/allocator/upstream/include",
+      "-I/root/capcxl-shared-hw-20261015/allocator/upstream/src",
+      "-c",
+      "/root/capcxl-shared-hw-20261015/allocator/upstream/src/shm_ns.c",
+      "-o",
+      "/root/capcxl-shared-hw-20261015/allocator/bin/shm_ns.o"
+    ],
+    "exit_code": 0,
+    "seconds": 0.11544496899296064
+  },
+  {
+    "name": "build-tigon_fused_object_test",
+    "command": [
+      "g++",
+      "-std=c++14",
+      "-O2",
+      "-pthread",
+      "-I/root/capcxl-shared-hw-20261015/sw/workloads/tigon/dependencies/cxlalloc",
+      "-I/root/capcxl-shared-hw-20261015/allocator/upstream/include",
+      "/root/capcxl-shared-hw-20261015/sw/workloads/tigon_fused_object_test.cpp",
+      "/root/capcxl-shared-hw-20261015/sw/workloads/tigon_cxlalloc.cpp",
+      "/root/capcxl-shared-hw-20261015/allocator/bin/shm_alloc.o",
+      "/root/capcxl-shared-hw-20261015/allocator/bin/shm_cap.o",
+      "/root/capcxl-shared-hw-20261015/allocator/bin/shm_ns.o",
+      "-o",
+      "/root/capcxl-shared-hw-20261015/bin/tigon_fused_object_test"
+    ],
+    "exit_code": 0,
+    "seconds": 1.5211004880111432
+  },
+  {
+    "name": "tigon_fused_object_test-0",
+    "command": [
+      "/root/capcxl-shared-hw-20261015/bin/tigon_fused_object_test"
+    ],
+    "exit_code": 0,
+    "seconds": 0.6175411389995134
+  },
+  {
+    "name": "tigon_fused_object_test-4",
+    "command": [
+      "/root/capcxl-shared-hw-20261015/bin/tigon_fused_object_test"
+    ],
+    "exit_code": 0,
+    "seconds": 0.6175975210062461
+  },
+  {
+    "name": "tigon_fused_object_test-16384",
+    "command": [
+      "/root/capcxl-shared-hw-20261015/bin/tigon_fused_object_test"
+    ],
+    "exit_code": 0,
+    "seconds": 0.6170623840007465
+  },
+  {
+    "name": "build-tigon_permission_cache_test",
+    "command": [
+      "g++",
+      "-std=c++14",
+      "-O2",
+      "-pthread",
+      "-I/root/capcxl-shared-hw-20261015/sw/workloads/tigon/dependencies/cxlalloc",
+      "-I/root/capcxl-shared-hw-20261015/allocator/upstream/include",
+      "/root/capcxl-shared-hw-20261015/sw/workloads/tigon_permission_cache_test.cpp",
+      "/root/capcxl-shared-hw-20261015/sw/workloads/tigon_cxlalloc.cpp",
+      "/root/capcxl-shared-hw-20261015/allocator/bin/shm_alloc.o",
+      "/root/capcxl-shared-hw-20261015/allocator/bin/shm_cap.o",
+      "/root/capcxl-shared-hw-20261015/allocator/bin/shm_ns.o",
+      "-o",
+      "/root/capcxl-shared-hw-20261015/bin/tigon_permission_cache_test"
+    ],
+    "exit_code": 0,
+    "seconds": 1.922402598996996
+  },
+  {
+    "name": "tigon_permission_cache_test-0",
+    "command": [
+      "/root/capcxl-shared-hw-20261015/bin/tigon_permission_cache_test"
+    ],
+    "exit_code": 0,
+    "seconds": 1.3200008900021203
+  },
+  {
+    "name": "tigon_permission_cache_test-4",
+    "command": [
+      "/root/capcxl-shared-hw-20261015/bin/tigon_permission_cache_test"
+    ],
+    "exit_code": 0,
+    "seconds": 1.3697338820056757
+  },
+  {
+    "name": "tigon_permission_cache_test-16384",
+    "command": [
+      "/root/capcxl-shared-hw-20261015/bin/tigon_permission_cache_test"
+    ],
+    "exit_code": 0,
+    "seconds": 1.3696518289943924
+  },
+  {
+    "name": "build-hybrid",
+    "command": [
+      "g++",
+      "-std=c++17",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-pthread",
+      "/root/capcxl-shared-hw-20261015/sw/workloads/hybrid_shared.cpp",
+      "-o",
+      "/root/capcxl-shared-hw-20261015/bin/hybrid-shared"
+    ],
+    "exit_code": 0,
+    "seconds": 0.46673154999734834
+  },
+  {
+    "name": "hybrid-dram-smoke",
+    "command": [
+      "/root/capcxl-shared-hw-20261015/bin/hybrid-shared",
+      "--objects",
+      "4096",
+      "--processes",
+      "2",
+      "--operations",
+      "20000",
+      "--placement",
+      "tier",
+      "--dram-percent",
+      "50"
+    ],
+    "exit_code": 0,
+    "seconds": 0.03303161099029239
+  },
+  {
+    "name": "cmake-configure",
+    "command": [
+      "/usr/bin/cmake",
+      "-S",
+      "/root/capcxl-shared-hw-20261015/sw/workloads/tigon",
+      "-B",
+      "/root/capcxl-shared-hw-20261015/build/tigon",
+      "-DCMAKE_C_COMPILER=/usr/bin/clang-15",
+      "-DCMAKE_CXX_COMPILER=/usr/bin/clang++-15",
+      "-DCAPCXL_ALLOCATOR_ROOT=/root/capcxl-shared-hw-20261015/allocator"
+    ],
+    "exit_code": 1,
+    "seconds": 0.06508945798850618
+  },
+  {
+    "name": "cmake-configure-v2",
+    "command": [
+      "/usr/bin/cmake",
+      "-S",
+      "/root/capcxl-shared-hw-20261015/sw/workloads/tigon",
+      "-B",
+      "/root/capcxl-shared-hw-20261015/build/tigon",
+      "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
+      "-DCMAKE_C_COMPILER=/usr/bin/clang-15",
+      "-DCMAKE_CXX_COMPILER=/usr/bin/clang++-15",
+      "-DCAPCXL_ALLOCATOR_ROOT=/root/capcxl-shared-hw-20261015/allocator"
+    ],
+    "exit_code": 0,
+    "seconds": 1.721085386001505
+  },
+  {
+    "name": "cmake-build",
+    "command": [
+      "/usr/bin/cmake",
+      "--build",
+      "/root/capcxl-shared-hw-20261015/build/tigon",
+      "--target",
+      "bench_ycsb",
+      "-j2"
+    ],
+    "exit_code": 0,
+    "seconds": 66.0314241580054
+  },
+  {
+    "name": "plan-hybrid",
+    "command": [
+      "python3",
+      "/root/capcxl-shared-hw-20261015/sw/workloads/run_shared_hardware.py",
+      "--binary",
+      "/root/capcxl-shared-hw-20261015/bin/hybrid-shared",
+      "--output",
+      "/root/capcxl-shared-hw-20261015/plans/hybrid",
+      "--plan-only"
+    ],
+    "exit_code": 0,
+    "seconds": 0.165851837999071
+  },
+  {
+    "name": "plan-tigon",
+    "command": [
+      "python3",
+      "/root/capcxl-shared-hw-20261015/sw/workloads/run_shared_tigon_hardware.py",
+      "--binary",
+      "/root/capcxl-shared-hw-20261015/build/tigon/bench_ycsb",
+      "--output",
+      "/root/capcxl-shared-hw-20261015/plans/tigon",
+      "--plan-only"
+    ],
+    "exit_code": 0,
+    "seconds": 0.2157952550041955
+  }
+]

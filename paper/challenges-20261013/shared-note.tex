@@ -2,9 +2,10 @@
 \usepackage{amsmath,amssymb,graphicx,booktabs,url}
 \usepackage[hidelinks]{hyperref}
 \hypersetup{pdfauthor={},pdftitle={CapCXL Shared Objects: Metadata, Authorization Batching, and Bounded Placement}}
+\input{shared-hardware-results}
 \begin{document}
 \title{CapCXL Shared Objects: Metadata, Authorization Batching, and Bounded Placement}
-\author{Companion research note --- October 14, 2026\\Source and simulation results; hardware performance pending}
+\author{Companion research note --- October 15, 2026\\Hardware observations and separately scoped RTL experiments}
 \maketitle
 \begin{abstract}
 Repeated permission lookup is only one cost of protected shared memory.
@@ -15,9 +16,15 @@ batch, and a multiprocess shared-object harness with private caches or shared
 hot placement. Packing saves one 56-byte block header while introducing an
 8-byte lifetime mask. Four-request batching cuts 64 adjacent authorization
 queries to 16, but nonadjacent traffic regresses. Shared hot placement avoids
-private-copy replication in local traces. The new evidence establishes source
-behavior, metadata accounting and simulated cycles; it does not establish a
-CXL speedup or the requested below-1.2$\times$ DRAM slowdown target.
+private-copy replication. A separate hardware cohort validates packing and
+placement with native CXL memory and SAT/CEU enabled. At 64K keys, packing
+saves 3.00\,MiB of heap storage and improves median throughput by 11.0\%
+with a fixed directory. The effect depends on working-set size and directory
+capacity. Authorization batching remains a simulation result.
+At a 50\% DRAM data-structure budget, shared hot placement has median slowdown
+below 1.2$\times$ in \SharedTierSkewMedianPass{} of nine skewed scenarios and
+\SharedTierUniformMedianPass{} of nine uniform scenarios. Near-DRAM performance
+depends on locality and is not a general guarantee.
 \end{abstract}
 
 \section{Question and Evidence Boundary}
@@ -29,10 +36,12 @@ hosts. Endpoint SAT/CEU does not infer process identity from an ordinary load.
 
 The artifact freezes the prior CapCXL revision at commit \texttt{a7822a8}
 as its historical baseline. Existing application/inference measurements are
-not relabeled as measurements of these mechanisms. The card is assigned to
-another experiment, so this revision uses local POSIX memory and simulation.
-The local nominal CXL arena is physically DRAM-backed: enforcing a modeled
-cache budget does not demonstrate physical DRAM consumption below 50\%.
+not relabeled as measurements of these mechanisms. October 14 evidence uses
+local POSIX memory and simulation. Its nominal CXL arena is physically
+DRAM-backed: a modeled budget alone does not establish physical DRAM savings.
+October 15 measurements use the accepted 4\,GiB device-DAX image on Linux 7.0,
+with contemporaneous DRAM controls and native SAT/CEU enabled in every arm.
+Neither software packing nor placement changes the FPGA authorization RTL.
 
 \begin{figure*}[t]
 \centering
@@ -86,14 +95,38 @@ even with packing disabled, so that feature-off map is not the exact old
 revision's map. Packing controls use one new executable; historical hardware
 performance retains its original source identity.
 
-\begin{figure}[t]
+
+
+\subsection{Hardware Packing Results}
+The hardware matrix has 112 jobs: two key counts, two memory backends,
+packing off/on and fixed/resized directories, with seven repetitions of
+each configuration. Groups are shuffled and modes rotate across repetitions.
+Every job passes the content oracle and same-boot CEU/AER guard. Application
+checks and a 16,384-entry permission cache remain enabled. The feature-off
+control uses the same executable, separately from the historical baseline.
+
+At 64K keys, packing's median paired CXL throughput ratio is 1.110 with
+the fixed directory; all seven ratios lie between 1.034 and 1.178. With
+resized directories the median is 1.026, ranging from 0.929 to 1.161.
+At 4K keys the corresponding medians are 0.983 and 0.991: packing is not
+a universal throughput improvement. The 3,145,776-byte heap saving is
+reproduced exactly. Resizing capacity is a separate change; fewer live
+entries alone do not release the fixed 96\,MiB directory.
+
+At 64K keys with packing, paired DRAM/CXL throughput ratios have medians
+1.157 and 1.156 for fixed and resized directories. Their maxima exceed
+1.2, so a median below 1.2 is not an all-observation guarantee. These
+inverse-throughput ratios are not transaction-latency measurements.
+
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{../../papereval/figures/shared-metadata.pdf}
-\caption{64K-key local allocator accounting. Packing and directory capacity
-are independent ablations. The stack includes block padding and pair state,
-but excludes unchanged application metadata, payload and the host map.}
-\label{fig:metadata}
-\end{figure}
+\includegraphics[width=\textwidth]{../../papereval/figures/shared-hardware-packing.pdf}
+\caption{Native CXL packing measurements. Metadata accounting excludes
+payload, unchanged application metadata and the host map. Performance bars
+show medians and min--max of seven paired observations, not confidence
+intervals. All software and hardware checks remain on.}
+\label{fig:hardware-packing}
+\end{figure*}
 
 \section{Batch Authorization, Preserve Requests}
 The front-end collects up to four exactly adjacent footprints with the
@@ -186,16 +219,7 @@ reads, uniform/skewed keys, 0/25/50\% budgets and both policies. They use
 4,096 objects and 20,000 operations/process; skew directs 90\% of accesses
 to the first 1/16 of keys. Local timing is not CXL performance evidence.
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{../../papereval/figures/shared-placement.pdf}
-\caption{Local trace counts at the 50\% aggregate budget, including cold
-private fills. The denominator is all operations. Private hits still
-consult canonical metadata; shared-tier operations use DRAM for both
-payload and metadata. These percentages are neither measured CXL traffic
-reductions nor slowdown measurements.}
-\label{fig:placement}
-\end{figure*}
+
 
 \subsection{A Testable Performance Hypothesis}
 In the 95\%-read skewed traces at 50\% budget, private caches avoid canonical
@@ -203,7 +227,8 @@ payload access for 70.78\% of operations with four processes and 43.13\%
 with eight. Shared placement covers 93.94\% and 93.42\%. Private replicas
 compete for one allowance; shared placement counts hot records once.
 These single-run counters can vary with write interleaving. All cases and
-raw observations remain available; the hardware target is unverified.
+raw observations remain available. These local counters motivate the separate
+hardware comparison below; they do not establish its performance.
 
 An optimistic non-overlapped per-access model with canonical/DRAM service
 ratio $R$ and local fraction $h$ gives $S=h+(1-h)R$, ignoring extra cache
@@ -214,7 +239,59 @@ a 50\% aggregate allowance covers at most $0.5/P$ of each client's working
 set, before metadata. Shared placement avoids this replication factor;
 uniform access still cannot guarantee near-DRAM performance.
 
-\section{Reproducibility and Next Hardware Experiment}
+\subsection{Native CXL Placement Measurements}
+The hardware matrix contains 756 jobs: 2/4/8 processes, 100/95/50\% reads,
+uniform or skewed keys, and six modes per group, repeated seven times.
+The modes are pure DRAM, full CXL, 25/50\% private-cache budgets and
+25/50\% shared-hot-tier budgets. All modes run the same deterministic
+200,000-operation trace per process over 262,144 objects (256\,MiB logical
+payload). Each group rotates mode order; groups are shuffled. This working
+set exceeds the host's 96\,MiB LLC, although the skewed hot set fits it.
+Host CPU caches remain enabled; operation counters do not measure CXL traffic.
+
+Initial placement is excluded in every mode, while private cold fills are
+timed. The metric is the maximum worker time divided by the matched
+pure-DRAM time at the same process count, read mix, locality and repetition.
+Independent replay checks operation counts and hot-tier membership;
+the auditor also reconciles raw output, versions, binary/source hashes
+and every page-rounded budget. All 756 jobs pass their data and hardware
+error guards. The DRAM allowance is at most 128\,MiB, including explicit
+metadata and scratch reserves, and excludes baseline runtime/OS RSS.
+
+At the 50\% budget, shared hot placement's median slowdown ranges from
+\SharedTierSkewMin{} to \SharedTierSkewMax{} across the nine skewed scenarios.
+\SharedTierSkewMedianPass{}/9 medians and \SharedTierSkewAllPass{}/9 complete
+seven-observation sets are strictly below 1.2. For uniform access the range
+is \SharedTierUniformMin{}--\SharedTierUniformMax{}, with
+\SharedTierUniformMedianPass{}/9 medians below the target. Private caching
+at the same budget gives skewed medians
+\SharedPrivateSkewMin{}--\SharedPrivateSkewMax{} and uniform medians
+\SharedPrivateUniformMin{}--\SharedPrivateUniformMax{}.
+The target is assessed per scenario, not as an average across different work.
+
+Shared placement avoids private replication and moves the hot record's
+lock/version/rights along with its payload. A private hit still accesses
+canonical CXL metadata, and each process receives only part of the aggregate
+allowance. These mechanisms explain the hypotheses being tested; without
+traffic or stall counters the timing data do not isolate their contributions.
+Static hot-key knowledge, same-host DRAM sharing, CPU cache residency and
+unlocked CPU frequency limit generalization to a physical multihost system.
+Background NVIDIA initialization failures also appear in the preserved kernel
+logs; the CXL/AER/MCE/EDAC guards remain clean. This is not a claim that the
+host was otherwise quiescent or free of unrelated driver diagnostics.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../../papereval/figures/shared-hardware-placement.pdf}
+\caption{Native CXL shared-object placement. Each point is the median of
+seven time ratios against its matched pure-DRAM control; whiskers show the
+observed minimum and maximum. Budget includes explicit metadata and scratch,
+not whole-process RSS. All six scenarios and three process counts remain
+visible, including configurations that miss the 1.2$\times$ target.}
+\label{fig:hardware-placement}
+\end{figure*}
+
+\section{Reproducibility and Deployment Boundary}
 Source snapshots, ABI measurements, positive/negative logs, all local
 configurations, both simulators' profiles and editable vector figures
 accompany this note. Six allocator cases and three deliberate mutations
@@ -223,13 +300,23 @@ The independent auditor recounts every trace's reads/writes, hot-tier
 membership, directory storage and page-rounded budget. It also checks the
 stale-version mutation and source hashes.
 
-A prepared hardware runner uses equal process counts, work and locking
-in DRAM/DAX controls. Its default 256\,MiB logical payload exceeds the
-previous host's 96\,MiB LLC, rotating six modes within seven paired
-repetitions. Initial placement is excluded in all modes; private cold
-fills remain timed. The existing guard requires same-boot native
-acceptance, exclusive DAX ownership, CEU readiness and clean hardware
-error counters. This runner has not been executed in this revision.
-Board integration, timing/CDC and hardware validation remain required
-before deployment or performance conclusions.
+The native hardware guard requires full-capacity acceptance in the same
+boot, exclusive DAX ownership, CEU readiness and clean hardware-error counters.
+The accepted image passes four patterns and subword checks over the full
+4\,GiB. Six allocator API families pass on DAX and POSIX; six additional
+DAX contract cases exercise paired objects and permission caches.
+
+Restoring the image exposed a Linux 7 activation-order race. Region
+registration could autoload DAX/kmem before SAT/CEU authorization. Moving
+the automatic-binding fence before registration leaves the early DAX
+device unbound until grant installation; explicit device-DAX binding then
+passes full acceptance with unchanged FPGA and driver binaries. The failed
+attempt is retained. Its final fault trace is unavailable, so the causal
+evidence is the stage boundary, observed autoload and successful intervention.
+
+The source and hardware cohorts retain distinct manifests and figures.
+No hardware CEU on/off comparison is claimed. Authorization batching has
+not been integrated into the deployed image and still requires board
+timing/CDC and hardware evaluation. The accepted image's non-final device
+model and vendor coverage findings also remain outside laboratory acceptance.
 \end{document}

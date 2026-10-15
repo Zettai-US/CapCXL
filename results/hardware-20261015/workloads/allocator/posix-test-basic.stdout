@@ -1,0 +1,126 @@
+=== test_basic ===
+
+[test_open_close]
+  PASS: shm_region_open create returns 0
+  PASS: region handle is non-NULL
+  PASS: region base is non-NULL
+  PASS: region size matches requested size
+  PASS: initially no live blocks
+  PASS: initially zero used bytes
+  PASS: initially some free bytes
+  PASS: monotonic ID starts at 1
+  PASS: one host attached after open
+  PASS: second open (non-create) returns 0
+  PASS: host_count is 2 after second open
+
+[test_alloc_and_lookup]
+  PASS: shm_alloc_typed returns 0
+  PASS: assigned ID is non-zero
+  PASS: assigned offset is valid
+  PASS: shm_cast_mut returns non-NULL
+  PASS: shm_cast returns non-NULL
+  PASS: id field matches
+  PASS: value field matches
+  PASS: label field matches
+  PASS: shm_lookup by id returns 0
+  PASS: lookup by id returns same offset
+  PASS: shm_lookup_by_name returns 0
+  PASS: lookup by name returns same id
+  PASS: lookup by name returns same offset
+  PASS: shm_dir_next finds first entry
+  PASS: dir entry has correct id
+  PASS: dir entry has correct name
+  PASS: dir entry has correct owner
+  PASS: dir entry capacity == sizeof(record_t)
+  PASS: shm_dir_next returns ENOENT after last entry
+  PASS: locked slot read finds first entry
+  PASS: locked slot read returns correct entry
+  PASS: lock-free slot read finds first entry
+  PASS: lock-free slot read returns correct entry
+  PASS: pool has one live block
+  PASS: directory has one live entry
+  PASS: slot read rejects out-of-range index
+  PASS: slot read rejects NULL out param
+  PASS: slot read rejects unknown mode
+  PASS: shm_free_id returns 0
+  PASS: pool has no blocks after free
+  PASS: directory is empty after free
+  PASS: lookup after free returns ENOENT
+  PASS: lock-free slot read sees freed slot as empty
+
+[test_permissions]
+  PASS: stranger cannot read owner's block (EACCES expected)
+  PASS: admin-privileged stranger can read the block
+  PASS: owner without FREE caller bit cannot free
+  PASS: owner with SHM_PERM_DEFAULT can free
+
+[test_multiple_objects]
+  PASS: alloc object in loop
+  PASS: alloc object in loop
+  PASS: alloc object in loop
+  PASS: alloc object in loop
+  PASS: alloc object in loop
+  PASS: IDs are monotonically increasing
+  PASS: IDs are monotonically increasing
+  PASS: IDs are monotonically increasing
+  PASS: IDs are monotonically increasing
+  PASS: lookup each allocated object
+  PASS: object contains correct written value
+  PASS: lookup each allocated object
+  PASS: object contains correct written value
+  PASS: lookup each allocated object
+  PASS: object contains correct written value
+  PASS: lookup each allocated object
+  PASS: object contains correct written value
+  PASS: lookup each allocated object
+  PASS: object contains correct written value
+  PASS: 2 blocks remain after freeing 3 of 5
+  PASS: odd-indexed object still accessible after freeing evens
+  PASS: odd-indexed object still accessible after freeing evens
+  PASS: all blocks freed; pool empty
+  PASS: used_bytes is 0 after all frees
+
+[test_parallel_dir_reads]
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: alloc object for parallel-read test
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: unused slot reads as ENOENT
+  PASS: partitioned lock-free slot scan finds every live entry exactly once
+  PASS: slot-partitioned scan agrees with serial shm_dir_next count
+
+All tests PASSED.

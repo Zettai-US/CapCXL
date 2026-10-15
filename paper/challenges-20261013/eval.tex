@@ -315,18 +315,22 @@ An exact-request cache may miss on streams filtered by host caches;
 spatial reuse of segment descriptors remains a separate design question.
 
 \paragraph{Packing, batching and shared placement}
-New source candidates retain deployed results as their baseline. Eight
-local YCSB content checks isolate packing and directory resizing. At 64K
-keys, packing reduces allocations 131,864$\to$66,327 and saves 3.00\,MiB;
-compact directories save a separate 6.00\,MiB. Both simulators validate
-batch depths 1/2/4 and detect three mutations each. For 64 adjacent requests,
+A 112-job hardware YCSB matrix isolates packing and directory capacity with
+seven repeats. At 64K keys, packing saves 3.00\,MiB and improves
+median CXL throughput by 11.0\% with a fixed directory, but only 2.6\%
+after resizing; 4K medians are below one. Resizing saves another 6.00\,MiB.
+Both simulators validate batch depths 1/2/4 with three mutation controls.
+For 64 adjacent requests,
 depth four reduces queries 64$\to$16 and cycles 598$\to$262; nonadjacent
 traffic regresses 150$\to$188 cycles. Board integration remains open.
-A separate shared-object kernel passes 144 local configurations spanning
-one/two/four/eight processes, private caches and shared hot placement.
-These POSIX tests validate logic and modeled budgets, not CXL performance
-or physical DRAM savings. The artifact's companion note details mechanisms,
-counter plots and the unverified 1.2$\times$ target.
+Placement's 756 hardware jobs use a 256\,MiB payload. At 50\% DRAM,
+the shared hot tier has median slowdowns
+\SharedTierSkewMin{}--\SharedTierSkewMax{} across nine skewed scenarios;
+\SharedTierSkewMedianPass{}/9 medians and \SharedTierSkewAllPass{}/9 complete
+seven-run sets are below 1.2. Uniform medians are
+\SharedTierUniformMin{}--\SharedTierUniformMax{}. Budgets include explicit
+metadata/scratch, excluding runtime/OS RSS. Placement is static on one
+host; the companion retains all observations.
 
 \subsection{RQ6: Physical Integration and Open Comparisons}
 The accepted SPD image's full-board fit uses 235,130 ALMs, 689,436
@@ -350,6 +354,5 @@ These single-seed isolated fits do not establish full-board timing or CDC.
 
 Hardware CEU on/off, update pauses, physical multi-host scaling, area/power
 attribution and hostile-process enforcement are unmeasured. The
-\texttt{papereval} catalog maps experiments and exclusions to source digests;
-published data reproduce the analysis without hardware. Rebuilding some
-workloads requires locally archived inputs absent from their public HEADs.
+\texttt{papereval} catalog records sources and exclusions. Published data
+reproduce analysis offline; some builds require local source archives.

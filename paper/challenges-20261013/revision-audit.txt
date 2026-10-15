@@ -131,3 +131,51 @@ reflash, bind drivers or access device payload. VCS ran on the isolated EDA VM.
 The requested below-1.2x CXL slowdown at <=50% DRAM data-structure budget remains
 UNVERIFIED. Board integration, hardware comparison, physical multi-host behavior
 and final submission/novelty review remain outstanding.
+
+2026-10-15 addendum: native hardware and placement limits
+--------------------------------------------------------
+The earlier dated findings remain historical. User-authorized takeover and
+cold boot restored the accepted flash image. An initial activation hung after
+region registration, before any grant-intent or payload test. The corrected
+DAX auto-binding fence records actual pre-grant kmem/dax_cxl autoload while the
+device stays unbound. With unchanged RBF and modules, full 4 GiB acceptance
+then passes. The initial terminal hardware fault trace is unavailable; this
+is stage-boundary and successful-intervention evidence, not a complete trace.
+
+The new cohort contains 112 Tigon jobs, 756 shared-placement jobs, 12 allocator
+API cases, 84 allocator observations and six DAX application contract cases.
+All cases, matched controls, source/binary hashes, deterministic trace counts,
+version sums and explicit page-rounded budgets pass independent audit. Nine
+positive/tamper audit tests reject duplicate cells, changed raw/aggregate data,
+wrong CEU scope, missing DRAM controls and incorrect paired ratios. Final
+read-only checks confirm ready, idle DAX and the same BMC image/flash hash.
+879 raw snapshots contain identical values for all 195 AER counter files.
+Eight background NVIDIA rm_init_adapter failures are preserved and explicitly
+outside the CXL/AER/MCE/EDAC classification; the host was not quiescent.
+
+Packing saves 3,145,776 bytes at 64K keys. Fixed-directory CXL speedup has a
+paired median 1.110; resized directories yield 1.026 and small-key medians
+are below one. All observations and min/max remain visible. At 50% DRAM,
+shared hot placement meets <1.2 in 6/9 skewed medians and 5/9 complete seven-run
+sets. Uniform medians 3.16–9.83 miss the target; private caches also miss it.
+The budget includes explicit metadata/scratch, excludes runtime/OS RSS, and
+the workload uses cooperating same-host processes with static placement and
+CPU caches enabled. Neither traffic reduction nor physical multihost security
+is inferred. SAT/CEU remains on; authorization batching is not deployed.
+
+The main manuscript remains 12 pages (11 body + references) after condensing
+prose without changing class, font size or margins. The companion is now five
+pages: redundant local metadata/counter figures remain separately available
+in papereval while two measured hardware figures appear in the note. The
+mechanism diagram now identifies native CXL versus the local POSIX proxy.
+All 32 vector diagrams/plots pass font and clipping checks. The new plot
+labels are >=8.125 PDF points after placement. Visual review covers the new
+plots, mechanism diagram, five companion pages and changed main pages; a
+title touching the plot boundary was fixed. Color is redundant with markers,
+line styles and hatches; standalone and aggregate exports now retain identical
+text colors. Existing measured cohorts and source/simulation data are retained.
+
+Submission readiness remains false: final venue instructions/author review,
+matched hardware CEU ablation, board cache/window/batch integration, stronger
+comparative evidence and physical multihost evaluation remain outside this
+revision. A local PDF/source update is not an Overleaf remote update.

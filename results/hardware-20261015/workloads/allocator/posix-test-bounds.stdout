@@ -1,0 +1,23 @@
+=== test_bounds ===
+
+[test_read_path_rejects_bad_offsets]
+  PASS: shm_ptr(SHM_OFF_NULL) returns NULL, does not crash
+  PASS: shm_ptr(0) returns NULL
+  PASS: shm_ptr(heap_size + 1) returns NULL, does not crash
+  PASS: shm_ptr(huge offset) returns NULL, does not crash
+  PASS: shm_block_info(SHM_OFF_NULL) returns EINVAL
+  PASS: shm_block_info(huge offset) returns EINVAL, does not crash
+  PASS: shm_block_set_perms(out-of-range offset) returns EINVAL
+  PASS: valid offset still resolves correctly
+
+[test_rejects_corrupted_total_size]
+  PASS: shm_ptr rejects a block whose total_size overruns the heap
+
+[test_free_and_resize_reject_corrupted_directory_offset]
+  PASS: test can locate the directory slot for the new object
+  PASS: shm_free rejects a directory entry with a corrupted offset
+  PASS: shm_free succeeds once the offset is restored
+  PASS: shm_resize rejects a directory entry with a corrupted offset
+  PASS: shm_resize succeeds once the offset is restored
+
+All tests PASSED.

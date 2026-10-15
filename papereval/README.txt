@@ -12,7 +12,7 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 39 experiment/status entries. Six manuscript evaluation
+The catalog covers 43 experiment/status entries. Six manuscript evaluation
 figures show protected memory kernels, every primary application configuration,
 allocator borrowing, Qwen bounded weight reuse, permission caching and separate
 RTL admission, fairness and read-window experiments. Three new system diagrams
@@ -136,18 +136,49 @@ Source-only shared-object revision (2026-10-14)
 The three new catalog entries retain deployed measurements as historical
 baselines. results/shared-20261014/audit.json reconciles eight packing controls,
 144 local cache/shared-tier cases and both simulators' authorization batches.
-No new CXL performance measurement is implied. The target below 1.2x DRAM
-slowdown with at most 50% aggregate DRAM data-structure budget is unverified.
+No new CXL performance measurement is implied. That source-only cohort does not establish the below-1.2x DRAM target; the
+separate October 15 hardware follow-up below now tests it.
 Local canonical payload is POSIX DRAM: its modeled budget is not physical
 DRAM savings. Nonadjacent/fallback cycle regressions remain visible.
 
 New tables: data/shared-{tigon,hybrid,rtl}.csv.
 New vector figures: figures/shared-{metadata,authorization,placement}.pdf/svg
 and figures/system-shared-objects.pdf (editable TikZ source).
-Four-page companion: ../paper/challenges-20261013/shared-optimization.pdf.
+Source and hardware companion: ../paper/challenges-20261013/shared-optimization.pdf.
 Its source is shared-note.tex. The main manuscript remains 12 pages; the note
 is an artifact, not an exemption from a submission page limit.
 
 Reproduce new checks/plots with tools/audit_shared_optimization.py followed by
 papereval/export_shared.py. The full export.py also regenerates these plots.
 shared-audit.json binds them to their independent source audit.
+
+Native hardware follow-up (2026-10-15)
+-----------------------------------
+results/hardware-20261015/ is a new boot/source cohort. It restores the accepted
+image, fixes early DAX/kmem automatic binding before authorization, and passes
+full 4 GiB correctness, 12 allocator API cases, 84 allocator observations, six
+DAX application contract cases, 112 Tigon jobs and 756 placement jobs. These
+counts do not change historical sample denominators. Native SAT/CEU stays on.
+
+At 64K keys, paired allocations save 3.00 MiB and improve median CXL throughput
+by 11.0% with a fixed directory, versus 2.6% with resized capacity. Small-key
+medians are slightly below one. Packing and capacity are separate ablations.
+
+At 50% DRAM, shared hot placement reaches medians below 1.2 in 6/9 skewed
+scenarios; 5/9 have all seven ratios below 1.2. Uniform medians are 3.16–9.83.
+Private caches miss the target. Budget counts explicit metadata and scratch
+but excludes runtime/OS RSS. Processes emulate cooperating clients on one host.
+Host CPU caches remain enabled and the hot set fits LLC. Frequency was not
+locked; background NVIDIA initialization diagnostics are retained. All 879
+raw AER snapshots match the 195-counter native baseline. The final DAX device
+is idle and ready; BMC image and flash-content checks also pass.
+
+New data: data/shared-hardware-{tigon,hybrid,hybrid-summary}.csv.
+New vector figures: figures/shared-hardware-{packing,placement}.{pdf,svg}.
+Audit: shared-hardware-audit.json and ../results/hardware-20261015/workload-audit.json.
+Run tools/audit_shared_hardware.py and tools/test_shared_hardware_audit.py first;
+export.py invokes export_shared_hardware.py after exporting earlier cohorts.
+The new whiskers are observed min/max of seven paired ratios, not confidence
+intervals. Historical source/simulation figures remain available separately.
+Authorization-batching RTL is not deployed; no CXL packet coalescing, hardware
+CEU on/off cost, or physical multihost result is inferred from this cohort.

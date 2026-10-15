@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-10-14",
-  "scope": "All available CapCXL experiment families consolidated for paper Evaluation. Accepted performance observations, correctness/proof results, physical reports and diagnostic exclusions are separate. Source paths are repository-relative; no new hardware measurements are implied.",
+  "as_of": "2026-10-15",
+  "scope": "CapCXL evidence catalog: historical cohorts, October 14 source/simulation candidates, and separately accepted October 15 native hardware. Each entry identifies its own boot/source and limits; no cohort is silently relabeled.",
   "experiments": [
     {
       "id": "native-rtl",
@@ -415,8 +415,8 @@
     {
       "id": "shared-object-packing",
       "layer": "local source correctness and exact allocator accounting",
-      "status": "PASS; hardware performance unmeasured",
-      "coverage": "Six allocator cases, three mutants, eight local YCSB packing/directory controls; 64K-key allocations 131864 to 66327; 3145776 heap bytes saved; separate directory-capacity ablation",
+      "status": "PASS (October 14 source cohort; later hardware is a separate entry)",
+      "coverage": "Six allocator cases, three mutants, eight local YCSB packing/directory controls; 64K-key allocations 131864 to 66327; 3145776 heap bytes saved; separate directory-capacity ablation; October 15 follow-up is separately indexed and does not relabel these local observations.",
       "sources": [
         "results/shared-20261014/validated-v2/report.json",
         "results/shared-20261014/validated-v2/tigon/measurements.json",
@@ -438,14 +438,60 @@
     {
       "id": "hybrid-shared-placement",
       "layer": "local POSIX proxy correctness, operation counters and modeled budgets",
-      "status": "144 local cases PASS; CXL slowdown target UNVERIFIED",
-      "coverage": "Private caches versus shared hot tier, 1/2/4/8 processes, three read mixes, uniform/skew, three budgets; source supports DAX but hardware runner not executed; modeled DRAM <=50%, target slowdown <1.2x pending",
+      "status": "PASS (October 14 source cohort; later hardware is a separate entry)",
+      "coverage": "Private caches versus shared hot tier, 1/2/4/8 processes, three read mixes, uniform/skew, three budgets; source supports DAX but hardware runner not executed; modeled DRAM <=50%, target slowdown <1.2x pending; October 15 follow-up is separately indexed and does not relabel these local observations.",
       "sources": [
         "results/shared-20261014/validated-v2/hybrid/measurements.json",
         "results/shared-20261014/validated-v2/hybrid-mutant.json",
         "results/shared-20261014/audit.json"
       ],
       "paper": "Challenges, RQ5 and companion note"
+    },
+    {
+      "id": "kernel7-native-revalidation-20261015",
+      "layer": "deployed hardware and kernel activation",
+      "status": "PASS; laboratory acceptance, vendor signoff remains open",
+      "coverage": "Early DAX probe fence regression; same RBF/modules before and after fix; 128 B to full 4 GiB four-pattern/subword tests, 30 native memory samples, unchanged 195 AER counters",
+      "sources": [
+        "results/hardware-20261015/startup-regression.json",
+        "results/hardware-20261015/full-acceptance/result.json",
+        "results/hardware-20261015/workload-audit.json"
+      ],
+      "paper": "Companion deployment boundary; hardware guide"
+    },
+    {
+      "id": "allocator-revalidation-20261015",
+      "layer": "deployed hardware and POSIX control",
+      "status": "PASS",
+      "coverage": "12 API cases, 84 performance observations, six DAX paired-object/permission-cache contracts; same-host fork is not physical multihost",
+      "sources": [
+        "results/hardware-20261015/workloads/allocator/result.json",
+        "results/hardware-20261015/workloads/contracts.json",
+        "results/hardware-20261015/workload-audit.json"
+      ],
+      "paper": "Companion reproducibility"
+    },
+    {
+      "id": "shared-packing-hardware-20261015",
+      "layer": "native CXL application and matched DRAM",
+      "status": "112 jobs PASS",
+      "coverage": "Two key counts x two backends x pairing off/on x fixed/resized directory x seven repetitions. Checks and SAT/CEU stay on. Medians and min/max of paired throughput ratios, not transaction latency.",
+      "sources": [
+        "results/hardware-20261015/workloads/tigon/measurements.json",
+        "results/hardware-20261015/workload-audit.json"
+      ],
+      "paper": "RQ5 and hardware packing companion figure"
+    },
+    {
+      "id": "shared-placement-hardware-20261015",
+      "layer": "native CXL placement and matched pure DRAM",
+      "status": "756 jobs PASS; target is scenario-specific",
+      "coverage": "256 MiB payload; 2/4/8 processes, three read mixes, uniform/skewed access, six modes and seven repetitions. Explicit metadata and scratch count toward <=50% DRAM; runtime/OS RSS excluded. Complete 90 DAX configurations retained; no physical multihost or RTL batching claim.",
+      "sources": [
+        "results/hardware-20261015/workloads/hybrid/measurements.json",
+        "results/hardware-20261015/workload-audit.json"
+      ],
+      "paper": "RQ5 and hardware placement companion figure"
     }
   ],
   "not_measured": [
@@ -461,7 +507,8 @@
     "hostile-process isolation and recoverable denied CPU faults",
     "deployed RTL SAT-cache performance",
     "permission-cache update-rate performance",
-    "arVM permission cache"
+    "arVM permission cache",
+    "deployed authorization-batch RTL or CXL wire coalescing"
   ],
   "reproducibility_limit": "Published analysis replays offline from repository data. Rebuilding workload binaries can require local original-source bundles documented in sw/workloads/baseline-provenance.json; public upstream HEADs alone are insufficient. Diagnostic index may reference local-only intermediate reports."
 }

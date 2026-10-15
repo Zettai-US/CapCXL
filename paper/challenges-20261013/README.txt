@@ -1,4 +1,4 @@
-CapCXL manuscript: complete evaluation revision, 2026-10-13
+CapCXL manuscript: hardware follow-up revision, 2026-10-15
 ==========================================================
 
 capcxl.pdf is the reviewed 12-page draft: 11 body pages and one references
@@ -19,7 +19,7 @@ work and conclusion agree with these evidence boundaries. Repeated design
 explanations were shortened without altering fonts, margins or the class.
 
 Complete experiment entry point: ../../papereval/README.txt.
-All 36 experiment families/status entries: ../../papereval/catalog.json.
+All 43 experiment families/status entries: ../../papereval/catalog.json.
 All application configurations: ../../papereval/figures/all-configurations.pdf.
 Other cohorts and all predecessor profiles: ../../papereval/figures/other-experiments.pdf.
 Raw and recomputed values, input digests, source snapshots, script and audits
@@ -84,7 +84,8 @@ The local Overleaf checkout receives matching editable manuscript sources;
 Overleaf Git authentication was unavailable, so no remote service update
 is claimed. Import the .tex/.bib files, IEEEtran.cls and figures/ using
 main.tex as the main document. Application and inference measurements used the already accepted device.
-6787p was not rebooted and its FPGA image was not changed.
+During that October 13 revision, the host was not rebooted and the image was
+not changed. October 15 recovery and new measurements are documented below.
 
 2026-10-14 source/simulation update
 ---------------------------------
@@ -103,3 +104,29 @@ physical 50% DRAM saving, board integration or timing/CDC acceptance is claimed.
 See ../../docs/CAPCXL_SHARED_OPTIMIZATION.txt and the source audit in
 ../../results/shared-20261014/audit.json. New paper-note citations to local
 results are supported by those snapshots; no new external-paper claim is added.
+
+2026-10-15 native hardware follow-up
+----------------------------------
+The accepted CapCXL image is restored with authorized cold boot, and an early
+DAX/kmem automatic-binding race is fixed before authorization. Full 4 GiB
+acceptance, allocator/contract tests, 112 Tigon jobs and 756 placement jobs pass.
+All observations, source/binary hashes and startup failure evidence are in
+../../results/hardware-20261015/. The original cohorts remain separate.
+
+The main draft remains 12 pages (11 body + references). Evaluation now reports
+measured packing and placement, including regressions and missed targets.
+The updated shared-optimization.pdf adds hardware methods, per-scenario target
+counts, two vector hardware figures and deployment boundaries. Original local
+metadata/counter figures remain in papereval; the note avoids duplicating them.
+This companion is a research artifact, not a submission-page-limit exemption.
+
+At 50% DRAM, shared hot placement has medians below 1.2 in 6/9 skewed scenarios,
+with all seven observations below 1.2 in 5/9. Uniform medians are 3.16–9.83;
+private caches do not reach the target. CPU frequency and background service
+activity are not controlled. Authorization batching remains simulation-only;
+SAT/CEU are on throughout and no isolated hardware CEU benefit is claimed.
+
+Reproduce data audit with tools/audit_shared_hardware.py and figures with
+papereval/export.py from the repository root, then make in this directory.
+The mechanical paper audit and shared-note-audit.json verify the outputs;
+submission_ready=false retains the stated missing comparisons and venue review.

@@ -11,6 +11,8 @@ ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'papereval';DATA=ROOT/'results
 for f in Path('/usr/share/fonts/truetype/liberation').glob('LiberationSerif-*.ttf'):font_manager.fontManager.addfont(str(f))
 plt.rcParams.update({'font.family':'serif','font.serif':['Liberation Serif'],'font.size':8.25,'axes.labelsize':8.25,'axes.titlesize':8.25,'xtick.labelsize':8.25,'ytick.labelsize':8.25,'legend.fontsize':8.25,'pdf.fonttype':42,'svg.fonttype':'none','svg.hashsalt':'capcxl-shared-20261014','axes.spines.top':False,'axes.spines.right':False,'axes.linewidth':.6,'lines.linewidth':1,'lines.markersize':4,'axes.axisbelow':True})
 BLUE,GOLD,GRAY='#326A9D','#AD701C','#777777'
+# The standalone and aggregate exporters must not inherit different text colors.
+plt.rcParams.update({k:'black' for k in ('text.color','axes.labelcolor','xtick.color','ytick.color')})
 def read(p):return json.loads(p.read_text())
 def table(name,rows):
  with (OUT/'data'/name).open('w') as f:

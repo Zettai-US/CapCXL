@@ -706,6 +706,20 @@ def main():
     # New local/simulation candidates remain a separately audited evidence layer.
     from export_shared import main as export_shared
     export_shared()
+    # Later native hardware uses its own boot, binaries and paired controls.
+    # It does not change the denominators of the historical cohorts above.
+    from export_shared_hardware import main as export_shared_hardware
+    export_shared_hardware()
+    hardware = read('results/hardware-20261015/workload-audit.json')
+    assert hardware['passed'] and hardware['hardware_measured']
+    summary = json.loads((OUT/'audit.json').read_text())
+    summary['source_sha256'] = USED
+    summary['shared_hardware_20261015'] = dict(tigon_jobs=hardware['tigon']['cases'],
+        hybrid_jobs=hardware['hybrid']['cases'], allocator_samples=hardware['allocator']['performance_samples'],
+        application_contract_cases=hardware['contracts']['cases'],
+        audit='results/hardware-20261015/workload-audit.json',
+        scope='Separate hardware cohort; SAT/CEU on in all modes; authorization-batch RTL is not deployed.')
+    write_json('audit.json', summary)
     print(f'Recomputed {len(records)+len(k7)} cohort/configurations; wrote {len(list(FIG.glob("*.pdf")))} PDFs. No hardware accessed.')
 
 

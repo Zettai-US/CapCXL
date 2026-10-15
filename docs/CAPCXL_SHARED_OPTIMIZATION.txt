@@ -1,25 +1,29 @@
 CapCXL shared objects, authorization batches and bounded placement
 ================================================================
-Revision: 2026-10-14. Historical baseline: a7822a8fc2c8714c0869c8da9e59d9c4472f5b52.
+Source revision: 2026-10-14; hardware follow-up: 2026-10-15.
+Historical baseline: a7822a8fc2c8714c0869c8da9e59d9c4472f5b52.
 
 Status and evidence boundary
 ----------------------------
-Source implementation and local/simulation validation are complete for the
-candidates below. The card on 6787p is assigned to another experiment. This
-revision does not reboot/reflash it, bind a driver, or access its payload.
-No new hardware benchmark or SOF acceptance is claimed.
+The original source/local/simulation evidence is frozen under
+results/shared-20261014/. The separate hardware follow-up restores the accepted
+CapCXL image on 6787p with user-authorized cold boot. Current hardware status,
+activation fix, reproduction commands and results are in
+docs/CAPCXL_HARDWARE_REVALIDATION.txt and results/hardware-20261015/.
+Authorization-batching RTL remains outside the deployed image.
 
 Target: slowdown strictly below 1.2x relative to equal-work pure DRAM, with an
 aggregate DRAM data-structure budget at most 50% of logical payload bytes.
 Private payload replicas, indexes, record metadata, page rounding, shared
 control and per-participant scratch reserves count. Runtime/OS RSS and page
 tables are outside this data-structure budget; it is not a whole-host RAM cap.
-The target is UNVERIFIED on CXL. Local POSIX canonical memory is DRAM-backed,
-so its modeled budget is not evidence of local physical DRAM savings.
+The October 14 cohort does not verify this target: local POSIX canonical memory
+is DRAM-backed. The separate October 15 cohort compares actual CXL placement
+against contemporaneous pure DRAM and reports each scenario and repetition.
 
 Read results/shared-20261014/README.txt and audit.json for exact evidence.
 The updated main paper is paper/challenges-20261013/capcxl.pdf. Its separate
-four-page research note is shared-optimization.pdf in the same directory.
+research note is shared-optimization.pdf in the same directory.
 Editable mechanism and evaluation figures are under papereval/.
 
 1. Tigon: combine fresh key metadata and data
@@ -152,13 +156,13 @@ The auditor checks the published results and their source snapshots. New local
 runs do not silently overwrite the frozen evidence. Historical cache/inference
 measurements keep their original source hashes and remain separate baselines.
 
-Hardware plan (prepared, not executed)
--------------------------------------
-Once the card is returned to accepted CapCXL service, build hybrid_shared.cpp
+Hardware reproduction
+---------------------
+After same-boot native acceptance, build hybrid_shared.cpp
 and run sw/workloads/run_shared_hardware.py with --binary, --native-acceptance
 and a fresh --output. Each DAX arm overwrites its exclusively assigned extent;
 the existing run_guarded.py checks boot/image, CEU, DAX ownership and errors.
-Do not bypass a failed guard, reuse old-boot evidence or run on the current card.
+Use a fresh result directory and an idle device; stale-boot evidence is rejected.
 
 Defaults: 256 MiB logical payload, 200000 operations/process, 2/4/8 processes,
 100/95/50% reads, uniform/skew, seven paired repetitions. Six rotated modes:

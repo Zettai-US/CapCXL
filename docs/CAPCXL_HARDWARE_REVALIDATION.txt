@@ -39,7 +39,7 @@ dax-probe-held-after-failure.json；不要在故障状态下手动恢复探测�
 已完成的本次原生验收
 --------------------
 128 B、2 MiB、256 MiB、1 GiB、4 GiB 均通过四轮 pattern 和 subword 检查。
-195 个 AER 计数文件保持不变，没有新增内核硬件错误。
+195 个 AER 计数文件保持不变，没有新增 CXL/AER/MCE/EDAC 或 kernel warning/oops 错误。
 1 GiB 工作集、CPU 2 / NUMA 0、每种 kernel 五次重复的 CapCXL 中位数：
   标量读有效带宽                 1.044116 GB/s
   cached store + writeback       0.419524 GB/s
@@ -83,14 +83,14 @@ Tigon 硬件矩阵：
 --plan-only 只生成计划，不需要验收文件、不访问设备。--resume 只接受相同
 boot、二进制、脚本、验收文件和原始结果，失败/不完整 case 不会被跳过。
 实际运行均通过现有独占 guard，覆盖分配的 DAX arena；一次只跑一个矩阵。
-本次正在执行的目录是 $ROOT/evidence/workloads/{tigon,hybrid}，以各自
-DONE.json 和完整样本数判断完成，不能把计划数量当作通过数量。
+本次目录 $ROOT/evidence/workloads/{tigon,hybrid} 均已有通过的 DONE.json。
+最终 BMC 映像/flash 哈希复核通过；CEU ready、DAX 无使用者、kmem 未加载。
 
 验证范围
 --------
-Tigon 计划 112 jobs：4K/64K keys、一/四个 worker、两种后端、配对开关、
+Tigon 已通过 112 jobs（56 DAX + 56 DRAM）：4K/64K keys、一/四个 worker、两种后端、配对开关、
 directory 容量开关，每组七次；所有模式保留应用检查和硬件 SAT/CEU。
-混合内存计划 756 jobs：2/4/8 进程，100/95/50% 读，uniform/skewed，
+混合内存已通过 756 jobs（630 DAX + 126 DRAM）：2/4/8 进程，100/95/50% 读，uniform/skewed，
 pure DRAM control、全 CXL、25/50% private cache 或 shared hot tier。
 预算包含显式数据结构、控制页和每参与者 64 KiB scratch reserve，不包含
 既有运行时/OS RSS。目标按每种配置的配对时间比判断，不混合工作负载宣称。
@@ -101,3 +101,47 @@ Quartus 非最终器件模型和 vendor CDC/NoClock 限制仍在；这是实验�
 
 公开证据：results/hardware-20261015/。
 完整恢复与未过滤日志：build/hardware-validation-20261015/；主机 ROOT/evidence/。
+
+硬件实测结果（七次配对观测）
+--------------------------
+64K keys：一对 metadata/data 合并后净节省 48 B，共 3,145,776 B（约 3 MiB）。
+固定目录时，打包后的 CXL 吞吐比中位数 1.110，范围 1.034–1.178；
+缩小目录时为 1.026，范围 0.929–1.161。4K keys 的中位数 0.983/0.991，
+未见普遍加速。目录缩容独立于打包，硬件 SAT 大小没有改变。
+
+50% DRAM shared hot tier 的热点负载结果如下。slowdown 是相同工作量下
+max worker time / 同组纯 DRAM time；范围为观测 min/max，不是置信区间。
+进程  读比例  中位数     七次范围             全部 <1.2
+ 2     100%    1.0959     1.0395–1.1900        是
+ 2      95%    1.1553     1.0091–1.2076        否
+ 2      50%    1.0693     1.0475–1.1968        是
+ 4     100%    0.9927     0.7254–1.0480        是
+ 4      95%    1.0049     0.9924–1.0453        是
+ 4      50%    0.9803     0.9666–1.1116        是
+ 8     100%    1.2890     1.0812–1.3818        否
+ 8      95%    1.2625     1.2057–1.4092        否
+ 8      50%    1.3374     1.1477–1.3926        否
+
+热点场景：6/9 中位数达标，5/9 的七次观测全部达标；8 进程未达标。
+uniform：50% shared tier 的中位数 3.16–9.83×，没有场景达到 1.2×。
+50% private cache：热点中位数 1.56–4.87×、uniform 5.75–22.08×，均未达标。
+25% shared tier 还有三个热点场景全部七次达标。完整 90 个 DAX 配置中，
+9 个中位数达标、8 个全部七次达标；不能把这些概括成所有负载近 DRAM。
+
+工作集 256 MiB，262144 个对象，每进程 200000 次操作；50% 预算最多
+128 MiB，含 page-rounded metadata、控制页和 scratch reserve，不含
+既有 runtime/OS RSS。CPU cache 保持开启；热点集可放入 LLC。多进程
+模拟合作客户端，并非物理多主机或敌对进程隔离。CPU 频率未锁定。
+
+879 份原始 AER 快照中 195 个计数文件均与验收基线一致。后台 NVIDIA
+出现 8 条 rm_init_adapter failed，原始日志保留；它们不是 CXL 失败，
+但意味着不能宣称主机完全无其他活动/驱动诊断。
+
+离线复核：
+  python3 tools/audit_shared_hardware.py
+  python3 tools/test_shared_hardware_audit.py
+  python3 papereval/export_shared_hardware.py
+
+完整数据：papereval/data/shared-hardware-{tigon,hybrid,hybrid-summary}.csv。
+原始证据：results/hardware-20261015/workloads/；独立审计：workload-audit.json。
+新图：papereval/figures/shared-hardware-{packing,placement}.{pdf,svg}。
