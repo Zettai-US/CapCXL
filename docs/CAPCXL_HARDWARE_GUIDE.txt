@@ -1,23 +1,24 @@
 CapCXL 硬件使用手册（6787p 实验环境）
 ===================================
 
-更新时间：2026-10-12。适用于 IA-780i 上的 native memory ABI 2。
+更新时间：2026-10-15。适用于 IA-780i 上的 native memory ABI 2。
 本手册把日常使用、破坏性内存测试和维护部署分开说明。命令中的路径是
 当前实验室的路径；换机器时需要重新确认 PCI 地址、内核、映像和验收证据。
 
 先看当前状态
 ------------
-2026-10-12：已完成 7.0 驱动移植和本次 boot 的内存/allocator 验收：
+2026-10-15：恢复 CapCXL 映像并完成新 boot 的内存/allocator 验收：
   6787p / gpu01 当前内核：7.0.0-38-generic
-  当前 boot ID：aee60d96-9e1a-4ecf-8215-a755e0c00ef7
+  当前 boot ID：b9556ab4-3a0e-413c-b2fb-9d34546f9a2e
   PF0 0000:3b:00.0 绑定新的 capcxl_memory，ceu_check 为 ready。
   /dev/dax0.0 已绑定 device_dax；4 GiB、2 MiB 对齐、memmap_on_memory=0。
   全 4 GiB 四种 pattern/subword、CXL/DRAM benchmark、allocator 两后端均通过。
-  本次没有重启或重新烧写，仍使用已核对 hash 的 SPD 修复映像。
+  经用户授权冷启动，使用 flash 中原有的 SPD 修复映像，没有改写 flash。
 
-19:21 UTC 初次复查时驱动未绑定；这一问题已通过匹配的 7.0 模块解决。
-不要加载旧 6.18 .ko。移植细节、验收范围及此前调试 warning 的修复记录见
-docs/CAPCXL_KERNEL7.txt。当前仍保持“不重启 6787p”的约束。
+本次修复了 region 注册后 DAX 自动绑定 kmem 的启动竞态：必须在任何内存
+注册之前关闭 DAX 自动绑定，并在 SAT/CEU ready 后显式启用 device_dax。
+新状态、失败记录和执行路径见 docs/CAPCXL_HARDWARE_REVALIDATION.txt。
+不要加载旧 6.18 .ko；移植历史见 docs/CAPCXL_KERNEL7.txt。
 
 阅读顺序：第 1～3 节确认环境；已就绪时用第 4 节跑应用；第 5 节测试裸
 内存；第 6 节接入自己的程序；部署或恢复环境时再看第 8 节。
@@ -66,7 +67,7 @@ NoClock 问题仍限制完整 signoff。实验性 CEU ablation 映像没有上�
   DRIVER="$STAGE/driver"
   APPS=/root/capcxl-apps-20261012
   SUITE=/root/capcxl-workloads-20261012
-  ACCEPT="$STAGE/evidence/full-acceptance/result.json"
+  ACCEPT=/root/capcxl-shared-hw-20261015/evidence/full-acceptance/result.json
   RUN_TAG=$(date -u +%Y%m%dT%H%M%SZ)-$$
 
 STAGE 保存 7.0 驱动、配套模块、当前映像核验和 native memory 证据。
@@ -345,7 +346,8 @@ sw/workloads/README.txt；不要直接拼接未审计的 CSV。
 
 8. 维护：驱动恢复、构建和 FPGA 部署
 -----------------------------------
-本节不是日常使用的前置命令，也不在当前“不重启”约束下自动执行。
+本节不是日常使用的前置命令。2026-10-15 的接管/冷启动已有用户授权；
+今后的维护仍需先确认设备归属和占用，避免中断其他实验。
 
 驱动恢复
   当前 7.0 已可直接使用。构建、启用和完整验收的具体入口见

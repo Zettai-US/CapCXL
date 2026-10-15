@@ -1,0 +1,64 @@
+{
+  "passed": true,
+  "configuration": {
+    "memory_kind": "devdax",
+    "bytes": 1073741824,
+    "repeats": 5,
+    "cpu": 2,
+    "seed": 20261011,
+    "threads": 1,
+    "clock": "CLOCK_MONOTONIC_RAW",
+    "cache_line_bytes": 64
+  },
+  "measurements": {
+    "cold_scalar_read": {
+      "metric": "useful_GB_s",
+      "runs": 5,
+      "per_run": [
+        1.0384195981907112,
+        1.0435367853215756,
+        1.0441155638025381,
+        1.0447585918825337,
+        1.044526223923304
+      ],
+      "median_across_runs": 1.0441155638025381,
+      "minimum_across_runs": 1.0384195981907112,
+      "maximum_across_runs": 1.0447585918825337
+    },
+    "cached_store_and_writeback": {
+      "metric": "useful_GB_s",
+      "runs": 5,
+      "per_run": [
+        0.41827711571622983,
+        0.42031532301504954,
+        0.41952421282456,
+        0.42023961175483415,
+        0.4155860613989289
+      ],
+      "median_across_runs": 0.41952421282456,
+      "minimum_across_runs": 0.4155860613989289,
+      "maximum_across_runs": 0.42031532301504954
+    },
+    "cold_dependent_loads_with_bounds_check": {
+      "metric": "mean_ns_per_dependent_load",
+      "runs": 5,
+      "per_run": [
+        506.2459260225296,
+        510.63136208057404,
+        511.55239832401276,
+        496.53859281539917,
+        515.721297442913
+      ],
+      "median_across_runs": 510.63136208057404,
+      "minimum_across_runs": 496.53859281539917,
+      "maximum_across_runs": 515.721297442913
+    }
+  },
+  "input_sha256": {
+    "capcxl.stdout": "03ed6584031bdb3c16aa5fbad8079105198da8944db27429eb18aa3e70ed6b22",
+    "capcxl-journal.jsonl": "6d224609d369d06f727b6a433aa1ab9fea4b3a1d53193bc10e8a8d0545b54424"
+  },
+  "scope": "Single-thread software kernels; initialization and journal fsync excluded from timed regions. Write timing includes writeback; dependent-load timing includes bounds checks. Run-mean latency is not a per-access tail-latency distribution.",
+  "capcxl_identity_verified_by_this_tool": false,
+  "native_capcxl_hardware_result": "NOT_ESTABLISHED_BY_THIS_TOOL"
+}

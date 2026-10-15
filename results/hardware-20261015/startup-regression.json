@@ -1,0 +1,18 @@
+{
+  "failed_boot": "ddf471a4-3bd1-44b7-9e7b-536ff2a89180",
+  "accepted_boot": "b9556ab4-3a0e-413c-b2fb-9d34546f9a2e",
+  "grant_command_started": false,
+  "failed_boot_acceptance": false,
+  "observed_failure": "Host unresponsive after native region registration, before grant intent was persisted; ACPI soft shutdown also failed, requiring BMC recovery.",
+  "diagnosis": "DAX auto-binding race: the old activation deferred DAX probing only after granting authority. Kernel 7 CXL DAX defaults to kmem matching and memmap_on_memory. In the corrected run udev had loaded both dax_cxl and kmem while CEU was disarmed, but the earlier probe fence kept dax0.0 unbound.",
+  "diagnosis_limit": "The failed machine did not preserve a terminal MCE trace; causal attribution combines recovered stage boundaries, kernel source, and successful fenced activation with the same image and module binaries.",
+  "intervention": "Fence DAX before memory registration, drain udev events while fenced, remove only unused kmem, set memmap_on_memory=0, bind device_dax after CEU ready; retain fence on failure.",
+  "image_changed_between_attempts": false,
+  "module_binaries_changed": false,
+  "source_sha256": {
+    "tools/activate_capcxl_kernel7.py": "c9a387800947447621f7f3a43434b3085329da38cbf396e3143594d5078e0303",
+    "tools/test_capcxl_dax_activation.py": "f4e45dfe80ff92b96fdb2fa22e0271f0fa5928c7946939f8792226b297047a42"
+  },
+  "failed_raw_logs_retained": "/root/CapCXL/build/hardware-validation-20261015/failed-activation/activation",
+  "failed_log_sha256": "87091291d3afcaf762cad7fd4768e83277ee94fc599413ab8c4353aa76833795"
+}

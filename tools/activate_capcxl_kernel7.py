@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import subprocess
 import time
+from contextlib import contextmanager
 from capcxl_kernel_log import kernel_log_delta
 
 KERNEL = '7.0.0-38-generic'
@@ -30,6 +31,29 @@ def require(condition, message):
 
 def read(path):
     return Path(path).read_text().strip()
+
+
+@contextmanager
+def deferred_dax_probe(dax, save):
+    """Fence asynchronous udev/module probing before any memory registration.
+
+    Restore only after the complete explicit activation succeeds. On failure
+    leave probing disabled: restoring it could let kmem touch disarmed memory.
+    """
+    previous = read(dax/'drivers_autoprobe')
+    require(previous in ('0', '1'), 'Unexpected DAX autoprobe state')
+    save('defer-dax-probe-intent.json', dict(previous=previous,
+         failure_policy='leave disabled until explicit recovery'))
+    (dax/'drivers_autoprobe').write_text('0\n')
+    require(read(dax/'drivers_autoprobe') == '0', 'Could not defer DAX probing')
+    try:
+        yield
+    except BaseException:
+        save('dax-probe-held-after-failure.json', dict(previous=previous, current=read(dax/'drivers_autoprobe')))
+        raise
+    else:
+        (dax/'drivers_autoprobe').write_text(previous+'\n')
+        save('restore-dax-probe.json', dict(restored=previous))
 
 
 def main():
@@ -175,38 +199,48 @@ def main():
         return
     idle()
     require(ceu()['state'] == 'disarmed', 'Disarm SAT/CEU under exclusive maintenance before registering memory')
-    run('unload-control',['rmmod','capcxl_memory'])
-    cxl = Path('/sys/bus/cxl')
-    old_autoprobe = read(cxl/'drivers_autoprobe')
-    save('defer-cxl-probe-intent.json',dict(previous=old_autoprobe))
-    (cxl/'drivers_autoprobe').write_text('0\n')
-    try:
-        run('load-memory',['insmod',modules['capcxl_memory'],'enable_memory=1','trace_probe=1'])
-        require((pf0/'driver').resolve().name == 'capcxl_memory', 'Memory probe did not bind')
-        mems = list((cxl/'devices').glob('mem*'))
-        require(len(mems) == 1, 'Expected one native memory device')
-        mem = mems[0]
-    finally:
-        (cxl/'drivers_autoprobe').write_text(old_autoprobe+'\n')
-    save('bind-cxl-mem-intent.json',dict(memdev=mem.name))
-    (cxl/'drivers/cxl_mem/bind').write_text(mem.name+'\n')
-    regions = list((cxl/'devices').glob('region*'))
-    require(len(regions) == 1, 'Expected one hardware-backed CXL region')
-    region = regions[0]
-    require(read(region/'commit') == '1' and int(read(region/'resource'),0) == HPA
-            and int(read(region/'size'),0) == SIZE, 'Region geometry/commit mismatch')
-    save('region.json',dict(name=region.name,hpa=HPA,bytes=SIZE,commit=True))
-    audit()
-    require(not list(Path('/sys/bus/dax/devices').glob('*')), 'DAX probed before authorization')
-    run('grant',[driver/'capcxl-memory-ctl',BDF,'grant',hex(HPA),hex(SIZE),out/'grant-mmio.jsonl'])
-    require(ceu()['state'] == 'ready', 'CEU did not accept the grant')
     dax = Path('/sys/bus/dax')
-    old_dax_probe = read(dax/'drivers_autoprobe')
-    save('defer-dax-probe-intent.json',dict(previous=old_dax_probe))
-    (dax/'drivers_autoprobe').write_text('0\n')
-    try:
+    with deferred_dax_probe(dax, save):
+        run('unload-control',['rmmod','capcxl_memory'])
+        cxl = Path('/sys/bus/cxl')
+        old_autoprobe = read(cxl/'drivers_autoprobe')
+        save('defer-cxl-probe-intent.json',dict(previous=old_autoprobe))
+        (cxl/'drivers_autoprobe').write_text('0\n')
+        try:
+            run('load-memory',['insmod',modules['capcxl_memory'],'enable_memory=1','trace_probe=1'])
+            require((pf0/'driver').resolve().name == 'capcxl_memory', 'Memory probe did not bind')
+            mems = list((cxl/'devices').glob('mem*'))
+            require(len(mems) == 1, 'Expected one native memory device')
+            mem = mems[0]
+        finally:
+            (cxl/'drivers_autoprobe').write_text(old_autoprobe+'\n')
+        save('bind-cxl-mem-intent.json',dict(memdev=mem.name))
+        (cxl/'drivers/cxl_mem/bind').write_text(mem.name+'\n')
+        regions = list((cxl/'devices').glob('region*'))
+        require(len(regions) == 1, 'Expected one hardware-backed CXL region')
+        region = regions[0]
+        require(read(region/'commit') == '1' and int(read(region/'resource'),0) == HPA
+                and int(read(region/'size'),0) == SIZE, 'Region geometry/commit mismatch')
+        save('region.json',dict(name=region.name,hpa=HPA,bytes=SIZE,commit=True))
+        audit()
+        # udev may already have loaded dax_cxl. Creation of an unbound DAX device
+        # is harmless; automatic binding to kmem before the grant is not.
+        run('settle-before-grant',['udevadm','settle','--timeout=30'])
+        require(read(dax/'drivers_autoprobe') == '0', 'DAX probe fence changed')
+        for candidate in (dax/'devices').glob('*'):
+            require(not (candidate/'driver').exists(), 'DAX bound before authorization')
+            require(int(read(candidate/'resource'),0) == HPA
+                    and int(read(candidate/'size'),0) == SIZE, 'Unexpected early DAX device')
+        save('early-dax-fenced.json', dict(autoprobe=read(dax/'drivers_autoprobe'),
+             kmem_module_loaded=loaded('kmem'), dax_cxl_module_loaded=loaded('dax_cxl'),
+             devices=[p.name for p in (dax/'devices').glob('*')], all_unbound=True,
+             ceu=ceu()))
+        run('grant',[driver/'capcxl-memory-ctl',BDF,'grant',hex(HPA),hex(SIZE),out/'grant-mmio.jsonl'])
+        require(ceu()['state'] == 'ready', 'CEU did not accept the grant')
         for m in ('device_dax','dax_cxl'):
             run('load-'+m,['modprobe',m])
+        run('settle-dax-creation',['udevadm','settle','--timeout=30'])
+        require(read(dax/'drivers_autoprobe') == '0', 'DAX probe fence changed')
         devices = list((dax/'devices').iterdir())
         require(len(devices) == 1, 'Expected one DAX device')
         d = devices[0]
@@ -218,20 +252,26 @@ def main():
         save('dax-memmap-intent.json',dict(device=d.name,memmap_on_memory=0))
         (d/'memmap_on_memory').write_text('0\n')
         require(read(d/'memmap_on_memory') == '0', 'DAX metadata policy did not latch')
+        # The DAX modalias can load kmem even while binding is fenced. Remove
+        # only this unused module, after the event queue has drained.
+        if loaded('kmem'):
+            require(not list(Path('/sys/module/kmem/holders').glob('*'))
+                    and all(not (x/'driver').exists() for x in devices),
+                    'kmem has active users')
+            run('unload-idle-kmem',['rmmod','kmem'])
+        require(not loaded('kmem'), 'kmem must remain inactive')
         save('dax-bound.json',dict(device=d.name,hpa=HPA,bytes=SIZE))
         (dax/'drivers/device_dax/new_id').write_text(d.name+'\n')
         if not (d/'driver').exists():
             (dax/'drivers/device_dax/bind').write_text(d.name+'\n')
         require((d/'driver').resolve().name == 'device_dax', 'DAX binding failed')
-    finally:
-        (dax/'drivers_autoprobe').write_text(old_dax_probe+'\n')
-    dev = '/dev/'+d.name
-    require(subprocess.run(['fuser',dev],capture_output=True).returncode == 1, 'DAX is occupied')
-    text = run('test-128',[driver/'capcxl-memory-test',dev,128,1,4,out/'test-128-journal.jsonl'])
-    require('MEMORY_TEST_PASS' in text, 'First cachelines failed')
-    audit()
-    save('state.json',dict(state='FIRST_CACHELINES_PASS',boot_id=boot,kernel=KERNEL,
-                          hpa=HPA,bytes=SIZE,ceu=ceu(),image=image))
+        dev = '/dev/'+d.name
+        require(subprocess.run(['fuser',dev],capture_output=True).returncode == 1, 'DAX is occupied')
+        text = run('test-128',[driver/'capcxl-memory-test',dev,128,1,4,out/'test-128-journal.jsonl'])
+        require('MEMORY_TEST_PASS' in text, 'First cachelines failed')
+        audit()
+        save('state.json',dict(state='FIRST_CACHELINES_PASS',boot_id=boot,kernel=KERNEL,
+                              hpa=HPA,bytes=SIZE,ceu=ceu(),image=image))
     print('CAPCXL_KERNEL7_FIRST_CACHELINES_PASS',flush=True)
 
 

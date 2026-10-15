@@ -1,0 +1,103 @@
+CapCXL 硬件复验 — 2026-10-15
+============================
+
+当前已恢复 flash 中的 CapCXL SPD 映像，并完成本次 boot 的原生内存验收。
+本次没有改写 flash、改变映像优先级或替换 FPGA RTL。
+用户已明确允许接管原 CXL NIC 实验和必要的冷启动。
+
+主机：6787p / gpu01，Ubuntu 7.0.0-38-generic。
+验收 boot：b9556ab4-3a0e-413c-b2fb-9d34546f9a2e。
+PF0：0000:3b:00.0，revision 03 / class 050210，capcxl_memory。
+DAX：/dev/dax0.0，4 GiB，HPA 0x4080000000，2 MiB 对齐。
+SAT/CEU：保留并启用；context_range，sat_live=1，state=ready。
+DDR：两个通道 raw=30；device_dax，memmap_on_memory=0，无 kmem。
+RBF SHA256：6937307aee136e79e661d66cfd97dca464b48799ea68de79c259d295b75be668。
+
+修复的启动竞态
+--------------
+首次恢复后的 ddf471a4 boot 在 CXL region 注册后失去响应；grant-intent.json
+尚未产生，因此不能把这次失败描述成 grant MMIO 或 payload 测试失败。
+ACPI 软关机也未完成，随后通过 BMC 断电恢复。失败记录保留。
+
+原启用脚本在 SAT/CEU grant 之后才关闭 DAX drivers_autoprobe。内核 7 的
+CXL DAX region 带 IORESOURCE_DAX_KMEM，memmap_on_memory 默认为 true；
+dax:t0 的模块别名同时加载 device_dax 和 kmem。注册 region 会触发 udev，
+因而在授权前存在自动绑定 kmem、访问尚未授权内存的窗口。
+
+修复把 DAX 自动绑定的关闭提前到任何内存注册之前。等待 udev 完成后，
+确认 DAX 尚未绑定，再安装并审计 SAT/CEU；移除已自动加载但没有使用者的
+kmem，设 memmap_on_memory=0，再显式绑定 device_dax。只有首批数据测试和
+硬件错误审计成功后才恢复原自动探测设置。失败或中断会保持探测关闭，并写
+dax-probe-held-after-failure.json；不要在故障状态下手动恢复探测来跳过检查。
+
+修复后的真实记录 early-dax-fenced.json 显示：授权前 dax_cxl、kmem 已被
+加载，dax0.0 已被创建，但保持 unbound，CEU 仍 disarmed。这直接验证了
+自动加载确实发生、提前设置的保护有效。同一 RBF 和同一组 .ko 随后通过
+全部原生验收。失败机器未留下终止时的 MCE trace，归因依据是恢复的阶段
+日志、内核代码及受控修复后的观察，不能声称得到完整硬件故障轨迹。
+
+已完成的本次原生验收
+--------------------
+128 B、2 MiB、256 MiB、1 GiB、4 GiB 均通过四轮 pattern 和 subword 检查。
+195 个 AER 计数文件保持不变，没有新增内核硬件错误。
+1 GiB 工作集、CPU 2 / NUMA 0、每种 kernel 五次重复的 CapCXL 中位数：
+  标量读有效带宽                 1.044116 GB/s
+  cached store + writeback       0.419524 GB/s
+  带 bounds 检查的 dependent load 510.631 ns
+这是软件 kernel 的指标，不是峰值链路带宽或尾延迟。
+
+Kaustav allocator 已通过 basic、bounds、cap、C++、multihost、resize 的
+DAX/POSIX 两套验证，以及 hot/scan 对照。multihost 是单机 fork API 测试。
+新配对对象测试和 permission-cache 测试各在 0/4/16384 entries 下通过 DAX，
+覆盖 bounds、rights、撤销、释放顺序和 fork 状态，合计六个硬件合约任务。
+
+本次目录与执行入口
+------------------
+  ROOT=/root/capcxl-shared-hw-20261015
+  DRIVER=/root/capcxl-kernel7-20261012/driver
+  ACCEPT=$ROOT/evidence/full-acceptance/result.json
+
+只读身份检查（不打开 BAR 或 DAX 数据）：
+  python3 $ROOT/tools/probe_capcxl_hardware.py --output /tmp/NEW-status.json
+  cat /sys/bus/pci/devices/0000:3b:00.0/ceu_check
+
+与本次映像核验绑定的已就绪检查：
+  python3 $ROOT/tools/activate_capcxl_kernel7.py \
+    --stage /root/capcxl-kernel7-20261012 \
+    --image-evidence $ROOT/image-evidence-v2.json \
+    --evidence $ROOT/evidence/NEW-ready-check
+
+已有 ready 状态时只检查；首次启用具有注册、授权和覆盖前 128 B 的副作用。
+重启后旧 image-evidence 和 ACCEPT 自动失效，须从真实 BMC/映像核验重新生成。
+
+Tigon 硬件矩阵：
+  python3 $ROOT/sw/workloads/run_shared_tigon_hardware.py \
+    --binary $ROOT/build/tigon/bench_ycsb --native-acceptance $ACCEPT \
+    --output $ROOT/evidence/NEW-tigon --repeats 7
+
+混合内存硬件矩阵：
+  python3 $ROOT/sw/workloads/run_shared_hardware.py \
+    --binary $ROOT/bin/hybrid-shared --native-acceptance $ACCEPT \
+    --output $ROOT/evidence/NEW-hybrid --repeats 7
+
+--plan-only 只生成计划，不需要验收文件、不访问设备。--resume 只接受相同
+boot、二进制、脚本、验收文件和原始结果，失败/不完整 case 不会被跳过。
+实际运行均通过现有独占 guard，覆盖分配的 DAX arena；一次只跑一个矩阵。
+本次正在执行的目录是 $ROOT/evidence/workloads/{tigon,hybrid}，以各自
+DONE.json 和完整样本数判断完成，不能把计划数量当作通过数量。
+
+验证范围
+--------
+Tigon 计划 112 jobs：4K/64K keys、一/四个 worker、两种后端、配对开关、
+directory 容量开关，每组七次；所有模式保留应用检查和硬件 SAT/CEU。
+混合内存计划 756 jobs：2/4/8 进程，100/95/50% 读，uniform/skewed，
+pure DRAM control、全 CXL、25/50% private cache 或 shared hot tier。
+预算包含显式数据结构、控制页和每参与者 64 KiB scratch reserve，不包含
+既有运行时/OS RSS。目标按每种配置的配对时间比判断，不混合工作负载宣称。
+
+独立 RTL capcxl_auth_batch 仍未接入此已验收映像；以上硬件测试不能证明
+授权批处理的板级收益或 CXL packet coalescing。既有仿真结果继续单独保留。
+Quartus 非最终器件模型和 vendor CDC/NoClock 限制仍在；这是实验室验收。
+
+公开证据：results/hardware-20261015/。
+完整恢复与未过滤日志：build/hardware-validation-20261015/；主机 ROOT/evidence/。
