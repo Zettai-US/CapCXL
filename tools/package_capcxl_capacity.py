@@ -160,6 +160,14 @@ if 'CAPCXL_OBJECT_DIRECTORY=1' in (board/'ia780i_golden_top_bbrev1.qsf').read_te
     checker = root/'tools/check_capcxl_board_backend.py'
     require(review['reviewed_input_sha256'].get(str(checker)) == sha(checker),
             'Unreviewed object-directory retention check')
+    from check_capcxl_object_fit import check as check_object_fit
+    fitted_path = Path(review['object_fit_contract'])
+    fitted_checker = root/'tools/check_capcxl_object_fit.py'
+    require(review['reviewed_input_sha256'].get(str(fitted_path)) == sha(fitted_path) and
+            review['reviewed_input_sha256'].get(str(fitted_checker)) == sha(fitted_checker),
+            'Unreviewed fitted object-directory retention check')
+    require(read(fitted_path) == check_object_fit(board),
+            'Fitted object-directory resources differ from review')
 
 # Full-capacity candidates must bind advertisement and physical address width
 # to the actual two SO-DIMMs; a register-only capacity increase is insufficient.

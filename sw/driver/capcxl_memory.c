@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-/* CapCXL ABI 2: one native memory function, two protected DDR slices.
+/* CapCXL ABI 2/3: one native memory function, two protected DDR slices.
  * Built against the matching repository CXL stack, not arbitrary headers.
  */
 #include <linux/module.h>
@@ -376,5 +376,5 @@ static struct pci_driver capcxl_memory_driver = {
 };
 module_pci_driver(capcxl_memory_driver);
 MODULE_LICENSE("GPL");
-MODULE_DESCRIPTION("CapCXL native memory ABI 2, with hardware SAT and CEU policy");
+MODULE_DESCRIPTION("CapCXL native memory ABI 2/3 with SAT, context CEU and object-directory policy");
 MODULE_IMPORT_NS("CXL");
