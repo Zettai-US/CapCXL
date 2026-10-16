@@ -17,6 +17,33 @@ def no_core():
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
 
+class CapacityModelTests(unittest.TestCase):
+    def test_later_feasible_count_after_rounding_gap(self):
+        for capacity,payload,old_count,correct_count in (
+                (2**28,1024,465452,465456), (2**32,2048,3947270,3947272)):
+            with self.subTest(capacity=capacity,payload=payload):
+                self.assertGreater(layout(old_count+1,payload,50,4,True)['canonical_mapped_bytes'],capacity)
+                self.assertLessEqual(layout(correct_count,payload,50,4,True)['canonical_mapped_bytes'],capacity)
+                self.assertEqual(maximum(capacity,payload,50,4,True)['objects'],correct_count)
+
+    def test_small_capacity_exhaustive_maximum(self):
+        for payload in (1024,2048,4096):
+            for percent in (0,7,25,50):
+                for compact in (False,True):
+                    with self.subTest(payload=payload,percent=percent,compact=compact):
+                        feasible=[]
+                        # At <=50% hot payload, >4096 objects of >=1 KiB
+                        # cannot fit a 2 MiB cold extent even without metadata.
+                        for n in range(256,4097):
+                            row=layout(n,payload,percent,4,compact)
+                            if row['canonical_mapped_bytes']<=2**21 and row['dram_budget_satisfied']:
+                                feasible.append(n)
+                        if feasible:
+                            self.assertEqual(maximum(2**21,payload,percent,4,compact)['objects'],max(feasible))
+                        else:
+                            with self.assertRaises(ValueError):maximum(2**21,payload,percent,4,compact)
+
+
 class CapacityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

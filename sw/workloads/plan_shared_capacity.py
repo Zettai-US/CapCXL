@@ -44,16 +44,27 @@ def layout(objects, payload=1024, percent=7, processes=4, compact=True, alignmen
 def maximum(cxl_bytes, payload=1024, percent=7, processes=4, compact=True):
     if cxl_bytes < 2**21 or cxl_bytes % 2**21:
         raise ValueError('CXL capacity must be a positive multiple of 2 MiB')
-    lo, hi = 255, MAX_OBJECTS+1
-    while lo+1 < hi:
-        mid = (lo+hi)//2
-        if layout(mid,payload,percent,processes,compact)['canonical_mapped_bytes'] <= cxl_bytes:
-            lo = mid
-        else:
-            hi = mid
-    if lo < 256:
+    control = layout(256,payload,percent,processes,compact)['control_scratch_budget_bytes']
+    record = payload + 64
+    cold_slots = cxl_bytes // record
+    upper = cold_slots
+    if compact and percent:
+        # Let n be total objects and h hot objects. Feasibility requires
+        # (n-h) <= cold_slots and h*record <= n*payload*percent/100-control.
+        # Their continuous relaxation bounds n from above. Page rounding can
+        # make the exact predicate nonmonotonic: adding one object can unlock
+        # a hot page and move several records out of CXL. Binary search would
+        # then miss a later feasible object count. Scan down from the bound.
+        upper = max(upper, (100*(cold_slots*record-control)) //
+                    (100*record-payload*percent))
+    objects = min(upper,MAX_OBJECTS)
+    while objects >= 256:
+        result = layout(objects,payload,percent,processes,compact)
+        if result['canonical_mapped_bytes'] <= cxl_bytes:
+            break
+        objects -= 1
+    if objects < 256:
         raise ValueError('Insufficient CXL capacity')
-    result = layout(lo,payload,percent,processes,compact)
     if not result['dram_budget_satisfied']:
         raise ValueError('DRAM budget cannot fit control/scratch')
     return result
