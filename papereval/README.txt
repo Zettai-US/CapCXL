@@ -23,7 +23,7 @@ intervals are in the companion PDFs rather than unreadable manuscript panels.
 The companions are research artifacts, not extra body pages claimed exempt
 from a conference submission limit.
 
-The seven-page shared-object companion now includes the dynamic-directory RTL
+The shared-object companion now includes the dynamic-directory RTL
 and a separate 31.0293 GiB cohort. The old context-CEU CXL run FAILED random
 pointer-ring readback after its sequential phases passed. The same-size DRAM
 control passed. See dynamic-audit.json, data/dynamic-full-payload.csv/.tex and
@@ -31,6 +31,8 @@ control passed. See dynamic-audit.json, data/dynamic-full-payload.csv/.tex and
 No dependent-load latency exists for the failed CXL run. The new directory RTL
 passed both simulators and synthesis; routed timing and hardware acceptance
 remain pending. Recompute this distinct cohort with export_dynamic.py.
+The editable system-dynamic-directory figure shows the metadata miss/fill path
+and cooperative update sequence; it does not imply measured hardware speedup.
 The old image also passes three complete candidate-record pattern sweeps of
 the proposed metadata backing region. This is a storage check, not evidence
 that the new object CEU has run on hardware.

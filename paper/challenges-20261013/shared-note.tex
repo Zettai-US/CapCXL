@@ -294,27 +294,23 @@ visible, including configurations that miss the 1.2$\times$ target.}
 \input{capacity-note}
 \input{dynamic-note}
 \section{Reproducibility and Deployment Boundary}
-Source snapshots, ABI measurements, positive/negative logs, all local
-configurations, both simulators' profiles and editable vector figures
-accompany this note. Six allocator cases and three deliberate mutations
-cover paired bounds, retirement orders, revocation, fork state and overflow.
-The independent auditor recounts every trace's reads/writes, hot-tier
-membership, directory storage and page-rounded budget. It also checks the
-stale-version mutation and source hashes.
+Evidence includes versioned sources, ABI measurements, positive/negative logs,
+all configurations, both simulator profiles and editable figures. Six allocator
+cases and three mutations cover bounds, retirement order, revocation, fork and
+overflow. Independent audit recomputes trace operations, hot-tier membership,
+storage and budgets, and verifies stale-version detection and source hashes.
 
-The native hardware guard requires full-capacity acceptance in the same
-boot, exclusive DAX ownership, CEU readiness and clean hardware-error counters.
-The earlier 4\,GiB cohort passes four patterns and subword checks over its
-full extent. Six allocator API families pass on DAX and POSIX; six additional
-DAX contract cases exercise paired objects and permission caches.
+The hardware guard requires same-boot full-capacity acceptance, exclusive DAX
+ownership, CEU readiness and unchanged error counters. The earlier 4\,GiB cohort
+passes four full-extent patterns and subword checks. Six allocator API families
+pass on DAX and POSIX; six DAX contract cases cover paired objects and caches.
 
-Restoring the image exposed a Linux 7 activation-order race. Region
-registration could autoload DAX/kmem before SAT/CEU authorization. Moving
-the automatic-binding fence before registration leaves the early DAX
-device unbound until grant installation; explicit device-DAX binding then
-passes full acceptance with unchanged FPGA and driver binaries. The failed
-attempt is retained. Its final fault trace is unavailable, so the causal
-evidence is the stage boundary, observed autoload and successful intervention.
+Linux 7 region registration could autoload DAX/kmem before SAT/CEU authorization.
+Fencing automatic binding before registration leaves DAX unbound until the grant
+is installed. Explicit device-DAX binding then passes acceptance with unchanged
+FPGA and driver binaries. The failed attempt is retained, but its final fault
+trace is unavailable; causal evidence comprises the stage boundary, observed
+autoload and successful intervention.
 
 The source and hardware cohorts retain distinct manifests and figures.
 No hardware CEU on/off comparison is claimed. Authorization batching has

@@ -6,6 +6,10 @@ datapath.tex shows request ownership and response retirement.
 update-timing.tex shows a stalled write delaying policy replacement.
 permission-cache.tex separates application descriptor reuse from the RTL
 SAT cache; CEU/HDM remain active. This fourth diagram is a companion artifact.
+dynamic-directory.tex shows the ABI-3 demand-filled DDR directory, per-stripe
+metadata cache and cooperative update protocol. Each 1 KiB slot has two 16 B
+replicas. The drawing describes implemented RTL, not measured hardware timing
+or speedup. Full lookup and cache fills share the actual memory backend.
 
 From the repository root, with pdfLaTeX, TikZ and the standard mathptmx fonts:
 

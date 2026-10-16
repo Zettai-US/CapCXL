@@ -1,0 +1,47 @@
+\documentclass[tikz,border=0pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\path[use as bounding box] (0,0) rectangle (184.15,75);
+\node[anchor=west,font=\bfseries\fontsize{8.5}{9.5}\selectfont] at (1,71)
+  {(a) Demand lookup in one stripe; the second stripe has its own cache and replica};
+\node[box,minimum width=39mm,minimum height=14mm] (upstream) at (21,59)
+  {SAT + context CEU\\Logical DPA, host, R/W\\Payload request};
+\node[box,minimum width=35mm,minimum height=14mm] (cache) at (73,59)
+  {Directory cache\\32 $\times$ 64 B + full tags\\4 slots per line};
+\node[box,minimum width=34mm,minimum height=14mm] (check) at (119,59)
+  {CRC + slot + host\\Rights + bounds\\Reject failed checks};
+\draw[box] (148,32) rectangle (182,66);
+\node[align=center] at (165,59) {Shared backend\\Arbiter + \texttt{mc\_top}};
+\draw[guide] (150,49)--(180,49);
+\node[align=center] at (165,40) {DDR channel: 16 GiB\\Payload + private\\metadata replica};
+\node[box,minimum width=35mm,minimum height=12mm] (fetch) at (119,40)
+  {Private metadata fetch\\64 B per miss\\No host tail access};
+\draw[payload] (upstream)--(cache);
+\draw[payload] (cache)--node[above]{Record}(check);
+\draw[payload] (check)--node[above]{Allow}(148,59);
+\draw[control] (66,52)--(66,37)--(101.5,37);
+\node[anchor=east] at (65,47) {Miss};
+\draw[response] (101.5,42)--(80,42)--(80,52);
+\node[anchor=west] at (81,47) {Fill};
+\draw[control] (fetch.east)--(148,40);
+\draw[response] (148,34)--(141,34)--(141,30)--(119,30)--(fetch.south);
+\node[anchor=west] at (1,26)
+  {Total: 32 GiB raw = 31.0293 GiB payload + 0.9697 GiB records + alignment/spare.};
+\draw[guide] (1,23)--(183,23);
+\node[anchor=west,font=\bfseries\fontsize{8.5}{9.5}\selectfont] at (1,19)
+  {(b) Privileged update; admission stays paused through replica verification};
+\node[box,minimum width=32mm,minimum height=12mm] (host) at (17,8)
+  {Stop clients; flush\\dirty CPU cache lines};
+\node[box,minimum width=32mm,minimum height=12mm] (pause) at (54.5,8)
+  {Pause + drain\\both stripes};
+\node[box,minimum width=32mm,minimum height=12mm] (inv) at (92,8)
+  {Invalidate both\\directory caches};
+\node[box,minimum width=32mm,minimum height=12mm] (write) at (129.5,8)
+  {Write + verify\\both DDR replicas};
+\node[box,minimum width=32mm,minimum height=12mm] (resume) at (167,8)
+  {If complete, no fault:\\resume admission};
+\draw[control] (host)--(pause);\draw[control] (pause)--(inv);
+\draw[control] (inv)--(write);\draw[control] (write)--(resume);
+\end{tikzpicture}
+\end{document}

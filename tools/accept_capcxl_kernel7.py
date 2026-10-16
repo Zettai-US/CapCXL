@@ -25,6 +25,10 @@ def main():
     profile = load_profile(a.profile)
     HPA, SIZE, RBF_SHA256 = profile['hpa'],profile.get('payload_bytes',profile['capacity_bytes']),profile['rbf_sha256']
     expected_scope = 'object_directory' if profile.get('abi',2) == 3 else 'context_range'
+    # ABI 3's first adapter serializes payload transactions per stripe. Four
+    # complete read/write patterns at 31 GiB can exceed the older 30-minute
+    # budget without being hung; keep a bounded, explicitly recorded budget.
+    stage_timeout = 18000 if profile.get('abi',2) == 3 else 1800
     active_profile = a.activation/'hardware-profile.json'
     require((json.loads(active_profile.read_text()) if active_profile.exists() else load_profile()) == profile,
             'Activation and acceptance profiles differ')
@@ -103,10 +107,10 @@ def main():
 
     def run(name, argv):
         argv = list(map(str,argv))
-        save(name+'-intent.json',dict(argv=argv,ceu=preflight(),boot=boot))
+        save(name+'-intent.json',dict(argv=argv,ceu=preflight(),boot=boot,timeout_seconds=stage_timeout))
         start = time.monotonic()
         with (out/(name+'.stdout')).open('w') as so, (out/(name+'.stderr')).open('w') as se:
-            r = subprocess.run(argv,stdout=so,stderr=se,timeout=1800)
+            r = subprocess.run(argv,stdout=so,stderr=se,timeout=stage_timeout)
         record = dict(name=name,returncode=r.returncode,seconds=time.monotonic()-start)
         records.append(record)
         save('progress.json',dict(complete=False,stages=records))
