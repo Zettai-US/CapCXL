@@ -1,0 +1,72 @@
+\section{Physical Capacity and Metadata Coverage}
+The subsequent capacity revision exposes both installed 16\,GiB DIMMs.
+The Avalon address now retains all 28 cache-line bits per channel;
+advertisement, HDM admission and driver validation use the same 32\,GiB
+capacity. SAT and context CEU remain enabled. Seven sizes from 2\,MiB
+through 32\,GiB pass four dense write/flush/read patterns; the full-size
+run additionally checks 17 partial-write windows across address boundaries.
+The 195 AER files remain unchanged. Seed 11 passes modeled 450\,MHz timing
+with +0.001\,ns setup slack and scoped control CDC checks. Quartus's
+non-final device model and vendor findings still prevent full signoff.
+These observations do not replace the earlier 4\,GiB performance cohort.
+
+\paragraph{Removing duplicate reservation}
+The original shared-tier layout reserves a canonical CXL record even for
+objects whose authoritative record resides in DRAM. Compact placement
+reserves only cold records and resolves unchanged object IDs through a
+hot/cold offset mapping. At 31,580,641 one-KiB objects, the matched tests
+reduce CXL reservation from 32.00 to 16.94\,GiB while retaining the same
+DRAM tier, rights, synchronization and workload. Five native cases cover
+that pair and three full compact layouts. Each uses four independent
+process mappings and 800,000 total operations, with hot/cold revocation,
+stale-data, lost-update and full final-payload oracles. These are single
+capacity/correctness observations, not a repeated slowdown study.
+
+\begin{table}[t]
+\centering
+\caption{Full compact layouts on 32\,GiB CXL plus shared DRAM. Payload is
+the sum of both tiers. Overhead counts 64 bytes of metadata per record,
+rounding and control/scratch, divided by payload; runtime/OS RAM is excluded.}
+\input{../../papereval/data/capacity-table.tex}
+\label{tab:capacity}
+\end{table}
+
+Table~\ref{tab:capacity} counts explicit DRAM structures against a budget
+of half the logical payload. Larger objects amortize the same 64-byte
+record state; they represent different independent protection units,
+not permission to merge unrelated keys. The Tigon allocator separately
+passes 31 one-GiB allocations in a 32\,GiB DAX arena, high-offset round
+trips, flushed first/last-word checks and invalid/freed-access denials.
+Its per-object capability length remains 32 bits; this sparse allocator
+contract complements, rather than substitutes for, the dense memory test.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../../papereval/figures/capacity-accounting.pdf}
+\caption{Separate physical-capacity cohort. (a) Equal object count and
+DRAM allocation isolate removal of duplicate CXL reservation. (b) Explicit
+allocation overhead for three full compact layouts. (c) Hypothetical
+32-byte permission records for 32\,GiB of payload; external CEU storage
+is not implemented. Indexes, ACLs and other format costs are excluded.}
+\label{fig:capacity}
+\end{figure*}
+
+\paragraph{Physical bytes are not policy coverage}
+The native path uses one privileged 32-byte context descriptor and
+256 SAT entries per stripe, with the same policy in both stripes.
+The legacy CEU declares 4096 three-word entries (96\,KiB logical state);
+its inline request input is inactive in the native board. It has neither
+an external directory nor cache-miss fetch. At page granularity, a complete
+24-byte table for 32\,GiB would need 192\,MiB. Its present hash omits page
+bits [15:12], making sixteen adjacent 4\,KiB pages collide; reset-default
+misses fall back to shadow bounds, while strict misses deny.
+
+Figure~\ref{fig:capacity}(c) instead budgets a hypothetical 32-byte record
+per object: one-KiB objects need 1\,GiB of metadata for 32\,GiB of payload.
+If both share a fixed 32\,GiB device, dense payload is at most 31.03\,GiB
+before indexing and alignment. A scalable implementation needs protected
+backing storage, trusted requester/object binding, miss handling and
+revocation coherence; reserving bytes does not supply them. Linux metadata
+is separate: global memmap counters rose by 128\,MiB across DAX binding,
+consistent with this kernel's deduplicated vmemmap backing. That is neither
+CEU storage nor a measured total OS-memory delta.

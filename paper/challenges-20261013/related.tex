@@ -14,8 +14,8 @@ multi-host key--value store on real CXL~\cite{shmemora2026}; our trusted
 API checks do not provide comparable isolation. Mondrian's PLB/sidecars
 cache fine-grained permissions; DeACT caches access-control metadata
 outside potentially untrusted compute nodes~\cite{mondrian2002,deact2021}.
-These motivate reuse, not a novelty claim for caching. Our study measures
-capacity and lookup cost without adopting DeACT's threat model.
+Our capacity/lookup study does not adopt DeACT's threat model or claim
+novelty for permission caching.
 
 \paragraph{Native capabilities and temporal safety}
 CHERI protects tags, bounds and permissions~\cite{woodruff2014cheri};
@@ -28,9 +28,8 @@ temporal metadata~\cite{cets2010}. These retain program information
 unavailable to a physical-address-only endpoint and can complement it.
 
 \paragraph{Performance and verification}
-Arbitration, credits and conversion are established primitives. We
-integrate them with ownership and quiesced updates, using cycle accounting
-and failure witnesses. Simulator agreement cannot eliminate shared-model
-errors. Tan, Donaldson and Wickerson formalize CXL.cache in Isabelle and
+We combine established arbitration/credit primitives with ownership and
+quiesced updates. Simulator agreement cannot eliminate shared-model errors.
+Tan, Donaldson and Wickerson formalize CXL.cache in Isabelle and
 prove a single-writer/multiple-reader property~\cite{tancxl2025}. Our scoped
 controller proofs do not verify vendor CXL logic or system-wide coherence.

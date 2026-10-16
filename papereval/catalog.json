@@ -492,6 +492,58 @@
         "results/hardware-20261015/workload-audit.json"
       ],
       "paper": "RQ5 and hardware placement companion figure"
+    },
+    {
+      "id": "capacity-functional-20261015",
+      "layer": "source-pinned functional models",
+      "status": "PASS plus expected truncated-address failure",
+      "coverage": "Native 32 GiB backend/control/CSR in Verilator and VCS; full initialization of 2^28 lines/channel; no DDR PHY inference.",
+      "sources": [
+        "results/capacity-20261015/simulation/summary.json"
+      ],
+      "paper": "Capacity companion, scalability discussion and capacity-accounting.pdf"
+    },
+    {
+      "id": "capacity-host-dram-20261015",
+      "layer": "ordinary host DRAM correctness",
+      "status": "PASS; no hardware capacity claim",
+      "coverage": "Three maximum compact layouts and Tigon 31 x 1 GiB allocation contract; source-only cohort retained.",
+      "sources": [
+        "results/capacity-20261015/large-dram-layout/result.json"
+      ],
+      "paper": "Capacity companion, scalability discussion and capacity-accounting.pdf"
+    },
+    {
+      "id": "native-capacity32-20261016",
+      "layer": "deployed FPGA and kernel 7",
+      "status": "PASS; controlled laboratory acceptance",
+      "coverage": "New seed-11 image, full 32 GiB four-pattern and 17-window tests, 30 memory-kernel samples, 195 AER files unchanged. Vendor signoff remains open.",
+      "sources": [
+        "results/capacity-20261015/hardware/full-acceptance/result.json",
+        "results/capacity-20261015/hardware/audit.json"
+      ],
+      "paper": "Capacity companion, scalability discussion and capacity-accounting.pdf"
+    },
+    {
+      "id": "shared-capacity32-20261016",
+      "layer": "native CXL plus shared DRAM tier",
+      "status": "Five capacity cases and Tigon contract PASS",
+      "coverage": "Four cooperating processes; reserved/compact matched pair plus full 1/4/16 KiB object layouts. Explicit DRAM <=50% payload, runtime/OS RAM excluded; no slowdown or physical multihost claim.",
+      "sources": [
+        "results/capacity-20261015/hardware/capacity-workloads/result.json",
+        "results/capacity-20261015/hardware/audit.json"
+      ],
+      "paper": "Capacity companion, scalability discussion and capacity-accounting.pdf"
+    },
+    {
+      "id": "ceu-metadata-capacity-model",
+      "layer": "RTL inspection and hypothetical budget",
+      "status": "MODEL; external CEU table not implemented",
+      "coverage": "Native privileged context and inactive legacy 4096 x 24 B table distinguished from prospective 32 B/object backing; page-hash collisions and exclusions explicit.",
+      "sources": [
+        "results/capacity-20261015/object-metadata-model.json"
+      ],
+      "paper": "Capacity companion, scalability discussion and capacity-accounting.pdf"
     }
   ],
   "not_measured": [
@@ -508,7 +560,9 @@
     "deployed RTL SAT-cache performance",
     "permission-cache update-rate performance",
     "arVM permission cache",
-    "deployed authorization-batch RTL or CXL wire coalescing"
+    "deployed authorization-batch RTL or CXL wire coalescing",
+    "external-memory-backed per-object CEU policy on the 32 GiB image",
+    "large-capacity workload slowdown target"
   ],
   "reproducibility_limit": "Published analysis replays offline from repository data. Rebuilding workload binaries can require local original-source bundles documented in sw/workloads/baseline-provenance.json; public upstream HEADs alone are insufficient. Diagnostic index may reference local-only intermediate reports."
 }

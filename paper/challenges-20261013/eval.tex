@@ -1,26 +1,24 @@
 \section{Evaluation}\label{sec:evaluation}
-Six questions cover correctness, deployed memory, application costs and
-optimization. The artifact retains all accepted experiment families,
-failed controls and incomplete comparisons.
+Six questions cover correctness, memory, application costs and optimization.
+The artifact retains failed controls and incomplete comparisons.
 
 \subsection{Platform, Baselines, and Evidence}
 The host is a 64-core Xeon 6710E with 96\,MiB LLC and one NUMA node.
-An Agilex~7 AGIB023R18A1E2VR0 endpoint exposes 4\,GiB of device DAX with
-2\,MiB alignment. Both DDR stripes, SAT and context CEU are active;
+The performance cohorts use an Agilex~7 AGIB023R18A1E2VR0 endpoint with
+4\,GiB device DAX and 2\,MiB alignment. Both stripes, SAT and CEU are active;
 pointer tags are not enforced. Affinity and DRAM NUMA placement are fixed,
 but CPU frequency is not: the shared host uses the powersave governor.
 The 98-configuration application matrix runs on Linux 6.18.0-rc5;
 Linux 7.0.0-38 provides a separate memory/allocator acceptance, three
 PUT reruns, cold-read scaling and inference diagnostics. We do not pool
 these cohorts or infer a kernel-version effect from them.
+The subsequent 32\,GiB capacity cohort is reported separately in the companion.
 
-Each hardware job records the image, boot, driver state and payload
-oracle. Accepted application jobs preserve all 195 audited PCIe error
-counter files and report no new logged hardware errors. Earlier RTL,
-predecessor-core and physical-design results retain separate source hashes.
-Native RTL tests use Verilator 5.032 and VCS W-2024.09-SP1; their functional
-FIFO/Avalon models and 4/6\,ns interface/backend clocks are not a DDR PHY
-or achieved board timing. The newer read window has Verilator evidence only.
+Hardware jobs record image, boot, driver and payload oracles; all 195 audited
+PCIe error files remain unchanged, with no new logged hardware errors.
+RTL and physical results retain separate source hashes. Verilator 5.032 and
+VCS W-2024.09-SP1 tests use functional FIFO/Avalon models and 4/6\,ns clocks,
+not a DDR PHY or achieved board timing. The read window has Verilator evidence only.
 
 For paired application runs, let $t_{b,m,r}$ be the measured time for
 backend $b$, check mode $m$ and repetition $r$. We report
@@ -333,7 +331,7 @@ metadata/scratch, excluding runtime/OS RSS. Placement is static on one
 host; the companion retains all observations.
 
 \subsection{RQ6: Physical Integration and Open Comparisons}
-The accepted SPD image's full-board fit uses 235,130 ALMs, 689,436
+The 4\,GiB SPD image's full-board fit uses 235,130 ALMs, 689,436
 registers and 9,056,328 memory bits, including vendor logic. These totals
 are not incremental CEU cost. Both SATs and payload paths are retained.
 At 450\,MHz, five modeled corners have no timing violations and worst

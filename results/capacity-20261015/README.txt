@@ -1,8 +1,35 @@
 CapCXL capacity work, 2026-10-15
 
-Status: 32 GiB candidate; physical hardware acceptance is pending.
-The running accepted board image still exposes 4 GiB. No new hardware
-throughput or available-capacity claim may be derived from this directory yet.
+Status: native 32 GiB physical hardware acceptance PASS on October 16.
+hardware/ retains this new image/boot, full 32 GiB four-pattern and 17-window
+partial-write tests, 30 memory-kernel samples and AER/error checks. Vendor
+signoff remains incomplete. Older source-only results below retain their
+original scope; they have not been relabeled as hardware measurements.
+
+hardware/capacity-workloads/: five native correctness cases with 4 processes.
+At equal object count, compact placement removes 15.06 GiB of duplicate CXL
+reservation. Full compact 1/4/16 KiB cases support 56.888/62.060/63.503 GiB of
+combined CXL+DRAM payload; physical CXL remains 32 GiB. Explicit allocation
+overhead is 6.251/1.563/0.391%, excluding baseline runtime/OS RAM. No slowdown
+target is measured by these single observations. Independent rights remain.
+hardware/tigon-capacity/: 31 one-GiB allocations with application checks,
+high-offset pointer translation, flushed first/last words and denial checks.
+hardware/audit.json replays original observations, allocation arithmetic,
+source/binary pins and hardware guards. Four offline tamper controls reject
+wrong boot, missing 16 GiB partial-write boundary, lost update and bad budget.
+hardware/final-host-state.json confirms the same ready boot and idle DAX.
+
+physical/ reports inside hardware/ retain their historical pre-deployment
+fields: assembly.programmed_hardware=false and review.hardware_pending do
+not describe the later deployment. Flash, same-boot image, activation and
+full-acceptance records establish the later hardware result. Full vendor
+signoff remains false. Raw source paths in build reviews refer to retained
+local proprietary Quartus/IP snapshots; only selected reports are published.
+
+Replay: python3 tools/audit_capacity_hardware.py
+Figures/tables: python3 papereval/export_capacity.py
+The main manuscript remains 12 pages; the shared-object companion contains
+the separate capacity analysis and explicitly hypothetical CEU-table budget.
 
 simulation/: seven positive Verilator/VCS cases plus an expected failing
 26-bit physical-port alias control. Exact tested RTL, generated models and

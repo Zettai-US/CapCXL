@@ -1,4 +1,4 @@
-CapCXL full physical capacity and metadata accounting — 2026-10-15
+CapCXL full physical capacity and metadata accounting — 2026-10-16
 ================================================================
 
 Requested target
@@ -9,16 +9,115 @@ The two retained, CRC-verified SPD captures identify Samsung M471A2G43CB2-CWE
 image exposes 4 GiB; unused physical DDR is a configuration limit, not a
 measured capability-metadata cost.
 
-Current candidate status
-------------------------
-32 GiB source integration, native datapath/control simulations in Verilator
-and VCS, and a 32 GiB host-DRAM test-program self-test pass. A deliberately
-restored 26-bit physical address port fails the sparse alias oracle. The full
-initialization simulation passes: each channel accepts 268,435,456 writes,
-including a stalled final write before readiness. Seed-10/11 routed board
-builds are in progress.
-The live FPGA remains the accepted 4 GiB image. No 32 GiB hardware-capacity
-claim is made until the complete deployment and native tests pass.
+Current hardware status
+-----------------------
+The seed-11 native 32 GiB image is flashed, cold-booted and passes the full
+hardware acceptance on 6787p, Linux 7.0.0-38-generic. Both DDR channels report
+ready and SAT/context CEU remain enabled. All seven sizes from 2 MiB through
+32 GiB pass four dense write/flush/read patterns. The full-size run also
+passes 17 partial-write windows across high address boundaries. All 195 AER
+counter files remain unchanged and no new hardware/driver errors are logged.
+Raw evidence: results/capacity-20261015/hardware/full-acceptance.
+
+Both seed-10 and seed-11 board fits pass modeled physical timing and scoped
+CSR/key/FIFO/BAR CDC checks. The selected seed-11 worst setup/hold slack is
++0.001/0.000 ns at 450 MHz. Full vendor signoff remains FALSE: Quartus 25.1
+uses a non-final device model, with 342 NoClock nodes and unclosed vendor
+Design Assistant findings. This is controlled laboratory acceptance.
+
+The earlier 4 GiB performance cohorts remain unchanged. The new 1 GiB,
+single-thread, five-repeat memory-kernel medians are:
+  Kernel                         CXL             DRAM
+  Cold scalar read               1.0456 GB/s      7.3226 GB/s
+  Cached store + writeback       0.4177 GB/s      1.0151 GB/s
+  Dependent load + bounds check   497.88 ns        192.40 ns
+These are software-kernel observations, not peak bandwidth, bare DDR latency
+or a matched old-image/new-image speedup. Expanding capacity does not remove
+the existing serial admission constraint.
+
+Using the accepted 32 GiB deployment
+------------------------------------
+On 6787p, the current boot is f8328b85-35eb-4a4d-bf91-d7494cbad502.
+The image is capcxl_capacity32_20261015_s11_agib023_450mhz.rbf,
+SHA256 0121e149ee7d2c00084089c53096049e6f0541616dba9672492c155d3184a612.
+The matching SOF/RBF and checksums are staged in:
+  /root/capcxl-capacity-20261015/image/
+The local package is build/sof-capacity32-20261015-s11/.
+
+  STAGE=/root/capcxl-capacity-20261015
+  DRIVER="$STAGE/kernel7/driver"
+  PROFILE="$STAGE/native-hardware-profile.json"
+  ACCEPT="$STAGE/full-acceptance/result.json"
+  RUN_TAG=$(date -u +%Y%m%dT%H%M%SZ)-$$
+  cat /sys/bus/pci/devices/0000:3b:00.0/ceu_check
+  cat /sys/bus/dax/devices/dax0.0/{size,align,resource}
+
+Expected CEU: ready, context_range, bytes=34359738368, sat_live=1,
+pointer_tags=false. DAX size=34359738368, alignment=2097152,
+resource=0x4080000000, driver=device_dax, kmem absent.
+
+For an exclusive, destructive small shared-object smoke test:
+
+  python3 "$STAGE/source/sw/workloads/run_guarded.py" \
+    --out "$STAGE/smoke-$RUN_TAG" --backend dax --threads 4 \
+    --native-acceptance "$ACCEPT" --profile "$PROFILE" \
+    "$STAGE/workload-bin/hybrid-1024" --dax /dev/dax0.0 \
+    --objects 65536 --processes 4 --operations 200000 --placement tier \
+    --canonical-layout compact --dram-percent 50 --read-percent 95 --hot-percent 90
+
+Both result.json and stdout must report passed=true. The test overwrites DAX
+payload/allocator contents; use only an idle region reserved for this test.
+The guard checks actual boot, profile, capacity, CEU, exclusive access,
+System RAM nonoverlap and hardware errors. Never substitute the old default
+4 GiB profile or change acceptance fields to bypass those checks.
+
+Repeat all five capacity cases into a NEW output directory, if needed:
+  python3 "$STAGE/source/sw/workloads/run_capacity_hardware.py" \
+    --bin-dir "$STAGE/workload-bin" --native-acceptance "$ACCEPT" \
+    --profile "$PROFILE" --output "$STAGE/capacity-repeat-$RUN_TAG"
+
+Repeat the Tigon capacity contract with checks enabled:
+  CAPCXL_ARENA_BYTES=34359738368 CAPCXL_DIR_CAPACITY=4096 \
+    python3 "$STAGE/source/sw/workloads/run_guarded.py" \
+    --out "$STAGE/tigon-repeat-$RUN_TAG" --backend dax --threads 1 \
+    --app-check 1 --timeout 1800 --native-acceptance "$ACCEPT" --profile "$PROFILE" \
+    "$STAGE/workload-bin/tigon-capacity-test"
+
+The live driver is ready; no reload/reboot is needed to use it now. This is
+an explicitly activated, one-time controlled boot, not an installed autoload
+service. The GRUB entry capcxl-capacity32-kernel7-20261015 retains the tested
+memory exclusion and module/service fences. Future boots need a reviewed
+controlled entry, fresh same-boot image evidence, activation and acceptance;
+old accepted boot IDs must not be reused. The normal saved boot default was
+preserved. USB device numbers/owned BMC containers change across coldboots.
+
+Native application capacity observations
+-----------------------------------------
+All five guarded native cases pass, including independent mappings, hot/cold
+revocation, stale-data, lost-update and final full-payload oracles. Four
+processes perform 800,000 total operations per case; these are capacity and
+correctness runs, not a repeated performance/slowdown study.
+At the same 31,580,641 one-KiB objects, removing duplicate hot-record CXL
+reservation reduces CXL mapping from 32.00 to 16.94 GiB (15.06 GiB saved),
+with the same DRAM tier and independent object rights.
+
+  Payload/object   Objects       Two-tier payload GiB   Allocation overhead
+  1 KiB            59,651,745     56.8883                6.25054%
+  4 KiB            16,268,656     62.0600                1.56301%
+  16 KiB            4,161,748     63.5032                0.39113%
+
+Each full compact case maps 32 GiB CXL; remaining authoritative payload is
+in shared host DRAM. The totals are NOT physical CXL capacity. Overhead is
+explicit reserved bytes minus payload, divided by payload, including 64 B
+per-record metadata, alignment, control and scratch. Explicit DRAM stays
+within 50% of logical payload; baseline runtime/OS RAM, including kernel page
+metadata, is outside that application budget. Different object sizes define
+different protection units; they do not merge independent keys' authority.
+The Tigon contract separately passes 31 x 1 GiB allocations, high-offset
+translation and flushed first/last-word checks with invalid/freed denials.
+Raw cases and independent replay: results/capacity-20261015/hardware and
+  python3 tools/audit_capacity_hardware.py
+  python3 papereval/export_capacity.py
 
 RTL and software changes
 ------------------------
@@ -77,12 +176,17 @@ kernel source enables DAX vmemmap deduplication: at the retained 2 MiB DAX
 alignment it backs each compound range with two 4 KiB metadata pages. For
 32 GiB, this gives a source-derived 128 MiB (0.390625%) backing estimate,
 instead of the unoptimized 512 MiB. Page tables, slab and other OS structures
-are additional costs; this estimate is not a measured total-RAM delta. See
+are additional costs; this estimate is not a measured total-RAM delta.
+During this boot, global nr_memmap_pages rose by 32,768 pages across explicit
+device_dax binding (128 MiB), while nr_memmap_boot_pages stayed constant.
+This agrees with the backing estimate but is not total OS/CEU attribution.
+The raw before/after snapshots and observation are in hardware/activation
+and hardware/host-memmap-bind-observation.json under the capacity results. See
 results/capacity-20261015/kernel-accounting for the exact source and host pins.
 
 Object-protection metadata is a separate scaling limit
 ------------------------------------------------------
-A successful 32 GiB physical-memory test will NOT prove independent hardware
+The successful 32 GiB physical-memory test does NOT prove independent hardware
 capabilities for every object in that pool. The native datapath checks one
 privileged 256-bit (32-byte) context capability and the SAT on each slice.
 There are 256 SAT entries per slice, with 32-byte MMIO slots. The slots are
@@ -141,7 +245,7 @@ not process identities; the current single physical host cannot authenticate
 separate processes as separate hosts merely by adding a permission cache.
 One key/one shared object can remove duplicate records, while independent
 keys must retain independent permissions and revocation. This extension is
-separate from the current 32 GiB physical-capacity candidate.
+separate from the accepted 32 GiB physical-capacity revision.
 
 Optional compact shared-tier source
 ----------------------------------
@@ -153,7 +257,7 @@ and cold revocation/staleness checks, and full final payload validation.
 
 plan_shared_capacity.py computes aligned extents and maximum object counts
 for a supplied accepted capacity. It is a model, not physical acceptance.
-For example, after a real 32 GiB acceptance:
+For the accepted 32 GiB profile, for example:
   python3 sw/workloads/plan_shared_capacity.py --cxl-bytes 34359738368 \
     --dram-percent 7 --payload-bytes 1024 --processes 4
 

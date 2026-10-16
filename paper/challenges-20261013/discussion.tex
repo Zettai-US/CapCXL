@@ -11,10 +11,10 @@ CSR write time alone would omit workload interruption. These terms remain
 unmeasured; deterministic RTL tests cannot supply host costs.
 
 \subsection{Scalability and Security}
-Clients sharing a context also share its reconfiguration pause. Additional
-contexts need trustworthy request binding and selective drain. Larger
-SATs change fanout, reduction depth and programming cost; indexing must
-preserve full footprints and overlapping grants. Retention checks do not
-establish a scaling curve. The read window additionally needs physical
-area, timing and fairness evaluation. None of these optimizations provides
-per-pointer identity absent from the device-visible interface.
+Additional contexts need trustworthy request binding and selective drain;
+larger SATs must preserve full footprints and overlapping grants.
+Physical capacity differs from policy coverage: the native context has no
+per-object table. At an illustrative 32 bytes/object, 32\,GiB of 1\,KiB
+payloads needs another 1\,GiB, before indexing. An external table needs
+protected accesses, miss handling and coherent revocation, none implemented
+by this capacity revision. Caching cannot supply missing pointer identity.

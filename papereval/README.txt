@@ -182,3 +182,26 @@ The new whiskers are observed min/max of seven paired ratios, not confidence
 intervals. Historical source/simulation figures remain available separately.
 Authorization-batching RTL is not deployed; no CXL packet coalescing, hardware
 CEU on/off cost, or physical multihost result is inferred from this cohort.
+
+Native 32 GiB capacity cohort (2026-10-16)
+----------------------------------------
+The catalog now indexes 48 families, with new source, host-DRAM, native
+capacity, shared-capacity and hypothetical CEU-metadata layers separate.
+Full physical 32 GiB passes four dense patterns and 17 partial-write windows;
+SAT/context CEU stays enabled. Five guarded four-process allocation cases and
+Tigon's 31 x 1 GiB contract pass. Same-count compact placement removes 15.06
+GiB of duplicate CXL reservation. Full 1/4/16 KiB objects use 56.888/62.060/
+63.503 GiB combined CXL+DRAM payload with 6.251/1.563/0.391% explicit allocation
+overhead. These are capacity/correctness observations, not new slowdown data.
+
+The measured 32 GiB capacity does not implement hardware per-object coverage.
+The 32 B/object CEU backing-table chart is hypothetical; legacy 96 KiB
+state and native range checks must not be relabeled as such a table.
+The global 128 MiB memmap counter delta is separate from CEU metadata and
+does not measure total OS overhead. Full vendor signoff remains open.
+
+Run tools/audit_capacity_hardware.py, then export_capacity.py (also invoked by
+export.py). Audit links: results/capacity-20261015/hardware/audit.json and
+capacity-audit.json. New vector figure: figures/capacity-accounting.pdf/svg.
+Raw chart tables: data/capacity-{hardware,memory,correctness,metadata}.csv.
+The same-boot 30 memory-kernel samples remain separate from earlier cohorts.

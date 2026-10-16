@@ -710,6 +710,8 @@ def main():
     # It does not change the denominators of the historical cohorts above.
     from export_shared_hardware import main as export_shared_hardware
     export_shared_hardware()
+    from export_capacity import main as export_capacity
+    export_capacity()
     hardware = read('results/hardware-20261015/workload-audit.json')
     assert hardware['passed'] and hardware['hardware_measured']
     summary = json.loads((OUT/'audit.json').read_text())
@@ -719,6 +721,10 @@ def main():
         application_contract_cases=hardware['contracts']['cases'],
         audit='results/hardware-20261015/workload-audit.json',
         scope='Separate hardware cohort; SAT/CEU on in all modes; authorization-batch RTL is not deployed.')
+    summary['capacity_hardware_20261016'] = dict(
+        audit='results/capacity-20261015/hardware/audit.json',capacity_bytes=2**35,
+        hybrid_cases=5,tigon_capacity_contracts=1,memory_kernel_samples=30,
+        scope='Separate capacity/correctness cohort; no new workload slowdown or per-object hardware policy claim.')
     write_json('audit.json', summary)
     print(f'Recomputed {len(records)+len(k7)} cohort/configurations; wrote {len(list(FIG.glob("*.pdf")))} PDFs. No hardware accessed.')
 

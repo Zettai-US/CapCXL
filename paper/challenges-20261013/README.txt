@@ -130,3 +130,16 @@ Reproduce data audit with tools/audit_shared_hardware.py and figures with
 papereval/export.py from the repository root, then make in this directory.
 The mechanical paper audit and shared-note-audit.json verify the outputs;
 submission_ready=false retains the stated missing comparisons and venue review.
+
+October 16 capacity revision
+----------------------------
+The main paper remains 12 pages (11 body + references); the companion is now
+six pages. It adds full native 32 GiB acceptance, five shared-capacity cases,
+Tigon's 31 GiB aggregate allocation contract and capacity-accounting.pdf.
+The older 4 GiB performance cohorts and their denominators are unchanged.
+Physical capacity, application record overhead and hypothetical external CEU
+metadata are distinct; independent per-object hardware policy is not supplied
+by this revision. See capacity-note.tex and docs/CAPCXL_CAPACITY.txt.
+Replay with tools/audit_capacity_hardware.py, export.py, make, audit_paper.py
+and tools/audit_shared_paper.py. Vendor signoff and submission readiness
+remain false for the documented open comparisons.

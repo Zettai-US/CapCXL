@@ -5,7 +5,7 @@
 \input{shared-hardware-results}
 \begin{document}
 \title{CapCXL Shared Objects: Metadata, Authorization Batching, and Bounded Placement}
-\author{Companion research note --- October 15, 2026\\Hardware observations and separately scoped RTL experiments}
+\author{Companion research note --- October 16, 2026\\Hardware observations and separately scoped RTL experiments}
 \maketitle
 \begin{abstract}
 Repeated permission lookup is only one cost of protected shared memory.
@@ -291,6 +291,7 @@ visible, including configurations that miss the 1.2$\times$ target.}
 \label{fig:hardware-placement}
 \end{figure*}
 
+\input{capacity-note}
 \section{Reproducibility and Deployment Boundary}
 Source snapshots, ABI measurements, positive/negative logs, all local
 configurations, both simulators' profiles and editable vector figures
@@ -302,8 +303,8 @@ stale-version mutation and source hashes.
 
 The native hardware guard requires full-capacity acceptance in the same
 boot, exclusive DAX ownership, CEU readiness and clean hardware-error counters.
-The accepted image passes four patterns and subword checks over the full
-4\,GiB. Six allocator API families pass on DAX and POSIX; six additional
+The earlier 4\,GiB cohort passes four patterns and subword checks over its
+full extent. Six allocator API families pass on DAX and POSIX; six additional
 DAX contract cases exercise paired objects and permission caches.
 
 Restoring the image exposed a Linux 7 activation-order race. Region

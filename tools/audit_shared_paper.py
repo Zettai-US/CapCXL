@@ -22,6 +22,10 @@ def main():
      if 'LiberationSerif' in s['font']:plots.append(s['size'])
  evidence=json.loads((ROOT/'results/shared-20261014/audit.json').read_text())
  hardware=json.loads((ROOT/'results/hardware-20261015/workload-audit.json').read_text())
+ capacity=json.loads((ROOT/'results/capacity-20261015/hardware/audit.json').read_text())
+ capacity_source=(P/'capacity-note.tex').read_text()
+ capacity_rows=json.loads((ROOT/'results/capacity-20261015/hardware/capacity-workloads/result.json').read_text())['cases']
+ capacity_table=(ROOT/'papereval/data/capacity-table.tex').read_text()
  macros=(P/'shared-hardware-results.tex').read_text()
  local=json.loads((ROOT/'results/shared-20261014/validated-v2/hybrid/measurements.json').read_text())
  counter_claims=[]
@@ -49,10 +53,14 @@ def main():
   reported_storage_matches=evidence['storage'][1]['heap_bytes_saved']==3145776 and '3,145,776' in source,
   all_local_configurations_accounted=evidence['hybrid_cases']==144 and '144' in source,
   negative_results_visible='188 versus 150' in source and '29 versus 21' in source,
-  local_budget_caveat_visible='physically DRAM-backed' in ' '.join(source.split()) and 'Baseline runtime/OS RSS' in source)
+  local_budget_caveat_visible='physically DRAM-backed' in ' '.join(source.split()) and 'Baseline runtime/OS RSS' in source,
+  capacity_hardware_passed=capacity['passed'] and capacity['physical_capacity_bytes']==2**35,
+  capacity_values_match=all(f"{r['objects']:,}" in capacity_table and f"{r['logical_payload_bytes']/2**30:.3f}" in capacity_table and f"{100*r['capacity_overhead_fraction']:.3f}" in capacity_table for r in capacity_rows[2:]),
+  capacity_scope_visible='not a repeated slowdown study' in text and 'external CEU storage is not implemented' in text,
+  policy_coverage_limit_visible='32-byte record' in text and '96' in capacity_source and '192' in capacity_source)
  report=dict(passed=all(checks.values()),checks=checks,outside=outside,pdf_pages=len(doc),pdf_sha256=sha(P/'build/shared-note.pdf'),
-   source_sha256={name:sha(P/name) for name in ('shared-note.tex','shared-hardware-results.tex')},
-   evidence_sha256={name:sha(ROOT/name) for name in ('results/shared-20261014/audit.json','results/hardware-20261015/workload-audit.json')},
+   source_sha256={name:sha(P/name) for name in ('shared-note.tex','shared-hardware-results.tex','capacity-note.tex')},
+   evidence_sha256={name:sha(ROOT/name) for name in ('results/shared-20261014/audit.json','results/hardware-20261015/workload-audit.json','results/capacity-20261015/hardware/audit.json','results/capacity-20261015/object-metadata-model.json','papereval/data/capacity-table.tex')},
    minimum_placed_plot_font_pt=min(plots),submission_ready=False,scope='Companion artifact; not additional pages exempt from a submission body limit. Mechanical/evidence-link review, not external peer review.')
  (P/'shared-note-audit.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2));return int(not report['passed'])
 if __name__=='__main__':raise SystemExit(main())

@@ -1,0 +1,32 @@
+Capacity cohort chart contract
+==============================
+Surface: existing paper companion, standalone vector PDF/SVG; Matplotlib.
+Question: how much capacity does removing duplicate hot-tier reservations
+recover, and which metadata costs remain as object granularity changes?
+Takeaway: compact placement saves CXL reservation at equal object count;
+explicit record overhead shrinks with larger independently protected objects.
+A prospective external CEU table is a separate, unimplemented cost model.
+
+Figure capacity-accounting, 7.25 x 3.2 inches, three panels:
+  (a) Two zero-based bars, matched 1 KiB object count, reserved/compact CXL GiB.
+      Only two implementations exist; do not invent extra conditions.
+  (b) Three zero-based bars, full compact 1/4/16 KiB cases, explicit allocation
+      overhead / logical payload (%). This is a discrete object-size sweep,
+      not a throughput or security-granularity equivalence claim.
+  (c) Four open points, illustrative 32 B/object CEU records for 32 GiB PAYLOAD;
+      logarithmic MiB axis with explicit labels. Not a measured implementation.
+The physical 4 -> 32 GiB change and exact payload totals belong in the caption
+and table; combined DRAM/CXL payload must never be labeled physical CXL size.
+
+Palette: single blue root #326A9D plus neutral gray/black, consistent with
+existing paper figures. Gray/open bars distinguish reserved/compact; open
+points distinguish the model. Direct values and labels remain legible without
+color. Font Liberation Serif >=8 pt. White background, quiet horizontal grid.
+No branding: this is a third-party systems research manuscript.
+
+Inputs: results/capacity-20261015/hardware/audit.json and pinned raw cases;
+object-metadata-model.json with measured=false, implemented=false.
+Output: figures/capacity-accounting.{pdf,svg}; data/capacity-{hardware,metadata}.csv.
+QA: independent capacity audit, PDF font/bounds audit, rendered color/grayscale
+inspection, then companion PDF inspection. No slowdown claim; no new CEU
+format, hostile-process isolation or physical multihost claim.
