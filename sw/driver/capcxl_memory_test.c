@@ -116,19 +116,30 @@ static double now(void)
         return t.tv_sec + t.tv_nsec * 1e-9;
 }
 
-static void subword_test(void)
+static void subword_test_at(size_t offset)
 {
         uint8_t expected[128];
-        for (unsigned i = 0; i < sizeof(expected); i++) expected[i] = ((volatile uint8_t *)memory)[i];
+        volatile uint8_t *region = (volatile uint8_t *)memory + offset;
+        for (unsigned i = 0; i < sizeof(expected); i++) expected[i] = region[i];
         for (unsigned i = 0; i < sizeof(expected); i++) {
-                event("INTENT_SUBWORD", 0, i, i + 1);
+                event("INTENT_SUBWORD", 0, offset + i, offset + i + 1);
                 expected[i] ^= (uint8_t)(i * 37 + 1);
-                ((volatile uint8_t *)memory)[i] = expected[i];
-                flush(0, sizeof(expected));
+                region[i] = expected[i];
+                flush(offset, offset + sizeof(expected));
                 for (unsigned j = 0; j < sizeof(expected); j++)
-                        if (((volatile uint8_t *)memory)[j] != expected[j]) fail("subword neighbor mismatch");
+                        if (region[j] != expected[j]) fail("subword neighbor mismatch");
         }
-        event("SUBWORD_PASS", 0, 0, sizeof(expected));
+        event("SUBWORD_PASS", 0, offset, offset + sizeof(expected));
+}
+
+static void subword_test(void)
+{
+        subword_test_at(0);
+        /* Exercise partial writes on both sides of each large address-bit
+         * transition, including the old 4 GiB limit and the new high bits. */
+        for (size_t boundary = 1UL << 20; boundary < bytes; boundary <<= 1)
+                if (boundary <= bytes - 64) subword_test_at(boundary - 64);
+        if (bytes > 128) subword_test_at(bytes - 128);
 }
 
 int main(int argc, char **argv)

@@ -204,7 +204,12 @@ as a verified rollback artifact. Do not publish a profile with a guessed hash.
 
 Acceptance increases dense coverage through 2 MiB, 256 MiB, 1 GiB, 4 GiB,
 8 GiB, 16 GiB and 32 GiB, with four patterns, writeback, address-dependent
-values and subword-neighbour checks. Each stage requires unchanged AER,
+values and subword-neighbour checks at both ends and across each power-of-two
+address boundary from 1 MiB through the tested range (including 4/8/16 GiB).
+The acceptance script checks the exact reported subword ranges. A matched
+32 GiB host-DRAM self-test and deliberate-corruption rejection are retained
+in results/capacity-20261015/high-address-test-dram.
+Each hardware stage requires unchanged AER,
 healthy CEU and the same boot/image/driver. This is controlled laboratory
 acceptance: Quartus 25.1's non-final device timing model remains a separate
 vendor-signoff limitation.

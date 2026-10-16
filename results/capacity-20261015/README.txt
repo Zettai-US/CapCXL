@@ -30,3 +30,8 @@ object-metadata-model.json: illustrative 32-byte per-object record budget,
 not an implemented CEU extension. The current native hardware uses a single
 privileged range context; its physical capacity is not proof of per-object
 hardware capability coverage. See the explicit limitation in the capacity doc.
+
+high-address-test-dram/: matched 32 GiB host-DRAM validation of the updated
+memory test, including 17 partial-write windows and deliberate-corruption
+rejection. Exact test source and compressed event journals are retained.
+No device-DAX mapping or FPGA payload operation was performed by this test.
