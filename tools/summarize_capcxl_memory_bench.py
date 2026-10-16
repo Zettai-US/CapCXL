@@ -18,7 +18,7 @@ def main():
     header, samples = rows[0], rows[1:]
     assert header['memory_kind'] in ('ordinary_dram', 'devdax')
     repeats, size = header['repeats'], header['bytes']
-    assert 3 <= repeats <= 31 and 4096 <= size <= 2**32 and size % 64 == 0
+    assert 3 <= repeats <= 31 and 4096 <= size <= 2**35 and size % 64 == 0
     assert len(samples) == 3 * repeats and journal[-1]['event'] == 'BENCHMARK_PASS'
     assert all(j['bytes'] == size for j in journal)
     expected = {'cold_scalar_read': 'COLD_SCALAR_READ_PASS',

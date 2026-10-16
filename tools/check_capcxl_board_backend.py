@@ -23,11 +23,21 @@ def check_native_wiring(build):
     mc = re.search(r'\bu_mc_top\s*\((.*?)\);', source, flags=re.S)
     if not mc or len(ports) < 40:
         raise ValueError('Native MC port inventory is incomplete')
+    directory = 'CAPCXL_OBJECT_DIRECTORY=1' in (build / 'ia780i_golden_top_bbrev1.qsf').read_text()
+    prefix = 'object_mc' if 'object_mc0_awvalid' in source else 'mc'
+    pair = re.search(r'\bu_objects\s*\((.*?)\);', source, flags=re.S)
     for port in ports:
         suffix = port.split('_aximm_', 1)[1]
-        expected = rf'\.{port}\s*\(\s*\{{\s*mc1_{suffix}\s*,\s*mc0_{suffix}\s*\}}\s*\)'
+        expected = rf'\.{port}\s*\(\s*\{{\s*{prefix}1_{suffix}\s*,\s*{prefix}0_{suffix}\s*\}}\s*\)'
         if not re.search(expected, mc[1]):
             raise ValueError(f'Native memory requires both channels connected at {port}')
+        if directory:
+            if not pair:
+                raise ValueError('Object directory enabled without paired backend filters')
+            for side, wire in [('s', 'mc'), ('m', 'object_mc')]:
+                expected_pair = rf'\.{side}_{suffix}\s*\(\s*\{{\s*{wire}1_{suffix}\s*,\s*{wire}0_{suffix}\s*\}}\s*\)'
+                if not re.search(expected_pair, pair[1]):
+                    raise ValueError(f'Object directory disconnected at {side}_{suffix}')
     protected = re.findall(
         r'capcxl_sat_interceptor\s*#\(\s*\.MC_SINGLE_BEAT\(1\x27b1\),\s*'
         r'\.MEMORY_POLICY\(1\x27b1\)'
@@ -36,7 +46,14 @@ def check_native_wiring(build):
         r'\)\s+u_p([01])_interceptor', source)
     if sorted(protected) != ['0', '1']:
         raise ValueError('Both native slices must instantiate SAT and CEU')
+    if directory:
+        for required in ['memory_pause || hold_admission', '.upstream_idle(&memory_slice_idle)',
+                         '.memory_idle((&memory_slice_idle) && object_idle)',
+                         '.memory_pause(memory_admission_pause)']:
+            if required not in source:
+                raise ValueError('Missing object-directory drain/admission wiring: '+required)
     return {'both_mc_channels_connected': True, 'axi_ports_checked': len(ports),
+            'external_object_directory': directory,
             'both_slices_protected': True}
 
 

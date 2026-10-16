@@ -1,0 +1,144 @@
+CapCXL external object directory: candidate and current hardware evidence
+========================================================================
+
+Status, 2026-10-16
+------------------
+The existing 32 GiB context-CEU image is still installed. Its 31.029296875 GiB
+benchmark FAILED pointer-ring initialization readback. The new directory RTL
+has passed Verilator and VCS functional tests; physical timing/CDC, assembly,
+programming and hardware acceptance are pending. Do not describe the candidate
+as deployed or the failed baseline as a complete performance measurement.
+
+Observed old-image failure
+-------------------------
+Boot f8328b85-35eb-4a4d-bf91-d7494cbad502, kernel 7.0.0-38-generic, card 9100125,
+RBF SHA256 0121e149ee7d2c00084089c53096049e6f0541616dba9672492c155d3184a612.
+Three full-extent scalar reads and cached-store/writeback checks passed.
+The subsequent shuffled pointer ring failed. A separate read-only reconstruction
+found one mismatch across all 520,585,216 cache lines:
+
+  DPA byte offset: 22543102464 = 0x53fac7200 (stripe 0)
+  expected pointer word index: 3008971736
+  actual, including after CLFLUSH/MFENCE: 3004777432
+  XOR syndrome: 0x00400000 (bit 22)
+
+An 8 KiB targeted write/flush/read test independently reproduced the same
+address and bit at iteration 254:
+  expected 0x14489256c4ecc617, actual 0x14489256c4acc617.
+All 195 captured AER files were unchanged; the host and range CEU stayed ready.
+This establishes repeatable corruption, not its electrical/RTL root cause.
+Earlier dense-capacity acceptance remains historical evidence for those tests;
+it does not establish error-free operation for this new access pattern.
+
+The replacement page at DPA 0x7fffff000 passed a matching 10,000-iteration,
+8 KiB-neighbourhood test (81,920,000 checked bytes). Candidate RTL remaps the
+entire containing fault page, 0x53fac7000, into that reserved spare. Authorization
+uses the original logical address. Both channel stripes and all page offsets
+are preserved. Host requests cannot address the spare or directory directly.
+This card-specific quarantine must be reviewed for a different physical card.
+
+Capacity and record format
+--------------------------
+All capacities below use binary GiB. DVSEC and the real HDM decoder remain
+32 GiB (34,359,738,368 bytes). A 2 MiB-aligned device-DAX subextent exposes:
+
+  Payload:             33,317,453,824 bytes = 31.029296875 GiB
+  1 KiB object slots:  32,536,576
+  Directory records:   1,041,170,432 bytes
+  Reserved tail:       1,042,284,544 bytes
+  Alignment/spare gap:     1,114,112 bytes, including one 4 KiB replacement
+
+Each slot has one 16-byte record in each DDR channel: 32 bytes total, not
+32 bytes per channel. Each metadata cache line contains four records.
+The record fields, inclusive bit positions, are:
+
+  24:0   logical object/slot index
+  25     valid
+  26     read allowed
+  27     write allowed
+  43:28  trusted physical host binding
+  53:44  lower byte offset within the 1 KiB slot
+  64:54  exclusive upper byte offset (maximum 1024)
+  96:65  management generation/version
+ 127:97  CRC-31 over bits 96:0 (polynomial 0x04c11db7, initial zero)
+
+The CRC detects corruption; it is not cryptographic authentication. Hardware
+generates it on privileged updates and checks it before permission use.
+Bounds conservatively cover the full 64-byte request. CXL requests do not
+carry a process ID or object generation: version is a management field, not
+pointer provenance or a claim of stale-pointer detection in CPU caches.
+Larger allocations span multiple 1 KiB policy slots in this initial ABI.
+
+Demand fill and revocation
+--------------------------
+SAT and the existing decoded context CEU remain upstream. A new object filter
+sits before each actual mc_top channel. It reads its local DDR replica only
+on a cache miss. The initial cache has 32 direct-mapped 64-byte lines per
+channel; full line tags prevent conflict aliases. Each fill covers four slots.
+Counters expose lookup, hit, miss, fill, denial and invalidation totals.
+
+Management must stop participating applications and flush their dirty CPU
+cache lines before pause. Device pause/drain cannot flush host CPU caches.
+The hardware protocol is:
+  1. Pause admission and drain both SAT paths, filters and backend responses.
+  2. Submit one shared asynchronous management command.
+  3. Invalidate both metadata caches for updates.
+  4. Write both DDR replicas and read each back through the real backend.
+  5. Wait for both completions, matching readbacks and fault-free status.
+  6. Explicitly resume after checking the retained root context.
+
+Busy commands cannot race ordinary traffic. Metadata response errors, timeouts
+and readback mismatches close admission; a late response cannot be re-used for
+another transaction. Recovery of an unresolved backend transaction requires
+quiescing/resetting the complete path. There is no permissive miss fallback.
+
+Management ABI (candidate ABI 3)
+--------------------------------
+The identity changes to 0x43415043584c0003, capability bit 6 advertises the
+object directory. Old ABI-2-only tools reject it. The new kernel driver supports
+both versions and reports object_directory, payload/raw capacity and quarantine
+addresses for ABI 3. Control registers occupy BAR0 +0x1c0800:
+
+  00 magic 0x434f424a00000001; 08 status
+  10 raw bytes; 18 payload bytes; 20 record bytes; 28 geometry
+  30 object index; 38/40 input record; 48 command; 50 completion sequence
+  60/68 replica-0 readback; 70/78 replica-1 readback
+  80..a8 stripe-0 counters; b0..d8 stripe-1 counters
+  e0 retired DPA page; e8 spare DPA page; f0 retired extent (4096)
+
+Status bits: busy 0; armed replicas 1/2; faults 3/4; command error 5;
+replica disagreement 6. Ready/idle status is exactly 6.
+Commands: 1 initialize all, 2 update one, 3 invalidate, 4 read, 5 check policy.
+The check command uses the same cache/fetch/permission states and returns one
+allow bit per replica without issuing a potentially fatal denied CPU load.
+
+Candidate controls (all mutations require cooperative host quiescence):
+  capcxl-memory-ctl BDF object-init JOURNAL
+  capcxl-memory-ctl BDF object-set OBJECT HOST RIGHTS LOWER UPPER GENERATION JOURNAL
+  capcxl-memory-ctl BDF object-check OBJECT HOST WRITE OFFSET JOURNAL
+  capcxl-memory-ctl BDF object-read OBJECT JOURNAL
+  capcxl-memory-ctl BDF object-invalidate JOURNAL
+  capcxl-memory-ctl BDF resume JOURNAL
+
+RIGHTS is 0=invalid, 1=read, 2=write, 3=read/write. WRITE is 0/1 for a probe.
+object-init creates host-1 read/write grants for the capacity experiment;
+it is not application key provisioning. Object commands leave admission paused.
+The activation helper creates the real raw-capacity CXL region, initializes the
+directory, and shrinks its unbound DAX child to the aligned payload extent
+before binding device_dax. Root must not re-allocate the protected tail.
+
+Evidence and next gates
+-----------------------
+results/dynamic-20261016 retains the failed baseline and diagnostic evidence.
+tools/check_capcxl_object_directory.py runs:
+  - permission, refill, conflicts, update/revoke, bounds and backpressure;
+  - every one of 128 single-bit record corruptions;
+  - DDR error, request/response timeout and late-reply rejection;
+  - full 32 GiB metadata-address geometry, including last entries;
+  - both actual mc_top channels, real RMW/response logic, 550 partial writes;
+  - original retired page untouched, all 64 replacement lines round-trip.
+FIFO/RAM models do not prove metastability, DDR PHY correctness or timing.
+New SOF acceptance still requires routed timing/CDC, hardware directory probes,
+full exposed payload correctness and the previously failing large random ring.
+The installed Quartus non-final device timing model/vendor signoff limitations
+remain; source-level success does not remove them.

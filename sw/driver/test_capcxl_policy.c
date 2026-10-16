@@ -62,6 +62,21 @@ int main(void)
         REJECT(bad.size = 32ULL << 30 | 64);
         REJECT(bad.sat_size = 4ULL << 30);
         REJECT(bad.cap[1] = good.hpa + (4ULL << 30));
+        good.abi = 3; good.payload_bytes = 33317453824ULL;
+        good.metadata_bytes = 1041170432ULL; good.object_status = 6;
+        good.retired_page = 0x53fac7000ULL; good.spare_page = 0x7fffff000ULL;
+        assert(capcxl_check_policy(&good) == CAPCXL_CHECK_READY);
+        REJECT(bad.payload_bytes += 2097152);
+        REJECT(bad.metadata_bytes--);
+        REJECT(bad.object_status = 0);
+        REJECT(bad.object_status = 7);
+        REJECT(bad.object_status |= 8);
+        REJECT(bad.object_status |= 16);
+        REJECT(bad.object_status |= 32);
+        REJECT(bad.object_status |= 64);
+        REJECT(bad.capacity = 4ULL << 30);
+        REJECT(bad.retired_page += 4096);
+        REJECT(bad.spare_page -= 4096);
         puts("PASS: disarmed, paused, active, busy and malformed/revoked/lab-bypass policy cases");
         return 0;
 }

@@ -11,6 +11,7 @@
 
 module capcxl_cafu_avmm_router #(
   parameter bit NATIVE_MEMORY = 1'b0,
+  parameter bit OBJECT_DIRECTORY = 1'b0,
   parameter logic [63:0] MEMORY_BYTES = 64'h1_0000_0000
 ) (
   input  logic         clk,
@@ -202,13 +203,13 @@ module capcxl_cafu_avmm_router #(
     end else if (NATIVE_MEMORY && ip_address == 22'h1c3048) begin
       ip_readdata = cafu_trace;
     end else if (capcxl_id_sel) begin
-      ip_readdata = NATIVE_MEMORY ? 64'h43415043584c0002 : CAPCXL_ID;
+      ip_readdata = NATIVE_MEMORY ? (OBJECT_DIRECTORY ? 64'h43415043584c0003 : 64'h43415043584c0002) : CAPCXL_ID;
     end else if (capcxl_caps_sel) begin
 `ifdef CAPCXL_CEU_ABLATION
       // Bit 5 advertises the lab-only CEU comparison switch (cap bit 198).
-      ip_readdata = NATIVE_MEMORY ? 64'h3f : CAPCXL_CAPS;
+      ip_readdata = NATIVE_MEMORY ? (OBJECT_DIRECTORY ? 64'h7f : 64'h3f) : CAPCXL_CAPS;
 `else
-      ip_readdata = NATIVE_MEMORY ? 64'h1f : CAPCXL_CAPS;
+      ip_readdata = NATIVE_MEMORY ? (OBJECT_DIRECTORY ? 64'h5f : 64'h1f) : CAPCXL_CAPS;
 `endif
     end else if (cap_sel) begin
       unique case (cap_off[11:3])

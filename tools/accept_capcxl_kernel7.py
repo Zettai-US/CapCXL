@@ -23,7 +23,8 @@ def main():
     p.add_argument('--profile',type=Path,help='Must match the activation profile')
     a = p.parse_args()
     profile = load_profile(a.profile)
-    HPA, SIZE, RBF_SHA256 = profile['hpa'],profile['capacity_bytes'],profile['rbf_sha256']
+    HPA, SIZE, RBF_SHA256 = profile['hpa'],profile.get('payload_bytes',profile['capacity_bytes']),profile['rbf_sha256']
+    expected_scope = 'object_directory' if profile.get('abi',2) == 3 else 'context_range'
     active_profile = a.activation/'hardware-profile.json'
     require((json.loads(active_profile.read_text()) if active_profile.exists() else load_profile()) == profile,
             'Activation and acceptance profiles differ')
@@ -60,7 +61,7 @@ def main():
         require((pf0/'driver').resolve().name == 'capcxl_memory', 'Driver changed')
         c = json.loads(read(pf0/'ceu_check'))
         require(c['state'] == 'ready' and c['hpa'] == HPA and c['bytes'] == SIZE
-                and c['sat_live'] == 1 and c['scope'] == 'context_range', 'CEU not ready')
+                and c['sat_live'] == 1 and c['scope'] == expected_scope, 'CEU not ready')
         require((dax/'driver').resolve().name == 'device_dax'
                 and int(read(dax/'resource'),0) == HPA and int(read(dax/'size'),0) == SIZE
                 and int(read(dax/'align'),0) == 2**21
@@ -121,6 +122,9 @@ def main():
          binaries={f.name:hashlib.sha256(f.read_bytes()).hexdigest()
                    for f in (driver/'capcxl-memory-test',driver/'capcxl-memory-bench')}))
     sizes = [(2**21,1),(2**28,1),(2**30,4)] + [(2**power,4) for power in range(32,SIZE.bit_length())]
+    sizes = [(n,t) for n,t in sizes if n <= SIZE]
+    if sizes[-1][0] != SIZE:
+        sizes.append((SIZE,4))
     for size, threads in sizes:
         name = 'correctness-'+str(size)
         journal = out/(name+'.jsonl')

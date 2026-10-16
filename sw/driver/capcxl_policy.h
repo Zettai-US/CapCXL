@@ -17,6 +17,9 @@ struct capcxl_policy_snapshot {
         capcxl_u64 status, capacity, hpa, size, cap[4], diagnostic;
         capcxl_u64 sat_meta, sat_base, sat_size;
         unsigned int sat_live;
+        unsigned int abi;
+        capcxl_u64 object_status, payload_bytes, metadata_bytes;
+        capcxl_u64 retired_page, spare_page;
 };
 
 enum capcxl_policy_check {
@@ -40,9 +43,17 @@ capcxl_check_policy(const struct capcxl_policy_snapshot *s)
             s->diagnostic != (((capcxl_u64)0x20261011 << 32) |
                              ((capcxl_u64)1 << 16) | (30 << 5) | 30))
                 return CAPCXL_CHECK_INVALID;
+        if (s->abi == 3 &&
+            (s->capacity != 34359738368ULL || s->payload_bytes != 33317453824ULL ||
+             s->metadata_bytes != 1041170432ULL ||
+             s->retired_page != 0x53fac7000ULL || s->spare_page != 0x7fffff000ULL ||
+             (s->object_status != 0 && s->object_status != 6)))
+                return CAPCXL_CHECK_INVALID;
         if ((s->status & 3) == 3 && s->sat_live == 0 &&
             !(s->cap[0] | s->cap[1] | s->cap[2] | s->cap[3]))
                 return CAPCXL_CHECK_DISARMED;
+        if (s->abi == 3 && s->object_status != 6)
+                return CAPCXL_CHECK_INVALID;
         /* The shipped driver supports exactly one root-managed R/W context,
          * epoch 1, in the last SAT slot. Reject extra/widened authority.
          */

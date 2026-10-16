@@ -68,6 +68,8 @@ def main():
     profile = load_profile(a.profile)
     IMAGE, RBF_SHA256 = profile["image"], profile["rbf_sha256"]
     HPA, SIZE = profile["hpa"], profile["capacity_bytes"]
+    PAYLOAD = profile.get('payload_bytes', SIZE)
+    object_directory = profile.get('abi', 2) == 3
     require(os.geteuid() == 0 and os.uname().release == KERNEL, 'Matching root/kernel required')
     boot = read('/proc/sys/kernel/random/boot_id')
     image = json.loads(a.image_evidence.read_text())
@@ -167,7 +169,7 @@ def main():
         if read('/sys/module/capcxl_memory/parameters/enable_memory') == 'Y':
             d = Path('/sys/bus/dax/devices/dax0.0')
             require(ceu()['state'] == 'ready' and (d/'driver').resolve().name == 'device_dax'
-                    and int(read(d/'resource'),0) == HPA and int(read(d/'size'),0) == SIZE
+                    and int(read(d/'resource'),0) == HPA and int(read(d/'size'),0) == PAYLOAD
                     and int(read(d/'align'),0) == 2**21,
                     'Existing memory is not ready; do not reinitialize it')
             audit()
@@ -242,6 +244,8 @@ def main():
              kmem_module_loaded=loaded('kmem'), dax_cxl_module_loaded=loaded('dax_cxl'),
              devices=[p.name for p in (dax/'devices').glob('*')], all_unbound=True,
              ceu=ceu()))
+        if object_directory:
+            run('object-init',[driver/'capcxl-memory-ctl',BDF,'object-init',out/'object-init-mmio.jsonl'])
         run('grant',[driver/'capcxl-memory-ctl',BDF,'grant',hex(HPA),hex(SIZE),out/'grant-mmio.jsonl'])
         require(ceu()['state'] == 'ready', 'CEU did not accept the grant')
         for m in ('device_dax','dax_cxl'):
@@ -255,6 +259,14 @@ def main():
                 and int(read(d/'align'),0) == 2**21,
                 'DAX geometry mismatch')
         require(not (d/'driver').exists(), 'DAX was bound before explicit activation')
+        if object_directory:
+            # Keep the real 32 GiB DVSEC/HDM/CXL region. The dynamic DAX
+            # allocator exposes only its aligned payload subextent; the
+            # metadata tail remains guarded in RTL even against raw access.
+            save('dax-payload-resize-intent.json',dict(device=d.name,raw_bytes=SIZE,payload_bytes=PAYLOAD))
+            (d/'size').write_text(str(PAYLOAD)+'\n')
+            require(int(read(d/'size'),0) == PAYLOAD and int(read(d/'resource'),0) == HPA,
+                    'Payload-only DAX extent did not latch')
         # Retain the explicit no-kmem acceptance policy. Dynamic device_dax
         # already keeps vmemmap backing on host RAM; this attribute controls
         # the kmem path, not the device_dax allocation itself.
@@ -269,7 +281,7 @@ def main():
                     'kmem has active users')
             run('unload-idle-kmem',['rmmod','kmem'])
         require(not loaded('kmem'), 'kmem must remain inactive')
-        save('dax-bound.json',dict(device=d.name,hpa=HPA,bytes=SIZE))
+        save('dax-bound.json',dict(device=d.name,hpa=HPA,bytes=PAYLOAD,raw_bytes=SIZE))
         # Retain raw host accounting around the explicit bind. These global
         # counters also include unrelated activity; a delta is not by itself
         # an attribution of all host RAM consumed by this DAX device.
@@ -289,7 +301,7 @@ def main():
         require('MEMORY_TEST_PASS' in text, 'First cachelines failed')
         audit()
         save('state.json',dict(state='FIRST_CACHELINES_PASS',boot_id=boot,kernel=KERNEL,
-                              hpa=HPA,bytes=SIZE,ceu=ceu(),image=image))
+                              hpa=HPA,bytes=PAYLOAD,raw_bytes=SIZE,ceu=ceu(),image=image))
     print('CAPCXL_KERNEL7_FIRST_CACHELINES_PASS',flush=True)
 
 

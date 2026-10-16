@@ -34,6 +34,13 @@ def load_profile(path=None):
         raise ValueError('Unqualified capacity; expected 4, 8, 16 or 32 GiB')
     if type(hpa) is not int or hpa <= 0 or hpa % 2**28 or hpa+size > 2**52:
         raise ValueError('Invalid host decoder extent')
+    if value.get('abi', 2) not in (2, 3):
+        raise ValueError('Unsupported native memory ABI')
+    if value.get('abi', 2) == 3:
+        if size != 2**35 or value.get('payload_bytes') != 33317453824:
+            raise ValueError('ABI 3 requires the reviewed raw/payload directory geometry')
+    elif value.get('payload_bytes', size) != size:
+        raise ValueError('ABI 2 has no reserved object-directory tail')
     # Bind the same selection into activation and subsequent acceptance.
     value['profile_sha256'] = hashlib.sha256(json.dumps(
         {k:v for k,v in value.items() if k != 'profile_sha256'},

@@ -532,6 +532,12 @@ module capcxl_g5x8x2_top
   );
 
   logic memory_pause, memory_hdm_enable;
+  logic memory_admission_pause, object_idle;
+`ifdef CAPCXL_OBJECT_DIRECTORY
+  localparam bit OBJECT_DIRECTORY = 1;
+`else
+  localparam bit OBJECT_DIRECTORY = 0;
+`endif
   logic [1:0] memory_slice_idle;
   logic [63:0] memory_base, memory_size;
   logic [255:0] memory_cap;
@@ -541,8 +547,8 @@ module capcxl_g5x8x2_top
   localparam logic [63:0] NATIVE_MEMORY_BYTES =
     (64'd1 << (ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_ADDR_WIDTH + 6)) *
     ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL;
-  capcxl_csr_fabric #(.NATIVE_MEMORY(1), .MEMORY_BYTES(NATIVE_MEMORY_BYTES)) u_csr_fabric (
-    .memory_ready, .memory_idle(&memory_slice_idle),
+  capcxl_csr_fabric #(.NATIVE_MEMORY(1), .OBJECT_DIRECTORY(OBJECT_DIRECTORY), .MEMORY_BYTES(NATIVE_MEMORY_BYTES)) u_csr_fabric (
+    .memory_ready, .memory_idle((&memory_slice_idle) && object_idle),
     .memory_status({mc2ip_1_sr_status, mc2ip_0_sr_status}),
     .memory_pause, .memory_hdm_enable, .memory_base, .memory_size, .memory_cap,
     .clk                    (ip2hdm_clk),
@@ -1515,7 +1521,7 @@ module capcxl_g5x8x2_top
   capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1'b1), .MEMORY_POLICY(1'b1),
                           .MC_READ_DEPTH(`CAPCXL_MC_READ_DEPTH),
                           .SAT_LOOKUP_CACHE_ENTRIES(`CAPCXL_SAT_LOOKUP_CACHE_ENTRIES)) u_p0_interceptor (
-    .memory_pause, .memory_hdm_enable, .memory_base, .memory_size, .memory_cap,
+    .memory_pause(memory_admission_pause), .memory_hdm_enable, .memory_base, .memory_size, .memory_cap,
     .memory_idle(memory_slice_idle[0]),
     .clk                (ip2hdm_clk),
     .rst_n              (capcxl_reset_n[2]),
@@ -1651,7 +1657,7 @@ module capcxl_g5x8x2_top
   capcxl_sat_interceptor #(.MC_SINGLE_BEAT(1'b1), .MEMORY_POLICY(1'b1),
                           .MC_READ_DEPTH(`CAPCXL_MC_READ_DEPTH),
                           .SAT_LOOKUP_CACHE_ENTRIES(`CAPCXL_SAT_LOOKUP_CACHE_ENTRIES)) u_p1_interceptor (
-    .memory_pause, .memory_hdm_enable, .memory_base, .memory_size, .memory_cap,
+    .memory_pause(memory_admission_pause), .memory_hdm_enable, .memory_base, .memory_size, .memory_cap,
     .memory_idle(memory_slice_idle[1]),
     .clk                (ip2hdm_clk),
     .rst_n              (capcxl_reset_n[4]),
@@ -1777,6 +1783,305 @@ module capcxl_g5x8x2_top
     .dst_key_valid (ceu_spdm_key_valid)
   );
 
+
+  // External object metadata is reachable only through this private backend
+  // client. The host-visible memory path always passes SAT, context CEU and
+  // the object directory; metadata tail requests receive a local fault.
+  logic  object_mc0_awvalid;
+  logic [8-1:0] object_mc0_awid;
+  logic [52-1:0] object_mc0_awaddr;
+  logic [10-1:0] object_mc0_awlen;
+  logic [3:0] object_mc0_awregion;
+  logic  object_mc0_awuser;
+  logic [2:0] object_mc0_awsize;
+  logic [1:0] object_mc0_awburst;
+  logic [2:0] object_mc0_awprot;
+  logic [3:0] object_mc0_awqos;
+  logic [3:0] object_mc0_awcache;
+  logic [1:0] object_mc0_awlock;
+  logic  object_mc0_awready;
+  logic  object_mc0_wvalid;
+  logic [512-1:0] object_mc0_wdata;
+  logic [64-1:0] object_mc0_wstrb;
+  logic  object_mc0_wlast;
+  logic  object_mc0_wuser;
+  logic  object_mc0_wready;
+  logic  object_mc0_bvalid;
+  logic [8-1:0] object_mc0_bid;
+  logic  object_mc0_buser;
+  logic [1:0] object_mc0_bresp;
+  logic  object_mc0_bready;
+  logic  object_mc0_arvalid;
+  logic [8-1:0] object_mc0_arid;
+  logic [52-1:0] object_mc0_araddr;
+  logic [10-1:0] object_mc0_arlen;
+  logic [3:0] object_mc0_arregion;
+  logic  object_mc0_aruser;
+  logic [2:0] object_mc0_arsize;
+  logic [1:0] object_mc0_arburst;
+  logic [2:0] object_mc0_arprot;
+  logic [3:0] object_mc0_arqos;
+  logic [3:0] object_mc0_arcache;
+  logic [1:0] object_mc0_arlock;
+  logic  object_mc0_arready;
+  logic  object_mc0_rvalid;
+  logic  object_mc0_rlast;
+  logic [8-1:0] object_mc0_rid;
+  logic [512-1:0] object_mc0_rdata;
+  logic  object_mc0_ruser;
+  logic [1:0] object_mc0_rresp;
+  logic  object_mc0_rready;
+  logic  object_mc1_awvalid;
+  logic [8-1:0] object_mc1_awid;
+  logic [52-1:0] object_mc1_awaddr;
+  logic [10-1:0] object_mc1_awlen;
+  logic [3:0] object_mc1_awregion;
+  logic  object_mc1_awuser;
+  logic [2:0] object_mc1_awsize;
+  logic [1:0] object_mc1_awburst;
+  logic [2:0] object_mc1_awprot;
+  logic [3:0] object_mc1_awqos;
+  logic [3:0] object_mc1_awcache;
+  logic [1:0] object_mc1_awlock;
+  logic  object_mc1_awready;
+  logic  object_mc1_wvalid;
+  logic [512-1:0] object_mc1_wdata;
+  logic [64-1:0] object_mc1_wstrb;
+  logic  object_mc1_wlast;
+  logic  object_mc1_wuser;
+  logic  object_mc1_wready;
+  logic  object_mc1_bvalid;
+  logic [8-1:0] object_mc1_bid;
+  logic  object_mc1_buser;
+  logic [1:0] object_mc1_bresp;
+  logic  object_mc1_bready;
+  logic  object_mc1_arvalid;
+  logic [8-1:0] object_mc1_arid;
+  logic [52-1:0] object_mc1_araddr;
+  logic [10-1:0] object_mc1_arlen;
+  logic [3:0] object_mc1_arregion;
+  logic  object_mc1_aruser;
+  logic [2:0] object_mc1_arsize;
+  logic [1:0] object_mc1_arburst;
+  logic [2:0] object_mc1_arprot;
+  logic [3:0] object_mc1_arqos;
+  logic [3:0] object_mc1_arcache;
+  logic [1:0] object_mc1_arlock;
+  logic  object_mc1_arready;
+  logic  object_mc1_rvalid;
+  logic  object_mc1_rlast;
+  logic [8-1:0] object_mc1_rid;
+  logic [512-1:0] object_mc1_rdata;
+  logic  object_mc1_ruser;
+  logic [1:0] object_mc1_rresp;
+  logic  object_mc1_rready;
+  logic [63:0] legacy_ceu_readdata;
+  logic legacy_ceu_readdatavalid, legacy_ceu_waitrequest;
+  logic object_csr_select;
+  if (OBJECT_DIRECTORY) begin : g_object_directory
+    logic hold_admission;
+    logic [63:0] object_readdata;
+    logic object_readdatavalid;
+    assign object_csr_select = ceu_avmm_address[15:8] == 8'h08;
+    assign ceu_avmm_readdata = object_csr_select ? object_readdata : legacy_ceu_readdata;
+    assign ceu_avmm_readdatavalid = object_csr_select ? object_readdatavalid : legacy_ceu_readdatavalid;
+    assign ceu_avmm_waitrequest = object_csr_select ? 1'b0 : legacy_ceu_waitrequest;
+    assign memory_admission_pause = memory_pause || hold_admission;
+    capcxl_object_pair #(.RAW_BYTES(NATIVE_MEMORY_BYTES)) u_objects (
+      .clk(ip2hdm_clk), .rst_n(capcxl_reset_n[2]), .host_id(p1_host_id),
+      .memory_pause, .upstream_idle(&memory_slice_idle),
+      .admission_hold(hold_admission), .idle(object_idle),
+      .csr_address(ceu_avmm_address[7:0]),
+      .csr_read(ceu_avmm_read && object_csr_select),
+      .csr_write(ceu_avmm_write && object_csr_select),
+      .csr_writedata(ceu_avmm_writedata), .csr_byteenable(ceu_avmm_byteenable),
+      .csr_readdata(object_readdata), .csr_readdatavalid(object_readdatavalid),
+      .s_awvalid({mc1_awvalid,mc0_awvalid}),
+      .m_awvalid({object_mc1_awvalid,object_mc0_awvalid}),
+      .s_awid({mc1_awid,mc0_awid}),
+      .m_awid({object_mc1_awid,object_mc0_awid}),
+      .s_awaddr({mc1_awaddr,mc0_awaddr}),
+      .m_awaddr({object_mc1_awaddr,object_mc0_awaddr}),
+      .s_awlen({mc1_awlen,mc0_awlen}),
+      .m_awlen({object_mc1_awlen,object_mc0_awlen}),
+      .s_awregion({mc1_awregion,mc0_awregion}),
+      .m_awregion({object_mc1_awregion,object_mc0_awregion}),
+      .s_awuser({mc1_awuser,mc0_awuser}),
+      .m_awuser({object_mc1_awuser,object_mc0_awuser}),
+      .s_awsize({mc1_awsize,mc0_awsize}),
+      .m_awsize({object_mc1_awsize,object_mc0_awsize}),
+      .s_awburst({mc1_awburst,mc0_awburst}),
+      .m_awburst({object_mc1_awburst,object_mc0_awburst}),
+      .s_awprot({mc1_awprot,mc0_awprot}),
+      .m_awprot({object_mc1_awprot,object_mc0_awprot}),
+      .s_awqos({mc1_awqos,mc0_awqos}),
+      .m_awqos({object_mc1_awqos,object_mc0_awqos}),
+      .s_awcache({mc1_awcache,mc0_awcache}),
+      .m_awcache({object_mc1_awcache,object_mc0_awcache}),
+      .s_awlock({mc1_awlock,mc0_awlock}),
+      .m_awlock({object_mc1_awlock,object_mc0_awlock}),
+      .s_awready({mc1_awready,mc0_awready}),
+      .m_awready({object_mc1_awready,object_mc0_awready}),
+      .s_wvalid({mc1_wvalid,mc0_wvalid}),
+      .m_wvalid({object_mc1_wvalid,object_mc0_wvalid}),
+      .s_wdata({mc1_wdata,mc0_wdata}),
+      .m_wdata({object_mc1_wdata,object_mc0_wdata}),
+      .s_wstrb({mc1_wstrb,mc0_wstrb}),
+      .m_wstrb({object_mc1_wstrb,object_mc0_wstrb}),
+      .s_wlast({mc1_wlast,mc0_wlast}),
+      .m_wlast({object_mc1_wlast,object_mc0_wlast}),
+      .s_wuser({mc1_wuser,mc0_wuser}),
+      .m_wuser({object_mc1_wuser,object_mc0_wuser}),
+      .s_wready({mc1_wready,mc0_wready}),
+      .m_wready({object_mc1_wready,object_mc0_wready}),
+      .s_bvalid({mc1_bvalid,mc0_bvalid}),
+      .m_bvalid({object_mc1_bvalid,object_mc0_bvalid}),
+      .s_bid({mc1_bid,mc0_bid}),
+      .m_bid({object_mc1_bid,object_mc0_bid}),
+      .s_buser({mc1_buser,mc0_buser}),
+      .m_buser({object_mc1_buser,object_mc0_buser}),
+      .s_bresp({mc1_bresp,mc0_bresp}),
+      .m_bresp({object_mc1_bresp,object_mc0_bresp}),
+      .s_bready({mc1_bready,mc0_bready}),
+      .m_bready({object_mc1_bready,object_mc0_bready}),
+      .s_arvalid({mc1_arvalid,mc0_arvalid}),
+      .m_arvalid({object_mc1_arvalid,object_mc0_arvalid}),
+      .s_arid({mc1_arid,mc0_arid}),
+      .m_arid({object_mc1_arid,object_mc0_arid}),
+      .s_araddr({mc1_araddr,mc0_araddr}),
+      .m_araddr({object_mc1_araddr,object_mc0_araddr}),
+      .s_arlen({mc1_arlen,mc0_arlen}),
+      .m_arlen({object_mc1_arlen,object_mc0_arlen}),
+      .s_arregion({mc1_arregion,mc0_arregion}),
+      .m_arregion({object_mc1_arregion,object_mc0_arregion}),
+      .s_aruser({mc1_aruser,mc0_aruser}),
+      .m_aruser({object_mc1_aruser,object_mc0_aruser}),
+      .s_arsize({mc1_arsize,mc0_arsize}),
+      .m_arsize({object_mc1_arsize,object_mc0_arsize}),
+      .s_arburst({mc1_arburst,mc0_arburst}),
+      .m_arburst({object_mc1_arburst,object_mc0_arburst}),
+      .s_arprot({mc1_arprot,mc0_arprot}),
+      .m_arprot({object_mc1_arprot,object_mc0_arprot}),
+      .s_arqos({mc1_arqos,mc0_arqos}),
+      .m_arqos({object_mc1_arqos,object_mc0_arqos}),
+      .s_arcache({mc1_arcache,mc0_arcache}),
+      .m_arcache({object_mc1_arcache,object_mc0_arcache}),
+      .s_arlock({mc1_arlock,mc0_arlock}),
+      .m_arlock({object_mc1_arlock,object_mc0_arlock}),
+      .s_arready({mc1_arready,mc0_arready}),
+      .m_arready({object_mc1_arready,object_mc0_arready}),
+      .s_rvalid({mc1_rvalid,mc0_rvalid}),
+      .m_rvalid({object_mc1_rvalid,object_mc0_rvalid}),
+      .s_rlast({mc1_rlast,mc0_rlast}),
+      .m_rlast({object_mc1_rlast,object_mc0_rlast}),
+      .s_rid({mc1_rid,mc0_rid}),
+      .m_rid({object_mc1_rid,object_mc0_rid}),
+      .s_rdata({mc1_rdata,mc0_rdata}),
+      .m_rdata({object_mc1_rdata,object_mc0_rdata}),
+      .s_ruser({mc1_ruser,mc0_ruser}),
+      .m_ruser({object_mc1_ruser,object_mc0_ruser}),
+      .s_rresp({mc1_rresp,mc0_rresp}),
+      .m_rresp({object_mc1_rresp,object_mc0_rresp}),
+      .s_rready({mc1_rready,mc0_rready}),
+      .m_rready({object_mc1_rready,object_mc0_rready})
+    );
+  end else begin : g_context_directory
+    assign object_idle = 1;
+    assign object_csr_select = 0;
+    assign memory_admission_pause = memory_pause;
+    assign ceu_avmm_readdata = legacy_ceu_readdata;
+    assign ceu_avmm_readdatavalid = legacy_ceu_readdatavalid;
+    assign ceu_avmm_waitrequest = legacy_ceu_waitrequest;
+    assign object_mc0_awvalid = mc0_awvalid;
+    assign object_mc0_awid = mc0_awid;
+    assign object_mc0_awaddr = mc0_awaddr;
+    assign object_mc0_awlen = mc0_awlen;
+    assign object_mc0_awregion = mc0_awregion;
+    assign object_mc0_awuser = mc0_awuser;
+    assign object_mc0_awsize = mc0_awsize;
+    assign object_mc0_awburst = mc0_awburst;
+    assign object_mc0_awprot = mc0_awprot;
+    assign object_mc0_awqos = mc0_awqos;
+    assign object_mc0_awcache = mc0_awcache;
+    assign object_mc0_awlock = mc0_awlock;
+    assign mc0_awready = object_mc0_awready;
+    assign object_mc0_wvalid = mc0_wvalid;
+    assign object_mc0_wdata = mc0_wdata;
+    assign object_mc0_wstrb = mc0_wstrb;
+    assign object_mc0_wlast = mc0_wlast;
+    assign object_mc0_wuser = mc0_wuser;
+    assign mc0_wready = object_mc0_wready;
+    assign mc0_bvalid = object_mc0_bvalid;
+    assign mc0_bid = object_mc0_bid;
+    assign mc0_buser = object_mc0_buser;
+    assign mc0_bresp = object_mc0_bresp;
+    assign object_mc0_bready = mc0_bready;
+    assign object_mc0_arvalid = mc0_arvalid;
+    assign object_mc0_arid = mc0_arid;
+    assign object_mc0_araddr = mc0_araddr;
+    assign object_mc0_arlen = mc0_arlen;
+    assign object_mc0_arregion = mc0_arregion;
+    assign object_mc0_aruser = mc0_aruser;
+    assign object_mc0_arsize = mc0_arsize;
+    assign object_mc0_arburst = mc0_arburst;
+    assign object_mc0_arprot = mc0_arprot;
+    assign object_mc0_arqos = mc0_arqos;
+    assign object_mc0_arcache = mc0_arcache;
+    assign object_mc0_arlock = mc0_arlock;
+    assign mc0_arready = object_mc0_arready;
+    assign mc0_rvalid = object_mc0_rvalid;
+    assign mc0_rlast = object_mc0_rlast;
+    assign mc0_rid = object_mc0_rid;
+    assign mc0_rdata = object_mc0_rdata;
+    assign mc0_ruser = object_mc0_ruser;
+    assign mc0_rresp = object_mc0_rresp;
+    assign object_mc0_rready = mc0_rready;
+    assign object_mc1_awvalid = mc1_awvalid;
+    assign object_mc1_awid = mc1_awid;
+    assign object_mc1_awaddr = mc1_awaddr;
+    assign object_mc1_awlen = mc1_awlen;
+    assign object_mc1_awregion = mc1_awregion;
+    assign object_mc1_awuser = mc1_awuser;
+    assign object_mc1_awsize = mc1_awsize;
+    assign object_mc1_awburst = mc1_awburst;
+    assign object_mc1_awprot = mc1_awprot;
+    assign object_mc1_awqos = mc1_awqos;
+    assign object_mc1_awcache = mc1_awcache;
+    assign object_mc1_awlock = mc1_awlock;
+    assign mc1_awready = object_mc1_awready;
+    assign object_mc1_wvalid = mc1_wvalid;
+    assign object_mc1_wdata = mc1_wdata;
+    assign object_mc1_wstrb = mc1_wstrb;
+    assign object_mc1_wlast = mc1_wlast;
+    assign object_mc1_wuser = mc1_wuser;
+    assign mc1_wready = object_mc1_wready;
+    assign mc1_bvalid = object_mc1_bvalid;
+    assign mc1_bid = object_mc1_bid;
+    assign mc1_buser = object_mc1_buser;
+    assign mc1_bresp = object_mc1_bresp;
+    assign object_mc1_bready = mc1_bready;
+    assign object_mc1_arvalid = mc1_arvalid;
+    assign object_mc1_arid = mc1_arid;
+    assign object_mc1_araddr = mc1_araddr;
+    assign object_mc1_arlen = mc1_arlen;
+    assign object_mc1_arregion = mc1_arregion;
+    assign object_mc1_aruser = mc1_aruser;
+    assign object_mc1_arsize = mc1_arsize;
+    assign object_mc1_arburst = mc1_arburst;
+    assign object_mc1_arprot = mc1_arprot;
+    assign object_mc1_arqos = mc1_arqos;
+    assign object_mc1_arcache = mc1_arcache;
+    assign object_mc1_arlock = mc1_arlock;
+    assign mc1_arready = object_mc1_arready;
+    assign mc1_rvalid = object_mc1_rvalid;
+    assign mc1_rlast = object_mc1_rlast;
+    assign mc1_rid = object_mc1_rid;
+    assign mc1_rdata = object_mc1_rdata;
+    assign mc1_ruser = object_mc1_ruser;
+    assign mc1_rresp = object_mc1_rresp;
+    assign object_mc1_rready = mc1_rready;
+  end
+
   capability_extension_unit #(.PIPELINE_MMIO(1)) u_ceu (
     .clk                (ip2hdm_clk),
     .rst_n              (capcxl_reset_n[5]),
@@ -1798,13 +2103,13 @@ module capcxl_g5x8x2_top
 
     // MMIO doorbell (from CAFU AVMM)
     .avmm_address       (ceu_avmm_address),
-    .avmm_read          (ceu_avmm_read),
-    .avmm_write         (ceu_avmm_write),
+    .avmm_read          (ceu_avmm_read && !object_csr_select),
+    .avmm_write         (ceu_avmm_write && !object_csr_select),
     .avmm_writedata     (ceu_avmm_writedata),
     .avmm_byteenable    (ceu_avmm_byteenable),
-    .avmm_readdata      (ceu_avmm_readdata),
-    .avmm_readdatavalid (ceu_avmm_readdatavalid),
-    .avmm_waitrequest   (ceu_avmm_waitrequest),
+    .avmm_readdata      (legacy_ceu_readdata),
+    .avmm_readdatavalid (legacy_ceu_readdatavalid),
+    .avmm_waitrequest   (legacy_ceu_waitrequest),
 
     // SPDM-derived key
     .spdm_derived_key   (ceu_spdm_derived_key),
@@ -1897,58 +2202,58 @@ module capcxl_g5x8x2_top
     .mc_err_cnt_ipclk                   (),
 
     // Both cache-line-interleaved channels connect to DDR.
-    .ip2hdm_aximm_awvalid               ({mc1_awvalid, mc0_awvalid}),
-    .ip2hdm_aximm_awid                  ({mc1_awid, mc0_awid}),
-    .ip2hdm_aximm_awaddr                ({mc1_awaddr, mc0_awaddr}),
-    .ip2hdm_aximm_awlen                 ({mc1_awlen, mc0_awlen}),
-    .ip2hdm_aximm_awregion              ({mc1_awregion, mc0_awregion}),
-    .ip2hdm_aximm_awuser                ({mc1_awuser, mc0_awuser}),
-    .ip2hdm_aximm_awsize                ({mc1_awsize, mc0_awsize}),
-    .ip2hdm_aximm_awburst               ({mc1_awburst, mc0_awburst}),
-    .ip2hdm_aximm_awprot                ({mc1_awprot, mc0_awprot}),
-    .ip2hdm_aximm_awqos                 ({mc1_awqos, mc0_awqos}),
-    .ip2hdm_aximm_awcache               ({mc1_awcache, mc0_awcache}),
-    .ip2hdm_aximm_awlock                ({mc1_awlock, mc0_awlock}),
-    .hdm2ip_aximm_awready               ({mc1_awready, mc0_awready}),
+    .ip2hdm_aximm_awvalid               ({object_mc1_awvalid, object_mc0_awvalid}),
+    .ip2hdm_aximm_awid                  ({object_mc1_awid, object_mc0_awid}),
+    .ip2hdm_aximm_awaddr                ({object_mc1_awaddr, object_mc0_awaddr}),
+    .ip2hdm_aximm_awlen                 ({object_mc1_awlen, object_mc0_awlen}),
+    .ip2hdm_aximm_awregion              ({object_mc1_awregion, object_mc0_awregion}),
+    .ip2hdm_aximm_awuser                ({object_mc1_awuser, object_mc0_awuser}),
+    .ip2hdm_aximm_awsize                ({object_mc1_awsize, object_mc0_awsize}),
+    .ip2hdm_aximm_awburst               ({object_mc1_awburst, object_mc0_awburst}),
+    .ip2hdm_aximm_awprot                ({object_mc1_awprot, object_mc0_awprot}),
+    .ip2hdm_aximm_awqos                 ({object_mc1_awqos, object_mc0_awqos}),
+    .ip2hdm_aximm_awcache               ({object_mc1_awcache, object_mc0_awcache}),
+    .ip2hdm_aximm_awlock                ({object_mc1_awlock, object_mc0_awlock}),
+    .hdm2ip_aximm_awready               ({object_mc1_awready, object_mc0_awready}),
 
     // Channel write data
-    .ip2hdm_aximm_wvalid                ({mc1_wvalid, mc0_wvalid}),
-    .ip2hdm_aximm_wdata                 ({mc1_wdata, mc0_wdata}),
-    .ip2hdm_aximm_wstrb                 ({mc1_wstrb, mc0_wstrb}),
-    .ip2hdm_aximm_wlast                 ({mc1_wlast, mc0_wlast}),
-    .ip2hdm_aximm_wuser                 ({mc1_wuser, mc0_wuser}),
-    .hdm2ip_aximm_wready                ({mc1_wready, mc0_wready}),
+    .ip2hdm_aximm_wvalid                ({object_mc1_wvalid, object_mc0_wvalid}),
+    .ip2hdm_aximm_wdata                 ({object_mc1_wdata, object_mc0_wdata}),
+    .ip2hdm_aximm_wstrb                 ({object_mc1_wstrb, object_mc0_wstrb}),
+    .ip2hdm_aximm_wlast                 ({object_mc1_wlast, object_mc0_wlast}),
+    .ip2hdm_aximm_wuser                 ({object_mc1_wuser, object_mc0_wuser}),
+    .hdm2ip_aximm_wready                ({object_mc1_wready, object_mc0_wready}),
 
     // Channel write response
-    .hdm2ip_aximm_bvalid                ({mc1_bvalid, mc0_bvalid}),
-    .hdm2ip_aximm_bid                   ({mc1_bid, mc0_bid}),
-    .hdm2ip_aximm_buser                 ({mc1_buser, mc0_buser}),
-    .hdm2ip_aximm_bresp                 ({mc1_bresp, mc0_bresp}),
-    .ip2hdm_aximm_bready                ({mc1_bready, mc0_bready}),
+    .hdm2ip_aximm_bvalid                ({object_mc1_bvalid, object_mc0_bvalid}),
+    .hdm2ip_aximm_bid                   ({object_mc1_bid, object_mc0_bid}),
+    .hdm2ip_aximm_buser                 ({object_mc1_buser, object_mc0_buser}),
+    .hdm2ip_aximm_bresp                 ({object_mc1_bresp, object_mc0_bresp}),
+    .ip2hdm_aximm_bready                ({object_mc1_bready, object_mc0_bready}),
 
     // Channel read address
-    .ip2hdm_aximm_arvalid               ({mc1_arvalid, mc0_arvalid}),
-    .ip2hdm_aximm_arid                  ({mc1_arid, mc0_arid}),
-    .ip2hdm_aximm_araddr                ({mc1_araddr, mc0_araddr}),
-    .ip2hdm_aximm_arlen                 ({mc1_arlen, mc0_arlen}),
-    .ip2hdm_aximm_arregion              ({mc1_arregion, mc0_arregion}),
-    .ip2hdm_aximm_aruser                ({mc1_aruser, mc0_aruser}),
-    .ip2hdm_aximm_arsize                ({mc1_arsize, mc0_arsize}),
-    .ip2hdm_aximm_arburst               ({mc1_arburst, mc0_arburst}),
-    .ip2hdm_aximm_arprot                ({mc1_arprot, mc0_arprot}),
-    .ip2hdm_aximm_arqos                 ({mc1_arqos, mc0_arqos}),
-    .ip2hdm_aximm_arcache               ({mc1_arcache, mc0_arcache}),
-    .ip2hdm_aximm_arlock                ({mc1_arlock, mc0_arlock}),
-    .hdm2ip_aximm_arready               ({mc1_arready, mc0_arready}),
+    .ip2hdm_aximm_arvalid               ({object_mc1_arvalid, object_mc0_arvalid}),
+    .ip2hdm_aximm_arid                  ({object_mc1_arid, object_mc0_arid}),
+    .ip2hdm_aximm_araddr                ({object_mc1_araddr, object_mc0_araddr}),
+    .ip2hdm_aximm_arlen                 ({object_mc1_arlen, object_mc0_arlen}),
+    .ip2hdm_aximm_arregion              ({object_mc1_arregion, object_mc0_arregion}),
+    .ip2hdm_aximm_aruser                ({object_mc1_aruser, object_mc0_aruser}),
+    .ip2hdm_aximm_arsize                ({object_mc1_arsize, object_mc0_arsize}),
+    .ip2hdm_aximm_arburst               ({object_mc1_arburst, object_mc0_arburst}),
+    .ip2hdm_aximm_arprot                ({object_mc1_arprot, object_mc0_arprot}),
+    .ip2hdm_aximm_arqos                 ({object_mc1_arqos, object_mc0_arqos}),
+    .ip2hdm_aximm_arcache               ({object_mc1_arcache, object_mc0_arcache}),
+    .ip2hdm_aximm_arlock                ({object_mc1_arlock, object_mc0_arlock}),
+    .hdm2ip_aximm_arready               ({object_mc1_arready, object_mc0_arready}),
 
     // Channel read response
-    .hdm2ip_aximm_rvalid                ({mc1_rvalid, mc0_rvalid}),
-    .hdm2ip_aximm_rlast                 ({mc1_rlast, mc0_rlast}),
-    .hdm2ip_aximm_rid                   ({mc1_rid, mc0_rid}),
-    .hdm2ip_aximm_rdata                 ({mc1_rdata, mc0_rdata}),
-    .hdm2ip_aximm_ruser                 ({mc1_ruser, mc0_ruser}),
-    .hdm2ip_aximm_rresp                 ({mc1_rresp, mc0_rresp}),
-    .ip2hdm_aximm_rready                ({mc1_rready, mc0_rready}),
+    .hdm2ip_aximm_rvalid                ({object_mc1_rvalid, object_mc0_rvalid}),
+    .hdm2ip_aximm_rlast                 ({object_mc1_rlast, object_mc0_rlast}),
+    .hdm2ip_aximm_rid                   ({object_mc1_rid, object_mc0_rid}),
+    .hdm2ip_aximm_rdata                 ({object_mc1_rdata, object_mc0_rdata}),
+    .hdm2ip_aximm_ruser                 ({object_mc1_ruser, object_mc0_ruser}),
+    .hdm2ip_aximm_rresp                 ({object_mc1_rresp, object_mc0_rresp}),
+    .ip2hdm_aximm_rready                ({object_mc1_rready, object_mc0_rready}),
 
     // EMIF interface (from DDR4 EMIF IP)
     .emifclk                            (emifclk),
