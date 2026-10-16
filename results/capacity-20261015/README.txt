@@ -25,3 +25,8 @@ source-derived vmemmap-backing estimate. It is not a measured total RAM delta.
 See docs/CAPCXL_CAPACITY.txt for constraints, exact accounting scope, hardware
 acceptance gates and reproduction commands. The prior accepted 4 GiB hardware
 cohorts remain in results/hardware-20261015 and must remain separate.
+
+object-metadata-model.json: illustrative 32-byte per-object record budget,
+not an implemented CEU extension. The current native hardware uses a single
+privileged range context; its physical capacity is not proof of per-object
+hardware capability coverage. See the explicit limitation in the capacity doc.

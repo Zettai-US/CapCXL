@@ -80,6 +80,50 @@ instead of the unoptimized 512 MiB. Page tables, slab and other OS structures
 are additional costs; this estimate is not a measured total-RAM delta. See
 results/capacity-20261015/kernel-accounting for the exact source and host pins.
 
+Object-protection metadata is a separate scaling limit
+------------------------------------------------------
+A successful 32 GiB physical-memory test will NOT prove independent hardware
+capabilities for every object in that pool. The native datapath checks one
+privileged 256-bit (32-byte) context capability and the SAT on each slice.
+There are 256 SAT entries per slice, with 32-byte MMIO slots. The slots are
+an interface footprint, not a fitted physical RAM-bit count. Both slices
+receive the same policy; they do not provide 512 independent namespaces.
+
+The older capability_extension_unit declares 4096 metadata entries of three
+64-bit words, or 96 KiB of logical metadata, and a 64-entry token-indexed
+shadow table. Its inline request input is tied inactive in the native board;
+this table is not an implemented external-memory-backed object directory for
+native CPU loads/stores. Declaration sizes also do not establish fitted
+resource utilization or collision-free object coverage.
+
+The following is a design budget, NOT an implemented or measured CEU format:
+
+  Payload/object   Assumed record/object   Metadata for 32 GiB of payload
+  64 B             32 B                    16 GiB  (50%)
+  1 KiB            32 B                     1 GiB  (3.125%)
+  4 KiB            32 B                   256 MiB  (0.78125%)
+  64 KiB           32 B                    16 MiB  (0.048828125%)
+
+If both payload and records reside in the installed 32 GiB, their SUM must
+fit. For 1 KiB objects and 32 B records, the dense upper bound is about
+31.03 GiB of payload, before index, alignment, allocation and other overhead.
+The reproducible arithmetic and RTL source pins are in
+results/capacity-20261015/object-metadata-model.json. These assumed records
+must not be substituted for the existing workload's measured 64 B per-record
+synchronization/rights metadata or added without checking which fields overlap.
+
+Scaling independent hardware object policy requires an authoritative metadata
+store in memory and a bounded on-chip cache with real miss handling. Reserving
+space alone does not implement it. The design must specify address-to-object
+lookup, trusted requester identity, metadata protection from ordinary payload
+writes, bounds on the whole request, fail-closed misses, and revocation/epoch
+coherence across both slices and outstanding requests. AXI transaction IDs are
+not process identities; the current single physical host cannot authenticate
+separate processes as separate hosts merely by adding a permission cache.
+One key/one shared object can remove duplicate records, while independent
+keys must retain independent permissions and revocation. This extension is
+separate from the current 32 GiB physical-capacity candidate.
+
 Optional compact shared-tier source
 ----------------------------------
 hybrid_shared.cpp --canonical-layout compact --placement tier subtracts the

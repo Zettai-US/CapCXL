@@ -88,11 +88,14 @@ def main():
         result = json.loads((out/name/'result.json').read_text())
         if not (result['passed'] and actual['passed'] and actual['hardware']
                 and actual['cross_process_oracle'] and actual['independent_mappings']
+                and actual['canonical_backend'] == 'dax' and actual['placement'] == 'tier'
+                and actual['processes'] == 4 and actual['operations_per_process'] == a.operations
                 and actual['version_sum'] == actual['writes']
                 and actual['reads']+actual['writes'] == 4*a.operations):
             raise RuntimeError('Incomplete capacity/correctness observation')
-        for key,value in expected.items():
-            if key in actual and actual[key] != value:
+        reported_fields = expected.keys() - {'capacity_overhead_fraction', 'dram_budget_satisfied'}
+        for key in reported_fields:
+            if key not in actual or actual[key] != expected[key]:
                 raise RuntimeError(f'{name}: actual {key} differs from allocation model')
         row = dict(actual,name=name,capacity_overhead_fraction=
                    actual['capacity_overhead_bytes']/actual['logical_payload_bytes'],

@@ -270,10 +270,19 @@ def main():
             run('unload-idle-kmem',['rmmod','kmem'])
         require(not loaded('kmem'), 'kmem must remain inactive')
         save('dax-bound.json',dict(device=d.name,hpa=HPA,bytes=SIZE))
+        # Retain raw host accounting around the explicit bind. These global
+        # counters also include unrelated activity; a delta is not by itself
+        # an attribution of all host RAM consumed by this DAX device.
+        def host_memory_snapshot():
+            return dict(time=time.time(), boot_id=boot,
+                        meminfo=read('/proc/meminfo'), vmstat=read('/proc/vmstat'),
+                        scope='Global host counters; attribution requires separate review')
+        save('host-memory-before-dax-bind.json', host_memory_snapshot())
         (dax/'drivers/device_dax/new_id').write_text(d.name+'\n')
         if not (d/'driver').exists():
             (dax/'drivers/device_dax/bind').write_text(d.name+'\n')
         require((d/'driver').resolve().name == 'device_dax', 'DAX binding failed')
+        save('host-memory-after-dax-bind.json', host_memory_snapshot())
         dev = '/dev/'+d.name
         require(subprocess.run(['fuser',dev],capture_output=True).returncode == 1, 'DAX is occupied')
         text = run('test-128',[driver/'capcxl-memory-test',dev,128,1,4,out/'test-128-journal.jsonl'])
