@@ -120,24 +120,46 @@ require(review['reviewed_input_sha256'].get(str(functional_path)) == sha(functio
         'Functional manifest was not reviewed')
 functional = read(functional_path)
 require(functional['passed'] and not functional['hardware_evidence'], 'Missing matched functional tests')
+object_cases = set()
+object_csr_simulators = set()
 for item in functional['reports']:
     path = root / item['path']
     require(item['passed'] and sha(path) == item['sha256'], f'Functional report changed: {path}')
-    hashes = read(path).get('source_sha256', {})
-    if isinstance(hashes, str):
-        hashes = {'rtl/mc_top/mc_single_chan_cdc_reqfifo_ver2.sv': hashes}
-    for name, expected in hashes.items():
-        relative = name if name.startswith('rtl/') else ('rtl/' + name.split('/rtl/', 1)[1]
-                    if '/rtl/' in name else None)
-        if relative and relative.startswith('rtl/tb/'):
-            # Tests are validation collateral, not synthesis inputs. The test
-            # report still pins their exact source; require the reviewed copy.
-            require(relative not in (board/'ia780i_golden_top_bbrev1.qsf').read_text(),
-                    f'Testbench unexpectedly included in synthesis: {relative}')
-            require(review.get('validation_testbench_sha256', {}).get(relative) == expected,
-                    f'Unreviewed testbench revision: {relative}')
-        elif relative:
-            require(sha(board / relative) == expected, f'Tested RTL differs from fit: {relative}')
+    report = read(path)
+    require(report['passed'], f'Failed functional report: {path}')
+    if report.get('object_directory') and report.get('guard_boundary_passed'):
+        object_csr_simulators.add(report['simulator'])
+    for case in [report, *report.get('cases', [])]:
+        require(case['passed'], f'Failed nested functional case: {path}')
+        if case.get('top', '').startswith('tb_capcxl_object_'):
+            object_cases.add((case['simulator'], case['top']))
+        hashes = case.get('source_sha256', {})
+        if isinstance(hashes, str):
+            hashes = {'rtl/mc_top/mc_single_chan_cdc_reqfifo_ver2.sv': hashes}
+        for name, expected in hashes.items():
+            relative = name if name.startswith('rtl/') else ('rtl/' + name.split('/rtl/', 1)[1]
+                        if '/rtl/' in name else None)
+            if relative and relative.startswith('rtl/tb/'):
+                # Test revisions are validation collateral, not fitted inputs.
+                require(relative not in (board/'ia780i_golden_top_bbrev1.qsf').read_text(),
+                        f'Testbench unexpectedly included in synthesis: {relative}')
+                require(review.get('validation_testbench_sha256', {}).get(relative) == expected,
+                        f'Unreviewed testbench revision: {relative}')
+            elif relative:
+                require(sha(board / relative) == expected, f'Tested RTL differs from fit: {relative}')
+
+if 'CAPCXL_OBJECT_DIRECTORY=1' in (board/'ia780i_golden_top_bbrev1.qsf').read_text():
+    require(object_cases == {(sim,'tb_capcxl_object_'+case) for sim in ('verilator','vcs')
+                             for case in ('ceu','geometry','backend')},
+            'ABI 3 requires matched core, full-address geometry and real-backend tests in both simulators')
+    require(object_csr_simulators == {'verilator','vcs'}, 'Missing ABI-3 board CSR ingress tests')
+    from check_capcxl_board_backend import check_backend
+    retention = check_backend(board)
+    require(retention['passed'] and len(retention['object_directory_resources']) == 7,
+            'Object-directory logic or block-RAM cache was pruned')
+    checker = root/'tools/check_capcxl_board_backend.py'
+    require(review['reviewed_input_sha256'].get(str(checker)) == sha(checker),
+            'Unreviewed object-directory retention check')
 
 # Full-capacity candidates must bind advertisement and physical address width
 # to the actual two SO-DIMMs; a register-only capacity increase is insufficient.

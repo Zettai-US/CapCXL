@@ -121,7 +121,9 @@ static void object_command(unsigned command, uint64_t object, uint64_t low, uint
                 uint64_t status = rd(OBJECT + 8);
                 require(!(status & 0x78), "object metadata operation failed");
                 if (rd(OBJECT + 0x50) == seq + 1) {
-                        require(status == 6, "both object replicas must be armed and idle");
+                        /* Completion may arrive between the status and
+                         * sequence reads. Re-read status after observing it. */
+                        exact(OBJECT + 8, 6);
                         require(rd(OBJECT + 0x60) == rd(OBJECT + 0x70) &&
                                 rd(OBJECT + 0x68) == rd(OBJECT + 0x78), "metadata replicas differ");
                         return;
@@ -189,9 +191,10 @@ int main(int argc, char **argv)
         require((magic == MAGIC || object_abi) && (rd(ID + 8) & 0x1f) == 0x1f,
                 "ABI identity/capabilities mismatch");
         if (object_abi) require(rd(ID + 8) & 0x40, "missing object directory capability");
+        if (object_init || object_set || object_read || object_check || object_invalidate)
+                require(object_abi, "object commands require ABI 3");
         if (!status) pause_and_drain();
         if (object_init || object_set || object_read || object_check || object_invalidate) {
-                require(object_abi, "object commands require ABI 3");
                 uint64_t object = object_set || object_read || object_check ? number(argv[3]) : 0;
                 uint64_t host = object_set || object_check ? number(argv[4]) : 1;
                 uint64_t rights = object_set ? number(argv[5]) : 3;

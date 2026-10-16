@@ -133,7 +133,7 @@ def main():
         events = [json.loads(line) for line in journal.read_text().splitlines()]
         subword_ranges = [(e['begin'],e['end']) for e in events if e['event'] == 'SUBWORD_PASS']
         required_ranges = [(0,128)] + [(2**bit-64,2**bit+64)
-                          for bit in range(20,size.bit_length()-1)] + [(size-128,size)]
+                          for bit in range(20,size.bit_length()) if 2**bit <= size-64] + [(size-128,size)]
         require(f'MEMORY_TEST_PASS bytes={size} threads={threads} passes=4' in text
                 and events[-1]['event'] == 'MEMORY_TEST_PASS'
                 and not any(e['event'] == 'MISMATCH' for e in events)

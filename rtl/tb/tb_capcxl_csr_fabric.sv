@@ -9,8 +9,14 @@ module tb_capcxl_csr_fabric;
 `else
   localparam bit NATIVE_PROFILE = 0;
 `endif
-  localparam logic [63:0] TEST_ID = NATIVE_PROFILE ? 64'h43415043584c0002 : 64'h43415043584c0001;
-  localparam logic [63:0] TEST_CAPS = NATIVE_PROFILE ? 31 : 15;
+`ifdef CAPCXL_OBJECT_DIRECTORY_TEST
+  localparam bit OBJECT_PROFILE = 1;
+`else
+  localparam bit OBJECT_PROFILE = 0;
+`endif
+  localparam logic [63:0] TEST_ID = OBJECT_PROFILE ? 64'h43415043584c0003 :
+    NATIVE_PROFILE ? 64'h43415043584c0002 : 64'h43415043584c0001;
+  localparam logic [63:0] TEST_CAPS = OBJECT_PROFILE ? 95 : NATIVE_PROFILE ? 31 : 15;
 `ifdef CAPCXL_PIPELINE_CFG_READ
   localparam bit CFG_PIPELINE = 1;
 `else
@@ -44,9 +50,14 @@ module tb_capcxl_csr_fabric;
   logic [7:0] ceu_byteenable;
   logic ceu_stall = 0, drop_response = 0, late_response = 0;
   logic ceu_valid_raw, ceu_wait_raw;
+  logic [63:0] ceu_data_raw, object_readdata;
+  logic object_readdatavalid, memory_pause;
+  wire object_select = OBJECT_PROFILE && ceu_address[15:8] == 8'h08;
   int pio_count = 0, cafu_count = 0, ceu_commands = 0;
-  assign ceu_waitrequest = ceu_stall || ceu_wait_raw;
-  assign ceu_readdatavalid = (ceu_valid_raw && !drop_response) || late_response;
+  assign ceu_waitrequest = object_select ? 1'b0 : ceu_stall || ceu_wait_raw;
+  assign ceu_readdatavalid = object_select ? object_readdatavalid :
+    (ceu_valid_raw && !drop_response) || late_response;
+  assign ceu_readdata = object_select ? object_readdata : ceu_data_raw;
   always @(posedge clk) if (rst_n && (ceu_read || ceu_write) && !ceu_waitrequest) ceu_commands++;
   capcxl_avmm_256to64 adapter (.*);
 `ifdef LEGACY_CAFU_DISCONNECTED
@@ -76,9 +87,9 @@ module tb_capcxl_csr_fabric;
   assign csr_fault = 0;
   assign cafu_fault = 0;
 `else
-  capcxl_csr_fabric #(.NATIVE_MEMORY(NATIVE_PROFILE), .MEMORY_BYTES(CAPACITY), .TARGET_TIMEOUT_CYCLES(32), .CAFU_TIMEOUT_CYCLES(128)) dut (
+  capcxl_csr_fabric #(.NATIVE_MEMORY(NATIVE_PROFILE), .OBJECT_DIRECTORY(OBJECT_PROFILE), .MEMORY_BYTES(CAPACITY), .TARGET_TIMEOUT_CYCLES(32), .CAFU_TIMEOUT_CYCLES(128)) dut (
     .memory_status,
-    .memory_ready(1'b1), .memory_idle(1'b1), .memory_pause(), .memory_hdm_enable(),
+    .memory_ready(1'b1), .memory_idle(1'b1), .memory_pause, .memory_hdm_enable(),
     .memory_base(), .memory_size(), .memory_cap(),
     .clk, .rst_n,
     .pio_address(m_address), .pio_read(m_read), .pio_write(m_write),
@@ -97,11 +108,43 @@ module tb_capcxl_csr_fabric;
     .clk, .rst_n, .req_valid(1'b0), .req_addr(64'b0), .req_is_cxl(1'b0),
     .req_access_type(3'b0), .req_ready(), .rsp_valid(), .rsp_addr(), .rsp_fault(),
     .rsp_status(), .rsp_ready(1'b1), .shadow_regs(), .avmm_address(ceu_address),
-    .avmm_read(ceu_read && !ceu_stall), .avmm_write(ceu_write && !ceu_stall),
+    .avmm_read(ceu_read && !ceu_stall && !object_select), .avmm_write(ceu_write && !ceu_stall && !object_select),
     .avmm_writedata(ceu_writedata), .avmm_byteenable(ceu_byteenable),
-    .avmm_readdata(ceu_readdata), .avmm_readdatavalid(ceu_valid_raw),
+    .avmm_readdata(ceu_data_raw), .avmm_readdatavalid(ceu_valid_raw),
     .avmm_waitrequest(ceu_wait_raw), .spdm_derived_key(6'b0), .spdm_key_valid(1'b0), .fault_irq()
   );
+`ifdef CAPCXL_OBJECT_DIRECTORY_TEST
+  // Actual CSR register block and board mux; delayed stripe completions model
+  // only transport here. Real DDR/cache/update execution is covered separately
+  // by tb_capcxl_object_backend through the same object CSR implementation.
+  logic [1:0] object_cfg_valid, object_cfg_done;
+  logic [6:0] object_cfg_delay;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin object_cfg_done <= 0; object_cfg_delay <= 0; end
+    else begin
+      object_cfg_done <= 0;
+      if (&object_cfg_valid) object_cfg_delay <= 37;
+      else if (object_cfg_delay != 0) begin
+        object_cfg_delay <= object_cfg_delay-1'b1;
+        if (object_cfg_delay == 1) object_cfg_done <= 3;
+      end
+    end
+  end
+  capcxl_object_csr object_csr (
+    .clk, .rst_n, .quiesced(memory_pause), .address(ceu_address[7:0]),
+    .read(ceu_read && object_select), .write(ceu_write && object_select),
+    .writedata(ceu_writedata), .byteenable(ceu_byteenable),
+    .readdata(object_readdata), .readdatavalid(object_readdatavalid), .admission_hold(),
+    .cfg_valid(object_cfg_valid), .cfg_ready(2'b11), .cfg_done(object_cfg_done),
+    .cfg_error(2'b0), .armed(2'b11), .fault(2'b0),
+    .cfg_command(), .cfg_object(), .cfg_record(), .cfg_readback(256'b0),
+    .lookups(128'b0), .hits(128'b0), .misses(128'b0), .fills(128'b0),
+    .denied(128'b0), .invalidations(128'b0)
+  );
+`else
+  assign object_readdata = 0;
+  assign object_readdatavalid = 0;
+`endif
   capcxl_access_control #(.PIPELINE_CFG_READ(CFG_PIPELINE)) sat (
     .clk, .rst_n, .cfg_address(sat_address), .cfg_read(sat_read), .cfg_write(sat_write),
     .cfg_writedata(sat_writedata), .cfg_readdata(sat_readdata),
@@ -233,6 +276,32 @@ module tb_capcxl_csr_fabric;
     cafu_transfer(0, 22'h1c0ff0, TEST_ID);
     cafu_transfer(0, 22'h1c0008, 0);
     $display("CSR_CASE_PASS: CAFU identity then real CEU status");
+    if (OBJECT_PROFILE) begin
+      pio_transfer(0,22'h1c0800,64'h434f424a00000001);
+      cafu_transfer(0,22'h1c0810,64'd34359738368);
+      pio_transfer(0,22'h1c0818,64'd33317453824);
+      cafu_transfer(0,22'h1c0820,64'd1041170432);
+      pio_transfer(0,22'h1c0828,64'h01f0780000200400);
+      cafu_transfer(0,22'h1c08e0,64'h53fac7000);
+      pio_transfer(0,22'h1c08e8,64'h7fffff000);
+      cafu_transfer(1,22'h1c0830,64'd32536575);
+      pio_transfer(0,22'h1c0830,64'd32536575);
+      pio_transfer(1,22'h1c0838,64'h123456789abcdef0);
+      cafu_transfer(0,22'h1c0838,64'h123456789abcdef0);
+      cafu_transfer(1,22'h1c0840,64'hfedcba9876543210);
+      pio_transfer(0,22'h1c0840,64'hfedcba9876543210);
+      // Partial record writes are rejected; previous data must be preserved.
+      pio_transfer(1,22'h1c0838,64'hbad,8'h0f);
+      cafu_transfer(0,22'h1c0838,64'h123456789abcdef0);
+      pio_transfer(0,22'h1c0808,64'h26);
+      cafu_transfer(1,22'h1c0848,64'd3);
+      repeat (100) @(negedge clk);
+      pio_transfer(0,22'h1c0850,64'd1);
+      cafu_transfer(0,22'h1c0808,64'd6);
+      // A disjoint legacy CEU read still reaches its original slave.
+      pio_transfer(0,22'h1c0008,0);
+      $display("CSR_CASE_PASS: ABI 3 object geometry, board mux, both ingresses, atomic writes and asynchronous completion");
+    end
     // SAT reset clears valid only. Payload bits are unspecified until written;
     // check the valid bit on initial metadata reads (including in four-state VCS).
     fork

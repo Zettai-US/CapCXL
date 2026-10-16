@@ -12,3 +12,11 @@ replacement neighbourhood. No candidate directory SOF has been programmed yet.
 
 simulation/ contains functional evidence only. See docs/CAPCXL_DYNAMIC_DIRECTORY.txt
 for geometry, format, management semantics, limits and pending hardware gates.
+
+hardware/dram-31g is the completed 31.029296875 GiB ordinary-DRAM control
+(three repetitions, CPU 2/NUMA 0, original benchmark binary and seed).
+Read: 7.3073976677 GB/s; store/writeback: 1.0356272911 GB/s; dependent
+loads plus bounds check: 369.5505116 ns, medians across three run means.
+Anonymous DRAM mapping page geometry was not forced or captured; these
+are complete software-kernel measurements, not isolated media latency.
+This passing DRAM control does not repair the failed CXL baseline.

@@ -24,6 +24,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--activation', type=Path, required=True)
     p.add_argument('--acceptance', type=Path, required=True)
+    p.add_argument('--object-acceptance', type=Path,
+                   help='Required current-boot hardware cache/revocation acceptance for ABI 3')
     p.add_argument('--driver-dir', type=Path, required=True)
     p.add_argument('--profile', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
@@ -44,6 +46,12 @@ def main():
     require(accepted['passed'] is True and accepted['boot_id'] == boot
             and accepted['profile'] == profile and accepted['correctness_capacity_bytes'] == size,
             'Matching full-capacity current-boot acceptance required')
+    if directory:
+        require(a.object_acceptance is not None, 'ABI 3 requires cache/revocation acceptance')
+        object_acceptance = json.loads(a.object_acceptance.read_text())
+        require(object_acceptance['passed'] is True and object_acceptance['hardware'] is True
+                and object_acceptance['boot_id'] == boot and object_acceptance['profile'] == profile,
+                'Object acceptance differs from this image/boot')
     activation = json.loads((a.activation/'state.json').read_text())
     require(activation['state'] == 'FIRST_CACHELINES_PASS' and activation['boot_id'] == boot,
             'Matching activation required')
@@ -78,7 +86,11 @@ def main():
         require((pf0/'driver').resolve().name == 'capcxl_memory', 'Driver changed')
         c = json.loads(read(pf0/'ceu_check'))
         require(c['state'] == 'ready' and c['hpa'] == hpa and c['bytes'] == size
-                and c['sat_live'] == 1 and c['scope'] == scope, 'CEU not ready')
+                and c['sat_live'] == 1 and c['scope'] == scope
+                and c['abi'] == profile.get('abi',2), 'CEU not ready')
+        if directory:
+            require(c['raw_bytes'] == profile['capacity_bytes'] and c['object_status'] == 6
+                    and c['hdm_bytes'] == profile['capacity_bytes'], 'Object geometry/status differs')
         require((dax/'driver').resolve().name == 'device_dax'
                 and int(read(dax/'resource'), 0) == hpa and int(read(dax/'size'), 0) == size
                 and int(read(dax/'align'), 0) == 2**21
@@ -99,6 +111,17 @@ def main():
                 'Missing PF0 AER counters')
         return values
 
+    def object_counters(label):
+        if not directory:
+            return None
+        argv = [str(driver/'capcxl-memory-ctl'),BDF,'status',str(out/(label+'-csr.jsonl'))]
+        with (out/(label+'-csr.stdout')).open('w') as so, (out/(label+'-csr.stderr')).open('w') as se:
+            subprocess.run(argv,env=dict(os.environ,CAPCXL_POLICY_LOCK_FD=str(policy_lock.fileno())),
+                           pass_fds=[policy_lock.fileno()],stdout=so,stderr=se,check=True,timeout=30)
+        status = json.loads((out/(label+'-csr.stdout')).read_text())
+        require(status['abi'] == 3 and status['object_status'] == 6, 'Object counters are faulted')
+        return status['object_counters']
+
     ceu = preflight()
     before = aer()
     log = subprocess.check_output(['dmesg', '--time-format', 'raw'], text=True)
@@ -112,7 +135,8 @@ def main():
          governor=read('/sys/devices/system/cpu/cpu2/cpufreq/scaling_governor'),
          input_sha256={str(f): hashlib.sha256(f.read_bytes()).hexdigest() for f in
              [a.acceptance, a.profile, binary, Path(__file__),
-              Path(__file__).with_name('summarize_capcxl_memory_bench.py')]}))
+              Path(__file__).with_name('summarize_capcxl_memory_bench.py'),
+              *([a.object_acceptance,driver/'capcxl-memory-ctl'] if directory else [])]}))
     records, summaries = [], {}
 
     def audit():
@@ -137,11 +161,18 @@ def main():
             save(name+'-intent.json', dict(argv=argv, ceu=preflight(), boot_id=boot))
             save('progress.json', dict(complete=False, running=name, stages=records))
             print('START', name, a.bytes, flush=True)
+            counters_before = object_counters(name+'-before')
             start = time.monotonic()
             with (out/(name+'.stdout')).open('w') as so, (out/(name+'.stderr')).open('w') as se:
                 r = subprocess.run(argv, stdout=so, stderr=se, timeout=18000)
             records.append(dict(name=name, returncode=r.returncode, seconds=time.monotonic()-start))
             preflight(); audit()
+            counters_after = object_counters(name+'-after')
+            if directory:
+                save(name+'-object-counters.json',dict(before=counters_before,after=counters_after,
+                     delta=[{k:after[k]-before[k] for k in after}
+                            for before,after in zip(counters_before,counters_after)],
+                     scope='Whole subprocess including initialization and validation; not timed regions alone'))
             require(r.returncode == 0, 'Benchmark failed: '+name)
             summary = out/(name+'-summary.json')
             subprocess.run(['python3', Path(__file__).with_name('summarize_capcxl_memory_bench.py'),

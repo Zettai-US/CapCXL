@@ -16,8 +16,11 @@ def main():
     parser.add_argument('--pipeline-config-read', action='store_true')
     parser.add_argument('--negative-control', action='store_true')
     parser.add_argument('--native-memory', action='store_true')
+    parser.add_argument('--object-directory', action='store_true')
     parser.add_argument('--capacity-gib',type=int,choices=(4,8,16,32),default=4)
     args = parser.parse_args()
+    if args.object_directory and (not args.native_memory or args.capacity_gib != 32):
+        parser.error('Object directory requires the native 32 GiB profile')
     if args.native_memory and args.negative_control:
         parser.error('Native memory cannot use the legacy disconnected control')
     build = args.build_dir.resolve()
@@ -33,6 +36,9 @@ def main():
         defines.append('+define+LEGACY_CAFU_DISCONNECTED')
     if args.native_memory:
         defines.append('+define+CAPCXL_NATIVE_MEMORY_TEST')
+    if args.object_directory:
+        defines.append('+define+CAPCXL_OBJECT_DIRECTORY_TEST')
+        sources = ['rtl/capcxl_object_pkg.sv','rtl/capcxl_object_csr.sv']+sources
     if args.simulator == 'verilator':
         # Verilator 5.032 can split the coroutine containing fork/join and
         # lose VlForkSync state in this larger integrated testbench. Keep
@@ -62,6 +68,7 @@ def main():
                   negative_control=args.negative_control, simulator=args.simulator,
                   pipeline_config_read=args.pipeline_config_read,
                   native_memory=args.native_memory,capacity_bytes=args.capacity_gib*2**30,
+                  object_directory=args.object_directory,
                   guard_boundary_passed=guard_passed,
                   simulator_exit_code=code, source_sha256=hashes,
                   evidence=[line for line in output.splitlines() if 'CSR_' in line or 'timeout' in line],

@@ -39,19 +39,20 @@ def main():
     if not 20000 <= a.operations <= 100000000:
         p.error('20,000 to 100,000,000 operations per process required')
     profile = load_profile(a.profile)
+    payload_capacity = profile.get('payload_bytes',profile['capacity_bytes'])
     accepted = json.loads(a.native_acceptance.read_text())
     if not (profile['capacity_bytes'] == 2**35 and accepted['passed']
             and accepted['native_capcxl_memory'] and accepted['hardware']
-            and accepted['correctness_capacity_bytes'] == 2**35
+            and accepted['correctness_capacity_bytes'] == payload_capacity
             and accepted.get('profile') == profile):
-        raise RuntimeError('Explicit same-profile full 32 GiB hardware acceptance required')
+        raise RuntimeError('Explicit same-profile full payload hardware acceptance required')
     binaries = {payload:a.bin_dir.resolve()/f'hybrid-{payload}'
                 for payload in (1024,4096,16384)}
-    baseline = maximum(2**35,1024,50,4,False)['objects']
+    baseline = maximum(payload_capacity,1024,50,4,False)['objects']
     cases = [('reserved-matched',1024,baseline,False),
              ('compact-matched',1024,baseline,True)]
     cases += [(f'compact-full-{payload}',payload,
-               maximum(2**35,payload,50,4,True)['objects'],True)
+               maximum(payload_capacity,payload,50,4,True)['objects'],True)
               for payload in binaries]
     paths = [*binaries.values(),a.native_acceptance.resolve(),a.profile.resolve(),
         Path(__file__).resolve(),Path(__file__).with_name('plan_shared_capacity.py'),
@@ -68,7 +69,7 @@ def main():
     rows = []
     for name,payload,objects,compact in cases:
         expected = layout(objects,payload,50,4,compact,2**21)
-        if not (expected['canonical_mapped_bytes'] <= profile['capacity_bytes']
+        if not (expected['canonical_mapped_bytes'] <= payload_capacity
                 and expected['dram_budget_satisfied']):
             raise RuntimeError('Allocation exceeds accepted capacity/budget')
         if any(sha(Path(path)) != digest for path,digest in frozen.items()):
@@ -107,7 +108,9 @@ def main():
         raise RuntimeError('Inputs changed during execution')
     save(out/'result.json',dict(passed=True,hardware=True,profile=profile,cases=rows,
         matched_cxl_reservation_saved_bytes=rows[0]['canonical_mapped_bytes']-rows[1]['canonical_mapped_bytes'],
-        physical_capacity_bytes=2**35,performance_target_measured=False,
+        physical_capacity_bytes=profile['capacity_bytes'],payload_capacity_bytes=payload_capacity,
+        hardware_reserved_bytes=profile['capacity_bytes']-payload_capacity,
+        performance_target_measured=False,
         scope='Single physical host, four cooperative processes; capacity and correctness only'))
     print('CAPCXL_CAPACITY_WORKLOADS_PASS',flush=True)
 

@@ -92,10 +92,10 @@ def main():
         os.fsync(fd)
         os.close(fd)
 
-    def run(name, argv):
+    def run(name, argv, timeout=60):
         argv = list(map(str, argv))
         save(name+'-intent.json', dict(argv=argv, time=time.time(), boot=boot))
-        r = subprocess.run(argv, capture_output=True, text=True, timeout=60)
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
         save(name+'-result.json', dict(exit_code=r.returncode, stdout=r.stdout, stderr=r.stderr))
         print(name, r.returncode, (r.stdout if len(r.stdout) < 2000 else '[saved]'), r.stderr, flush=True)
         require(r.returncode == 0, name+' failed; inspect preserved evidence')
@@ -245,7 +245,7 @@ def main():
              devices=[p.name for p in (dax/'devices').glob('*')], all_unbound=True,
              ceu=ceu()))
         if object_directory:
-            run('object-init',[driver/'capcxl-memory-ctl',BDF,'object-init',out/'object-init-mmio.jsonl'])
+            run('object-init',[driver/'capcxl-memory-ctl',BDF,'object-init',out/'object-init-mmio.jsonl'],timeout=400)
         run('grant',[driver/'capcxl-memory-ctl',BDF,'grant',hex(HPA),hex(SIZE),out/'grant-mmio.jsonl'])
         require(ceu()['state'] == 'ready', 'CEU did not accept the grant')
         for m in ('device_dax','dax_cxl'):

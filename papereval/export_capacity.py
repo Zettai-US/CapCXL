@@ -100,7 +100,7 @@ def main():
     fig.suptitle('Capacity accounting: measured allocation and prospective CEU metadata',y=.98,fontsize=9)
     fig.text(.075,.86,'(a,b) 32 GiB CXL; four processes; explicit DRAM budget ≤50% of payload. One correctness run/case.',fontsize=8.25)
     fig.text(.075,.12,'(b) Record metadata, rounding and control/scratch; runtime/OS RAM excluded. Object sizes define different policies.',fontsize=8.25)
-    fig.text(.075,.055,'(c) Assumed 32 B/object, 32 GiB payload; index/ACL costs excluded. External CEU table is not implemented.',fontsize=8.25)
+    fig.text(.075,.055,'(c) Model: 32 B/object, 32 GiB payload; index/ACL costs excluded. Historical image has no external CEU table.',fontsize=8.25)
     for ext in ('pdf','svg'):
         metadata={'Creator':'CapCXL capacity evidence export'}
         metadata.update({'CreationDate':None,'ModDate':None} if ext=='pdf' else {'Date':None})

@@ -23,6 +23,8 @@ def main():
  evidence=json.loads((ROOT/'results/shared-20261014/audit.json').read_text())
  hardware=json.loads((ROOT/'results/hardware-20261015/workload-audit.json').read_text())
  capacity=json.loads((ROOT/'results/capacity-20261015/hardware/audit.json').read_text())
+ dynamic=json.loads((ROOT/'papereval/dynamic-audit.json').read_text())
+ dynamic_table=(ROOT/'papereval/data/dynamic-full-payload.tex').read_text()
  capacity_source=(P/'capacity-note.tex').read_text()
  capacity_rows=json.loads((ROOT/'results/capacity-20261015/hardware/capacity-workloads/result.json').read_text())['cases']
  capacity_table=(ROOT/'papereval/data/capacity-table.tex').read_text()
@@ -57,10 +59,14 @@ def main():
   capacity_hardware_passed=capacity['passed'] and capacity['physical_capacity_bytes']==2**35,
   capacity_values_match=all(f"{r['objects']:,}" in capacity_table and f"{r['logical_payload_bytes']/2**30:.3f}" in capacity_table and f"{100*r['capacity_overhead_fraction']:.3f}" in capacity_table for r in capacity_rows[2:]),
   capacity_scope_visible='not a repeated slowdown study' in text and 'external CEU storage is not implemented' in text,
-  policy_coverage_limit_visible='32-byte record' in text and '96' in capacity_source and '192' in capacity_source)
+  policy_coverage_limit_visible='32-byte record' in text and '96' in capacity_source and '192' in capacity_source,
+  dynamic_evidence_audited=dynamic['evidence_audit_passed'] and not dynamic['baseline_benchmark_passed'] and dynamic['dram_control_passed'],
+  dynamic_scope_visible='hardware acceptance remain pending' in text and 'failed randomized pointer-ring readback' in text and 'not a process identity' in text,
+  dynamic_values_match=all(f"{r['median']:.3f}" in dynamic_table for r in dynamic['old_image_partial_phases'].values()) and
+      f"{dynamic['dram']['cold_dependent_loads_with_bounds_check']['median_across_runs']:.1f}" in dynamic_table)
  report=dict(passed=all(checks.values()),checks=checks,outside=outside,pdf_pages=len(doc),pdf_sha256=sha(P/'build/shared-note.pdf'),
-   source_sha256={name:sha(P/name) for name in ('shared-note.tex','shared-hardware-results.tex','capacity-note.tex')},
-   evidence_sha256={name:sha(ROOT/name) for name in ('results/shared-20261014/audit.json','results/hardware-20261015/workload-audit.json','results/capacity-20261015/hardware/audit.json','results/capacity-20261015/object-metadata-model.json','papereval/data/capacity-table.tex')},
+   source_sha256={name:sha(P/name) for name in ('shared-note.tex','shared-hardware-results.tex','capacity-note.tex','dynamic-note.tex')},
+   evidence_sha256={name:sha(ROOT/name) for name in ('results/shared-20261014/audit.json','results/hardware-20261015/workload-audit.json','results/capacity-20261015/hardware/audit.json','results/capacity-20261015/object-metadata-model.json','papereval/data/capacity-table.tex','papereval/dynamic-audit.json','papereval/data/dynamic-full-payload.tex')},
    minimum_placed_plot_font_pt=min(plots),submission_ready=False,scope='Companion artifact; not additional pages exempt from a submission body limit. Mechanical/evidence-link review, not external peer review.')
  (P/'shared-note-audit.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2));return int(not report['passed'])
 if __name__=='__main__':raise SystemExit(main())

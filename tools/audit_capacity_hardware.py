@@ -66,7 +66,7 @@ def audit(data):
         assert not any(e['event'] == 'MISMATCH' for e in events)
         patterns = [e for e in events if e['event'] == 'PATTERN_PASS']
         assert [(e['pass'],e['begin'],e['end']) for e in patterns] == [(p,0,capacity) for p in range(4)]
-        expected = [(0,128)] + [(2**p-64,2**p+64) for p in range(20,capacity.bit_length()-1)] + [(capacity-128,capacity)]
+        expected = [(0,128)] + [(2**p-64,2**p+64) for p in range(20,capacity.bit_length()) if 2**p <= capacity-64] + [(capacity-128,capacity)]
         assert [(e['begin'],e['end']) for e in events if e['event'] == 'SUBWORD_PASS'] == expected
         assert stages[name]['subword_ranges'] == [list(r) for r in expected]
         assert f'MEMORY_TEST_PASS bytes={capacity}' in raw(f'full-acceptance/{name}.stdout')

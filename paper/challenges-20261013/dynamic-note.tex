@@ -1,0 +1,73 @@
+\section{Demand-Filled Object Metadata}
+The capacity model motivates a separate RTL revision that places permission
+records in protected device memory and fetches them on demand. This revision
+has passed functional simulation and synthesis; routed timing, deployment
+and hardware acceptance remain pending. It must not be confused with the
+context-CEU image used in the preceding hardware cohorts.
+
+\paragraph{Capacity and lookup}
+The physical decoder still spans 32\,GiB. Applications receive
+33,317,453,824 bytes (31.0293\,GiB), aligned to 2\,MiB. The remaining
+1,042,284,544 bytes contain 1,041,170,432 bytes of permission records and
+1,114,112 bytes of alignment/spare space. For each of 32,536,576 one-KiB
+slots, a 16-byte record is stored in each DDR channel. This uses 32 bytes
+per slot in total: 3.125\% of payload, or 3.033\% of raw capacity including
+alignment and spare space. Larger allocations span multiple slots in this ABI.
+
+Each stripe checks a 32-line direct-mapped cache with complete address tags.
+A miss fetches one local 64-byte metadata line, filling four records. A record
+contains the logical slot, validity, read/write rights, trusted host binding,
+lower/upper subrange bounds, a management version and a CRC-31. The checker
+validates the record before forwarding the payload request to the real memory
+controller. CRC detects corruption; it is not authentication. The protected
+tail has no ordinary host-memory access path. SAT and the context CEU remain
+upstream. Synthesis retains both 2\,KiB data caches and their tags.
+
+\paragraph{Updating permissions}
+The manager stops cooperating applications and flushes dirty CPU data before
+pausing device admission. Once both stripes and their responses drain, an
+update invalidates both caches, writes both records and verifies their readback.
+Admission resumes only after matching completions and fault-free status.
+Timeouts and metadata errors leave the path closed; late replies cannot
+authorize a subsequent request. Device pause cannot flush host CPU caches.
+The management version is not carried by ordinary CXL loads, and the current
+requester binding is a physical host, not a process identity. Thus these
+mechanisms do not establish stale-pointer detection or isolation among
+untrusted processes sharing that host.
+
+\paragraph{Full-payload failure discovery}
+A new 31.0293\,GiB experiment on the old 32\,GiB image passed three sequential
+read/write phases but failed randomized pointer-ring readback. Independent
+reconstruction of all 520,585,216 cache lines located one erroneous word at
+DPA \texttt{0x53fac7200}, with bit 22 cleared. An independent random-pattern
+test reproduced the same address/bit failure. All 195 AER files stayed
+unchanged; the electrical or RTL root cause is not established. Earlier
+dense-pattern acceptance therefore does not qualify this new access pattern.
+
+\begin{table}[t]
+\centering
+\caption{31.0293\,GiB software kernels: medians of three observations,
+CPU 2, NUMA 0, one thread. $^{\dagger}$The old CXL benchmark failed;
+its completed sequential phases are diagnostic samples, not a successful
+full benchmark. No dynamic-directory hardware performance is measured.}
+\input{../../papereval/data/dynamic-full-payload.tex}
+\label{tab:dynamic-full-payload}
+\end{table}
+
+The matched ordinary-DRAM control completes all phases
+(Table~\ref{tab:dynamic-full-payload}). Dependent-load timing includes software
+bounds checks and mapping/TLB effects. DRAM page geometry was not forced or
+captured; these are not isolated media latencies or per-access tail statistics.
+The failing CXL run has no dependent-load latency result.
+
+The new RTL quarantines the containing four-KiB logical page and maps its
+payload to reserved DPA \texttt{0x7fffff000}. Authorization still uses the
+original logical address. The spare's eight-KiB neighborhood passes 10,000
+write/flush/read iterations on the installed image. Both simulators verify
+all 64 remapped lines across both stripes, preserving the original page.
+They also cover full-capacity metadata-address bits, cache conflicts,
+revocation, malformed records, all 128 single-bit record corruptions,
+backpressure, timeouts and real backend partial writes. Two CSR ingress
+paths pass ABI-3 identity, geometry and asynchronous-command tests.
+These tests establish functional behavior; only a deployed full-payload
+randomized rerun can validate the intervention on this physical card.

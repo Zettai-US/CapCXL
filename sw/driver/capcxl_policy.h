@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
-/* ABI 2 context audit, shared by the kernel and host-side regression tests.
- * This validates privileged context registers, not x86 pointer tags or
- * application object capabilities. A snapshot is not an authorization lease.
+/* ABI 2 context / ABI 3 directory-readiness audit, shared by the kernel and
+ * host-side regression tests. This checks privileged context and directory
+ * state, not x86 pointer tags or process identity. A snapshot is not a lease.
  */
 #ifndef CAPCXL_POLICY_H
 #define CAPCXL_POLICY_H

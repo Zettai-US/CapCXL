@@ -11,7 +11,8 @@ out=a.out;out.mkdir(parents=True,exist_ok=False)
 def save(name,x):(out/name).write_text(json.dumps(x,indent=2)+'\n')
 boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
 accepted=json.loads(a.native_acceptance.read_text())
-profile=load_profile(a.profile);size=profile['capacity_bytes']
+profile=load_profile(a.profile);size=profile.get('payload_bytes',profile['capacity_bytes'])
+scope='object_directory' if profile.get('abi',2)==3 else 'context_range'
 assert accepted.get('profile',load_profile())==profile
 assert accepted['passed'] and accepted['image']['boot_id']==boot and accepted['correctness_capacity_bytes']==size
 assert accepted['image']['rbf_sha256']==profile['rbf_sha256']
@@ -29,7 +30,9 @@ assert subprocess.run(['fuser',str(dev)],capture_output=True).returncode==1
 lock=open('/run/lock/capcxl-0000:3b:00.0.lock','a');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
 dlock=open(dev,'rb',buffering=0);fcntl.flock(dlock,fcntl.LOCK_EX|fcntl.LOCK_NB)
 def ceu():
- x=json.loads(Path('/sys/bus/pci/devices/0000:3b:00.0/ceu_check').read_text());assert x['state']=='ready' and x['hpa']==hpa and x['bytes']==size and x['sat_live']==1 and x['scope']=='context_range';return x
+ x=json.loads(Path('/sys/bus/pci/devices/0000:3b:00.0/ceu_check').read_text());assert x['state']=='ready' and x['hpa']==hpa and x['bytes']==size and x['sat_live']==1 and x['scope']==scope and x['abi']==profile.get('abi',2)
+ if x['abi']==3: assert x['raw_bytes']==profile['capacity_bytes'] and x['hdm_bytes']==profile['capacity_bytes'] and x['object_status']==6
+ return x
 def aer():return {str(p):p.read_text() for p in Path('/sys/bus/pci/devices').glob('*/aer_*')}
 before=aer();assert all('/sys/bus/pci/devices/0000:3b:00.0/aer_dev_'+s in before for s in ('correctable','nonfatal','fatal'))
 log=subprocess.check_output(['dmesg','--time-format','raw'],text=True)

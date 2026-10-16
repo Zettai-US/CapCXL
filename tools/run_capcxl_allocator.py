@@ -37,7 +37,8 @@ def main():
     boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
     accepted = json.loads(args.native_acceptance.read_text())
     profile = load_profile(args.profile)
-    size = profile['capacity_bytes']
+    size = profile.get('payload_bytes',profile['capacity_bytes'])
+    scope = 'object_directory' if profile.get('abi',2) == 3 else 'context_range'
     assert accepted.get('profile', load_profile()) == profile
     assert accepted['passed'] and accepted['hardware'] and accepted['native_capcxl_memory']
     assert accepted['image']['boot_id'] == boot
@@ -77,7 +78,11 @@ def main():
         p = Path('/sys/bus/pci/devices/0000:3b:00.0')
         assert (p/'driver').resolve().name == 'capcxl_memory'
         state = json.loads((p/'ceu_check').read_text())
-        assert state['state'] == 'ready' and state['scope'] == 'context_range'
+        assert state['state'] == 'ready' and state['scope'] == scope
+        assert state['abi'] == profile.get('abi',2)
+        if state['abi'] == 3:
+            assert state['raw_bytes'] == profile['capacity_bytes']
+            assert state['hdm_bytes'] == profile['capacity_bytes'] and state['object_status'] == 6
         assert state['hpa'] == hpa and state['bytes'] == size and state['sat_live'] == 1
         return state
 

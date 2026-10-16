@@ -72,8 +72,30 @@ def check_backend(build):
         'response': ('inst_rspfifo_rchan', 'rspfifo_580b_256w', 256 * 512)}
     matches = {(channel, kind): [] for channel in channels for kind in entities}
     policy_rows = {}
+    object_rows = {}
+    object_required = {}
+    if native and result['wiring']['external_object_directory']:
+        base = 'u_capcxl|g_object_directory.u_objects'
+        object_required[base+'|u_control'] = ('capcxl_object_csr', 0, True)
+        for channel in channels:
+            directory = base+f'|g_stripe[{channel}].u_filter|u_directory'
+            object_required[directory] = ('capcxl_object_ceu', 32*(512+23), True)
+            object_required[directory+'|cache_data_rtl_0'] = ('altera_syncram', 32*512, False)
+            object_required[directory+'|cache_tag_rtl_0'] = ('altera_syncram', 32*23, False)
     for line in path.read_text().splitlines():
         fields = [f.strip() for f in line.split(';')]
+        if len(fields) > 9 and fields[8] in object_required:
+            hierarchy = fields[8]
+            entity, minimum, logic_required = object_required[hierarchy]
+            if hierarchy in object_rows or fields[9] != entity:
+                raise ValueError('Duplicate or unexpected object-directory resource: '+hierarchy)
+            row = dict(logic_cells=int(fields[2].split()[0].replace(',', '')),
+                       registers=int(fields[3].split()[0].replace(',', '')),
+                       block_memory_bits=int(fields[4].replace(',', '')))
+            if row['block_memory_bits'] < minimum or (logic_required and
+                    (row['logic_cells'] == 0 or row['registers'] == 0)):
+                raise ValueError('Object directory or cache was pruned: '+hierarchy)
+            object_rows[hierarchy] = row
         if native and len(fields) > 9:
             for channel in channels:
                 for suffix in ('u_sat', 'g_memory_ceu.u_ceu'):
@@ -107,6 +129,10 @@ def check_backend(build):
         if len(policy_rows) != 4 or any(r['logic_cells'] == 0 or r['registers'] == 0
                                         for r in policy_rows.values()):
             raise ValueError('A native SAT or CEU instance is missing or pruned')
+    if object_required:
+        if object_rows.keys() != object_required.keys():
+            raise ValueError('Missing object-directory/cache hierarchy resources')
+        result['object_directory_resources'] = object_rows
     result['passed'] = result['avalon_selected'] and all(
         matches[channel, kind][0] >= minimum
         for channel in channels for kind, (_, _, minimum) in entities.items())

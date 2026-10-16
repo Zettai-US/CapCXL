@@ -142,3 +142,31 @@ New SOF acceptance still requires routed timing/CDC, hardware directory probes,
 full exposed payload correctness and the previously failing large random ring.
 The installed Quartus non-final device timing model/vendor signoff limitations
 remain; source-level success does not remove them.
+
+The 31.029296875 GiB ordinary-DRAM control completed all three repetitions on
+CPU 2 / NUMA 0 with the same benchmark binary and seed. Median cold read is
+7.3074 GB/s, store/writeback 1.0356 GB/s, and dependent loads plus software
+bounds checks 369.55 ns. DRAM mapping page geometry was not forced/captured.
+The failed CXL attempt has sequential diagnostic medians 1.0455/0.4258 GB/s,
+but no dependent-load latency and no successful full benchmark. Raw records
+and lossless logs are in results/dynamic-20261016; independent recalculation:
+
+  python3 papereval/export_dynamic.py
+
+Upgraded hardware acceptance after the new image passes physical review:
+  1. activate_capcxl_kernel7.py with an explicit reviewed ABI-3 profile.
+  2. accept_capcxl_object_directory.py --profile PROFILE --activation ACTIVATION
+       --driver-dir DRIVER --output NEW_OBJECT_ACCEPTANCE
+  3. accept_capcxl_kernel7.py with that profile, covering the full payload.
+  4. bench_capcxl_capacity.py --profile PROFILE --activation ACTIVATION
+       --acceptance FULL_ACCEPTANCE/result.json
+       --object-acceptance NEW_OBJECT_ACCEPTANCE/result.json
+       --driver-dir DRIVER --benchmark ORIGINAL_BENCHMARK
+       --bytes 33317453824 --repeats 3 --backend capcxl --output NEW_BENCHMARK
+
+Object acceptance uses the real DDR/cache/check engine to test both replicas,
+read/write/host/bounds revocation, line sharing, conflict refill and explicit
+invalidation, plus allowed payload and the quarantined page. Denied CPU loads
+are intentionally excluded from this test because they can be fatal on the
+host. Benchmark counters cover the entire subprocess including setup and
+validation, not only timed regions. All outputs must be new directories.

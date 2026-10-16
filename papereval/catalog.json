@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-10-15",
+  "as_of": "2026-10-16",
   "scope": "CapCXL evidence catalog: historical cohorts, October 14 source/simulation candidates, and separately accepted October 15 native hardware. Each entry identifies its own boot/source and limits; no cohort is silently relabeled.",
   "experiments": [
     {
@@ -544,6 +544,41 @@
         "results/capacity-20261015/object-metadata-model.json"
       ],
       "paper": "Capacity companion, scalability discussion and capacity-accounting.pdf"
+    },
+    {
+      "id": "dynamic-directory-rtl",
+      "layer": "functional RTL and synthesis; not deployed",
+      "status": "FUNCTIONAL PASS; PHYSICAL CHECKS PENDING",
+      "coverage": "Both simulators: demand fill, invalidation, CRC/timeout rejection, real two-stripe backend, full-address geometry and ABI-3 CSR ingresses; 31.0293 GiB payload within raw 32 GiB",
+      "sources": [
+        "results/dynamic-20261016/simulation/verilator/object-directory.json",
+        "results/dynamic-20261016/simulation/vcs/object-directory.json",
+        "results/dynamic-20261016/simulation/verilator/csr/csr-fabric.json",
+        "results/dynamic-20261016/simulation/vcs/csr/csr-fabric.json"
+      ],
+      "paper": "Companion: Demand-Filled Object Metadata"
+    },
+    {
+      "id": "full-payload-old-image-failure",
+      "layer": "physical hardware, old context-CEU image",
+      "status": "FAILED",
+      "coverage": "31.0293 GiB; sequential phases passed, randomized ring readback failed; repeatable bit-22 mismatch at DPA 0x53fac7200, AER unchanged; no dependent-load latency",
+      "sources": [
+        "results/dynamic-20261016/hardware/baseline-failure/progress.json",
+        "results/dynamic-20261016/hardware/ring-audit.jsonl",
+        "results/dynamic-20261016/hardware/cell-test.jsonl"
+      ],
+      "paper": "Companion: Table dynamic-full-payload"
+    },
+    {
+      "id": "full-payload-dram-control",
+      "layer": "ordinary DRAM software kernels",
+      "status": "PASS",
+      "coverage": "Same 31.0293 GiB, binary, CPU/NUMA and seed as failed hardware run, three repetitions per kernel; page geometry not controlled",
+      "sources": [
+        "results/dynamic-20261016/hardware/dram-31g/result.json"
+      ],
+      "paper": "Companion: Table dynamic-full-payload"
     }
   ],
   "not_measured": [
