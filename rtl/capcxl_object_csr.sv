@@ -30,14 +30,19 @@ module capcxl_object_csr #(
   logic [1:0] completed;
   logic [63:0] sequence_q;
   wire done_both = &(completed | cfg_done | fault);
-  assign admission_hold = busy || replica_fault || |fault || !(&armed);
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       readdatavalid <= 0; readdata <= 0;
       busy <= 0; error_q <= 0; replica_fault <= 0; completed <= 0;
       cfg_valid <= 0; cfg_command <= 0; cfg_object <= 0; cfg_record <= 0;
-      sequence_q <= 0;
+      sequence_q <= 0; admission_hold <= 1;
     end else begin
+      // Break the long stripe-status -> global ingress-ready path. A command
+      // raises the registered hold on its acceptance edge (below), before
+      // cfg_valid can reach either engine. Release is one cycle conservative.
+      // Runtime faults also close each local adapter immediately; this global
+      // copy stops additional upstream admissions on the following edge.
+      admission_hold <= busy || replica_fault || |fault || !(&armed);
       readdatavalid <= read;
       cfg_valid <= cfg_valid & ~cfg_ready;
       if (read) begin
@@ -99,7 +104,7 @@ module capcxl_object_csr #(
             if (writedata < 1 || writedata > 5 || !(&cfg_ready)) error_q <= 1;
             else begin
               cfg_command <= writedata[2:0]; cfg_valid <= 2'b11;
-              busy <= 1; completed <= 0; error_q <= 0;
+              busy <= 1; completed <= 0; error_q <= 0; admission_hold <= 1;
             end
           end
           default: error_q <= 1;

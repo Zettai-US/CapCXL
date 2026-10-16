@@ -150,8 +150,8 @@ for item in functional['reports']:
 
 if 'CAPCXL_OBJECT_DIRECTORY=1' in (board/'ia780i_golden_top_bbrev1.qsf').read_text():
     require(object_cases == {(sim,'tb_capcxl_object_'+case) for sim in ('verilator','vcs')
-                             for case in ('ceu','geometry','backend')},
-            'ABI 3 requires matched core, full-address geometry and real-backend tests in both simulators')
+                             for case in ('control','ceu','geometry','backend')},
+            'ABI 3 requires matched admission control, core, full-address geometry and real-backend tests in both simulators')
     require(object_csr_simulators == {'verilator','vcs'}, 'Missing ABI-3 board CSR ingress tests')
     from check_capcxl_board_backend import check_backend
     retention = check_backend(board)

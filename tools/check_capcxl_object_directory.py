@@ -71,11 +71,14 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--build-dir', type=Path, required=True)
     p.add_argument('--simulator', choices=['verilator','vcs'], default='verilator')
+    p.add_argument('--case', choices=['all','control'], default='all')
     a = p.parse_args()
     build = a.build_dir.resolve()
     build.mkdir(parents=True, exist_ok=True)
     reports=[]
     for top, source_names, defines in [
+        ('tb_capcxl_object_control', [OBJECT_SOURCES[0],OBJECT_SOURCES[3],
+                                    'rtl/tb/tb_capcxl_object_control.sv'], []),
         ('tb_capcxl_object_ceu', OBJECT_SOURCES[:2]+['rtl/tb/tb_capcxl_object_ceu.sv'], []),
         ('tb_capcxl_object_geometry', OBJECT_SOURCES[:2]+['rtl/tb/tb_capcxl_object_geometry.sv'], []),
         ('tb_capcxl_object_backend', OBJECT_SOURCES+
@@ -87,7 +90,10 @@ def main():
          ['+define+IA780I=1','+define+SIM_MC_RAM_INIT_W_ZERO_PARTIAL_ONLY=1',
           '+define+CAPCXL_BACKEND_SPARSE_CAPACITY=1','+define+CAPCXL_BACKEND_NATIVE=1',
           '+define+CAPCXL_BACKEND_CSR=1','+incdir+'+str(build/'backend')])]:
-        directory=build/('core' if top.endswith('_ceu') else 'geometry' if top.endswith('_geometry') else 'backend')
+        if a.case == 'control' and not top.endswith('_control'):
+            continue
+        directory=build/('core' if top.endswith('_ceu') else 'geometry' if top.endswith('_geometry')
+                         else 'control' if top.endswith('_control') else 'backend')
         directory.mkdir(exist_ok=True)
         if top.endswith('_backend'): generate(directory)
         binary=compile_top(a.simulator,directory,top,source_names,defines)
@@ -99,7 +105,7 @@ def main():
         reports.append(report)
         print(output,flush=True)
         if not passed: break
-    result=dict(passed=len(reports)==3 and all(r['passed'] for r in reports),cases=reports,
+    result=dict(passed=len(reports)==(1 if a.case == 'control' else 4) and all(r['passed'] for r in reports),cases=reports,
       scope='Functional RTL with real mc_top/FIFO controls; modeled RAM/FIFOs, shortened DDR init, '
             '256 KiB payload for exhaustive management tests plus full 32 GiB geometry address sweep. '
             'No physical timing/CDC or SOF acceptance.')

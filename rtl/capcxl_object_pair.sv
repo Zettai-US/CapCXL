@@ -114,7 +114,15 @@ module capcxl_object_pair #(
   logic [127:0] cfg_record;
   logic [1:0][127:0] cfg_readback;
   logic [1:0][63:0] lookups, hits, misses, fills, denied, invalidations;
-  wire quiesced = memory_pause && upstream_idle && (&engine_idle);
+  logic quiesced_q;
+  // Qualify a complete paused-and-idle cycle before accepting management.
+  // While paused no new upstream owner can appear. The direct pause term
+  // prevents stale qualification from accepting a command after resume.
+  wire quiesced = memory_pause && quiesced_q;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) quiesced_q <= 0;
+    else quiesced_q <= memory_pause && upstream_idle && (&engine_idle);
+  end
   assign idle = &engine_idle;
   capcxl_object_csr #(.RAW_BYTES(RAW_BYTES), .PAYLOAD_BYTES(PAYLOAD_BYTES),
     .RETIRED_PAGE(RETIRED_PAGE), .SPARE_PAGE(SPARE_PAGE)) u_control (
@@ -130,7 +138,9 @@ module capcxl_object_pair #(
       .SLICE(c), .CACHE_LINES(CACHE_LINES), .TIMEOUT_CYCLES(TIMEOUT_CYCLES),
       .RETIRED_PAGE(RETIRED_PAGE), .SPARE_PAGE(SPARE_PAGE)) u_filter (
       .clk, .rst_n, .host_id,
-      .cfg_valid(cfg_valid[c]), .cfg_ready(cfg_ready[c]), .cfg_quiesced(quiesced),
+      // cfg_valid is issued only after qualification; the registered global
+      // hold is already asserted on that edge and covers both engines.
+      .cfg_valid(cfg_valid[c]), .cfg_ready(cfg_ready[c]), .cfg_quiesced(quiesced_q),
       .cfg_command, .cfg_object, .cfg_record, .cfg_done(cfg_done[c]), .cfg_error(cfg_error[c]),
       .cfg_readback(cfg_readback[c]), .idle(engine_idle[c]), .armed(armed[c]), .fault(fault[c]),
       .lookups(lookups[c]), .hits(hits[c]), .misses(misses[c]), .fills(fills[c]),

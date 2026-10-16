@@ -128,6 +128,8 @@ module capcxl_object_axi #(
   logic [511:0] meta_data;
   logic [63:0] meta_strb;
   logic meta_pending, meta_pending_write;
+  logic meta_response_valid, meta_error_q;
+  logic [511:0] meta_rdata_q;
   wire host_take_write = s_awvalid && s_awready;
   wire host_take_read = s_arvalid && s_arready;
   wire host_send = state == DATA_SEND;
@@ -174,12 +176,12 @@ module capcxl_object_axi #(
   assign m_awqos = 0; assign m_arqos = 0;
   assign m_awcache = 0; assign m_arcache = 0;
   assign m_awlock = 0; assign m_arlock = 0;
-  assign m_bready = meta_pending ? (meta_pending_write && meta_rsp_ready) :
+  assign m_bready = meta_pending ? (meta_pending_write && !meta_response_valid) :
                     state == DATA_WAIT && write_q;
-  assign m_rready = meta_pending ? (!meta_pending_write && meta_rsp_ready) :
+  assign m_rready = meta_pending ? (!meta_pending_write && !meta_response_valid) :
                     state == DATA_WAIT && !write_q;
   assign meta_ready = metadata_send && backend_take;
-  assign meta_rsp = meta_pending && (meta_pending_write ? m_bvalid : m_rvalid);
+  assign meta_rsp = meta_response_valid;
 
   capcxl_object_ceu #(.RAW_BYTES(RAW_BYTES), .PAYLOAD_BYTES(PAYLOAD_BYTES),
     .SLICE(SLICE), .CACHE_LINES(CACHE_LINES), .TIMEOUT_CYCLES(TIMEOUT_CYCLES)) u_directory (
@@ -191,14 +193,26 @@ module capcxl_object_axi #(
     .lookups, .hits, .misses, .fills, .denied, .invalidations,
     .mem_valid(meta_valid), .mem_ready(meta_ready), .mem_write(meta_write),
     .mem_address(meta_address), .mem_wdata(meta_data), .mem_wstrb(meta_strb),
-    .mem_rsp_valid(meta_rsp), .mem_rsp_ready(meta_rsp_ready), .mem_rdata(m_rdata),
-    .mem_error(meta_error)
+    .mem_rsp_valid(meta_rsp), .mem_rsp_ready(meta_rsp_ready), .mem_rdata(meta_rdata_q),
+    .mem_error(meta_error_q)
   );
+  // One owned response slot separates the checker state/compare logic from
+  // mc_top's response-FIFO ready path. Ownership remains meta_pending until
+  // the checker consumes this slot, including late replies drained in LOCKED.
+  always_ff @(posedge clk) begin
+    if (meta_pending && (meta_pending_write ? (m_bvalid && m_bready) : (m_rvalid && m_rready))) begin
+      meta_rdata_q <= m_rdata;
+      meta_error_q <= meta_error;
+    end
+  end
   always_ff @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin meta_pending <= 0; meta_pending_write <= 0; end
+    if (!rst_n) begin meta_pending <= 0; meta_pending_write <= 0; meta_response_valid <= 0; end
     else begin
       if (meta_valid && meta_ready) begin meta_pending <= 1; meta_pending_write <= meta_write; end
       else if (meta_rsp && meta_rsp_ready) meta_pending <= 0;
+      if (meta_pending && (meta_pending_write ? (m_bvalid && m_bready) : (m_rvalid && m_rready)))
+        meta_response_valid <= 1;
+      else if (meta_rsp && meta_rsp_ready) meta_response_valid <= 0;
     end
   end
   always_ff @(posedge clk) begin

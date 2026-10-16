@@ -48,7 +48,7 @@ module capcxl_object_ceu #(
   localparam logic [22:0] LAST_LINE = 23'((PAYLOAD_BYTES >> (OBJECT_SHIFT+2))-1);
   typedef enum logic [3:0] {IDLE, CACHE_READ, CACHE_CHECK, FETCH, FETCH_WAIT,
     RECORD_SELECT, RECORD_CHECK, RESPONSE, CFG_PREPARE, CFG_WRITE, CFG_WRITE_WAIT, CFG_VERIFY,
-    CFG_VERIFY_WAIT, CFG_COMPLETE, LOCKED} state_t;
+    CFG_VERIFY_WAIT, CFG_VERIFY_CHECK, CFG_COMPLETE, LOCKED} state_t;
   state_t state;
   logic [CACHE_LINES-1:0] cache_valid;
   logic [22:0] cache_tag [CACHE_LINES];
@@ -70,6 +70,7 @@ module capcxl_object_ceu #(
   object_record_t record_check_q;
   logic [30:0] record_crc_q;
   logic [511:0] prepared_write_data, write_data_q;
+  logic verify_ok_q;
   wire [CW-1:0] cache_index = object_q[2 +: CW];
   wire [22:0] object_line = object_q[24:2];
   wire [22:0] active_line = (state == FETCH || state == FETCH_WAIT) ? object_line : cfg_line;
@@ -124,6 +125,14 @@ module capcxl_object_ceu #(
       line_q <= mem_rdata;
       cache_data[cache_index] <= mem_rdata;
       cache_tag[cache_index] <= object_line;
+    end
+    if (state == CFG_VERIFY_WAIT && mem_rsp_valid) begin
+      // Register the wide readback comparison before it fans out to armed,
+      // fault, state and initialization progress. Preserve full-line checking
+      // for INIT and selected-record checking for partial UPDATE.
+      verify_ok_q <= !mem_error && (cfg_is_read ||
+        (cfg_is_init ? mem_rdata == mem_wdata :
+         mem_rdata[128*lane +: 128] == mem_wdata[128*lane +: 128]));
     end
   end
   task automatic lock_fault;
@@ -242,17 +251,18 @@ module capcxl_object_ceu #(
           if (mem_rsp_valid) begin
             timer <= 0;
             cfg_readback <= mem_rdata[128*lane +: 128];
-            if (mem_error || (!cfg_is_read &&
-                (cfg_is_init ? mem_rdata != mem_wdata :
-                 mem_rdata[128*lane +: 128] != mem_wdata[128*lane +: 128]))) lock_fault();
-            else if (cfg_is_init && cfg_line != LAST_LINE) begin
-              cfg_line <= cfg_line+1; state <= CFG_PREPARE;
-            end else begin
-              if (cfg_is_init) armed <= 1;
-              state <= CFG_COMPLETE;
-            end
+            state <= CFG_VERIFY_CHECK;
           end else if (expired) lock_fault();
           else timer <= timer+1;
+        end
+        CFG_VERIFY_CHECK: begin
+          if (!verify_ok_q) lock_fault();
+          else if (cfg_is_init && cfg_line != LAST_LINE) begin
+            cfg_line <= cfg_line+1; state <= CFG_PREPARE;
+          end else begin
+            if (cfg_is_init) armed <= 1;
+            state <= CFG_COMPLETE;
+          end
         end
         CFG_COMPLETE: begin cfg_done <= 1; state <= IDLE; end
         LOCKED: begin
