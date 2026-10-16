@@ -12,7 +12,7 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 51 experiment/status entries. Six manuscript evaluation
+The catalog covers 52 experiment/status entries. Six manuscript evaluation
 figures show protected memory kernels, every primary application configuration,
 allocator borrowing, Qwen bounded weight reuse, permission caching and separate
 RTL admission, fairness and read-window experiments. Three new system diagrams
@@ -31,6 +31,9 @@ control passed. See dynamic-audit.json, data/dynamic-full-payload.csv/.tex and
 No dependent-load latency exists for the failed CXL run. The new directory RTL
 passed both simulators and synthesis; routed timing and hardware acceptance
 remain pending. Recompute this distinct cohort with export_dynamic.py.
+The old image also passes three complete candidate-record pattern sweeps of
+the proposed metadata backing region. This is a storage check, not evidence
+that the new object CEU has run on hardware.
 
 Coverage and denominators
 -------------------------

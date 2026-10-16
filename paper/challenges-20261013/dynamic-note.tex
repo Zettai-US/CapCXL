@@ -22,6 +22,8 @@ validates the record before forwarding the payload request to the real memory
 controller. CRC detects corruption; it is not authentication. The protected
 tail has no ordinary host-memory access path. SAT and the context CEU remain
 upstream. Synthesis retains both 2\,KiB data caches and their tags.
+The initial adapter serializes payload transactions per stripe; any later
+performance comparison must account for admission behavior as well as lookup.
 
 \paragraph{Updating permissions}
 The manager stops cooperating applications and flushes dirty CPU data before
@@ -63,7 +65,11 @@ The failing CXL run has no dependent-load latency result.
 The new RTL quarantines the containing four-KiB logical page and maps its
 payload to reserved DPA \texttt{0x7fffff000}. Authorization still uses the
 original logical address. The spare's eight-KiB neighborhood passes 10,000
-write/flush/read iterations on the installed image. Both simulators verify
+write/flush/read iterations on the installed image. Separately, the old image
+passes three complete record-pattern
+sweeps over the proposed metadata region, checking 3,123,511,296 bytes with
+unchanged AER files. This validates backing storage, not the new CEU engine.
+Both simulators verify
 all 64 remapped lines across both stripes, preserving the original page.
 They also cover full-capacity metadata-address bits, cache conflicts,
 revocation, malformed records, all 128 single-bit record corruptions,

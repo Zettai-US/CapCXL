@@ -20,3 +20,9 @@ loads plus bounds check: 369.5505116 ns, medians across three run means.
 Anonymous DRAM mapping page geometry was not forced or captured; these
 are complete software-kernel measurements, not isolated media latency.
 This passing DRAM control does not repair the failed CXL baseline.
+
+hardware/metadata-storage passes three complete candidate-record patterns over
+the proposed tail region [33317453824,34358624256): 32,536,576 records in each
+of two replicas, 3,123,511,296 bytes checked; 195 AER files unchanged. This is
+an old-ABI-2 backing-store test, not execution of the new object CEU. Its C
+program refuses ABI 3, where ordinary host access to that region is denied.

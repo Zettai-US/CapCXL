@@ -138,6 +138,14 @@ tools/check_capcxl_object_directory.py runs:
   - both actual mc_top channels, real RMW/response logic, 550 partial writes;
   - original retired page untouched, all 64 replacement lines round-trip.
 FIFO/RAM models do not prove metastability, DDR PHY correctness or timing.
+The old ABI-2 image also passes three complete storage-pattern sweeps over
+the proposed metadata region [33317453824,34358624256): 32,536,576 records
+per replica, two replicas, 3,123,511,296 checked bytes; 195 AER files unchanged.
+This tests the backing memory with the candidate record format, not the new
+CEU engine. The storage test explicitly refuses ABI 3 because its tail is
+protected from host loads/stores. The initial ABI-3 adapter serializes payload
+transactions per stripe; its performance includes that admission behavior,
+record validation and demand fetch, not cache lookup alone.
 New SOF acceptance still requires routed timing/CDC, hardware directory probes,
 full exposed payload correctness and the previously failing large random ring.
 The installed Quartus non-final device timing model/vendor signoff limitations

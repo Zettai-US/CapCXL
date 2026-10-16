@@ -121,6 +121,23 @@ def audit(root):
         assert csr['native_memory'] and csr['capacity_bytes'] == 2**35
         csr_sources.append(csr['source_sha256'])
     assert csr_sources[0] == csr_sources[1]
+    storage_dir = root/'hardware/metadata-storage'
+    storage = read(storage_dir/'result.json')
+    assert storage['passed'] and storage['hardware'] and storage['exit_code'] == 0
+    assert storage['profile'] == dmeta['profile'] and storage['boot_id'] == dmeta['boot_id']
+    assert (storage['begin'],storage['end']) == (SIZE,SIZE+1041170432)
+    assert storage['records_per_replica'] == 32536576 and storage['replicas'] == 2
+    assert storage['passes'] == 3 and storage['checked_bytes'] == 3*1041170432
+    assert storage['aer_files_unchanged'] == 195
+    assert read(storage_dir/'aer-before.json') == read(storage_dir/'aer-after.json')
+    storage_events = rows(storage_dir/'journal.jsonl')
+    assert storage_events[-1]['event'] == 'METADATA_STORAGE_PASS'
+    assert [e['iteration'] for e in storage_events if e['event']=='METADATA_PATTERN_PASS'] == [0,1,2]
+    assert sha(root/'source/check_capcxl_metadata_storage.py') == read(storage_dir/'metadata.json')['source_sha256']
+    storage_build = read(storage_dir/'build-manifest.json')
+    assert storage_build['files']['capcxl-metadata-storage-test'] == read(storage_dir/'metadata.json')['binary_sha256']
+    for name in ['capcxl_metadata_storage_test.c','capcxl_memory_bench.c']:
+        assert sha(root/'source'/name) == storage_build['files'][name]
     retention = read(root/'synthesis/backend-retention.json')
     assert retention['passed'] and retention['wiring']['external_object_directory']
     synthesis = gzip.decompress((root/'synthesis/synthesis.rpt.gz').read_bytes())
@@ -145,6 +162,7 @@ def audit(root):
         dram=dram['measurements']['ordinary-dram']['measurements'],
         repeatable_bad_dpa=22543102464,retired_page=0x53fac7000,spare_page=0x7fffff000,
         synthesized_cache_data_and_tag_bits=cache_memory_bits,
+        old_image_metadata_backing_store_passed=True,
         failure_root_cause='Not established: pattern-sensitive data corruption, no AER increment',
         scope='Single-thread software kernels, CPU 2 / NUMA 0, three repetitions. '
               'DRAM mapping page geometry not forced or captured. No new-directory hardware performance '
