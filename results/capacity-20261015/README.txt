@@ -30,6 +30,10 @@ object-metadata-model.json: illustrative 32-byte per-object record budget,
 not an implemented CEU extension. The current native hardware uses a single
 privileged range context; its physical capacity is not proof of per-object
 hardware capability coverage. See the explicit limitation in the capacity doc.
+The model also records the legacy page table's 4096-slot limit, the budget
+for a hypothetical complete 32 GiB page table, and the current hash's
+sixteen-page collisions. Neither a larger backing table nor miss handling
+has been implemented by this physical-capacity change.
 
 high-address-test-dram/: matched 32 GiB host-DRAM validation of the updated
 memory test, including 17 partial-write windows and deliberate-corruption

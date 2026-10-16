@@ -96,6 +96,25 @@ this table is not an implemented external-memory-backed object directory for
 native CPU loads/stores. Declaration sizes also do not establish fitted
 resource utilization or collision-free object coverage.
 
+The legacy table also has a page-granularity limit: 32 GiB contains 8,388,608
+4 KiB pages, 2048 times its 4096 slots. A hypothetical complete dense table
+with the existing three-word record would occupy 192 MiB (0.5859375% of
+32 GiB payload), or 256 MiB if each record were padded to 32 bytes. This is
+an arithmetic budget, not a supported table-size parameter change: the
+current table has no backing-store fetch or eviction protocol. A single
+entry also cannot distinguish multiple independently protected objects
+within the same page.
+
+Even the nominal 4096-page coverage is not a contiguous-memory guarantee.
+The implemented hash XORs address bits [51:40], [39:28] and [27:16], omitting
+page-index bits [15:12]. All sixteen 4 KiB pages within one aligned 64 KiB
+region therefore collide at the same slot, despite the full page-number
+comparison on a hit. With the reset-default tag_miss_pass=1, a miss falls
+back to the token shadow bounds; it does not fetch an object record. Setting
+tag_miss_pass=0 denies misses but does not resolve these collisions. These
+are limits of the legacy path, whose request input is inactive in the
+native image; they do not invalidate the separate native range checks.
+
 The following is a design budget, NOT an implemented or measured CEU format:
 
   Payload/object   Assumed record/object   Metadata for 32 GiB of payload
