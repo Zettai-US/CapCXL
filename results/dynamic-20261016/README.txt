@@ -26,3 +26,11 @@ the proposed tail region [33317453824,34358624256): 32,536,576 records in each
 of two replicas, 3,123,511,296 bytes checked; 195 AER files unchanged. This is
 an old-ABI-2 backing-store test, not execution of the new object CEU. Its C
 program refuses ABI 3, where ordinary host access to that region is denied.
+
+iterations/s13 preserves the FAILED routed 450 MHz iteration: worst setup
+slack -0.504 ns, 180,181 violating pairs across the enumerated timing groups.
+CSR/key/FIFO/BAR crossing audits and fitted object retention pass separately.
+This iteration was not assembled or programmed.
+iterations/s14 contains the revised control/response pipeline sources and
+four functional cases plus the actual CSR fabric in both Verilator and VCS.
+Physical timing and hardware acceptance remain pending for S14.

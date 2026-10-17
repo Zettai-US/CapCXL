@@ -121,6 +121,45 @@ def audit(root):
         assert csr['native_memory'] and csr['capacity_bytes'] == 2**35
         csr_sources.append(csr['source_sha256'])
     assert csr_sources[0] == csr_sources[1]
+    # Retain a failed routed iteration as a failure. Its passing crossing and
+    # resource checks cannot substitute for setup closure or hardware tests.
+    s13 = root/'iterations/s13'
+    timing = read(s13/'timing_audit/summary.json')
+    assert not timing['passed'] and not timing['timing_passed']
+    assert timing['violating_pairs'] == 180181
+    assert read(s13/'object-fit.json')['passed']
+    for name in ['csr_cdc_audit/summary.json','key_cdc_audit/summary.json',
+                 'key_cdc_audit/fifo-cdc.json','bar_cdc_audit/summary.json']:
+        assert read(s13/name)['passed'], name
+    pipeline_sources = []
+    for tool in ['verilator','vcs']:
+        directory = root/f'iterations/s14/simulation/{tool}'
+        report = read(directory/'object-directory.json')
+        expected = {'tb_capcxl_object_'+s for s in ['control','ceu','geometry','backend']}
+        assert report['passed'] and {c['top'] for c in report['cases']} == expected
+        hashes = {}
+        for case in report['cases']:
+            assert case['passed']
+            for name,digest in case['source_sha256'].items():
+                if Path(name).is_absolute():
+                    assert Path(name).name == 'fifo_models.sv'
+                    assert sha(directory/'backend/fifo_models.sv') == digest
+                    name = 'generated/fifo_models.sv'
+                if name in hashes:
+                    assert hashes[name] == digest
+                hashes[name] = digest
+                saved = root/'iterations/s14/source'/name
+                if saved.exists():
+                    assert sha(saved) == digest
+        csr = read(directory/'csr/csr-fabric.json')
+        assert csr['passed'] and csr['object_directory'] and csr['guard_boundary_passed']
+        assert csr['native_memory'] and csr['capacity_bytes'] == 2**35
+        for name,digest in csr['source_sha256'].items():
+            if name in hashes:
+                assert hashes[name] == digest
+            hashes[name] = digest
+        pipeline_sources.append(hashes)
+    assert pipeline_sources[0] == pipeline_sources[1]
     storage_dir = root/'hardware/metadata-storage'
     storage = read(storage_dir/'result.json')
     assert storage['passed'] and storage['hardware'] and storage['exit_code'] == 0
@@ -162,6 +201,7 @@ def audit(root):
         dram=dram['measurements']['ordinary-dram']['measurements'],
         repeatable_bad_dpa=22543102464,retired_page=0x53fac7000,spare_page=0x7fffff000,
         synthesized_cache_data_and_tag_bits=cache_memory_bits,
+        routed_s13_timing_passed=False,pipelined_s14_functional_passed=True,
         old_image_metadata_backing_store_passed=True,
         failure_root_cause='Not established: pattern-sensitive data corruption, no AER increment',
         scope='Single-thread software kernels, CPU 2 / NUMA 0, three repetitions. '

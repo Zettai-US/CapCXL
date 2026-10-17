@@ -5,9 +5,21 @@ Status, 2026-10-16
 ------------------
 The existing 32 GiB context-CEU image is still installed. Its 31.029296875 GiB
 benchmark FAILED pointer-ring initialization readback. The new directory RTL
-has passed Verilator and VCS functional tests; physical timing/CDC, assembly,
-programming and hardware acceptance are pending. Do not describe the candidate
+has passed Verilator and VCS functional tests. Routed iteration S13 failed
+450 MHz setup timing (worst slack -0.504 ns); CSR, key, FIFO and BAR crossing
+checks passed. S14 registers admission/idle qualification and readback checking,
+and buffers the owned metadata response. Its four functional cases and actual
+CSR fabric pass both simulators; routed timing, assembly, programming and
+hardware acceptance are pending. Do not describe the candidate
 as deployed or the failed baseline as a complete performance measurement.
+
+The S13 critical paths combine management busy/fault status, global admission,
+and cross-stripe ready logic; other long paths include wide readback checking
+and the DDR response ready path. S14 asserts admission hold on the command
+acceptance edge and releases conservatively after completion. Each local
+adapter still blocks immediately on fault. Buffered metadata responses retain
+ownership until the CEU consumes them, including late responses after timeout.
+These are functional fixes awaiting a new physical timing result.
 
 Observed old-image failure
 -------------------------
