@@ -573,6 +573,21 @@ def main():
     for experiment in catalog['experiments']:
         for source in experiment['sources']:
             assert (ROOT/source).is_file(), source
+    # Architectural-model results are source-pinned separately from all native
+    # hardware and RTL cohorts. They contribute no performance samples.
+    transport = read('results/keyed-transport-20261017/report.json')
+    assert transport['passed'] and transport['tests'] == len(transport['cases']) == 37
+    assert not transport['native_hardware_measured'] and not transport['rtl_simulated']
+    assert transport['transport_authentication_assumed']
+    assert len(transport['negative_controls']) == 8
+    assert all(control['detected'] for control in transport['negative_controls'])
+    for name, expected in transport['source_sha256'].items():
+        read(name, 'text')
+        assert USED[name] == expected
+    for name, expected in transport['artifacts_sha256'].items():
+        path = 'results/keyed-transport-20261017/' + name
+        read(path, 'text')
+        assert USED[path] == expected
     snapshots=read('papereval/source-snapshots.json')
     for s in snapshots:
         read(s['snapshot'], 'json' if s['snapshot'].endswith('.json') else 'text')
@@ -725,6 +740,10 @@ def main():
         audit='results/capacity-20261015/hardware/audit.json',capacity_bytes=2**35,
         hybrid_cases=5,tigon_capacity_contracts=1,memory_kernel_samples=30,
         scope='Separate capacity/correctness cohort; no new workload slowdown or per-object hardware policy claim.')
+    summary['keyed_transport_model_20261017'] = dict(
+        tests=transport['tests'], negative_controls=len(transport['negative_controls']),
+        report='results/keyed-transport-20261017/report.json', native_hardware_measured=False,
+        scope=transport['scope'])
     write_json('audit.json', summary)
     print(f'Recomputed {len(records)+len(k7)} cohort/configurations; wrote {len(list(FIG.glob("*.pdf")))} PDFs. No hardware accessed.')
 

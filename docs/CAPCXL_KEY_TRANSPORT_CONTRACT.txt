@@ -1,0 +1,246 @@
+CapCXL keyed loads: host-extension contract v1
+============================================
+2026-10-17. Status: executable architectural model, not a deployed interface.
+
+Decision and implementation boundary
+-----------------------------------
+The selected design preserves bearer authority and specifies the necessary
+host extension. It does not substitute trusted OS mappings for bearer keys.
+The OS may supply arbitrary translations; the device still requires a live
+key covering the translated physical line and operation. A valid stolen key
+is accepted, just like a voluntarily copied key. Token secrecy is a premise,
+not protection against an OS that has already obtained a valid token.
+
+Native Intel LAM is not the transport. Intel 319433-052, section 6.5, specifies
+masking before paging. Neither adding a key port to the CEU nor enabling LAM
+on 6787p changes that fact [1]. The current FPGA and native CXL IP have no
+authenticated per-pointer key channel from the CPU. No SOF or kernel change
+is made by this work.
+
+Application loads/stores are the target interface, without a software request
+RPC on each dereference. This requires a new host architecture: a keyed memory
+operand, authorization before CPU-cache data release, and a root-complex/link
+extension. It is NOT a claim that an unmodified x86 MOV now implements the
+interface. The model uses a 192-bit logical reference (64-bit cursor, 128-bit
+key); a compiler/ISA ABI must carry both operands. It does not claim this fits
+in a 64-bit LAM pointer, preserve binary compatibility, or implement a CPU.
+Compressing this reference into protected local handles is separate future
+work, requiring explicit import/export and handle-reuse rules. Six LAM bits
+are not a globally transferable 128-bit bearer secret.
+
+The software model is sw/model/capcxl_transport.py. Its load/store methods
+represent CPU operations, not a proposed application shim API. The Python
+process and all model methods are trusted simulation machinery; they are not
+a software sandbox against a caller editing model state.
+
+1. Threat boundary and authority
+-------------------------------
+Trusted: device allocator/manager, protected grant directory, CPU authorization
+logic/cache/coherence controllers, root complex, and authenticated transport
+endpoints. Untrusted: application-supplied key/cursor, page-table translations,
+ordinary OS software, and requests with guessed/revoked keys. The host hardware
+must enforce the domain for every privilege level. OS software cannot disable
+checks, forge a fence acknowledgment, or create an unkeyed alias of the data.
+
+Trusted provisioning validates allocation or parent-grant derivation before
+minting an unpredictable, nonzero 128-bit key. Bounds/rights can only be
+delegated by an authorized operation. The model's mint() is a manager-only
+fixture, not an untrusted MINT(base, extent) service. Random keys use a system
+CSPRNG; fixed keys in tests deliberately exercise collisions. Secret key
+delivery, attestation, and packet cryptography are assumptions of the model,
+not implemented protocols or measured costs.
+
+One live grant contains (full key, base, extent, rights). All holders of a copy
+share that grant and its revocation lifetime. Independent revocation/rights
+need separate grants. Requester identity is used for response routing, replay
+tracking, coherence and fence membership, never as an extra grant predicate.
+The model is read/write only: instruction fetch and unsupported DMA are denied
+by the required architecture. A DMA/prefetch extension must carry equivalent
+authority and participate in fences; an unkeyed bypass is forbidden.
+
+Keys are never deliberately reused in one domain lifetime. An epoch is NOT a
+replacement for this rule: an old pointer acquiring today's epoch must still
+fail its full-key lookup. Epoch/transaction exhaustion closes the domain.
+Persistent reboot recovery must either restore non-reuse state and fence all
+old hosts, or establish a fresh domain with fresh keys after resetting all
+holders and mappings. The model exercises live-session non-reuse, not crash
+recovery or persistent storage correctness.
+
+2. Explicit key transport
+-------------------------
+    reference = (cursor64, key128)
+    canonical_PA = translate(cursor64)
+    request = (domain64, epoch64, transaction64, key128,
+               canonical_PA52, operation, line_length64B, optional_write_data)
+
+The key is an independent memory-operand field retained through translation,
+TLBs, load/store queues, miss queues and the root complex. It is NEVER recovered
+from the translated PA. TLB translation is keyed by its usual address-space
+identity; any fused translation/authorization cache must also bind the full
+grant and domain epoch. Address and authority cannot be joined by arrival order
+or a global last-written key register: each transaction owns both atomically.
+
+Each registered trusted channel allocates a nonwrapping 64-bit transaction ID.
+The transport integrity envelope binds domain, epoch, transaction, key, address,
+operation, length and payload, plus response status/data. Enrollment fixes the
+set of hardware participants that can retain permissions or dirty lines. This
+requires authenticated control/data transport and replay protection; inserting
+metadata in unspecified CXL reserved bits or relying on an OS-supplied ID is
+not an implementation of it. Native CXL.mem compatibility/encoding is pending.
+
+The model has a concrete, versioned interchange encoding, passed through its
+encoder/decoder on EVERY transported request:
+
+  Offset  Bytes  Field (little endian)
+       0      4  ASCII CKT1
+       4      1  opcode: READ=1, OWN_WRITE=2, WRITEBACK=3, AUTH_READ=4, AUTH_WRITE=5
+       5      1  reserved flags, must be zero
+       6      2  line length, must be 64
+       8      8  transaction ID, nonzero
+      16      8  domain epoch, nonzero
+      24     16  complete key, nonzero
+      40      8  canonical physical line address, aligned and below 2^52
+      48      8  domain identifier, nonzero
+      56      8  reserved, must be zero
+      64     64  data for WRITEBACK only; absent for other operations
+
+This 64-byte test header is NOT an Intel/CXL flit definition or a wire-overhead
+estimate. An implementation must define physical framing and authenticated
+completion messages, including fault delivery, and account for their bandwidth.
+The model binds a reply to the complete immutable request and rejects duplicate,
+mismatched, malformed, and stale completions. Request replay bookkeeping uses
+an unbounded set for clarity; production needs a verified bounded replay window.
+
+The canonical physical address is unchanged by the key. Two keys for one object
+reach the checker distinctly while sharing ONE coherence address. This avoids
+inventing noncoherent physical aliases of the same DDR bytes. Another host
+needs a valid mapping as well as the key. A raw reference copies directly when
+virtual layouts match; relocation changes the cursor while preserving the key
+and logical object offset.
+
+3. Permission and data-cache contract
+------------------------------------
+Host permission cache identity: (domain, full key, epoch), with base/extent/rights.
+Device permission cache identity: (full key, epoch) within its fixed domain.
+An index/hash match is insufficient; the full key must compare equal. Misses
+consult the protected sparse directory. A successful lookup can cache the grant
+for later addresses, but every access still checks its bounds and operation.
+
+Before releasing ANY load data or committing ANY store, including warm data
+cache hits, the host checks a current permission. Unauthorized transient data
+forwarding is forbidden as well; speculative/noninterference implementation
+and side-channel resistance are outside this functional model. The data cache
+uses canonical physical lines, with coherence shared by all grants. A different
+key can use cached bytes only after passing its own authorization check.
+
+The initial contract authorizes entire 64-byte lines. Grant base/extent must
+be line aligned. It does not promise sub-line isolation. A host access must fit
+within one line in this model; multi-line operations require decomposition and
+defined partial-fault/atomicity behavior before support is claimed. The checker
+uses address >= base and address-base <= extent-length after confirming
+0 < length <= extent, avoiding overflow in base+extent.
+
+READ/AUTH_READ require R; OWN_WRITE/WRITEBACK/AUTH_WRITE require W. OWN_WRITE
+may bring old bytes into a trusted cache to merge a partial store, but software
+cannot read those bytes without R. The tests include a write-only grant sharing
+a warm physical line with a readable grant.
+
+Dirty lines retain the full writer key. Switching writer grants drains the
+previous dirty data before changing authority. The conservative model also
+serializes ownership acquisition and flushes on repeated stores; its instruction
+counts/latency are NOT a hardware performance estimate. A production coherence
+implementation can optimize this only while preserving ownership and authority.
+
+Authorization and miss completion ownership are separate. A delayed fill cannot
+repopulate a frozen domain or overwrite a newer coherent version. A previously
+accepted read may retire with its earlier value before the revoke fence completes;
+its host cannot acknowledge the fence while that read remains pending.
+
+4. Revocation state machine and linearization point
+--------------------------------------------------
+The first implementation uses a GLOBAL domain fence. This deliberately trades
+revocation throughput for a simple contract; no per-grant shootdown performance
+is claimed. Unrelated grants survive but temporarily lose their cached state.
+
+  RUN -> FREEZE -> [all host acknowledgments] -> COMMIT -> RESUME -> RUN
+                         | missing/fault
+                         v
+                       FAILED (no success; no automatic resume)
+
+(1) Manager chooses the live key, snapshots registered hardware membership,
+    freezes enrollment, and sends FREEZE(domain, current_epoch+1). Mutation and
+    another revoke cannot overlap the fence. This sequence cannot wrap.
+(2) Each host stops new domain loads/stores, drains already accepted operations,
+    completes dirty writebacks under the OLD key/epoch, and invalidates all domain
+    data and permission state, including pending speculative fills. Endpoint
+    admission must remain available for this drain: blocking it before dirty
+    writeback would deadlock. A host not yet frozen may still operate before
+    revocation completion; a stale ACK cannot shorten that interval.
+(3) Host hardware acknowledges the exact domain/epoch only after operations,
+    cache state, coherence ownership and channel traffic drain. Acknowledgment
+    is authenticated and independent of OS cooperation. The model checks local
+    pending operations and clears caches; real queues/links must also drain.
+(4) After EVERY enrolled participant acknowledges and endpoint requests, CEU
+    misses, and responses drain, close admission, invalidate device permissions,
+    retire the full key, and publish the incremented epoch. This atomic commit
+    is the revocation linearization point. No key-table update before this point
+    is allowed to strand dirty data or let stale fills authorize later work.
+(5) Resume hosts with the new epoch. Reauthorization uses surviving full keys;
+    the retired key fails even at a warm address or with the current epoch.
+    Old-epoch requests and duplicate completions are rejected.
+
+Missing, repeated, stale, or unregistered acknowledgments never establish
+completion. Timeout closes device admission and freezes reachable hardware;
+it cannot prove an unreachable host discarded cached bytes. Recovery requires
+a reset/domain-reestablishment protocol, not a successful-revoke response.
+Data already returned to an application/register/private copy cannot be erased
+by revocation. The guarantee concerns subsequent domain accesses after commit.
+
+5. Costs and evidence limits
+---------------------------
+Sparse device metadata scales with live grants, not fixed 1-KiB slots. The model
+uses a dictionary plus a direct-mapped endpoint permission cache; it implements
+the full-key collision rule, not a physical DDR hash index or its area/timing.
+One grant per shared object saves records only for identical rights/lifetimes.
+
+Costs to include in any evaluation: full-key pointer storage (logical 24 bytes
+versus 8 for an ordinary pointer), index/load-factor and replicated directory
+bytes, host permission-cache entries, dirty-key tracking, link encoding and
+authentication, replay/membership state, and fence interruption. The previous
+64 replicated bytes/grant illustration does not include these costs. The model
+does not validate a metadata percentage, native throughput, or a slowdown target.
+
+The executable tests cover distinct keys at one translated address, key-cache
+collisions, valid/stolen copies, translation attacks, warm-cache rights/bounds,
+write-only data, dirty writeback, cross-holder coherence, in-flight fills,
+freeze/ACK ordering, missing hosts, old epochs, replay, and key non-reuse.
+Three deterministic coherence streams use an independent byte-array oracle;
+10,000 boundary cases use an independent interval oracle. Eight deliberately
+weakened implementations must fail selected tests.
+
+Reproduce without hardware:
+  python3 tools/check_capcxl_transport.py --output build/keyed-transport-check
+Verify the checked-in evidence as part of a fresh replay:
+  python3 tools/check_capcxl_transport.py --output build/keyed-transport-replay --verify-archive results/keyed-transport-20261017
+
+Archived results: results/keyed-transport-20261017/report.json and *.log.
+The report pins model/test/runner hashes, records every test and negative control,
+and explicitly sets native_hardware_measured=false and rtl_simulated=false.
+Diagram: docs/diagrams/capcxl-key-transport.svg (editable .dot beside it).
+
+Remaining hardware acceptance, before any native-security claim:
+  - implement a concrete compiler/ISA reference ABI and trusted CPU cache gate;
+  - specify/implement root-complex and endpoint framing, authentication, replay,
+    protected provisioning, and complete denied-transaction responses;
+  - preserve canonical coherence identity across hosts and every bypass path;
+  - verify distributed drain/ACK, physical queues, speculative races and resets;
+  - integrate the keyed interface into both real endpoint stripes and metadata
+    backend; pass RTL simulation, timing/CDC and adversarial cold/warm CPU tests;
+  - measure full capacity, all metadata, steady-state overhead and revoke cost.
+
+The old ABI-2/ABI-3 native baseline is unchanged. Its hardware/performance results
+must not be relabeled as evidence for this host-extension architecture.
+
+[1] Intel Architecture Instruction Set Extensions and Future Features
+    Programming Reference, 319433-052, sections 6.2 and 6.5:
+    https://cdrdv2-public.intel.com/819680/architecture-instruction-set-extensions-programming-reference.pdf

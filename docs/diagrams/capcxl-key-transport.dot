@@ -1,0 +1,37 @@
+// dot -Tsvg docs/diagrams/capcxl-key-transport.dot -o docs/diagrams/capcxl-key-transport.svg
+digraph keyed_transport {
+  graph [rankdir=TB, bgcolor="white", pad=0.2, nodesep=0.3, ranksep=0.55,
+         fontname="Liberation Sans", fontsize=16, compound=true,
+         label="Proposed host extension — executable contract, not deployed hardware", labelloc=t];
+  node [shape=box, style="rounded,filled", fontname="Liberation Sans", fontsize=11,
+        fillcolor="#edf3f8", color="#355c7d", margin="0.15,0.12"];
+  edge [fontname="Liberation Sans", fontsize=10, color="#355c7d", arrowsize=0.7];
+  ref [label="Reference\ncursor64 + key128"];
+  mmu [label="MMU\ntranslate cursor\nretain key separately"];
+  subgraph cluster_host {
+    label="Required trusted host hardware"; labeljust=r; color="#9aaebf"; style=rounded;
+    permission [label="Permission gate on every access\nfull key + epoch + bounds + rights"];
+    cache [label="Coherent data cache\ncanonical physical address\ndirty writer key"];
+    rc [label="Root complex\ntransaction-bound key transport"];
+    {rank=same; permission; cache; rc;}
+    permission -> cache [label="authorize before data release"];
+    cache -> rc [label="miss / ownership / writeback", dir=both];
+  }
+  subgraph cluster_device {
+    label="Required endpoint extension"; labeljust=l; color="#9aaebf"; style=rounded;
+    ceu [label="CEU permission cache\ncomplete key comparison"];
+    grants [label="Protected sparse directory\none record per live grant"];
+    data [label="Object data\ncanonical address"];
+    {rank=same; grants; ceu; data;}
+    grants -> ceu [label="permission miss / fill", dir=both];
+    ceu -> data [label="authorized request", dir=both];
+  }
+  manager [label="Domain fence\nfreeze all hosts → drain dirty / pending work\nall ACKs → invalidate / retire key / epoch++ → resume",
+           fillcolor="#f4efe4", color="#806b38"];
+  ref -> mmu;
+  {rank=same; ref; mmu;}
+  mmu -> permission [label="PA + full key"];
+  rc -> ceu [label="domain / epoch / transaction\nkey / PA / operation / data", dir=both];
+  manager -> permission [style=dashed, color="#806b38", label="authenticated control"];
+  manager -> ceu [style=dashed, color="#806b38"];
+}

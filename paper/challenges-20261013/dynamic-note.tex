@@ -23,10 +23,11 @@ The physical decoder still spans 32\,GiB. Applications receive
 slots, a 16-byte record is stored in each DDR channel. This uses 32 bytes
 per slot in total: 3.125\% of payload, or 3.033\% of raw capacity including
 alignment and spare space. Larger allocations span multiple slots in this ABI.
-The proposed bearer design instead allocates records per live grant; valid
-copies transfer authority. Transparent loads remain the target, but LAM strips
-keys before paging. Key transport and CPU-cache enforcement remain unresolved;
-this dense baseline implements neither.
+Proposed bearer metadata scales with live grants. A separate host-extension
+model transports keys, gates cache hits and fences revocation across hosts.
+Its 37 tests and eight mutation controls are functional evidence; native LAM
+does not transport keys, and this dense baseline does not implement that
+architecture.
 
 Each stripe checks a 32-line direct-mapped cache with complete address tags.
 A miss fetches one local 64-byte metadata line, filling four records. A record

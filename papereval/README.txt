@@ -12,7 +12,7 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 53 experiment/status entries. Six manuscript evaluation
+The catalog covers 54 experiment/status entries. Six manuscript evaluation
 figures show protected memory kernels, every primary application configuration,
 allocator borrowing, Qwen bounded weight reuse, permission caching and separate
 RTL admission, fairness and read-window experiments. Three new system diagrams
@@ -28,6 +28,16 @@ The October 17 keyed-pointer diagnostic records an unavailable LAM kernel API
 no transport or performance claim. The bearer/transparent-load design review
 is in ../docs/CAPCXL_KEYED_POINTER_DESIGN_REVIEW.txt; sparse grant accounting is
 a proposal, distinct from the dense directory baseline.
+
+The separate keyed-transport host-extension model has 37 passing functional
+tests and eight detected security mutations. It carries a 128-bit key beside
+the translated address, gates warm cache hits, preserves canonical physical
+coherence and drains all hosts before revocation commit. The logical reference
+costs 24 bytes. See ../docs/CAPCXL_KEY_TRANSPORT_CONTRACT.txt and
+../results/keyed-transport-20261017/report.json. These are architectural-model
+results with assumed authenticated transport, not native CPU/CXL, RTL or
+performance evidence. Replay and verify the archived source/log hashes with:
+  python3 tools/check_capcxl_transport.py --output build/keyed-transport-replay --verify-archive results/keyed-transport-20261017
 
 The shared-object companion now includes the dynamic-directory RTL
 and a separate 31.0293 GiB cohort. The old context-CEU CXL run FAILED random

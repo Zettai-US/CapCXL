@@ -17,10 +17,12 @@ illustrative 64 replicated bytes/grant, one grant per 64\,KiB object costs
 0.098\% before indexing and revocation state. Shared keys require shared
 rights and revocation lifetime.
 
-The revised capability-like target uses bearer references: valid copies,
-including stolen copies, transfer authority. Bounds and rights reside in the
-device record. Transparent CPU loads/stores remain the target, but LAM strips
-keys before paging~\cite{intellam}. Address aliases would need translated
-selector bits, authority protection and coherent caches. Key transport,
-CPU-cache enforcement and revocation remain architectural requirements,
-unimplemented by the measured baseline.
+The proposed bearer target accepts valid copied or stolen references.
+LAM strips tags before paging~\cite{intellam}; our executable host-extension
+model instead carries a full 128-bit key beside the translated address.
+It checks permissions before cache hits and retains one physical coherence
+identity. Revocation drains dirty and pending work, collects all host
+acknowledgments, invalidates permissions, retires the key and advances an epoch.
+The logical reference occupies 24 bytes; the model assumes trusted hardware
+and authenticated transport. Its 37 tests and eight mutation controls establish
+functional cases, not native CPU/CXL support or measured performance.

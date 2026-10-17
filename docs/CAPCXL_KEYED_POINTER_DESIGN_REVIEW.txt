@@ -6,14 +6,20 @@ Decision
 The revised target uses bearer authority: a valid pointer copy transfers its
 authority. Ordinary CPU loads/stores remain the application interface. Neither
 property changes the deployed hardware by itself. ABI-2 is a trusted-context
-range checker; the ABI-3 demand-filled directory being compiled is a dense,
-address-indexed baseline. Neither implements a per-pointer bearer key on native
+range checker; the ABI-3 demand-filled directory is a dense, address-indexed
+baseline that passes functional checks but fails routed timing. Neither
+implements a per-pointer bearer key on native
 CXL memory requests. Its 31.029296875 GiB payload remains a baseline geometry,
 not a necessary capacity cost of capabilities.
 
-The missing mechanism is transporting and enforcing pointer authority across
-the CPU memory hierarchy. Stock Intel LAM does not do this. An FPGA-only edit
-cannot recover information removed before address translation.
+The missing native mechanism is transporting and enforcing pointer authority
+across the CPU memory hierarchy. Stock Intel LAM does not do this. An FPGA-only
+edit cannot recover information removed before address translation. The user
+has now selected modeling the required host extension while preserving bearer
+security. CAPCXL_KEY_TRANSPORT_CONTRACT.txt specifies that extension; executable
+tests and negative controls are in results/keyed-transport-20261017/. They model
+full-key sideband transport, cache authorization and a global revocation fence;
+they do not establish native CPU/CXL support or replace the measured baseline.
 
 1. What the pointer means
 -------------------------
@@ -46,8 +52,8 @@ Authority transfer also does not create a virtual mapping in the recipient.
 Copying the raw pointer across processes/hosts requires compatible mappings,
 or explicit relocation that preserves the key and logical object offset.
 
-2. Corrected abstract lifecycle (transport is still unresolved)
--------------------------------------------------------------
+2. Corrected abstract lifecycle (native transport remains unimplemented)
+-----------------------------------------------------------------------
 CapCXLAlloc(size, rights):
     (base, key) = Device.ALLOC(authorized_allocator, size, rights)
     mapping = map_device_extent(base, size)
@@ -220,7 +226,8 @@ without aligning interfaces, trust, payloads and caching.
 Maintain three distinct evidence scopes in the paper:
   (a) measured trusted-context native CXL baseline;
   (b) dense ABI-3 demand directory, currently functional/physical candidate;
-  (c) proposed sparse bearer-grant architecture, transport/cache contract open.
+  (c) proposed sparse bearer-grant architecture, with an executable transport/
+      cache/revocation contract but no native CPU/CXL implementation.
 
 Before claiming (c) on hardware, demonstrate two keys at one logical address
 reach the checker distinctly; unknown/right/bounds/revoked cases behave as
