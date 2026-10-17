@@ -11,10 +11,16 @@ CSR write time alone would omit workload interruption. These terms remain
 unmeasured; deterministic RTL tests cannot supply host costs.
 
 \subsection{Scalability and Security}
-Additional contexts need trustworthy request binding and selective drain;
-larger SATs must preserve full footprints and overlapping grants.
-Physical capacity differs from policy coverage: the native context has no
-per-object table. At an illustrative 32 bytes/object, 32\,GiB of 1\,KiB
-payloads needs another 1\,GiB, before indexing. An external table needs
-protected accesses, miss handling and coherent revocation, none implemented
-by this capacity revision. Caching cannot supply missing pointer identity.
+Additional contexts need trustworthy request binding. Dense per-slot metadata
+is a baseline choice; a sparse keyed design scales with live grants. At an
+illustrative 64 replicated bytes/grant, one grant per 64\,KiB object costs
+0.098\% before indexing and revocation state. Shared keys require shared
+rights and revocation lifetime.
+
+The revised capability-like target uses bearer references: valid copies,
+including stolen copies, transfer authority. Bounds and rights reside in the
+device record. Transparent CPU loads/stores remain the target, but LAM strips
+keys before paging~\cite{intellam}. Address aliases would need translated
+selector bits, authority protection and coherent caches. Key transport,
+CPU-cache enforcement and revocation remain architectural requirements,
+unimplemented by the measured baseline.

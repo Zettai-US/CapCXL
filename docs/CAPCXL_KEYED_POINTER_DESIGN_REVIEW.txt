@@ -1,0 +1,245 @@
+CapCXL bearer keys and transparent loads: design review, 2026-10-17
+================================================================
+
+Decision
+--------
+The revised target uses bearer authority: a valid pointer copy transfers its
+authority. Ordinary CPU loads/stores remain the application interface. Neither
+property changes the deployed hardware by itself. ABI-2 is a trusted-context
+range checker; the ABI-3 demand-filled directory being compiled is a dense,
+address-indexed baseline. Neither implements a per-pointer bearer key on native
+CXL memory requests. Its 31.029296875 GiB payload remains a baseline geometry,
+not a necessary capacity cost of capabilities.
+
+The missing mechanism is transporting and enforcing pointer authority across
+the CPU memory hierarchy. Stock Intel LAM does not do this. An FPGA-only edit
+cannot recover information removed before address translation.
+
+1. What the pointer means
+-------------------------
+Represent the abstract reference as (cursor, key). The authoritative device
+record holds (base, extent, rights, live state). Copying copies cursor and key;
+advancing changes the cursor, preserving the key and rejecting arithmetic
+overflow. There need not be a separate start field in every pointer. This is
+an abstract representation, not a claim that an arbitrary address plus a wide
+cryptographic key fits in one 64-bit integer.
+
+Self-describing capabilities can carry bounds and rights in the reference;
+an indirect key design instead stores these in a protected table. Both are
+possible capability representations. CPU capability tags/registers are needed
+for CHERI-style provenance, but are not a prerequisite for every bearer-token
+system. An ordinary integer with six LAM bits has no such provenance.
+
+The user-selected bearer contract means:
+  - a fresh unknown key is denied;
+  - a known key at the wrong address or with insufficient rights is denied;
+  - a valid copied OR stolen key for the right address/operation is accepted;
+  - the device cannot distinguish these last two cases from their identical
+    inputs, and does not consult the host's identity;
+  - revoking that key revokes all holders. Separate rights or independent
+    revocation require separate grants, even for one shared object.
+
+The system therefore cannot claim to reject a valid stolen pointer merely
+because its new holder did not call CapCXLAlloc. Protecting against token
+disclosure or binding to a principal would require a different contract.
+
+2. Corrected abstract lifecycle (transport is still unresolved)
+-------------------------------------------------------------
+CapCXLAlloc(size, rights):
+    (base, key) = Device.ALLOC(authorized_allocator, size, rights)
+    mapping = map_device_extent(base, size)
+    return Reference(cursor=mapping.start, key=key)
+
+Device.ALLOC is an authorized management operation: it reserves free DEVICE
+space and installs a record before returning its key. An untrusted local
+reserve(size) followed by MINT(arbitrary_start, size, rights) must not grant
+access to somebody else's existing object. A trusted allocator may use
+reserve+MINT instead, with the same allocation/ownership validation. Deriving
+a grant requires a valid parent and checks that bounds and rights only narrow.
+Mapping failure must roll back the allocation. Allocation may use MMIO, but
+"one round trip" is a performance hypothesis until measured.
+
+copy(p):       return Reference(cursor=p.cursor, key=p.key)
+advance(p,n):  return Reference(cursor=checked_add(p.cursor,n), key=p.key)
+
+dereference(p, op, size):
+    request = TRANSLATE_AND_TRANSPORT(p.cursor, p.key, op, size)
+    // This is an architectural requirement, NOT the stock LAM/MMU operation.
+    // Authority must also apply to accesses satisfied by CPU caches.
+    return Device.CHECK_AND_ACCESS(request)
+
+Device.CHECK_AND_ACCESS(key, device_address, op, length):
+    row = lookup_full_key(key)
+    if row is missing or not row.live: return DENIED
+    if op not in row.rights:           return DENIED
+    if length <= 0 or length > row.extent: return DENIED
+    if device_address < row.base:      return DENIED
+    if device_address - row.base > row.extent - length: return DENIED
+    return access_memory(device_address, op, length)
+
+The subtraction form avoids base+extent overflow and checks the ENTIRE access.
+Native CXL authorization in this prototype covers a 64-byte line, including
+write merging; it cannot silently claim byte-granular pointer bounds. A denial
+must complete through the memory protocol's supported error path without
+returning protected data or hanging the fabric. Raising an interrupt alone
+does not discharge the outstanding response obligation.
+
+A hash index plus complete-key comparison and a small permission cache can
+replace the proposed full-table CAM. The cache identity must include the full
+grant identity; a cache hit still checks address extent and operation. Miss
+requests need ownership and progress guarantees, protected metadata storage,
+and a reserved backend path. Updates fence new admissions, drain old owners,
+invalidate cached permissions, install/verify the record and then resume.
+Reusing keys must not reactivate stale references. Generation metadata that
+never travels with a request cannot provide per-pointer temporal safety.
+
+This algorithm specifies a bearer authorization model, not a completed
+transparent-load implementation or a key-exchange protocol. Authenticated
+management/key delivery and secrecy against the chosen adversary still need
+an explicit design.
+
+3. Why the proposed LAM-to-physical-address step fails
+----------------------------------------------------
+Intel documents masking before paging [1]. For user pointers, LAM_U57 uses
+bits 62:57 and LAM_U48 uses bits 62:48. Translation consumes the resulting
+linear address; it does not append the discarded bits to the physical address.
+For the same cursor, changing only these metadata bits cannot select a different
+PTE or convey a different key to a native CXL endpoint.
+
+In the current top-level RTL, native payload uses SAT plus the decoded context
+checker on both stripes. The legacy tagged-request CEU has req_valid tied low;
+the native host binding is constant 1. See rtl/capcxl_g5x8x2_top.sv and
+sw/runtime/capcxl_runtime.h. The latter's six-bit token is an experimental
+software representation, not evidence of transport through the MMU.
+
+Read-only platform evidence and a CPU-only probe are archived under
+results/keyed-pointer-20261017/. The Xeon 6710E reports 46 physical/48 virtual
+address bits and a LAM CPUID feature. On the running 7.0.0-38-generic kernel,
+ARCH_GET_MAX_TAG_BITS returns EINVAL (22), before any tagged load executes.
+The captured kernel config contains no ADDRESS_MASKING entry; the probe's
+SSH process has no seccomp filter. This records an unavailable kernel API,
+not a successful CPU-LAM or CXL transport test. No DAX/MMIO accesses, decoder
+updates, driver changes or reboot were performed by this probe. Linux's
+upstream implementation places these calls behind CONFIG_ADDRESS_MASKING [2].
+
+Enabling an appropriate kernel API would permit the CPU experiment, but would
+not create the missing physical-address transport.
+
+4. Address aliases: possible interface experiment, not a secret-key solution
+---------------------------------------------------------------------------
+An alternative could allocate distinct TRANSLATED virtual/physical addresses
+for different grants, then let the endpoint extract an alias selector and map
+it back to object data. Once mappings exist, dereferences could remain ordinary
+loads/stores. The selector must be in bits that actually affect translation:
+putting it only in masked LAM bits cannot implement this scheme.
+
+The captured root decoders 0.0 and 0.6 each advertise 2037 GiB toward target 3.
+The active endpoint decoder 7.0 is locked to 32 GiB. Larger root apertures do
+not establish that the endpoint/IP can decode a larger sparse alias space.
+They also do not make that space available for safe experiment without checking
+resource allocations and routing. No alias decoder has been programmed.
+
+For a simple fixed partition of 32 GiB offset bits and selector bits, even the
+ENTIRE 46-bit host physical address space gives at most 46-35=11 selector bits.
+Routing and other allocations reduce this bound. Each observed 2037 GiB root
+window holds at most 63 disjoint 32 GiB extents by size alone, before alignment
+and availability constraints. This is a capacity bound, not an accepted layout.
+Object-specific sparse aliases change that accounting but do not make short
+addresses cryptographic secrets.
+
+Six bits offer 64 values, fifteen bits 32768. If any of M live independent
+uniform b-bit keys would suffice, a single random guess succeeds with
+probability M/2^b (for a fixed target, count only its acceptable keys). A short
+selector or XOR with a short session key is not an unforgeable bearer token.
+Rate limiting affects attempts; it does not add entropy or prove isolation.
+
+Multiple physical addresses aliasing the same DDR bytes introduce another
+problem: CPU coherence normally distinguishes physical cache-line addresses.
+Dirty lines under different aliases can disagree. A demonstration would need
+an explicit, verified alias/coherence discipline. Trusted OS mappings could
+restrict which selectors a process can access, but then the OS is part of
+the protection boundary; this does not meet an untrusted-host claim.
+
+5. Cached loads and revocation are part of the target
+----------------------------------------------------
+An endpoint sees transactions arriving at the device, not every CPU load.
+LAM-tagged references that translate to the same physical line do not give
+that endpoint a chance to distinguish a cache hit using a different key.
+Likewise, revoking a device record does not by itself remove data already
+cached at a host. A transparent secure architecture needs authority-aware
+cache admission/hits and a revocation/coherence contract, or must explicitly
+limit its claims to device-visible accesses and cooperative host cache handling.
+An uncacheable mapping changes performance/semantics and is not a substitute
+for missing key transport. It has not been evaluated here.
+
+Thus the full target requires CPU/cache/root-complex support (or a separate,
+explicitly specified address-mapping and trust contract). Until such support
+exists, model the new transport as a proposed architectural extension. The
+current FPGA can validate checker behavior with injected requests, but those
+simulations cannot establish native CPU-pointer enforcement.
+
+6. Capacity improvement independent of the transport question
+------------------------------------------------------------
+The ABI-3 baseline reserves two 16-byte records per fixed 1 KiB slot. This is
+not inherent to capabilities. The revised design should allocate records per
+LIVE GRANT, with shared-object references reusing a grant where their rights
+and revocation lifetime match. Model storage as:
+
+  metadata = live_grants * total_record_bytes
+             + hash/index capacity + allocator/revocation state + cache state.
+
+For illustration only, suppose total replicated record cost is 64 bytes/grant,
+one grant/object, and 32 GiB of payload (metadata additional):
+
+  Mean object size   Grants       Record storage   Record/payload overhead
+  4 KiB             8,388,608     512 MiB          1.56250000%
+  64 KiB              524,288      32 MiB          0.09765625%
+  1 MiB                32,768       2 MiB          0.00610352%
+
+These are arithmetic projections, not a chosen wire/record format or measured
+net capacity. At fixed 32 GiB physical capacity, solve payload+metadata+reserved
+space <=32 GiB, with index load factor, replicas, alignment and spare capacity
+included. Keeping bounds in a pointer can move some state, but revocation,
+authentication and cached permissions still have costs. One key per shared
+object saves metadata only when it replaces separate grants with the SAME
+intended rights/lifetime; it must not silently merge security domains.
+
+7. Paper positioning and next acceptance gates
+---------------------------------------------
+SADRA's September 2026 preprint checks requests at compute and resource
+SmartNICs, using trusted process/queue binding and authenticated node origin;
+its prototype uses 256-bit tokens over a network request path [3]. Our chosen
+bearer contract instead transfers authority with a valid copy. These contracts
+are different; native CXL cache hits and missing pointer transport require
+their own treatment. Do not claim matching isolation or compare throughput
+without aligning interfaces, trust, payloads and caching.
+
+Maintain three distinct evidence scopes in the paper:
+  (a) measured trusted-context native CXL baseline;
+  (b) dense ABI-3 demand directory, currently functional/physical candidate;
+  (c) proposed sparse bearer-grant architecture, transport/cache contract open.
+
+Before claiming (c) on hardware, demonstrate two keys at one logical address
+reach the checker distinctly; unknown/right/bounds/revoked cases behave as
+specified on both cold and warm CPU-cache accesses; valid cross-holder copies
+succeed; revoke/reuse cannot revive old authority; all denied transactions
+retire; metadata cost includes indexing/replication; and timing/CDC plus full
+payload correctness pass. Current baseline tests must not be relabeled as this
+evidence. A self-contained request-model test is useful but insufficient.
+
+Sources
+-------
+[1] Intel Architecture Instruction Set Extensions and Future Features
+    Programming Reference, 319433-052, Chapter 6, especially 6.2 and 6.5:
+    https://cdrdv2-public.intel.com/819680/architecture-instruction-set-extensions-programming-reference.pdf
+[2] Linux v7.0, arch/x86/kernel/process_64.c, LAM arch_prctl implementation:
+    https://github.com/torvalds/linux/blob/v7.0/arch/x86/kernel/process_64.c
+[3] Rasifard, Farahani Khojasteh, Nemati, Backes. SADRA: Sound Capability-based
+    Access Control System for Resource-Disaggregated Architectures. Preprint,
+    September 25, 2026, sections 3, 6, 7:
+    https://arxiv.org/html/2609.31119v1
+
+Reproduce the CPU-only probe (x86-64 Linux):
+  cc -std=gnu11 -O2 -Wall -Wextra -Werror sw/driver/capcxl_lam_probe.c -o /tmp/capcxl_lam_probe
+  /tmp/capcxl_lam_probe
+It exits nonzero if the kernel cannot enable LAM; it never opens device memory.

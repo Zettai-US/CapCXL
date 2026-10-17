@@ -143,3 +143,19 @@ by this revision. See capacity-note.tex and docs/CAPCXL_CAPACITY.txt.
 Replay with tools/audit_capacity_hardware.py, export.py, make, audit_paper.py
 and tools/audit_shared_paper.py. Vendor signoff and submission readiness
 remain false for the documented open comparisons.
+
+October 17 bearer design review
+-------------------------------
+The revised target keeps transparent CPU loads/stores and uses transferable
+bearer authority. Valid copied or stolen pointers therefore confer the same
+rights. Sparse records scale with live grants, not physical 1 KiB slots.
+The paper distinguishes this proposal from the measured trusted-context path
+and dense ABI-3 directory. LAM strips tags before paging; key transport and
+CPU-cache enforcement remain unresolved. SADRA is cited as a preprint with
+different process-bound authority and request transport.
+
+The main PDF remains 12 pages, and the companion now has seven. Both pass
+mechanical checks. The main abstract and evaluation also disclose the later
+randomized full-payload failure; earlier dense-pattern passes are historical
+evidence, not a blanket reliability claim. See the design review under docs/
+and results/keyed-pointer-20261017/ for the CPU-only probe's EINVAL result.

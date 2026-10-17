@@ -13,6 +13,14 @@ CSR fabric pass both simulators; routed timing, assembly, programming and
 hardware acceptance are pending. Do not describe the candidate
 as deployed or the failed baseline as a complete performance measurement.
 
+Design direction, 2026-10-17: retain this fixed-slot implementation as the
+baseline. The revised target uses bearer keys (valid copies transfer authority)
+and transparent CPU loads/stores, with records per live grant rather than per
+1 KiB slot. Stock LAM removes the key before paging, so that target still needs
+a transport and CPU-cache enforcement mechanism; ABI-3 does not implement it.
+See CAPCXL_KEYED_POINTER_DESIGN_REVIEW.txt for the corrected algorithm,
+metadata accounting, platform evidence and comparison with SADRA.
+
 The S13 critical paths combine management busy/fault status, global admission,
 and cross-stripe ready logic; other long paths include wide readback checking
 and the DDR response ready path. S14 asserts admission hold on the command

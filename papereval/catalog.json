@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-10-16",
+  "as_of": "2026-10-17",
   "scope": "CapCXL evidence catalog: historical cohorts, October 14 source/simulation candidates, and separately accepted October 15 native hardware. Each entry identifies its own boot/source and limits; no cohort is silently relabeled.",
   "experiments": [
     {
@@ -589,6 +589,19 @@
         "results/dynamic-20261016/hardware/metadata-storage/result.json"
       ],
       "paper": "Companion: Demand-Filled Object Metadata"
+    },
+    {
+      "id": "keyed-pointer-lam-platform",
+      "layer": "CPU/kernel availability diagnostic and read-only routing inventory",
+      "status": "UNAVAILABLE: EINVAL",
+      "coverage": "CPU exposes LAM but running kernel rejects ARCH_GET_MAX_TAG_BITS; no tagged loads or CXL device accesses execute. Bearer key transport and CPU-cache enforcement remain proposals.",
+      "sources": [
+        "results/keyed-pointer-20261017/manifest.json",
+        "results/keyed-pointer-20261017/lam-probe.json",
+        "results/keyed-pointer-20261017/platform.json",
+        "docs/CAPCXL_KEYED_POINTER_DESIGN_REVIEW.txt"
+      ],
+      "paper": "Design Implications: bearer target and unresolved transport"
     }
   ],
   "not_measured": [
@@ -607,7 +620,8 @@
     "arVM permission cache",
     "deployed authorization-batch RTL or CXL wire coalescing",
     "external-memory-backed per-object CEU policy on the 32 GiB image",
-    "large-capacity workload slowdown target"
+    "large-capacity workload slowdown target",
+    "transparent CPU bearer-key transport and enforcement on native CXL, including cache hits"
   ],
   "reproducibility_limit": "Published analysis replays offline from repository data. Rebuilding workload binaries can require local original-source bundles documented in sw/workloads/baseline-provenance.json; public upstream HEADs alone are insufficient. Diagnostic index may reference local-only intermediate reports."
 }

@@ -12,7 +12,7 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 52 experiment/status entries. Six manuscript evaluation
+The catalog covers 53 experiment/status entries. Six manuscript evaluation
 figures show protected memory kernels, every primary application configuration,
 allocator borrowing, Qwen bounded weight reuse, permission caching and separate
 RTL admission, fairness and read-window experiments. Three new system diagrams
@@ -22,6 +22,12 @@ as companion artifacts. Dense per-configuration labels and
 intervals are in the companion PDFs rather than unreadable manuscript panels.
 The companions are research artifacts, not extra body pages claimed exempt
 from a conference submission limit.
+
+The October 17 keyed-pointer diagnostic records an unavailable LAM kernel API
+(EINVAL) despite the CPU feature flag. It performs no CXL/DAX access and makes
+no transport or performance claim. The bearer/transparent-load design review
+is in ../docs/CAPCXL_KEYED_POINTER_DESIGN_REVIEW.txt; sparse grant accounting is
+a proposal, distinct from the dense directory baseline.
 
 The shared-object companion now includes the dynamic-directory RTL
 and a separate 31.0293 GiB cohort. The old context-CEU CXL run FAILED random
