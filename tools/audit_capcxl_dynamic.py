@@ -5,8 +5,10 @@ An evidence audit passing does not turn the failed hardware run into a pass.
 The new object-directory image is not yet represented by this cohort.
 """
 import argparse
+import csv
 import gzip
 import hashlib
+import io
 import json
 from pathlib import Path
 import statistics
@@ -160,6 +162,24 @@ def audit(root):
             hashes[name] = digest
         pipeline_sources.append(hashes)
     assert pipeline_sources[0] == pipeline_sources[1]
+    s14 = root/'iterations/s14'
+    routed = read(s14/'timing_audit/summary.json')
+    assert not routed['timing_passed'] and not routed['passed']
+    pairs = list(csv.DictReader(io.StringIO(gzip.decompress(
+        (s14/'timing_audit/violating_pairs.tsv.gz').read_bytes()).decode()), delimiter='\t'))
+    assert len(pairs) == routed['violating_pairs'] == 33770
+    assert all(p['check'] == 'setup' and float(p['slack_ns']) < 0 for p in pairs)
+    assert min(float(p['slack_ns']) for p in pairs) == routed['worst_slack_ns']['setup'] == -0.290
+    for name in ['csr_cdc_audit/summary.json','key_cdc_audit/summary.json',
+                 'key_cdc_audit/fifo-cdc.json','bar_cdc_audit/summary.json']:
+        assert read(s14/name)['passed'], name
+    from check_capcxl_object_fit import parse_resources, PREFIX
+    fitted = read(s14/'object-fit.json')
+    fit_text = gzip.decompress((s14/'fit.rpt.gz').read_bytes())
+    assert fitted['passed'] and fitted['report_sha256'] == hashlib.sha256(fit_text).hexdigest()
+    assert fitted['directory_total'] == parse_resources(fit_text.decode())[PREFIX]
+    assert fitted['directory_total']['m20ks'] == 37
+    assert fitted['directory_total']['block_memory_bits'] == 34240
     storage_dir = root/'hardware/metadata-storage'
     storage = read(storage_dir/'result.json')
     assert storage['passed'] and storage['hardware'] and storage['exit_code'] == 0
@@ -202,6 +222,8 @@ def audit(root):
         repeatable_bad_dpa=22543102464,retired_page=0x53fac7000,spare_page=0x7fffff000,
         synthesized_cache_data_and_tag_bits=cache_memory_bits,
         routed_s13_timing_passed=False,pipelined_s14_functional_passed=True,
+        routed_s14_timing_passed=False,routed_s14_worst_setup_ns=-0.290,
+        routed_s14_violating_pairs=len(pairs),routed_s14_scoped_cdc_passed=True,
         old_image_metadata_backing_store_passed=True,
         failure_root_cause='Not established: pattern-sensitive data corruption, no AER increment',
         scope='Single-thread software kernels, CPU 2 / NUMA 0, three repetitions. '

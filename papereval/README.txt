@@ -35,8 +35,9 @@ pointer-ring readback after its sequential phases passed. The same-size DRAM
 control passed. See dynamic-audit.json, data/dynamic-full-payload.csv/.tex and
 ../results/dynamic-20261016 for all 15 observed samples and the failure evidence.
 No dependent-load latency exists for the failed CXL run. The new directory RTL
-passed both simulators and synthesis; routed timing and hardware acceptance
-remain pending. Recompute this distinct cohort with export_dynamic.py.
+passed both simulators and synthesis. Routed S14 still fails setup at -0.290 ns
+(33,770 enumerated violating pairs); deployment and hardware acceptance remain
+pending. Recompute this distinct cohort with export_dynamic.py.
 The editable system-dynamic-directory figure shows the metadata miss/fill path
 and cooperative update sequence; it does not imply measured hardware speedup.
 The old image also passes three complete candidate-record pattern sweeps of

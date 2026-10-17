@@ -1,7 +1,7 @@
 CapCXL external object directory: candidate and current hardware evidence
 ========================================================================
 
-Status, 2026-10-16
+Status, 2026-10-17
 ------------------
 The existing 32 GiB context-CEU image is still installed. Its 31.029296875 GiB
 benchmark FAILED pointer-ring initialization readback. The new directory RTL
@@ -9,9 +9,14 @@ has passed Verilator and VCS functional tests. Routed iteration S13 failed
 450 MHz setup timing (worst slack -0.504 ns); CSR, key, FIFO and BAR crossing
 checks passed. S14 registers admission/idle qualification and readback checking,
 and buffers the owned metadata response. Its four functional cases and actual
-CSR fabric pass both simulators; routed timing, assembly, programming and
-hardware acceptance are pending. Do not describe the candidate
+CSR fabric pass both simulators. S14 also fails routed setup: -0.290 ns worst
+slack and 33,770 violating start/end pairs across the enumerated corners.
+Hold/recovery/removal minima are 0.000/0.369/0.093 ns. Assembly, programming and
+hardware acceptance remain pending. Do not describe the candidate
 as deployed or the failed baseline as a complete performance measurement.
+S14's scoped CSR, key, FIFO and BAR crossing checks pass. The independent
+audit replays all 33,770 recorded setup pairs and the actual fitted resources;
+three altered-evidence controls reject false closure, slack and resource claims.
 
 Design direction, 2026-10-17: retain this fixed-slot implementation as the
 baseline. The revised target uses bearer keys (valid copies transfer authority)
@@ -27,7 +32,23 @@ and the DDR response ready path. S14 asserts admission hold on the command
 acceptance edge and releases conservatively after completion. Each local
 adapter still blocks immediately on fault. Buffered metadata responses retain
 ownership until the CEU consumes them, including late responses after timeout.
-These are functional fixes awaiting a new physical timing result.
+These fixes improve the routed worst slack but do not close timing. S14 retains
+both directory replicas/caches: 37 M20Ks, 34,240 logical cache bits, 8,481.3 ALMs,
+10,519 combinational ALUTs and 11,569 registers within the directory hierarchy.
+Logical cache bits and physical M20K allocation are different resource measures.
+
+The remaining leading S14 paths are:
+  - vendor AW request logic -> footprint end arithmetic: -0.290 ns;
+  - pause -> write admission state: -0.284 ns;
+  - reset release -> SAT partial comparison control: -0.275 ns;
+  - directory completion -> vendor FIFO through response/admission: -0.268 ns;
+  - captured request -> SAT comparison: -0.253 ns.
+The complete enumerated paths, including smaller violations, are preserved in
+iterations/s14/timing_audit/violating_pairs.tsv.gz under the results directory.
+These are real setup violations, separate from the existing vendor model and
+coverage limitations. Any next pipeline change must preserve admission/drain
+ownership, policy snapshots and same-edge retirement; delaying pause without
+acknowledging the new admission boundary is insufficient.
 
 Observed old-image failure
 -------------------------

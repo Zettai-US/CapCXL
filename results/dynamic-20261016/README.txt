@@ -33,4 +33,10 @@ CSR/key/FIFO/BAR crossing audits and fitted object retention pass separately.
 This iteration was not assembled or programmed.
 iterations/s14 contains the revised control/response pipeline sources and
 four functional cases plus the actual CSR fabric in both Verilator and VCS.
-Physical timing and hardware acceptance remain pending for S14.
+Its completed full-board fit retains 37 directory M20Ks and 34,240 logical
+cache bits, but setup still fails: -0.290 ns and 33,770 enumerated violating
+start/end pairs across corners. All enumerated paths and reports are retained;
+this is not hardware acceptance and no S14 SOF was assembled or programmed.
+Scoped CSR/key/FIFO/BAR checks pass. evidence-audit-negative-controls-s14.json
+records three rejected semantic mutations with recomputed archive hashes;
+these are offline auditor tests, not fabricated hardware measurements.
