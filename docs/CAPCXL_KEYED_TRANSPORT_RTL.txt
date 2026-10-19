@@ -1,0 +1,180 @@
+CapCXL keyed transport RTL — 2026-10-19
+======================================
+
+Implemented: an uncached keyed host-extension interface, atomic CKT1 request
+transport, a full-key device directory, CEU authorization, and a two-stripe AXI
+bridge to the existing SAT/context-CEU/mc_top path. VCS and Verilator execute
+that path with a testbench CPU/MMU and functional FIFO/DDR models. Quartus
+successfully synthesizes the host-extension/endpoint subsystem.
+
+This is a concrete RTL implementation of a subset of the October 17 contract,
+not a change to the 6787p x86 CPU, an x86 instruction encoding, or a native
+CXL.mem key channel. The existing FPGA board top is intentionally not switched
+to this interface. Enabling Linux LAM still does not deliver keys to the card.
+No driver was reloaded, host rebooted, or FPGA programmed in this work.
+
+Data path and code
+------------------
+  keyed LSU operand: (VA64, key128, read/write, optional 64-byte store)
+    -> capcxl_keyed_host: capture operand, LAM mask, tagged translation request
+    -> external MMU: translate masked VA; return PA plus the same transaction ID
+    -> host: retain the captured key; combine it with PA/epoch/domain/transaction
+    -> CKT1 ready/valid link: header and write data transfer atomically
+    -> capcxl_keyed_endpoint: frame/replay checks and full 128-bit key lookup
+    -> existing capcxl_cheri_check: full-line bounds and R/W rights
+    -> capcxl_keyed_mem_adapter: AXI on PA bit-6-selected memory stripe
+    -> existing SAT/context CEU -> actual mc_top control/data RTL -> memory
+
+rtl/capcxl_key_transport_pkg.sv defines the byte layout and validates packets.
+rtl/capcxl_keyed_host.sv implements the LSU/translation/transport state machine.
+rtl/capcxl_keyed_endpoint.sv implements grants, replay state and CEU gating.
+rtl/capcxl_keyed_transport.sv instantiates two host ports, packet arbitration,
+response routing, endpoint and the management drain/epoch interlock.
+rtl/capcxl_keyed_mem_adapter.sv connects the authorized line interface to the
+existing two-stripe mc_top AXI interface; it preserves response ownership.
+
+Integration interface
+---------------------
+The CPU-facing port accepts aligned 64-byte operations. It is an uncached
+line-operation interface; sub-line ISA loads/stores, instruction fetch, DMA,
+and cache ownership operations are not implemented. A real CPU integration
+must enforce that every protected operation reaches this interface and cannot
+hit an ordinary cache or use an unkeyed alias. The prototype contains no data
+or permission cache, so every accepted access goes through remote permission
+checking. No cached-CPU security claim follows from the prototype.
+
+The key is a separate 128-bit operand. cpu_lam_u57 optionally removes bits
+62:57 from a user VA before translation. Those bits are neither an authority
+source nor a replacement for the full key. Positive user VAs below 2^56 and
+aligned, canonical PAs below 2^52 are supported. The logical reference remains
+24 bytes (cursor plus key), not a native 64-bit capability pointer.
+
+Each host has one outstanding request and a nonwrapping 64-bit transaction
+counter. Translation and response IDs must match the captured operation.
+Address, key and store data are captured together even if the source changes
+its inputs while translation or transport stalls. A mismatch or timeout
+returns no data, permanently closes that host, and prevents a successful fence.
+A late response cannot start a new operation or reopen admission.
+
+CKT1 uses the existing architectural model's 64-byte little-endian header:
+magic, opcode, zero flags, 64-byte length, transaction, epoch, full key,
+canonical PA, domain, zero reserved bytes. This profile implements READ=1 and
+full-line WRITE=3; all other opcodes are rejected. READ's data lane must be
+zero. The complete request header is echoed and checked before returning data.
+Requests/replies and store bytes use an atomic parallel ready/valid interface.
+This is not an Intel flit format, packet serializer or bandwidth measurement.
+
+The implemented link and source-channel identity are trusted on-chip wires.
+Cryptographic authentication, off-chip framing, link CDC and a CXL root-complex
+adapter remain external requirements. Header equality and replay checks do
+not authenticate an attacker-controlled link or protect its response payload.
+
+Bearer grants and management
+----------------------------
+Authority is a live exact 128-bit key match plus bounds and permissions.
+Source channel is used only for routing, fairness and replay tracking.
+A holder of a valid copy, including a stolen copy, gets the same authority.
+Guessing a different key with the same low six bits does not authorize access.
+
+The default directory has 16 lifetime grant slots, each containing a full key,
+base, extent, two rights bits, used bit and live bit (520 logical bytes total,
+excluding transport, replay, CPU-interface and CEU state). Tombstones retain
+retired keys; slots are not reused within a domain lifetime. Capacity exhaustion
+rejects MINT. This is deliberately bounded, not the demand-filled DDR directory
+or a claim of 16 concurrently reusable slots. A grant may span a large region;
+the tests do not measure full-capacity bandwidth or a metadata-percentage gain.
+
+Only trusted manager pins expose INIT, MINT and REVOKE. The manager must first
+validate allocation/delegation and provision a nonzero CSPRNG key; this RTL
+does not implement entropy generation, allocation authorization, key secrecy
+or an application-callable unrestricted MINT service. Invalid geometry,
+duplicate keys, key reuse, malformed packets and replayed transactions fail.
+
+Revocation ordering
+-------------------
+1. Assert freeze. Both hosts stop accepting new CPU operations but continue
+   previously accepted translation, transport, memory and CPU completions.
+2. Every host must be idle and fault-free. A held CPU response prevents ACK.
+   Arbitration, endpoint requests and endpoint responses must also be drained.
+3. Only then does cfg_ready allow management. REVOKE clears the live key and
+   increments the 64-bit domain epoch. No in-flight transaction loses authority
+   before the fence drains; no new operation can pass the old grant afterward.
+4. Host epoch registers synchronize while still frozen. Even early removal of
+   the external freeze cannot admit a request with an unsynchronized epoch.
+5. Resume. Surviving keys remain usable. Old copies of the revoked key fail,
+   even using the new epoch and a previously read address.
+
+Transaction and epoch exhaustion close admission; counters cannot wrap.
+A missing host ACK or timeout cannot produce quiesced success. There is no
+cache writeback/invalidation phase because this profile has no host caches.
+The fuller cached-CPU contract remains docs/CAPCXL_KEY_TRANSPORT_CONTRACT.txt.
+
+Reset is a whole-domain integration operation: stop/reset every participant,
+reset/drain the backend and transport, and provision a fresh domain before
+opening admission. Resetting this block alone cannot prove that an external
+memory/link has no delayed traffic. There is no persistent epoch/key history
+across power loss, reset isolation protocol, or autonomous crash recovery.
+rst_n must be supplied by the parent design's verified reset-release network.
+
+Validation and evidence
+-----------------------
+results/keyed-rtl-20261019/report.json and audit.py are the entry points.
+The accepted VCS matrix contains three positive suites and six mutation tests:
+
+* Integrated path: 335 CPU-port operations plus one held response across a
+  fence; 11 denials with zero backend transactions; two host ports, two memory
+  stripes, 64 LAM tags, copied-key authority, same-address distinct-key rights,
+  translation failures, full-line bounds, simultaneous hosts and revoke/regrant
+  rejection. Verilator repeats the same integrated assertions successfully.
+* Endpoint: 154 requests, 149 rejected (including one accepted memory operation
+  that times out); all 128 one-bit key changes, 12 malformed header fields,
+  exact Python codec vector, per-channel replay, stale epochs (including a 2^32 alias), tombstones,
+  capacity exhaustion, backend timeout/late reply and epoch exhaustion.
+* Host: 12 cases covering six wrong response-header fields, wrong translation
+  ID, translation/link timeout, late responses, drain ACK and transaction
+  exhaustion, with correct denied and successful response controls.
+* Six deliberately unsafe variants are detected: drop key bits; compare only
+  low key bits; bypass host drain ACKs; reuse a key; ignore epoch; accept a
+  mismatched reply. VCS's zero exit status after $fatal is not treated as PASS.
+* The existing 21-suite/105-item VCS regression still meets its expectations
+  (96 positive cases and nine old negative controls). Those controls are
+  separate from the six new mutations and are not added as workload samples.
+
+Reproduce one fresh suite (vcs must be on PATH):
+  python3 tools/check_capcxl_keyed_transport.py --case backend --build-dir /tmp/keyed-backend
+  python3 tools/check_capcxl_keyed_transport.py --case endpoint --build-dir /tmp/keyed-endpoint
+  python3 tools/check_capcxl_keyed_transport.py --case host --build-dir /tmp/keyed-host
+  python3 tools/check_capcxl_keyed_transport.py --case backend --mutation short-key --build-dir /tmp/keyed-short-key
+
+Use --simulator verilator for the second simulator. Build directories must be
+fresh. See accepted/matrix.json for the full mutation list; ignore-epoch uses
+--case endpoint and wrong-reply uses --case host. Run the old matrix with:
+  python3 tools/check_capcxl_vcs_regression.py --build-dir /tmp/keyed-old-regression
+
+Offline source/artifact audit:
+  python3 results/keyed-rtl-20261019/audit.py
+
+Synthesis and remaining acceptance
+---------------------------------
+Quartus 25.1 synthesis on AGIB023R18A1E2VR0 succeeds, retaining both host
+instances, endpoint and CEU: 9,341 registers and an estimated 6,769 ALMs.
+These are standalone synthesis estimates with virtual pins, not fitted area,
+clock closure or incremental FPGA-board cost. The AXI bridge is additionally
+lowered and synthesized by sv2v/Yosys; Yosys check -assert passes for both tops.
+
+The standalone Quartus project has no Reset Release IP: RES-10204 (one high
+severity instance-count violation) and RES-30134 (5,000+ reset reachability
+reports) remain. Its top status bit is intentionally constant because only
+status values 0..3 are generated. No latches are reported. These are preserved
+as unresolved parent-integration requirements, not waived signoff. No fitter,
+physical timing/CDC, DDR PHY/ECC, CXL hard-IP, or bare-metal CPU test was run.
+The previous S14 board timing failure and physical-memory limitations remain.
+
+Diagnostics are retained separately. Initial fixture issues were declaration
+ordering before module instances, the response monitor observing the old
+master's READY, and unsynchronized translation-fault stimulus across the two
+simulators. Explicit clock edges fix the latter without weakening assertions.
+The early-fence mutation first failed the pre-freeze data check; its diagnostic
+was named specifically so the mutation harness recognizes that semantic
+failure. An initial Quartus invocation lacked the existing license environment;
+rerunning with the repository's established license configuration succeeded.

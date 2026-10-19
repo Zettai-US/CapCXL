@@ -466,6 +466,10 @@ module tb_capcxl_mc_backend;
   endfunction
 `endif
 
+`ifdef CAPCXL_BACKEND_KEY_TRANSPORT
+  `include "capcxl_keyed_transport_tests.svh"
+`endif
+
   // After revocation, neither a denied read nor a denied write may reach
   // mc_top. The write still drains its W beat and returns the original ID.
   task automatic denied_line(input bit wr, input int chan=1, input int address=1);
@@ -726,8 +730,13 @@ module tb_capcxl_mc_backend;
         if (r_stalled) assert(hdm2ip_aximm_rvalid[c] &&
           {hdm2ip_aximm_rid[c],hdm2ip_aximm_rdata[c],hdm2ip_aximm_ruser[c],hdm2ip_aximm_rresp[c],hdm2ip_aximm_rlast[c]}===r_previous)
           else $fatal(1,"MC_BACKEND_RESPONSE_STALL: R c=%0d",c);
+`ifdef CAPCXL_BACKEND_KEY_TRANSPORT
+        b_stalled=hdm2ip_aximm_bvalid[c]&&!(keyed_active ? keyed_ip2hdm_aximm_bready[c] : ip2hdm_aximm_bready[c]);
+        r_stalled=hdm2ip_aximm_rvalid[c]&&!(keyed_active ? keyed_ip2hdm_aximm_rready[c] : ip2hdm_aximm_rready[c]);
+`else
         b_stalled=hdm2ip_aximm_bvalid[c]&&!ip2hdm_aximm_bready[c];
         r_stalled=hdm2ip_aximm_rvalid[c]&&!ip2hdm_aximm_rready[c];
+`endif
         b_previous={hdm2ip_aximm_bid[c],hdm2ip_aximm_buser[c],hdm2ip_aximm_bresp[c]};
         r_previous={hdm2ip_aximm_rid[c],hdm2ip_aximm_rdata[c],hdm2ip_aximm_ruser[c],hdm2ip_aximm_rresp[c],hdm2ip_aximm_rlast[c]};
       end
@@ -746,6 +755,10 @@ module tb_capcxl_mc_backend;
       memory[chan][a] = 0; expected[chan][a] = 0;
     end
     reset_controller();
+`ifdef CAPCXL_BACKEND_KEY_TRANSPORT
+    keyed_transport_matrix();
+    $finish;
+`endif
     `ifdef CAPCXL_BACKEND_LAM_BOUNDARY
       lam_boundary_matrix();
     `endif

@@ -12,7 +12,7 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 56 experiment/status entries. Six manuscript evaluation
+The catalog covers 57 experiment/status entries. Six manuscript evaluation
 figures show protected memory kernels, every primary application configuration,
 allocator borrowing, Qwen bounded weight reuse, permission caching and separate
 RTL admission, fairness and read-window experiments. Three new system diagrams
@@ -36,6 +36,15 @@ denied accesses pass, while invented physical tag reattachment is caught.
 These are functional RTL/model boundary results, not native CPU key
 transport, physical DDR/timing acceptance or additional performance samples.
 See ../docs/CAPCXL_VCS_VALIDATION.txt and ../results/vcs-20261019/audit.json.
+
+A distinct uncached keyed-transport RTL prototype now connects a keyed LSU
+boundary through a full-key endpoint and AXI bridge to SAT/context CEU/mc_top.
+VCS and Verilator pass the integrated path; six unsafe mutations are detected.
+Standalone Quartus synthesis passes with unresolved reset-release DRCs. CPU/MMU,
+RAM and FIFO behavior remains modeled; this is not a native x86/CXL deployment
+or a cached-CPU security result. See ../docs/CAPCXL_KEYED_TRANSPORT_RTL.txt and
+../results/keyed-rtl-20261019/report.json. The older model below covers a broader
+cached-host architectural contract and remains separately labeled.
 
 The separate keyed-transport host-extension model has 37 passing functional
 tests and eight detected security mutations. It carries a 128-bit key beside
