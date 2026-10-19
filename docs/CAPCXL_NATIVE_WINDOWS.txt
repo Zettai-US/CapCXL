@@ -186,6 +186,35 @@ and after, verify DDR calibration and the spare-page mapping, and preserve
 the existing rollback image. A passing VM test is not permission to skip the
 board timing, CDC, reset and memory acceptance gates.
 
+The separate test_capcxl_windows_memory.c is a sparse address/data test. It
+fills all 16 window slots with reversed backing order, maps each page-address
+bit, the payload tail and the quarantined page, then writes every selected
+page before reading any of them. This catches physical-address truncation
+that a write/read echo could miss. It includes partial-byte writes and LAM
+tag changes. It does not sweep all 31.03 GiB or measure bandwidth.
+
+The ABI-4 deployment entrypoint is tools/activate_capcxl_windows.py. It is
+prepared for the final native acceptance, not evidence that it has run:
+
+  python3 tools/activate_capcxl_windows.py --stage STAGE \
+    --profile REVIEWED_ABI4_PROFILE --image-evidence CURRENT_BOOT_IMAGE_JSON \
+    --evidence NEW_EVIDENCE_DIRECTORY
+
+STAGE/cxl contains the matching CXL stack. STAGE/driver contains
+capcxl_memory.ko, capcxl_windows.ko, capcxl-memory-ctl, test-capcxl-windows
+and test-capcxl-windows-memory. The profile must explicitly select ABI 4
+and native_transport_contract=trusted-kernel-uc-mapping-windows. The tool
+requires the exact 6.18-rc5 LAM kernel and a fresh unbound native PF0. It pins
+the image/modules/boot, registers the CXL region, initializes backing policy,
+loads the window driver and runs both native tests with AER/kernel-log checks.
+It never binds device_dax or kmem. DAX autoprobing deliberately stays disabled
+on success or failure while this prototype owns the aperture. Native test
+stdout is persisted as it runs so an interrupted test retains its last phase.
+
+The final native tests and this activation flow have not yet executed on an
+accepted ABI-4 SOF. The prepared 6787p stage does not change its running kernel,
+NIC binding or boot selection.
+
 Sources
 -------
 Intel LAM masking before paging:
