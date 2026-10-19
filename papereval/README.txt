@@ -12,7 +12,7 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 54 experiment/status entries. Six manuscript evaluation
+The catalog covers 56 experiment/status entries. Six manuscript evaluation
 figures show protected memory kernels, every primary application configuration,
 allocator borrowing, Qwen bounded weight reuse, permission caching and separate
 RTL admission, fairness and read-window experiments. Three new system diagrams
@@ -28,6 +28,14 @@ The October 17 keyed-pointer diagnostic records an unavailable LAM kernel API
 no transport or performance claim. The bearer/transparent-load design review
 is in ../docs/CAPCXL_KEYED_POINTER_DESIGN_REVIEW.txt; sparse grant accounting is
 a proposal, distinct from the dense directory baseline.
+
+The October 19 VCS regression passes 96 positive cases and detects nine
+deliberately broken controls across 21 suites. A behavioral LAM/page mapping
+drives actual SAT/context CEU/mc_top: 8,192 cross-tag data checks and 896
+denied accesses pass, while invented physical tag reattachment is caught.
+These are functional RTL/model boundary results, not native CPU key
+transport, physical DDR/timing acceptance or additional performance samples.
+See ../docs/CAPCXL_VCS_VALIDATION.txt and ../results/vcs-20261019/audit.json.
 
 The separate keyed-transport host-extension model has 37 passing functional
 tests and eight detected security mutations. It carries a 128-bit key beside

@@ -1,0 +1,109 @@
+CapCXL VCS functional validation — 2026-10-19
+===========================================
+
+Result: 21/21 suites, 105/105 reported cases met their expectations:
+96 positive cases and nine deliberately broken controls detected. This is
+functional simulation acceptance for the tested components, not SOF signoff
+or a claim that CPU-to-CEU bearer-key transport is implemented.
+
+Reproduce
+---------
+Use VCS W-2024.09-SP1_Full64 on IC_EDA (Python 3.6.8). From the repository:
+
+  python3 tools/check_capcxl_vcs_regression.py --build-dir /tmp/capcxl-vcs-fresh
+
+The output directory must not exist; old binaries are never reused. The runner
+preserves compiler/runtime logs, commands, generated test models, source hashes
+before/after, per-suite reports and portable artifact hashes. It requires the
+semantic success/failure markers, not just simv's exit status: this VCS build
+can return zero after $fatal. Select individual suites with repeated --suite.
+
+Archived evidence: results/vcs-20261019/. Verify it offline from the repository:
+
+  python3 results/vcs-20261019/audit.py
+
+The test started from fa3e11b45b7ca285517f9843712128060b0d387a plus the new
+LAM testbench and regression runners in this change. No synthesizable RTL
+was modified. Tested source hashes are authoritative; older results are not
+silently relabeled. The broad source inventory includes unrelated in-progress
+LAM kernel tools; the offline audit checks the actual test dependencies.
+
+Coverage
+--------
+* Native context CEU/SAT/HDM/mc_top: both memory stripes, nonzero HPA,
+  read/write permission, bounds, revocation/regrant, partial writes/RMW,
+  backpressure, request draining, held-response reset and response ownership.
+  The 32 GiB sparse run checks 62 distinct lines including high address bits
+  and end-of-range. It completes 2,143 allowed and 138 denied transactions.
+* Dynamic object CEU: 2,019 functional requests; metadata misses/fills,
+  cache conflicts, invalidation, neighboring records, both replicas, malformed
+  metadata, DDR errors, timeouts/late responses, readback corruption and all
+  128 individual record-bit flips. CRC testing is not cryptographic integrity.
+  The integrated object backend checks 1,369 allowed and 22 denied transactions,
+  550 partial writes, private metadata isolation and retired-page remapping.
+* Full 32 GiB object geometry: 33 sampled records in each of two replicas;
+  32,536,576 object slots, 33,317,453,824 payload bytes, 1,041,170,432 metadata
+  bytes. Exhaustive initialization/management uses a 256 KiB payload fixture;
+  this is not an exhaustive 32 GiB physical memory test.
+* CSR: native context/object profiles, PIO/configuration paths, CEU/SAT readback,
+  HDM programming, guard timeout/recovery, byte enables and write commit.
+* SAT: board frontend and generic AXI correctness, including fairness,
+  footprint/burst boundaries, concurrent ownership and policy changes.
+  Random-policy seeds: 1, 17 and 20261019, with and without stalls.
+* Permission cache enabled/disabled, authorization batch depths 1/2/4,
+  four-outstanding read window, request FIFO headroom, response channel,
+  reset release and SPDM key-mailbox digital-clock transfer.
+
+LAM boundary
+------------
+rtl/tb/capcxl_lam_boundary_tests.svh models LAM_U57 masking plus an affine
+page mapping and drives the actual SAT/context CEU/mc_top path. It does not
+instantiate a CPU, MMU, CPU cache or root complex.
+
+Across two stripes, every writer tag is read through every reader tag:
+64 x 64 x 2 = 8,192 data checks after 128 tagged writes. The translated HPA
+and trusted context remain independent of the six pointer tag bits.
+
+Invalid capability-tag state, revoked epoch and invalid SAT entries each
+reject every pointer tag for reads and writes. A read-only context still
+allows every tag to read while rejecting writes. All 896 denied accesses
+return the original response ID, zero denied-read data and an error response,
+without touching DDR; restored grants recover correctly.
+
+The negative control deliberately reattaches tag bits to PA[51:46] and is
+caught by LAM_BOUNDARY_WRONG_PA at tag 1. This rules out that invented physical
+transport in the fixture. It does not verify a real MMU implementation.
+The full-key host/cache/revocation architecture remains the separate model
+in docs/CAPCXL_KEY_TRANSPORT_CONTRACT.txt, not native CXL RTL.
+
+Nine detected negative controls
+-------------------------------
+1. Invented LAM-to-physical-address key channel.
+2. Legacy disconnected CAFU CSR path.
+3-5. SAT cache without invalidation, stale refill, or missing footprint match.
+6-8. Authorization batching without context match, host match, or individual
+     fallback after a combined denial.
+9. Unsafe key-mailbox clock-domain transfer.
+
+Each reaches its intended failure diagnostic and no passing completion. These
+failures are expected oracle checks, not nine failures of the production RTL.
+
+Compiler warnings and limits
+----------------------------
+The matrix emits 30 port-width warnings and 10 omitted-port warnings, retained
+in the archive. The ID FIFO pads nine ID bits into 12 and consumes the same
+low nine bits. Response-FIFO 8-bit used-word outputs connect to unused 6-bit
+signals in mc_top; full/empty control uses separate signals. The functional
+FIFO model matches the generated IP's 256-entry depth and 8-bit used count.
+Omitted ports belong to component fixtures (including diagnostic-only router
+inputs) and the intentionally disconnected CSR control. Full CSR status and
+trace behavior is tested in the connected fabric suites. This is not a clean
+lint claim; no compiler Error-* diagnostic occurred.
+
+Functional FIFO/Avalon RAM models and shortened initialization replace vendor
+memory IP. Digital independent clocks do not prove physical CDC/metastability.
+No FPGA timing, DDR PHY/ECC, native CPU cache/revocation, PCIe/CXL hard-IP link,
+physical full-capacity memory, or boot/driver acceptance is established here.
+The prior S14 setup failure (-0.290 ns, 33,770 enumerated violating pairs)
+remains unresolved. No 6787p reboot, driver reload or FPGA flash was performed
+in this VCS phase.

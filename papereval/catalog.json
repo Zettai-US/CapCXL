@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-10-17",
+  "as_of": "2026-10-19",
   "scope": "CapCXL evidence catalog: historical cohorts, October 14 source/simulation candidates, and separately accepted October 15 native hardware. Each entry identifies its own boot/source and limits; no cohort is silently relabeled.",
   "experiments": [
     {
@@ -624,6 +624,30 @@
         "docs/diagrams/capcxl-key-transport.svg"
       ],
       "paper": "Design Implications; companion demand-filled metadata scope"
+    },
+    {
+      "id": "vcs-functional-20261019",
+      "layer": "functional RTL, source-pinned component and integration tests",
+      "status": "PASS with detected negative controls",
+      "coverage": "21 suites, 96 positive cases and nine detected negative controls; CEU/SAT, demand-filled metadata, 32 GiB sparse geometry, both memory stripes, CSR/readback, reset and digital-clock mailbox tests. No timing, physical DDR or SOF acceptance.",
+      "sources": [
+        "results/vcs-20261019/regression.json",
+        "results/vcs-20261019/audit.json",
+        "docs/CAPCXL_VCS_VALIDATION.txt"
+      ],
+      "paper": "Functional verification evidence; excluded from performance denominators"
+    },
+    {
+      "id": "lam-rtl-boundary-20261019",
+      "layer": "behavioral host LAM/page mapping driving real SAT/context CEU/mc_top",
+      "status": "MODEL/RTL BOUNDARY PASS; native key transport pending",
+      "coverage": "64 tags, two stripes, 8192 cross-tag data checks and 896 denied accesses; deliberate PA tag reattachment detected. No CPU/MMU implementation, CPU-cache authorization or bearer-key transport.",
+      "sources": [
+        "results/vcs-20261019/lam-boundary/backend.json",
+        "results/vcs-20261019/lam-bad-reattach/backend.json",
+        "rtl/tb/capcxl_lam_boundary_tests.svh"
+      ],
+      "paper": "Design Implications; functional boundary evidence only"
     }
   ],
   "not_measured": [

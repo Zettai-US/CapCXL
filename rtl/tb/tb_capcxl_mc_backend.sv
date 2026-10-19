@@ -458,6 +458,14 @@ module tb_capcxl_mc_backend;
   endtask
 `endif
 
+`ifdef CAPCXL_BACKEND_LAM_BOUNDARY
+  `include "capcxl_lam_boundary_tests.svh"
+`else
+  function automatic logic [51:0] backend_request_hpa(input int channel, line_index);
+    return TEST_HPA + (52'(line_index) << MCTOP_CXLIP_CHAN_ADDR_LSB) + (52'(channel) << 6);
+  endfunction
+`endif
+
   // After revocation, neither a denied read nor a denied write may reach
   // mc_top. The write still drains its W beat and returns the original ID.
   task automatic denied_line(input bit wr, input int chan=1, input int address=1);
@@ -468,12 +476,12 @@ module tb_capcxl_mc_backend;
     @(negedge ipclk);
     ip2hdm_aximm_bready[chan]=1; ip2hdm_aximm_rready[chan]=1;
     if(wr) begin
-      ip2hdm_aximm_awaddr[chan]=TEST_HPA + (52'(address) << MCTOP_CXLIP_CHAN_ADDR_LSB) + (52'(chan) << 6); ip2hdm_aximm_awid[chan]=8'hd1;
+      ip2hdm_aximm_awaddr[chan]=backend_request_hpa(chan,address); ip2hdm_aximm_awid[chan]=8'hd1;
       ip2hdm_aximm_awsize[chan]=6; ip2hdm_aximm_awburst[chan]=1;
       ip2hdm_aximm_wdata[chan]='1; ip2hdm_aximm_wstrb[chan]='1; ip2hdm_aximm_wlast[chan]=1;
       ip2hdm_aximm_awvalid[chan]=1; ip2hdm_aximm_wvalid[chan]=1;
     end else begin
-      ip2hdm_aximm_araddr[chan]=TEST_HPA + (52'(address) << MCTOP_CXLIP_CHAN_ADDR_LSB) + (52'(chan) << 6); ip2hdm_aximm_arid[chan]=8'hd2;
+      ip2hdm_aximm_araddr[chan]=backend_request_hpa(chan,address); ip2hdm_aximm_arid[chan]=8'hd2;
       ip2hdm_aximm_arsize[chan]=6; ip2hdm_aximm_arburst[chan]=1;
       ip2hdm_aximm_arvalid[chan]=1;
     end
@@ -645,7 +653,7 @@ module tb_capcxl_mc_backend;
                             input logic [63:0] mask, input int id);
     bit aw_done, w_done;
     @(negedge ipclk);
-    ip2hdm_aximm_awaddr[c] = TEST_HPA + ((address << MCTOP_CXLIP_CHAN_ADDR_LSB) | (c << 6));
+    ip2hdm_aximm_awaddr[c] = backend_request_hpa(c,address);
     ip2hdm_aximm_awid[c] = id;
     ip2hdm_aximm_awsize[c] = 6; ip2hdm_aximm_awburst[c] = 1;
     ip2hdm_aximm_wdata[c] = data; ip2hdm_aximm_wstrb[c] = mask; ip2hdm_aximm_wlast[c] = 1;
@@ -680,7 +688,7 @@ module tb_capcxl_mc_backend;
   task automatic read_line(input int c, input int address, input int id);
     bit ar_done;
     @(negedge ipclk);
-    ip2hdm_aximm_araddr[c] = TEST_HPA + ((address << MCTOP_CXLIP_CHAN_ADDR_LSB) | (c << 6));
+    ip2hdm_aximm_araddr[c] = backend_request_hpa(c,address);
     ip2hdm_aximm_arid[c] = id; ip2hdm_aximm_arsize[c] = 6; ip2hdm_aximm_arburst[c] = 1;
     ip2hdm_aximm_arvalid[c] = 1; ar_done = 0;
     ip2hdm_aximm_rready[c] = 1;
@@ -738,6 +746,9 @@ module tb_capcxl_mc_backend;
       memory[chan][a] = 0; expected[chan][a] = 0;
     end
     reset_controller();
+    `ifdef CAPCXL_BACKEND_LAM_BOUNDARY
+      lam_boundary_matrix();
+    `endif
     `ifdef CAPCXL_BACKEND_SPARSE_CAPACITY
       sparse_capacity_sweep();
     `endif
@@ -898,5 +909,9 @@ module tb_capcxl_mc_backend;
     `endif
     $finish;
   end
+`ifdef CAPCXL_BACKEND_LAM_BOUNDARY
+  initial begin #10000000; $fatal(1,"MC_BACKEND_TIMEOUT: global"); end
+`else
   initial begin #2000000; $fatal(1,"MC_BACKEND_TIMEOUT: global"); end
+`endif
 endmodule

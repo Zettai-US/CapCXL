@@ -160,6 +160,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--simulator', choices=['vcs', 'verilator'], default='verilator')
     parser.add_argument('--build-dir', type=Path, required=True)
+    parser.add_argument('--lam-boundary', action='store_true', help='Modeled LAM translation followed by real SAT/CEU/mc_top')
+    parser.add_argument('--lam-bad-reattach', action='store_true', help='Negative control for an invented physical tag channel')
     parser.add_argument('--negative-axi-mode', action='store_true')
     parser.add_argument('--sat', action='store_true', help='Include the board SAT interceptor on channel 1')
     parser.add_argument('--csr', action='store_true', help='Program SAT entry 255 through the actual board CSR router (requires --sat)')
@@ -176,6 +178,10 @@ def main():
     parser.add_argument('--request-source', type=Path, help='Alternate request RTL for timing candidates')
     parser.add_argument('--geometry-source',type=Path,help='Alternate MC geometry for address-truncation negative controls')
     args = parser.parse_args()
+    if args.lam_boundary and not args.native_memory:
+        parser.error('--lam-boundary requires --native-memory')
+    if args.lam_bad_reattach and not args.lam_boundary:
+        parser.error('--lam-bad-reattach requires --lam-boundary')
     if args.native_memory:
         args.csr = args.sat = True
     if (args.read_depth != 1 or args.read_window_test or args.lookup_cache_entries) and not args.native_memory:
@@ -219,7 +225,9 @@ def main():
         sources = ['rtl/capcxl_cheri_check.sv'] + sources
     if args.csr:
         sources = ['rtl/capcxl_cafu_avmm_router.sv'] + sources
-    binary = compile_top(args.simulator, build, 'tb_capcxl_mc_backend', sources,
+    if args.lam_boundary:
+        sources += ['rtl/tb/capcxl_lam_boundary_tests.svh']
+    binary = compile_top(args.simulator, build, 'tb_capcxl_mc_backend', [s for s in sources if not s.endswith('.svh')],
                          ['+define+IA780I=1', '+define+CAPCXL_TEST_CAPACITY_BITS='+str(30+args.capacity_gib.bit_length()-1), '+define+SIM_MC_RAM_INIT_W_ZERO_PARTIAL_ONLY=1',
                           '+define+CAPCXL_BOARD_BACKEND_MODE=' + mode, '+incdir+' + str(build)] +
                          (['+define+CAPCXL_BACKEND_SAT=1'] if args.sat else []) +
@@ -228,9 +236,13 @@ def main():
                          (['+define+CAPCXL_BACKEND_READ_WINDOW='+str(args.read_depth)] if args.read_window_test else []) +
                          (['+define+CAPCXL_CEU_ABLATION=1'] if args.ceu_ablation else []) +
                          (['+define+CAPCXL_BACKEND_EXTENDED_POLICY=1'] if args.extended_policy else []) +
-                         (['+define+CAPCXL_BACKEND_SPARSE_CAPACITY=1'] if args.sparse_capacity else []))
+                         (['+define+CAPCXL_BACKEND_SPARSE_CAPACITY=1'] if args.sparse_capacity else []) +
+                         (['+define+CAPCXL_BACKEND_LAM_BOUNDARY=1', '+incdir+'+str(ROOT/'rtl/tb')] if args.lam_boundary else []) +
+                         (['+define+CAPCXL_LAM_BAD_REATTACH=1'] if args.lam_bad_reattach else []))
     code, output, _ = execute([binary], build, build / 'run.log', 60)
     passed = (code == 0 and 'MC_BACKEND_PASS:' in output and 'Fatal:' not in output)
+    if args.lam_boundary:
+        passed &= 'LAM_BOUNDARY_PASS:' in output
     if args.read_window_test:
         passed &= 'MC_READ_WINDOW_PASS:' in output
     if args.ceu_ablation:
@@ -242,9 +254,15 @@ def main():
         passed = 'MC_BACKEND_TIMEOUT:' in output and 'MC_BACKEND_PASS:' not in output
     if args.sparse_capacity:
         passed &= 'MC_BACKEND_CAPACITY_PASS:' in output
+    if args.lam_bad_reattach:
+        passed = ('LAM_BOUNDARY_WRONG_PA:' in output and
+                  ('Fatal:' in output or '%Error' in output) and
+                  'LAM_BOUNDARY_PASS:' not in output and 'MC_BACKEND_PASS:' not in output)
     paths = [ROOT / s for s in sources] + [board, build / 'mc_backend_ports.svh', build / 'mc_backend_init.svh', build / 'mc_backend_dut.svh']
     report = {'passed': passed, 'simulator': args.simulator, 'mode': int(mode),
-              'negative_control': args.negative_axi_mode, 'sat_interceptor': args.sat,
+              'negative_control': args.negative_axi_mode or args.lam_bad_reattach,
+              'lam_boundary': args.lam_boundary, 'lam_bad_reattach': args.lam_bad_reattach,
+              'host_translation_modeled': args.lam_boundary, 'pointer_key_transport_implemented': False, 'sat_interceptor': args.sat,
               'csr_router': args.csr, 'native_memory': args.native_memory,
               'extended_policy': args.extended_policy,
               'ceu_ablation': args.ceu_ablation,
@@ -252,7 +270,7 @@ def main():
               'lookup_cache_entries':args.lookup_cache_entries,'read_depth':args.read_depth,'read_window_test':args.read_window_test,
               'scope': 'Actual mc_top control/data RTL; functional FIFO/Avalon RAM models; shortened RAM init; no DDR PHY, CDC metastability, or ECC proof',
               'source_sha256': {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
-              'evidence': [line for line in output.splitlines() if 'MC_BACKEND_' in line or 'MC_READ_WINDOW_' in line]}
+              'evidence': [line for line in output.splitlines() if 'MC_BACKEND_' in line or 'MC_READ_WINDOW_' in line or 'LAM_BOUNDARY_' in line]}
     (build / 'backend.json').write_text(json.dumps(report, indent=2) + '\n')
     print(output)
     return int(not passed)
