@@ -21,7 +21,8 @@ endtask
 task automatic window_command(input int op, input bit good);
   logic [63:0] s, before_seq, after_seq;
   window_read('h48,before_seq); configure_memory(22'h1c0940,64'(op));
-  window_read('h48,after_seq); window_read('h08,s);
+  for(int n=0;n<20;n++) begin window_read('h48,after_seq); if(after_seq==before_seq+1) break; end
+  window_read('h08,s);
   assert(after_seq==before_seq+1 && s[0]==!good)
     else $fatal(1,"WINDOW_INTEGRATED_COMMAND op=%0d status=%h seq=%0d/%0d",op,s,before_seq,after_seq);
 endtask

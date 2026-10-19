@@ -29,7 +29,9 @@ module tb_capcxl_mapping_windows;
   endtask
   task automatic command(input int op, input bit pass);
     logic [63:0] s, before_seq, after_seq;
-    rd('h48,before_seq); wr('h40,64'(op)); rd('h48,after_seq); rd('h08,s);
+    rd('h48,before_seq); wr('h40,64'(op));
+    for(int n=0;n<20;n++) begin rd('h48,after_seq); if(after_seq==before_seq+1) break; end
+    rd('h08,s);
     assert(after_seq == before_seq+1 && s[0] == !pass)
       else $fatal(1,"WINDOW_COMMAND op=%0d status=%h seq=%0d/%0d",op,s,before_seq,after_seq);
     commands++;
@@ -63,6 +65,21 @@ module tb_capcxl_mapping_windows;
     // Reset is fail closed even at addresses with no LAM metadata.
     for(int c=0;c<2;c++) query(c,0,0,0,0);
     quiesced=1;
+    // Commands are asynchronous: a write during compare/reduction must not
+    // change staging or publish a grant, even on the final completion edge.
+    for(int late=0;late<2;late++) begin
+      stage(0,key,0,4096,3); wr('h40,1);
+      if(late) begin
+        repeat(3) @(negedge clk);
+        address='h28; writedata=4096; write=1;
+        @(negedge clk); write=0;
+      end else wr('h28,4096);
+      repeat(6) @(negedge clk);
+      rd('h08,result);
+      assert(result[0] && result[18:3]==0 && idle)
+        else $fatal(1,"WINDOW_PENDING_WRITE published interrupted grant");
+      rd('h28,result); assert(result==0) else $fatal(1,"WINDOW_PENDING_STAGING");
+    end
     for(int s=0;s<16;s++) begin
       stage(s,key+128'(s),64'(s)*4096,4096,3); command(1,1);
       rd('h50,result); assert(result==1) else $fatal(1,"WINDOW_GENERATION");
@@ -121,7 +138,41 @@ module tb_capcxl_mapping_windows;
     assert(rsp_valid==0 && !req_ready) else $fatal(1,"WINDOW_RESET_RESPONSE");
     rst_n=1; quiesced=0;
     for(int s=0;s<16;s++) query(s%2,52'(s)<<31,0,0,0);
-    $display("MAPPING_WINDOWS_PASS queries=%0d denials=%0d commands=%0d key_bit_flips=128 reset_cancels_held_response=1",queries,denials,commands);
+    quiesced=1;
+    stage(0,key,0,4096,3); wr('h40,1);
+    @(negedge clk); rst_n=0;
+    repeat(3) @(negedge clk); rst_n=1; quiesced=0;
+    query(0,0,0,0,0);
+    rd('h48,result); assert(result==0) else $fatal(1,"WINDOW_PENDING_RESET sequence survived reset");
+    // Inject unreachable-in-a-short-run counter values to check full 64-bit
+    // increment and saturation. These are TB injections, not hardware CSRs.
+    // The Verilator backend cannot force this unpacked element; VCS enforces
+    // always_ff's single writer and requires force/release for the injection.
+    @(negedge clk);
+`ifdef VERILATOR
+    dut.generation[0]=64'h00000000ffffffff;
+    @(negedge clk);
+`else
+    force dut.generation[0]=64'h00000000ffffffff;
+    @(negedge clk); release dut.generation[0];
+`endif
+    quiesced=1;
+    stage(0,key,0,4096,3); command(1,1);
+    rd('h50,result); assert(result==64'h0000000100000000)
+      else $fatal(1,"WINDOW_GENERATION_CARRY");
+    quiesced=0; query(0,0,0,1,0); query(1,64,1,1,64); quiesced=1;
+    command(2,1);
+    @(negedge clk);
+`ifdef VERILATOR
+    dut.generation[0]=64'hffffffffffffffff;
+    @(negedge clk);
+`else
+    force dut.generation[0]=64'hffffffffffffffff;
+    @(negedge clk); release dut.generation[0];
+`endif
+    stage(0,key+128'd1,0,4096,3); command(1,0);
+    quiesced=0; query(0,0,0,0,0);
+    $display("MAPPING_WINDOWS_PASS queries=%0d denials=%0d commands=%0d key_bit_flips=128 reset_cancels_held_response=1 pending_write_abort=2 reset_cancels_command=1 generation_64bit_carry_and_saturation=1",queries,denials,commands);
     $finish;
   end
   initial begin #200000; $fatal(1,"WINDOW_GLOBAL_TIMEOUT"); end

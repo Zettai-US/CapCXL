@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Audit the revised window-command RTL; no board acceptance is implied."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--directory',type=Path,default=ROOT/'results/windows-pipeline-20261020/v18')
+    a=p.parse_args(); d=a.directory.resolve()
+    artifacts=json.loads((d.parent/'artifacts.json').read_text())
+    assert artifacts['hardware_evidence'] is False
+    for name,expected in artifacts['files'].items():
+        path=(d.parent/name).resolve()
+        assert path.is_relative_to(d.parent)
+        assert sha(path)==expected,name
+    manifest=json.loads((d/'functional.json').read_text())
+    assert manifest['passed'] and manifest['hardware_evidence'] is False
+    seen=set()
+    for entry in manifest['reports']:
+        path=ROOT/entry['path']; assert sha(path)==entry['sha256']
+        report=json.loads(path.read_text()); assert report['passed'] and not report.get('negative_control')
+        if path.name=='object-directory.json':
+            assert report['mapping_windows'] and len(report['cases'])==4
+            assert any('transactions=3970 denied=1173' in x for x in report['cases'][-1]['evidence'])
+        if path.name=='csr-fabric.json':
+            assert report['mapping_windows'] and report['guard_boundary_passed']
+        if path.name=='mapping-windows.json':
+            assert any('pending_write_abort=2 reset_cancels_command=1' in x for x in report['evidence'])
+            assert any('queries=188 denials=119 commands=162' in x and
+                       'generation_64bit_carry_and_saturation=1' in x for x in report['evidence'])
+        for case in [report,*report.get('cases',[])]:
+            assert case['passed']
+            for name,expected in case.get('source_sha256',{}).items():
+                relative=name if name.startswith('rtl/') else (
+                    'rtl/'+name.split('/rtl/',1)[1] if '/rtl/' in name else None)
+                if relative: assert sha(ROOT/relative)==expected,relative
+        sim=report.get('simulator',report.get('cases',[{}])[0].get('simulator'))
+        seen.add((sim,path.name))
+    assert seen=={(s,n) for s in ['verilator','vcs'] for n in
+                  ['mapping-windows.json','object-directory.json','csr-fabric.json']}
+    negatives=0
+    for sim in ['verilator','vcs']:
+        for mutation in ['short-key','ignore-rights','wrong-backing','early-revoke','short-generation']:
+            directory=d/sim/('table-'+mutation)
+            r=json.loads((directory/'mapping-windows.json').read_text())
+            assert r['passed'] and r['negative_control'] and r['mutation']==mutation
+            text=(directory/'run.log').read_text()
+            assert r['oracle'] in text and 'MAPPING_WINDOWS_PASS ' not in text
+            assert 'Fatal:' in text or 'Error' in text
+            hashes=[v for k,v in r['source_sha256'].items() if Path(k).name=='capcxl_mapping_windows.sv']
+            assert hashes==[sha(directory/'capcxl_mapping_windows.sv')]
+            for name,expected in r['source_sha256'].items():
+                if name.startswith('rtl/'):
+                    assert sha(ROOT/name)==expected,name
+            negatives+=1
+    print(json.dumps(dict(passed=True,functional_reports=len(seen),negative_controls=negatives,
+        hardware_evidence=False,board_timing_accepted=False,
+        scope='Matched asynchronous-command window RTL; board timing/CDC and native hardware remain separate'),indent=2))
+
+
+if __name__=='__main__':
+    main()

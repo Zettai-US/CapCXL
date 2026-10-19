@@ -39,10 +39,14 @@ kernel VMAs, page-table revocation and guest RAM with modeled management
 registers. KVM has no CXL device attached. These are complementary tests,
 not a completed physical CPU-to-card demonstration.
 
-The S15b board build isolates the earlier timing repairs. S16 includes the
-ABI-4 window path at the unchanged 450 MHz constraint. At the initial source
-checkpoint these builds are running; neither is an accepted SOF. Consult
-the iteration manifests and final timing/CDC reports before deployment.
+The S15b board build isolates the earlier SAT timing repairs. S16 was
+superseded after a standalone physical timing diagnostic found a -1.241 ns
+key-compare-to-table-write setup path. Separating the command comparison and
+commit stages reduced that diagnostic to -0.298 ns, now on the selected
+64-bit generation increment. S18 also pipelines counter selection/increment.
+The S18 full-board build retains the 450 MHz constraint. No ABI-4 SOF is yet
+accepted; consult the iteration manifests and final timing/CDC reports.
+Standalone diagnostics exclude external I/O paths and are not board signoff.
 The installed Quartus 25.1 device model remains a vendor signoff limitation.
 
 Data and control paths
@@ -102,6 +106,15 @@ An unexpected reset is not a transparent recovery mechanism for live mappings.
 Any ambiguous management failure leaves admission closed and zaps mappings;
 the driver never treats a timeout as successful revocation or slot reuse.
 
+MINT, REVOKE and CHECK complete asynchronously. The RTL registers 32-bit key
+comparisons, full-key and duplicate reductions, bounds arithmetic, and the
+selected 64-bit generation increment before committing a table update. The
+command sequence advances on completion; the existing driver polls it before
+checking status. Four settling cycles separate command acceptance from commit.
+Queries are blocked during this interval. Any intervening staging write,
+including one on the completion edge, aborts the command. Reset cancels it.
+A saturated 64-bit generation cannot mint another grant in that slot.
+
 Software API
 ------------
 sw/driver/capcxl_windows_uapi.h defines MINT, IMPORT and REVOKE. MINT requires
@@ -158,8 +171,15 @@ Reproducible verification
     --object-directory --mapping-windows --pipeline-config-read \
     --build-dir /tmp/window-csr
 
+The matched S18 simulation cohort is results/windows-pipeline-20261020/v18.
+Run python3 tools/audit_capcxl_window_pipeline.py to verify its six positive
+reports and ten semantic negative controls against the current RTL. The older
+results/windows-20261020 RTL cohort pins the original implementation and must
+not be treated as a match for the new command pipeline. Its unchanged-driver
+KVM and sparse userspace oracle evidence remains a separate software result.
+
 Add --simulator vcs to reproduce on IC_EDA. Unit negative controls include
-short-key, ignore-rights, wrong-backing and early-revoke. Each must fail at
+short-key, ignore-rights, wrong-backing, early-revoke and short-generation. Each must fail at
 its semantic oracle, rather than merely failing to compile.
 
   python3 tools/build_capcxl_windows_guest.py --kernel-build KERNEL_BUILD \

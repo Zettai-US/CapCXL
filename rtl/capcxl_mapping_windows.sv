@@ -37,22 +37,41 @@ module capcxl_mapping_windows #(
   logic [1:0] rights_arg;
   logic error_q;
   logic [63:0] sequence_q;
-  wire [64:0] proposed_end = {1'b0,base_arg}+{1'b0,size_arg};
-  wire mint_legal = !live[slot] && key_arg != 0 && size_arg != 0 &&
-    size_arg <= 64'h80000000 && base_arg[11:0] == 0 && size_arg[11:0] == 0 &&
-    proposed_end <= {1'b0,PAYLOAD_BYTES} && proposed_end > {1'b0,base_arg} &&
-    rights_arg != 0 && generation[slot] != 64'hffffffffffffffff;
-  logic duplicate_key;
-  always_comb begin
-    duplicate_key = 0;
-    for (int i=0;i<16;i++) duplicate_key |= live[i] && keys[i] == key_arg;
+  logic [2:0] command_pending;
+  logic [1:0] command_q;
+  logic [15:0][3:0] key_part_match;
+  logic [15:0] key_match_q;
+  logic duplicate_key_q, selected_key_match_q, mint_legal_q;
+  logic [64:0] proposed_end_q;
+  logic [63:0] generation_q, next_generation_q;
+  // Management is infrequent and asynchronous. Separate 32-bit compares,
+  // full-key reduction and CAM reduction from the table's write enables.
+  // Staging stays immutable while command_pending is nonzero; four settling
+  // cycles also cover a command immediately after a preceding table update.
+  always_ff @(posedge clk) begin
+    for (int i=0;i<16;i++) begin
+      for (int part=0;part<4;part++)
+        key_part_match[i][part] <= keys[i][part*32 +: 32] == key_arg[part*32 +: 32];
+      key_match_q[i] <= live[i] && (&key_part_match[i]);
+    end
+    duplicate_key_q <= |key_match_q;
+    selected_key_match_q <= key_match_q[slot];
+    proposed_end_q <= {1'b0,base_arg}+{1'b0,size_arg};
+    // Keep the 16-way counter selection out of the increment/writeback path.
+    generation_q <= generation[slot];
+    next_generation_q <= generation_q + 64'd1;
+    mint_legal_q <= !live[slot] && key_arg != 0 && size_arg != 0 &&
+      size_arg <= 64'h80000000 && base_arg[11:0] == 0 && size_arg[11:0] == 0 &&
+      proposed_end_q <= {1'b0,PAYLOAD_BYTES} && proposed_end_q > {1'b0,base_arg} &&
+      rights_arg != 0 && generation_q != 64'hffffffffffffffff;
   end
   logic [1:0] busy;
-  assign idle = !(|busy);
+  assign idle = !(|busy) && command_pending == 0;
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       live <= 0; slot <= 0; key_arg <= 0; base_arg <= 0; size_arg <= 0;
       rights_arg <= 0; error_q <= 0; sequence_q <= 0;
+      command_pending <= 0; command_q <= 0;
       readdatavalid <= 0; readdata <= 0;
       for (int i=0;i<16;i++) generation[i] <= 0;
     end else begin
@@ -78,6 +97,25 @@ module capcxl_mapping_windows #(
           default: ;
         endcase
       end
+      if (command_pending != 0) begin
+        if (command_pending == 4) begin
+          command_pending <= 0;
+          sequence_q <= sequence_q + 1;
+          // Any intervening staging write aborts the command, including one
+          // on the completion edge. No partially changed grant is published.
+          if (error_q || write) error_q <= 1;
+          else case (command_q)
+            1: if (mint_legal_q && !duplicate_key_q) begin
+              live[slot] <= 1; keys[slot] <= key_arg;
+              backing[slot] <= base_arg[51:0]; extent[slot] <= size_arg[31:0];
+              rights[slot] <= rights_arg; generation[slot] <= next_generation_q;
+            end else error_q <= 1;
+            2: if (selected_key_match_q) live[slot] <= 0; else error_q <= 1;
+            3: if (!selected_key_match_q) error_q <= 1;
+            default: error_q <= 1;
+          endcase
+        end else command_pending <= command_pending+1;
+      end
       if (write) begin
         // No command or argument may race an admitted lookup.
         if (!quiesced || !idle || byteenable != 8'hff) error_q <= 1;
@@ -89,25 +127,16 @@ module capcxl_mapping_windows #(
           8'h30: size_arg <= writedata;
           8'h38: if (writedata > 0 && writedata < 4) rights_arg <= writedata[1:0]; else error_q <= 1;
           8'h40: begin
-            sequence_q <= sequence_q + 1;
             if (writedata == 4) begin
               // Explicitly begin a fresh management transaction. An invalid
               // argument cannot silently mint using a previous argument.
               key_arg <= 0; base_arg <= 0; size_arg <= 0; rights_arg <= 0; error_q <= 0;
-            end else if (error_q) error_q <= 1;
-            else case (writedata)
-              1: if (mint_legal && !duplicate_key) begin
-                live[slot] <= 1; keys[slot] <= key_arg;
-                backing[slot] <= base_arg[51:0]; extent[slot] <= size_arg[31:0];
-                rights[slot] <= rights_arg; generation[slot] <= generation[slot]+1;
-              end else error_q <= 1;
-              // Full-key match prevents a stale management handle from
-              // revoking a different grant after the slot was reused.
-              2: if (live[slot] && keys[slot] == key_arg) live[slot] <= 0;
-                 else error_q <= 1;
-              3: if (!live[slot] || keys[slot] != key_arg) error_q <= 1;
-              default: error_q <= 1;
-            endcase
+              sequence_q <= sequence_q + 1;
+            end else if (error_q || writedata < 1 || writedata > 3) begin
+              error_q <= 1; sequence_q <= sequence_q + 1;
+            end else begin
+              command_q <= writedata[1:0]; command_pending <= 1;
+            end
           end
           default: error_q <= 1;
         endcase
@@ -126,7 +155,7 @@ module capcxl_mapping_windows #(
     logic check_ready, check_valid, check_fault;
     logic [51:0] translated_q;
     assign busy[c] = state != IDLE;
-    assign req_ready[c] = rst_n && state == IDLE && !write;
+    assign req_ready[c] = rst_n && state == IDLE && !write && command_pending == 0;
     assign rsp_valid[c] = state == RESPONSE;
     assign rsp_address[c] = translated_q;
     capcxl_cheri_check u_bounds (

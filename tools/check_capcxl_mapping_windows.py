@@ -12,18 +12,23 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--build-dir', type=Path, required=True)
     p.add_argument('--simulator', choices=['vcs', 'verilator'], default='verilator')
-    p.add_argument('--mutation', choices=['short-key', 'ignore-rights', 'wrong-backing', 'early-revoke'])
+    p.add_argument('--mutation', choices=['short-key', 'ignore-rights', 'wrong-backing', 'early-revoke', 'short-generation'])
     a = p.parse_args()
     out = a.build_dir.resolve()
     out.mkdir(parents=True, exist_ok=False)
     sources = ['rtl/capcxl_object_pkg.sv', 'rtl/capcxl_cheri_check.sv',
                'rtl/capcxl_mapping_windows.sv', 'rtl/tb/tb_capcxl_mapping_windows.sv']
     mutations = {
-        'short-key': ('keys[slot] != key_arg', 'keys[slot][63:0] != key_arg[63:0]', 'WINDOW_COMMAND'),
+        'short-key': ('keys[i][part*32 +: 32] == key_arg[part*32 +: 32]',
+                      '(part >= 2) || keys[i][part*32 +: 32] == key_arg[part*32 +: 32]', 'WINDOW_COMMAND'),
         'ignore-rights': ('.cap_perms({1\'b0,rights_q})', '.cap_perms(3\'b011)', 'WINDOW_ORACLE'),
         'wrong-backing': ('translated_q <= base_q + {21\'b0,cursor_q};',
                           'translated_q <= {21\'b0,cursor_q};', 'WINDOW_ORACLE'),
-        'early-revoke': ('!quiesced || !idle || byteenable', '!quiesced || byteenable', 'WINDOW_EARLY_REVOKE')}
+        'early-revoke': ('!quiesced || !idle || byteenable',
+                         '!quiesced || command_pending != 0 || byteenable', 'WINDOW_EARLY_REVOKE'),
+        'short-generation': ("next_generation_q <= generation_q + 64'd1;",
+                              "next_generation_q <= {32'b0, (generation_q[31:0] + 32'd1)};",
+                              'WINDOW_GENERATION_CARRY')}
     oracle = None
     if a.mutation:
         source = ROOT/sources[2]; s = source.read_text(); old, new, oracle = mutations[a.mutation]
