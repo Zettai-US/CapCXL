@@ -1,7 +1,13 @@
 CapCXL 硬件使用手册（6787p 实验环境）
 ===================================
 
-当前更新（2026-10-16）：native 32 GiB 映像通过此前的 dense/subword 验收，
+2026-10-19/20 源码更新：本分支新增 ABI 4 内核授权窗口，详见
+docs/CAPCXL_NATIVE_WINDOWS.txt。其全板时序/CDC 和实机验收仍在进行。
+最近只读检查中，6787p 的卡为 revision 02，绑定 ia780i_eth，运行 NIC
+实验；下文的 boot ID、映像和已加载驱动都是历史记录，不能作为当前状态。
+ABI 4 不能运行旧的直接 DAX 测试；它要求新窗口驱动和 UC 映射。
+
+历史更新（2026-10-16）：native 32 GiB 映像通过此前的 dense/subword 验收，
 但新的 31.03 GiB 随机指针环测试发现可复现的单比特错误，不能视为全面可用。
 错误定位、隔离页和动态 CEU 候选进度见 docs/CAPCXL_DYNAMIC_DIRECTORY.txt。
 新候选尚未烧写；当前卡仍运行此前的 native 32 GiB 映像，SAT/CEU 保留。

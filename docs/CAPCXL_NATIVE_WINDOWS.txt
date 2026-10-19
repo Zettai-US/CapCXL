@@ -1,0 +1,196 @@
+CapCXL ABI 4: native address windows with a trusted Linux kernel
+================================================================
+
+Implementation boundary
+-----------------------
+This is the kernel-plus-card implementation requested after the CPU-extension
+reference RTL. It is a separate security contract, not an implementation of
+an untrusted-host bearer CPU. Stock x86 LAM strips metadata before paging.
+Neither Linux nor the FPGA can recover those stripped bits from CXL.mem.
+
+The full 128-bit key is sent over the privileged CXL.io/MMIO control path.
+The kernel validates that key when importing a grant and installs UC PTEs
+for its physical window. A native load/store carries the window's physical
+address, which the card resolves to the installed descriptor. The FPGA checks
+that descriptor's validity, rights and bounds on each request. SAT/context
+checks precede it; the demand-filled backing-object policy follows it.
+
+The trusted components are the kernel, its page tables and DMA isolation,
+the privileged allocator/management path, and the FPGA. Applications must
+not have direct DAX, /dev/mem, PCI BAR or raw DMA access. Code within a process
+can access that process's existing mappings. Changing a LAM tag neither
+selects a different key nor changes authority. A raw pointer copied to a new
+process does not install a mapping there; a valid full key can be IMPORTed.
+Stealing a full key confers its authority, consistent with the bearer-import
+contract. This does not provide intra-process capability-pointer provenance.
+
+Keep the full-key host-extension model in CAPCXL_KEYED_TRANSPORT_RTL.txt as
+the stronger, separate architectural target. Do not present the two modes
+as equivalent or relabel the existing context-mode measurements as bearer
+pointer enforcement.
+
+Current evidence boundary
+-------------------------
+The window RTL has passed Verilator and VCS functional checks, including the
+actual SAT/context CEU, dynamic object CEU, mc_top request/response FIFOs and
+RMW controls. DDR storage/FIFOs are simulation models and initialization is
+shortened. The Linux 6.18-rc5 + LAM driver has run in KVM on 6787p using real
+kernel VMAs, page-table revocation and guest RAM with modeled management
+registers. KVM has no CXL device attached. These are complementary tests,
+not a completed physical CPU-to-card demonstration.
+
+The S15b board build isolates the earlier timing repairs. S16 includes the
+ABI-4 window path at the unchanged 450 MHz constraint. At the initial source
+checkpoint these builds are running; neither is an accepted SOF. Consult
+the iteration manifests and final timing/CDC reports before deployment.
+The installed Quartus 25.1 device model remains a vendor signoff limitation.
+
+Data and control paths
+-----------------------
+  allocator MINT / bearer IMPORT
+    -> capcxl_windows kernel module
+    -> 128-bit key and descriptor via BAR0 + 0x1c0900
+    -> capcxl_mapping_windows grant table
+
+  user pointer (optional LAM diagnostic tag)
+    -> CPU masks LAM -> ordinary PTE translation
+    -> native CXL.mem HPA -> SAT/context CEU -> subtract HDM HPA base
+    -> DPA[34:31] selects one of 16 windows, DPA[30:0] is its cursor
+    -> window bounds/rights -> backing DPA
+    -> dynamic backing-object CEU -> retired-page remap -> DDR
+
+The existing HDM aperture remains 32 GiB. Each of 16 windows can describe at
+most 2 GiB, with 4 KiB-aligned base and extent. Small windows consume a slot;
+this is a bring-up profile, not a scalable small-object allocator. Aliases
+consume physical address aperture, not duplicate DDR storage. Existing ABI-3
+metadata reservation and the spare page remain: payload 33,317,453,824 bytes
+(31.029296875 GiB), metadata 1,041,170,432 bytes. The window descriptors add
+on-chip state and do not remove that baseline metadata reservation.
+
+Backing bases are page aligned, preserving CXL stripe bit 6. RO and RW grants
+may share backing bytes under different keys. CPU aliases are uncacheable;
+ordinary WB DAX mappings to these aliases are unsupported. Atomic operations,
+cacheable aliases, DMA, crash recovery and hostile kernels are not validated
+by this prototype. Do not derive a capability-cache performance claim from
+its UC data path.
+
+Revocation and reset
+--------------------
+The driver serializes management with mmap and page faults. For each update:
+
+  1. Zap every live grant inode's VMAs, including imported/forked aliases.
+     Wait for TLB invalidation. Faulting users wait on the driver mutex.
+  2. Execute a memory fence on every CPU. Complete native memory reads from
+     both stripes of each live window, before the CXL.io pause command.
+     A CSR read is not assumed to flush the CXL.mem data path.
+  3. Pause admission and wait for SAT owners, window queries, object-directory
+     operations and backend responses to drain.
+  4. Install or revoke the descriptor, checking the complete key, sequence,
+     status and register readback. A reused slot advances its generation.
+  5. Resume, then allow live mappings to fault back in. Revoked files return
+     SIGBUS on access and EKEYREVOKED on new mmap. Importing a retired key fails.
+
+Stopping the card BEFORE CPU unmapping can deadlock a CPU in a CXL load before
+it services a TLB-shootdown IPI. The driver deliberately uses the above order.
+Physical CXL ordering and media-error behavior still require the native test;
+the guest-RAM model cannot certify them.
+
+All grants reset invalid in RTL. Reset cancels held responses. Before any
+intentional FPGA reset/reflash, revoke and close all grant fds/VMAs, unload
+the window driver, and preserve the existing full-board reset/EMIF sequence.
+An unexpected reset is not a transparent recovery mechanism for live mappings.
+Any ambiguous management failure leaves admission closed and zaps mappings;
+the driver never treats a timeout as successful revocation or slot reuse.
+
+Software API
+------------
+sw/driver/capcxl_windows_uapi.h defines MINT, IMPORT and REVOKE. MINT requires
+CAP_SYS_ADMIN and explicit backing/size/rights from a trusted allocator;
+it generates the key in the kernel. IMPORT accepts the complete key and
+returns a CLOEXEC grant fd. mmap is MAP_SHARED only, bounded to that grant,
+non-executable and UC. Rights are READ or READ|WRITE: x86 writable mappings
+cannot represent a genuinely write-only capability. mprotect cannot upgrade
+a read-only grant. A valid bearer may revoke its grant.
+
+Each grant uses a unique anonymous inode shared by all its imports. This
+makes unmap_mapping_range revoke all VMAs of that grant, including fork and
+mremap. VM_PFNMAP prevents ordinary GUP pins from silently retaining backing
+pages. File/VM references pin the module; live table entries retain their
+file until revoke. Failed copy-to-user rolls back an unpublished MINT.
+
+Build the production module against the exact running kernel:
+
+  make -C sw/driver windows KDIR=/path/to/matching/kernel/build
+
+The capcxl_memory registrar now recognizes ABI 4. Its CXL symbol versions must
+still match the running CXL core. The window module requires native PF0
+8086:0ddb revision 03/class 050210, capcxl_memory bound, ABI-4 magic/capability,
+the full 32 GiB HDM, no System RAM overlap, an empty window table, calibrated
+DDR, and a paused/drained SAT/context policy. It pins the registrar module.
+
+Base object policy must be uniformly initialized R/W for host 1, generation 1,
+with no later object-policy edit. The module verifies the last INIT command
+and its staged record. Window rights then restrict individual mappings; the
+backing CEU still checks metadata, CRC, host, bounds and permissions.
+
+ABI-4 setup with capcxl-memory-ctl is explicit:
+
+  CAPCXL_WINDOW_SETUP=1 capcxl-memory-ctl BDF object-init JOURNAL
+  CAPCXL_WINDOW_SETUP=1 capcxl-memory-ctl BDF grant HPA 34359738368 JOURNAL
+
+Use these only after native registration/decoder setup and the board gates.
+They remain paused for ABI 4. The window module resumes after its first
+successful MINT. The control utility refuses policy mutations while that
+module is loaded. Do not run the old direct-DAX acceptance/benchmark scripts
+against ABI 4; their addresses have different meanings.
+
+Enable LAM using ARCH_ENABLE_TAGGED_ADDR(6) on the requested 6.18-rc5 kernel
+with CONFIG_ADDRESS_MASKING=y. LAM tags are optional diagnostic metadata.
+The native test intentionally verifies that all 64 tags access the SAME
+mapping; reporting that as transport of 64 independent keys would be wrong.
+
+Reproducible verification
+-------------------------
+  python3 tools/check_capcxl_mapping_windows.py --build-dir /tmp/window-unit
+  python3 tools/check_capcxl_object_directory.py --mapping-windows \
+    --build-dir /tmp/window-backend
+  python3 tools/check_capcxl_csr_fabric.py --native-memory --capacity-gib 32 \
+    --object-directory --mapping-windows --pipeline-config-read \
+    --build-dir /tmp/window-csr
+
+Add --simulator vcs to reproduce on IC_EDA. Unit negative controls include
+short-key, ignore-rights, wrong-backing and early-revoke. Each must fail at
+its semantic oracle, rather than merely failing to compile.
+
+  python3 tools/build_capcxl_windows_guest.py --kernel-build KERNEL_BUILD \
+    --output /tmp/window-guest
+  python3 tools/check_capcxl_windows_kvm.py --kernel BZIMAGE \
+    --initrd /tmp/window-guest/windows-test-initrd.cpio.gz \
+    --output /tmp/window-kvm --cpus 4
+
+The guest loads capcxl_windows_test, never the PCI-facing production module.
+Only that test module has modeled registers/RAM and fault injection. Negative
+guest builds cover shortened keys, omitted PTE zapping, stale-fault remapping
+and missing mmap extent checks. The test requires the specific failure oracle
+and a successful final module unload for a positive result.
+
+On an accepted native ABI-4 card, the same userspace test can run as:
+
+  cc -O2 -Wall -Wextra -Werror -o test-capcxl-windows \
+    sw/driver/test_capcxl_windows.c
+  ./test-capcxl-windows /dev/capcxl-windows
+
+This is destructive to the explicitly granted initial backing pages. Native
+acceptance must pin the boot/image/kernel/module hashes, record AER/MCE before
+and after, verify DDR calibration and the spare-page mapping, and preserve
+the existing rollback image. A passing VM test is not permission to skip the
+board timing, CDC, reset and memory acceptance gates.
+
+Sources
+-------
+Intel LAM masking before paging:
+https://cdrdv2-public.intel.com/819680/architecture-instruction-set-extensions-programming-reference.pdf
+Linux 6.18-rc5 unique anonymous inodes:
+https://github.com/torvalds/linux/blob/v6.18-rc5/fs/anon_inodes.c
+Linux I/O ordering and posted-write flushes:
+https://www.kernel.org/doc/html/latest/driver-api/io_ordering.html

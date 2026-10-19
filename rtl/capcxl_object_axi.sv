@@ -3,6 +3,7 @@
 // upstream. The object checker and management client share this stripe's real
 // mc_top; metadata responses are never forwarded to a host response channel.
 module capcxl_object_axi #(
+  parameter bit MAPPING_WINDOWS = 1'b0,
   parameter logic [63:0] RAW_BYTES = capcxl_object_pkg::OBJECT_RAW_BYTES,
   parameter logic [63:0] PAYLOAD_BYTES = capcxl_object_pkg::OBJECT_PAYLOAD_BYTES,
   parameter int SLICE = 0,
@@ -21,6 +22,11 @@ module capcxl_object_axi #(
   output logic [127:0] cfg_readback,
   output logic idle, armed, fault,
   output logic [63:0] lookups, hits, misses, fills, denied, invalidations,
+  output logic window_valid, window_write,
+  output logic [51:0] window_address,
+  input logic window_ready, window_rsp_valid, window_allow,
+  input logic [51:0] window_rsp_address,
+  output logic window_rsp_ready,
   input logic  s_awvalid,
   input logic [8-1:0] s_awid,
   input logic [52-1:0] s_awaddr,
@@ -111,7 +117,7 @@ module capcxl_object_axi #(
   output logic  m_rready
 );
   typedef enum logic [2:0] {IDLE, CHECK_SEND, CHECK_WAIT, DATA_SEND,
-                            DATA_WAIT, RESPONSE} state_t;
+                            DATA_WAIT, RESPONSE, WINDOW_SEND, WINDOW_WAIT} state_t;
   state_t state;
   logic [51:0] address_q;
   logic [51:0] backend_address_q;
@@ -145,6 +151,10 @@ module capcxl_object_axi #(
   assign s_wready = s_awready && s_awvalid;
   assign s_arready = rst_n && idle && !cfg_valid && !s_awvalid;
   assign check_valid = state == CHECK_SEND;
+  assign window_valid = MAPPING_WINDOWS && state == WINDOW_SEND;
+  assign window_address = address_q;
+  assign window_write = write_q;
+  assign window_rsp_ready = state == WINDOW_WAIT;
   assign s_bvalid = state == RESPONSE && write_q;
   assign s_rvalid = state == RESPONSE && !write_q;
   assign s_bid = id_q;
@@ -222,6 +232,8 @@ module capcxl_object_axi #(
       data_q <= s_wdata; strb_q <= s_wstrb; poison_q <= s_wuser;
       host_q <= host_id;
     end
+    if (MAPPING_WINDOWS && state == WINDOW_WAIT && window_rsp_valid && window_allow)
+      address_q <= window_rsp_address;
     // Remap after capturing the logical DPA. Authorization continues to use
     // address_q; only the final payload backend address changes. Metadata
     // requests cannot enter this mux, and host accesses to the spare are denied.
@@ -248,8 +260,10 @@ module capcxl_object_axi #(
           // single-line profile. This is deliberately not a general AXI bridge.
           if (host_take_write ? (s_awlen != 0 || s_awsize != 6 || !s_wlast) :
                                 (s_arlen != 0 || s_arsize != 6)) state <= RESPONSE;
-          else state <= CHECK_SEND;
+          else state <= MAPPING_WINDOWS ? WINDOW_SEND : CHECK_SEND;
         end
+        WINDOW_SEND: if (window_ready) state <= WINDOW_WAIT;
+        WINDOW_WAIT: if (window_rsp_valid) state <= window_allow ? CHECK_SEND : RESPONSE;
         CHECK_SEND: if (fault) state <= RESPONSE;
                     else if (check_ready) state <= CHECK_WAIT;
         CHECK_WAIT: if (fault) state <= RESPONSE;

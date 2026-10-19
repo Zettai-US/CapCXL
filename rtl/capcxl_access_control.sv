@@ -185,60 +185,61 @@ module capcxl_access_control
     assign lookup_cache_hit = 1'b0;
   end
 
+  // Only validity/ownership is reset. Resetting the containing process for
+  // unreset comparison payload synthesizes a global reset-dependent enable
+  // on thousands of flops. Free-running payload stages are masked by the
+  // valid pipeline, and preserve the policy snapshot at request acceptance.
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       compare_valid_q <= 1'b0;
       partial_valid_q <= 1'b0;
-      bank_valid_q    <= 1'b0;
-      result_valid_q  <= 1'b0;
+      bank_valid_q <= 1'b0;
+      result_valid_q <= 1'b0;
     end else begin
-      if (result_consumed)
-        result_valid_q <= 1'b0;
-
-      if (bank_valid_q) begin
-        result_hit_q   <= |bank_hit_q;
-        result_allow_q <= |bank_allow_q;
-        result_valid_q <= 1'b1;
-        bank_valid_q   <= 1'b0;
-      end
-
-      if (compare_valid_q) begin
-        for (int bank = 0; bank < SAT_BANK_COUNT; bank++) begin
-          bank_hit_q[bank] <=
-            |match_q[bank*SAT_BANK_SIZE +: SAT_BANK_SIZE];
-          bank_allow_q[bank] <=
-            |allow_q[bank*SAT_BANK_SIZE +: SAT_BANK_SIZE];
-        end
-        bank_valid_q    <= 1'b1;
-        compare_valid_q <= 1'b0;
-      end
-
-      if (partial_valid_q) begin
-        for (int i = 0; i < SAT_TABLE_DEPTH; i++) begin
-          match_q[i] <= partial_match[i];
-          allow_q[i] <= partial_match[i] && partial_q[i].permitted;
-        end
-        compare_valid_q <= 1'b1;
-        partial_valid_q <= 1'b0;
-      end
-
+      partial_valid_q <= 1'b0;
+      compare_valid_q <= partial_valid_q;
+      bank_valid_q <= compare_valid_q;
+      if (result_consumed) result_valid_q <= 1'b0;
+      if (bank_valid_q) result_valid_q <= 1'b1;
       if (mem_req_valid && mem_req_ready) begin
-        if (lookup_cache_hit) begin
-          result_hit_q <= 1'b1;
-          result_allow_q <= 1'b1;
-          result_valid_q <= 1'b1;
-        end
-        // Snapshot comparison inputs even on a hit. Cache hit only controls
-        // the small valid pipeline, not the enable of thousands of partial
-        // comparison registers. Their unused values cannot issue a result.
-        if (PIPELINE_COMPARE) begin
-          request_hi_gt_q <= mem_req_end[PHYS_ADDR_WIDTH:COMPARE_HALF] >
-                            {1'b0, mem_req_addr[PHYS_ADDR_WIDTH-1:COMPARE_HALF]};
-          request_hi_eq_q <= mem_req_end[PHYS_ADDR_WIDTH:COMPARE_HALF] ==
-                            {1'b0, mem_req_addr[PHYS_ADDR_WIDTH-1:COMPARE_HALF]};
-          request_lo_gt_q <= mem_req_end[COMPARE_HALF-1:0] > mem_req_addr[COMPARE_HALF-1:0];
-          request_end_in_space_q <= mem_req_end <= ADDRESS_SPACE_END;
-          for (int i = 0; i < SAT_TABLE_DEPTH; i++) begin
+        if (lookup_cache_hit) result_valid_q <= 1'b1;
+        else if (PIPELINE_COMPARE) partial_valid_q <= 1'b1;
+        else compare_valid_q <= 1'b1;
+      end
+    end
+  end
+
+  always_ff @(posedge clk) begin
+    for (int bank = 0; bank < SAT_BANK_COUNT; bank++) begin
+      bank_hit_q[bank] <= |match_q[bank*SAT_BANK_SIZE +: SAT_BANK_SIZE];
+      bank_allow_q[bank] <= |allow_q[bank*SAT_BANK_SIZE +: SAT_BANK_SIZE];
+    end
+    if (bank_valid_q) begin
+      result_hit_q <= |bank_hit_q;
+      result_allow_q <= |bank_allow_q;
+    end
+    if (mem_req_valid && mem_req_ready) begin
+      if (lookup_cache_hit) begin
+        result_hit_q <= 1'b1;
+        result_allow_q <= 1'b1;
+      end
+      req_addr_q <= mem_req_addr;
+      req_end_q <= mem_req_end;
+      req_host_id_q <= mem_req_host_id;
+      req_type_q <= mem_req_type;
+      req_data_q <= mem_req_data;
+    end
+  end
+
+  if (PIPELINE_COMPARE) begin : g_pipelined_compare
+    always_ff @(posedge clk) begin
+      request_hi_gt_q <= mem_req_end[PHYS_ADDR_WIDTH:COMPARE_HALF] >
+                        {1'b0, mem_req_addr[PHYS_ADDR_WIDTH-1:COMPARE_HALF]};
+      request_hi_eq_q <= mem_req_end[PHYS_ADDR_WIDTH:COMPARE_HALF] ==
+                        {1'b0, mem_req_addr[PHYS_ADDR_WIDTH-1:COMPARE_HALF]};
+      request_lo_gt_q <= mem_req_end[COMPARE_HALF-1:0] > mem_req_addr[COMPARE_HALF-1:0];
+      request_end_in_space_q <= mem_req_end <= ADDRESS_SPACE_END;
+      for (int i = 0; i < SAT_TABLE_DEPTH; i++) begin
             partial_q[i].base_hi_gt <= mem_req_addr[PHYS_ADDR_WIDTH-1:COMPARE_HALF] >
                                       sat_dcd_region_base[i][PHYS_ADDR_WIDTH-1:COMPARE_HALF];
             partial_q[i].base_hi_eq <= mem_req_addr[PHYS_ADDR_WIDTH-1:COMPARE_HALF] ==
@@ -257,33 +258,32 @@ module capcxl_access_control
             partial_q[i].permitted <= (mem_req_type != 3'b000) &&
               ((mem_req_type & sat_permissions[i]) == mem_req_type);
           end
-          partial_valid_q <= !lookup_cache_hit;
-        end else begin
-          for (int i = 0; i < SAT_TABLE_DEPTH; i++) begin
-            match_q[i] <= sat_valid[i] &&
-                          request_range_valid &&
-                          (sat_host_id[i] == mem_req_host_id ||
-                           sat_host_id[i] == 16'hFFFF) &&
-                          mem_req_addr >= sat_dcd_region_base[i] &&
-                          mem_req_end <= sat_dcd_region_limit[i] &&
-                          sat_dcd_region_limit[i] <= ADDRESS_SPACE_END;
-            allow_q[i] <= sat_valid[i] &&
-                          request_range_valid &&
-                          (sat_host_id[i] == mem_req_host_id ||
-                           sat_host_id[i] == 16'hFFFF) &&
-                          mem_req_addr >= sat_dcd_region_base[i] &&
-                          mem_req_end <= sat_dcd_region_limit[i] &&
-                          sat_dcd_region_limit[i] <= ADDRESS_SPACE_END &&
-                          (mem_req_type != 3'b000) &&
-                          ((mem_req_type & sat_permissions[i]) == mem_req_type);
-          end
-          compare_valid_q <= !lookup_cache_hit;
+      for (int i = 0; i < SAT_TABLE_DEPTH; i++) begin
+        match_q[i] <= partial_match[i];
+        allow_q[i] <= partial_match[i] && partial_q[i].permitted;
+      end
+    end
+  end else begin : g_direct_compare
+    always_ff @(posedge clk) begin
+      if (mem_req_valid && mem_req_ready) begin
+        for (int i = 0; i < SAT_TABLE_DEPTH; i++) begin
+          match_q[i] <= sat_valid[i] &&
+                        request_range_valid &&
+                        (sat_host_id[i] == mem_req_host_id ||
+                         sat_host_id[i] == 16'hFFFF) &&
+                        mem_req_addr >= sat_dcd_region_base[i] &&
+                        mem_req_end <= sat_dcd_region_limit[i] &&
+                        sat_dcd_region_limit[i] <= ADDRESS_SPACE_END;
+          allow_q[i] <= sat_valid[i] &&
+                        request_range_valid &&
+                        (sat_host_id[i] == mem_req_host_id ||
+                         sat_host_id[i] == 16'hFFFF) &&
+                        mem_req_addr >= sat_dcd_region_base[i] &&
+                        mem_req_end <= sat_dcd_region_limit[i] &&
+                        sat_dcd_region_limit[i] <= ADDRESS_SPACE_END &&
+                        (mem_req_type != 3'b000) &&
+                        ((mem_req_type & sat_permissions[i]) == mem_req_type);
         end
-        req_addr_q      <= mem_req_addr;
-        req_end_q       <= mem_req_end;
-        req_host_id_q   <= mem_req_host_id;
-        req_type_q      <= mem_req_type;
-        req_data_q      <= mem_req_data;
       end
     end
   end

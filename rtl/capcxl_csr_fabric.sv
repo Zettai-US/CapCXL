@@ -2,6 +2,7 @@
 module capcxl_csr_fabric #(
   parameter bit NATIVE_MEMORY = 1'b0,
   parameter bit OBJECT_DIRECTORY = 1'b0,
+  parameter bit MAPPING_WINDOWS = 1'b0,
   parameter logic [63:0] MEMORY_BYTES = 64'h1_0000_0000,
   parameter int TARGET_TIMEOUT_CYCLES = 1024,
   parameter int CAFU_TIMEOUT_CYCLES = 1024
@@ -133,7 +134,8 @@ module capcxl_csr_fabric #(
     .m_waitrequest(router_waitrequest), .m_readdatavalid(router_readdatavalid),
     .m_readdata(router_readdata), .fault(csr_fault)
   );
-  capcxl_cafu_avmm_router #(.NATIVE_MEMORY(NATIVE_MEMORY), .OBJECT_DIRECTORY(OBJECT_DIRECTORY), .MEMORY_BYTES(MEMORY_BYTES)) u_router (
+  capcxl_cafu_avmm_router #(.NATIVE_MEMORY(NATIVE_MEMORY), .OBJECT_DIRECTORY(OBJECT_DIRECTORY),
+    .MAPPING_WINDOWS(MAPPING_WINDOWS), .MEMORY_BYTES(MEMORY_BYTES)) u_router (
     .memory_status, .cafu_trace,
     .memory_ready(managed_memory_ready), .memory_idle, .memory_pause, .memory_hdm_enable,
     .memory_base, .memory_size, .memory_cap,

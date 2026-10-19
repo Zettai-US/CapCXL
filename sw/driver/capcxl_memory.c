@@ -26,6 +26,7 @@
 
 #define CAPCXL_MAGIC_V2 0x43415043584c0002ULL
 #define CAPCXL_MAGIC_V3 0x43415043584c0003ULL
+#define CAPCXL_MAGIC_V4 0x43415043584c0004ULL
 #define CAPCXL_ID_OFFSET 0x1c0ff0
 #define CAPCXL_POLICY_OFFSET 0x1c3000
 #define CAPCXL_POLICY_PAUSED BIT_ULL(0)
@@ -90,8 +91,9 @@ static int capcxl_policy_snapshot(struct pci_dev *pdev,
         rc = capcxl_read_bar(pdev, CAPCXL_ID_OFFSET, &magic, &caps);
         if (rc)
                 return rc;
-        if ((magic != CAPCXL_MAGIC_V2 && magic != CAPCXL_MAGIC_V3) ||
-            (caps & 0x1f) != 0x1f || (magic == CAPCXL_MAGIC_V3 && !(caps & 0x40)))
+        if ((magic != CAPCXL_MAGIC_V2 && magic != CAPCXL_MAGIC_V3 && magic != CAPCXL_MAGIC_V4) ||
+            (caps & 0x1f) != 0x1f || ((magic == CAPCXL_MAGIC_V3 || magic == CAPCXL_MAGIC_V4) && !(caps & 0x40)) ||
+            (magic == CAPCXL_MAGIC_V4 && !(caps & 0x80)))
                 return -ENODEV;
 
         if (pci_channel_offline(pdev) ||
@@ -102,8 +104,8 @@ static int capcxl_policy_snapshot(struct pci_dev *pdev,
                 return -ENOMEM;
         for (attempt = 0; attempt < 3; attempt++) {
                 memset(s, 0, sizeof(*s));
-                s->abi = magic == CAPCXL_MAGIC_V3 ? 3 : 2;
-                if (s->abi == 3) {
+                s->abi = magic == CAPCXL_MAGIC_V4 ? 4 : (magic == CAPCXL_MAGIC_V3 ? 3 : 2);
+                if (s->abi == 3 || s->abi == 4) {
                         rc = capcxl_read_bar(pdev, 0x1c0800, &object_magic, &object_status);
                         if (!rc)
                                 rc = capcxl_read_bar(pdev, 0x1c0810, &raw_bytes, &payload_bytes);
@@ -167,9 +169,10 @@ static ssize_t ceu_check_show(struct device *dev,
         name = check == CAPCXL_CHECK_READY ? "ready" :
                check == CAPCXL_CHECK_DISARMED ? "disarmed" :
                check == CAPCXL_CHECK_PAUSED ? "paused" : "invalid";
-        if (s.abi == 3)
+        if (s.abi == 3 || s.abi == 4)
                 return sysfs_emit(buf,
-                        "{\"abi\":3,\"scope\":\"object_directory\",\"state\":\"%s\",\"status\":%llu,\"hpa\":%llu,\"bytes\":%llu,\"raw_bytes\":%llu,\"hdm_bytes\":%llu,\"metadata_bytes\":%llu,\"object_status\":%llu,\"retired_dpa_page\":%llu,\"spare_dpa_page\":%llu,\"sat_live\":%u,\"pointer_tags\":false}\n",
+                        "{\"abi\":%u,\"scope\":\"%s\",\"state\":\"%s\",\"status\":%llu,\"hpa\":%llu,\"bytes\":%llu,\"raw_bytes\":%llu,\"hdm_bytes\":%llu,\"metadata_bytes\":%llu,\"object_status\":%llu,\"retired_dpa_page\":%llu,\"spare_dpa_page\":%llu,\"sat_live\":%u,\"pointer_tags\":false}\n",
+                        s.abi, s.abi == 4 ? "mapping_windows_backing" : "object_directory",
                         name, s.status, s.hpa, s.payload_bytes, s.capacity, s.size,
                         s.metadata_bytes, s.object_status, s.retired_page, s.spare_page, s.sat_live);
         return sysfs_emit(buf,
@@ -232,8 +235,9 @@ static int capcxl_memory_probe(struct pci_dev *pdev, const struct pci_device_id 
         rc = capcxl_read_bar(pdev, CAPCXL_ID_OFFSET, &magic, &caps);
         if (rc)
                 return rc;
-        if ((magic != CAPCXL_MAGIC_V2 && magic != CAPCXL_MAGIC_V3) ||
-            (caps & 0x1f) != 0x1f || (magic == CAPCXL_MAGIC_V3 && !(caps & 0x40)))
+        if ((magic != CAPCXL_MAGIC_V2 && magic != CAPCXL_MAGIC_V3 && magic != CAPCXL_MAGIC_V4) ||
+            (caps & 0x1f) != 0x1f || ((magic == CAPCXL_MAGIC_V3 || magic == CAPCXL_MAGIC_V4) && !(caps & 0x40)) ||
+            (magic == CAPCXL_MAGIC_V4 && !(caps & 0x80)))
                 return dev_err_probe(&pdev->dev, -ENODEV, "native CapCXL identity not verified\n");
         capcxl_probe_trace(pdev, "enable management function");
         rc = capcxl_enable_management(pdev);
@@ -241,7 +245,7 @@ static int capcxl_memory_probe(struct pci_dev *pdev, const struct pci_device_id 
                 return dev_err_probe(&pdev->dev, rc, "matching management function unavailable\n");
         if (!enable_memory) {
                 dev_info(&pdev->dev, "CapCXL ABI %u verified; control access only\n",
-                         magic == CAPCXL_MAGIC_V3 ? 3 : 2);
+                         magic == CAPCXL_MAGIC_V4 ? 4 : (magic == CAPCXL_MAGIC_V3 ? 3 : 2));
                 return 0;
         }
         capcxl_probe_trace(pdev, "read media status and capacity");

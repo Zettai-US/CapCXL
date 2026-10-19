@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify fitted ABI-3 directory retention and report actual FPGA resources."""
+"""Verify fitted directory/window retention and report actual FPGA resources."""
 import argparse
 import hashlib
 import json
@@ -14,7 +14,7 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def parse_resources(text):
+def parse_resources(text, mapping_windows=False):
     required = {PREFIX: ('capcxl_object_pair', 2*32*(512+23), True),
                 PREFIX+'|u_control': ('capcxl_object_csr', 0, True)}
     for stripe in range(2):
@@ -22,6 +22,11 @@ def parse_resources(text):
         required[core] = ('capcxl_object_ceu', 32*(512+23), True)
         required[core+'|cache_data_rtl_0'] = ('altera_syncram', 32*512, False)
         required[core+'|cache_tag_rtl_0'] = ('altera_syncram', 32*23, False)
+    window = PREFIX+'|g_windows.u_windows'
+    if mapping_windows:
+        required[window] = ('capcxl_mapping_windows', 0, True)
+        for stripe in range(2):
+            required[window+f'|g_query[{stripe}].u_bounds'] = ('capcxl_cheri_check', 0, True)
     headers, rows = None, {}
     for line in text.splitlines():
         cells = [c.strip() for c in line.split(';')[1:-1]]
@@ -56,6 +61,9 @@ def parse_resources(text):
                 'Fitted directory/control logic was pruned: '+name)
         rows[name] = record
     require(rows.keys() == required.keys(), 'Missing fitted object/cache entities')
+    if mapping_windows:
+        require(rows[window]['registers'] >= 16*128,
+                'Fitted full-key window table was pruned')
     cache_rows = [r for name,r in rows.items() if name.endswith(('|cache_data_rtl_0','|cache_tag_rtl_0'))]
     require(rows[PREFIX]['m20ks'] >= sum(r['m20ks'] for r in cache_rows),
             'Fitted cache block accounting is inconsistent')
@@ -74,10 +82,11 @@ def check(board):
     require(text.startswith('Fitter report for ia780i_golden_top_bbrev1\n') and
             re.search(r'^; Fitter Status\s*; Successful - ',text,re.M),
             'A successful final fitter report is required')
-    rows = parse_resources(text)
+    windows = 'CAPCXL_MAPPING_WINDOWS=1' in (board/'ia780i_golden_top_bbrev1.qsf').read_text()
+    rows = parse_resources(text, windows)
     return dict(passed=True, project=str(board), report=str(report),
         report_sha256=hashlib.sha256(report.read_bytes()).hexdigest(),
-        directory_total=rows[PREFIX], entities=rows,
+        directory_total=rows[PREFIX], entities=rows, mapping_windows=windows,
         logical_cache_data_bytes=2*32*64, logical_cache_tag_bits=2*32*23,
         scope='Final fitter resource retention only; timing and CDC require separate checks. '
               'Logical cache bytes are not physical FPGA RAM provisioning; M20K counts are reported separately. '

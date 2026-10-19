@@ -205,7 +205,7 @@ module tb_capcxl_object_backend;
                             input logic [63:0] mask, input int id);
     bit aw_done, w_done;
     @(negedge ipclk);
-    ip2hdm_aximm_awaddr[c] = TEST_HPA + ((address << MCTOP_CXLIP_CHAN_ADDR_LSB) | (c << 6));
+    ip2hdm_aximm_awaddr[c] = TEST_HPA + 52'(address)*128 + 52'(c)*64;
     ip2hdm_aximm_awid[c] = id;
     ip2hdm_aximm_awsize[c] = 6; ip2hdm_aximm_awburst[c] = 1;
     ip2hdm_aximm_wdata[c] = data; ip2hdm_aximm_wstrb[c] = mask; ip2hdm_aximm_wlast[c] = 1;
@@ -240,7 +240,7 @@ module tb_capcxl_object_backend;
   task automatic read_line(input int c, input int address, input int id);
     bit ar_done;
     @(negedge ipclk);
-    ip2hdm_aximm_araddr[c] = TEST_HPA + ((address << MCTOP_CXLIP_CHAN_ADDR_LSB) | (c << 6));
+    ip2hdm_aximm_araddr[c] = TEST_HPA + 52'(address)*128 + 52'(c)*64;
     ip2hdm_aximm_arid[c] = id; ip2hdm_aximm_arsize[c] = 6; ip2hdm_aximm_arburst[c] = 1;
     ip2hdm_aximm_arvalid[c] = 1; ar_done = 0;
     ip2hdm_aximm_rready[c] = 1;
@@ -319,6 +319,9 @@ module tb_capcxl_object_backend;
   end
 
   bit concurrent_go=0, concurrent_done0=0, concurrent_done1=0;
+`ifdef CAPCXL_MAPPING_WINDOWS_TEST
+  `include "capcxl_mapping_windows_tests.svh"
+`endif
   bit stalled_go=0, stalled_done=0;
   initial begin
     wait(concurrent_go);
@@ -368,6 +371,10 @@ module tb_capcxl_object_backend;
     full_record=0; full_record.valid=1; full_record.read_allowed=1;
     full_record.write_allowed=1; full_record.host_id=1; full_record.upper=1024; full_record.generation=1;
     command(OBJ_INIT,0,full_record);
+`ifdef CAPCXL_MAPPING_WINDOWS_TEST
+    run_mapping_windows(full_record);
+    $display("tb_capcxl_object_backend: PASS"); $finish;
+`endif
     configure_memory(22'h1c3000,0);
     assert(!object_hold && memory_hdm_enable) else $fatal(1,"Init did not open admission");
     // Both channels use independent local replicas; demand fill then reuse

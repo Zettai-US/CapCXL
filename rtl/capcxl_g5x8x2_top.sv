@@ -539,6 +539,11 @@ module capcxl_g5x8x2_top
   localparam bit OBJECT_DIRECTORY = 0;
 `endif
   logic [1:0] memory_slice_idle;
+`ifdef CAPCXL_MAPPING_WINDOWS
+  localparam bit MAPPING_WINDOWS = 1;
+`else
+  localparam bit MAPPING_WINDOWS = 0;
+`endif
   logic [63:0] memory_base, memory_size;
   logic [255:0] memory_cap;
   wire memory_ready = mc2ip_0_sr_status == 5'b11110 && mc2ip_1_sr_status == 5'b11110;
@@ -547,7 +552,8 @@ module capcxl_g5x8x2_top
   localparam logic [63:0] NATIVE_MEMORY_BYTES =
     (64'd1 << (ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_ADDR_WIDTH + 6)) *
     ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL;
-  capcxl_csr_fabric #(.NATIVE_MEMORY(1), .OBJECT_DIRECTORY(OBJECT_DIRECTORY), .MEMORY_BYTES(NATIVE_MEMORY_BYTES)) u_csr_fabric (
+  capcxl_csr_fabric #(.NATIVE_MEMORY(1), .OBJECT_DIRECTORY(OBJECT_DIRECTORY),
+    .MAPPING_WINDOWS(MAPPING_WINDOWS), .MEMORY_BYTES(NATIVE_MEMORY_BYTES)) u_csr_fabric (
     .memory_ready, .memory_idle((&memory_slice_idle) && object_idle),
     .memory_status({mc2ip_1_sr_status, mc2ip_0_sr_status}),
     .memory_pause, .memory_hdm_enable, .memory_base, .memory_size, .memory_cap,
@@ -1882,16 +1888,17 @@ module capcxl_g5x8x2_top
     logic hold_admission;
     logic [63:0] object_readdata;
     logic object_readdatavalid;
-    assign object_csr_select = ceu_avmm_address[15:8] == 8'h08;
+    assign object_csr_select = ceu_avmm_address[15:8] == 8'h08 ||
+      (MAPPING_WINDOWS && ceu_avmm_address[15:8] == 8'h09);
     assign ceu_avmm_readdata = object_csr_select ? object_readdata : legacy_ceu_readdata;
     assign ceu_avmm_readdatavalid = object_csr_select ? object_readdatavalid : legacy_ceu_readdatavalid;
     assign ceu_avmm_waitrequest = object_csr_select ? 1'b0 : legacy_ceu_waitrequest;
     assign memory_admission_pause = memory_pause || hold_admission;
-    capcxl_object_pair #(.RAW_BYTES(NATIVE_MEMORY_BYTES)) u_objects (
+    capcxl_object_pair #(.MAPPING_WINDOWS(MAPPING_WINDOWS), .RAW_BYTES(NATIVE_MEMORY_BYTES)) u_objects (
       .clk(ip2hdm_clk), .rst_n(capcxl_reset_n[2]), .host_id(p1_host_id),
       .memory_pause, .upstream_idle(&memory_slice_idle),
       .admission_hold(hold_admission), .idle(object_idle),
-      .csr_address(ceu_avmm_address[7:0]),
+      .csr_address(ceu_avmm_address[8:0]),
       .csr_read(ceu_avmm_read && object_csr_select),
       .csr_write(ceu_avmm_write && object_csr_select),
       .csr_writedata(ceu_avmm_writedata), .csr_byteenable(ceu_avmm_byteenable),

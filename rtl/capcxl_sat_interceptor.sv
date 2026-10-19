@@ -171,7 +171,8 @@ module capcxl_sat_interceptor
     SAT_TRANSFER,
     SAT_WAIT_RSP,
     SAT_FAULT_DRAIN,
-    SAT_FAULT_RSP
+    SAT_FAULT_RSP,
+    SAT_PREPARE
   } sat_state_t;
 
   sat_state_t aw_state, ar_state;
@@ -224,6 +225,10 @@ module capcxl_sat_interceptor
   logic [1:0]                 aw_lock_buf;
   logic [15:0]                aw_host_buf;
   logic [AXI_LEN_WIDTH-1:0]    aw_remaining;
+  logic mc_wbuffer_valid;
+  logic [AXI_DATA_WIDTH-1:0] mc_wdata_q;
+  logic [AXI_STRB_WIDTH-1:0] mc_wstrb_q;
+  logic mc_wlast_q, mc_wuser_q;
 
   // Buffered read address channel
   logic [AXI_ID_WIDTH-1:0]   ar_id_buf;
@@ -244,8 +249,19 @@ module capcxl_sat_interceptor
   // One lookup in flight; its owner cannot change when another channel arrives.
   logic                       sat_arb_wr;
   logic                       sat_busy, sat_owner_wr;
+  // Distribute pause through a local register. The idle acknowledgement is
+  // withheld until that register has observed pause, including an admission
+  // on the last edge before it closes. Policy writers must wait for idle.
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+  logic admission_pause_q;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) admission_pause_q <= 1'b1;
+    else admission_pause_q <= memory_pause;
+  end
+  wire admission_pause = MC_SINGLE_BEAT ? admission_pause_q : memory_pause;
   assign memory_idle = aw_state == SAT_IDLE && ar_state == SAT_IDLE &&
-                       !sat_busy && board_reads_pending == 0;
+                       !sat_busy && board_reads_pending == 0 &&
+                       (!MEMORY_POLICY || !memory_pause || admission_pause);
 
   typedef struct packed {
     logic [PHYS_ADDR_WIDTH-1:0] base;
@@ -301,7 +317,6 @@ module capcxl_sat_interceptor
   // captured; occupied slots hold all metadata through authorization/response.
   always_ff @(posedge clk) begin
     if (aw_available) begin
-      aw_footprint <= burst_footprint(ip_awaddr, ip_awlen, ip_awsize, ip_awburst);
       aw_id_buf <= ip_awid;
       aw_addr_buf <= ip_awaddr;
       aw_len_buf <= ip_awlen;
@@ -316,7 +331,6 @@ module capcxl_sat_interceptor
       aw_host_buf <= host_id;
     end
     if (ar_available) begin
-      ar_footprint <= burst_footprint(ip_araddr, ip_arlen, ip_arsize, ip_arburst);
       ar_id_buf <= ip_arid;
       ar_addr_buf <= ip_araddr;
       ar_len_buf <= ip_arlen;
@@ -329,6 +343,24 @@ module capcxl_sat_interceptor
       ar_cache_buf <= ip_arcache;
       ar_lock_buf <= ip_arlock;
       ar_host_buf <= host_id;
+    end
+  end
+
+  // The native IP's address is itself selected by request-state logic. Put
+  // the full-line end calculation after raw capture, not on that long path.
+  // PREPARE owns the captured request until the footprint is ready. The
+  // generic AXI path retains its existing latency.
+  if (MC_SINGLE_BEAT) begin : g_board_footprint
+    always_ff @(posedge clk) begin
+      aw_footprint <= burst_footprint(aw_addr_buf, aw_len_buf, aw_size_buf, aw_burst_buf);
+      ar_footprint <= burst_footprint(ar_addr_buf, ar_len_buf, ar_size_buf, ar_burst_buf);
+    end
+  end else begin : g_axi_footprint
+    always_ff @(posedge clk) begin
+      if (aw_available)
+        aw_footprint <= burst_footprint(ip_awaddr, ip_awlen, ip_awsize, ip_awburst);
+      if (ar_available)
+        ar_footprint <= burst_footprint(ip_araddr, ip_arlen, ip_arsize, ip_arburst);
     end
   end
 
@@ -496,6 +528,8 @@ module capcxl_sat_interceptor
       case (aw_state)
         SAT_IDLE: aw_state <= SAT_IDLE;
 
+        SAT_PREPARE: aw_state <= SAT_CHECK_WAIT;
+
         SAT_CHECK_WAIT: begin
           // Wait for the fixed-latency SAT compare/reduction pipeline.
           if (sat_busy && sat_owner_wr) begin
@@ -513,7 +547,8 @@ module capcxl_sat_interceptor
         end
 
         SAT_TRANSFER, SAT_FAULT_DRAIN: begin
-          if (ip_wvalid && ip_wready) begin
+          if ((MC_SINGLE_BEAT && aw_state == SAT_FAULT_DRAIN && mc_wbuffer_valid) ||
+              (ip_wvalid && ip_wready)) begin
             if (aw_remaining == 0)
               aw_state <= (aw_state == SAT_FAULT_DRAIN) ? SAT_FAULT_RSP : SAT_WAIT_RSP;
             else
@@ -537,22 +572,17 @@ module capcxl_sat_interceptor
       // Capture after retirement so a new handshake owns the next cycle.
       if (ip_awvalid && ip_awready) begin
         aw_remaining  <= ip_awlen;
-        aw_state      <= SAT_CHECK_WAIT;
+        aw_state      <= MC_SINGLE_BEAT ? SAT_PREPARE : SAT_CHECK_WAIT;
       end
     end
   end
 
-  logic mc_wbuffer_valid;
-  logic [AXI_DATA_WIDTH-1:0] mc_wdata_q;
-  logic [AXI_STRB_WIDTH-1:0] mc_wstrb_q;
-  logic mc_wlast_q, mc_wuser_q;
-
-  assign ip_awready  = rst_n && (!MEMORY_POLICY || !memory_pause) && aw_available &&
+  assign ip_awready  = rst_n && (!MEMORY_POLICY || !admission_pause) && aw_available &&
                       (!READ_PIPELINE || board_reads_pending == 0) &&
                       (!MC_SINGLE_BEAT || (ar_available &&
                        (!ip_arvalid || !mc_prefer_read)));
   assign mc_awvalid  = (aw_state == SAT_FORWARD) &&
-                      (!MC_SINGLE_BEAT || (ip_wvalid && mc_wbuffer_valid));
+                      (!MC_SINGLE_BEAT || mc_wbuffer_valid);
   assign mc_awid     = aw_id_buf;
   assign mc_awaddr   = MEMORY_POLICY ? aw_dpa_buf : aw_addr_buf;
   assign mc_awlen    = aw_len_buf;
@@ -568,18 +598,18 @@ module capcxl_sat_interceptor
   // Ordinary AXI: W follows the accepted AW. Board mc_top: present its one
   // cache line atomically with AW (its AWREADY and WREADY are tied together).
   // Denied writes are always drained locally before issuing their B response.
-  wire capture_mc_write = MC_SINGLE_BEAT && ip_wvalid &&
-    ((ip_awvalid && ip_awready) || (!mc_wbuffer_valid &&
-     (aw_state == SAT_CHECK_WAIT || aw_state == SAT_FORWARD)));
+  wire capture_mc_write = MC_SINGLE_BEAT && ip_wvalid && ip_wready &&
+                          aw_state != SAT_FAULT_DRAIN;
 
-  // AXI requires W payload to remain stable until WREADY. Capture it during
-  // the policy lookup, then acknowledge W only with the atomic backend write.
-  // If W arrives after lookup, wait for this register before forwarding.
+  // Acknowledge the first W beat into the local buffer. Backend AW/W are
+  // issued atomically from that buffer, independently of upstream WVALID.
+  // This cuts object-directory READY from the hard IP's request FIFO path.
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) mc_wbuffer_valid <= 1'b0;
     else begin
       if (aw_retiring) mc_wbuffer_valid <= 1'b0;
-      if (ip_awvalid && ip_awready) mc_wbuffer_valid <= MC_SINGLE_BEAT && ip_wvalid;
+      if (aw_state == SAT_FAULT_DRAIN) mc_wbuffer_valid <= 1'b0;
+      if (ip_awvalid && ip_awready) mc_wbuffer_valid <= capture_mc_write;
       else if (capture_mc_write) mc_wbuffer_valid <= 1'b1;
     end
   end
@@ -592,15 +622,20 @@ module capcxl_sat_interceptor
     end
   end
 
-  assign mc_wvalid = ip_wvalid && (MC_SINGLE_BEAT ?
-                    (aw_state == SAT_FORWARD && mc_wbuffer_valid) : aw_state == SAT_TRANSFER);
+  assign mc_wvalid = MC_SINGLE_BEAT ?
+                    (aw_state == SAT_FORWARD && mc_wbuffer_valid) :
+                    (ip_wvalid && aw_state == SAT_TRANSFER);
   assign mc_wdata  = MC_SINGLE_BEAT ? mc_wdata_q : ip_wdata;
   assign mc_wstrb  = MC_SINGLE_BEAT ? mc_wstrb_q : ip_wstrb;
   assign mc_wlast  = MC_SINGLE_BEAT ? mc_wlast_q : ip_wlast;
   assign mc_wuser  = MC_SINGLE_BEAT ? mc_wuser_q : ip_wuser;
-  assign ip_wready = (aw_state == SAT_FAULT_DRAIN) ||
-                    (MC_SINGLE_BEAT ? (mc_awready && mc_wready && aw_state == SAT_FORWARD && mc_wbuffer_valid) :
-                     (mc_wready && aw_state == SAT_TRANSFER));
+  assign ip_wready = rst_n && (MC_SINGLE_BEAT ?
+                    ((aw_state == SAT_FAULT_DRAIN && !mc_wbuffer_valid) ||
+                     (!mc_wbuffer_valid && (aw_state == SAT_PREPARE ||
+                      aw_state == SAT_CHECK_WAIT || aw_state == SAT_FORWARD)) ||
+                     (ip_awvalid && ip_awready)) :
+                    (aw_state == SAT_FAULT_DRAIN ||
+                     (mc_wready && aw_state == SAT_TRANSFER)));
 
   // Ordinary AXI keeps its streaming response path. The single-outstanding
   // board path below registers both response directions at the IP boundary.
@@ -623,6 +658,8 @@ module capcxl_sat_interceptor
     end else begin
       case (ar_state)
         SAT_IDLE: ar_state <= SAT_IDLE;
+
+        SAT_PREPARE: ar_state <= SAT_CHECK_WAIT;
 
         SAT_CHECK_WAIT: begin
           if (sat_busy && !sat_owner_wr) begin
@@ -659,12 +696,12 @@ module capcxl_sat_interceptor
       // Capture after retirement so a new handshake owns the next cycle.
       if (ip_arvalid && ip_arready) begin
         ar_remaining  <= ip_arlen;
-        ar_state      <= SAT_CHECK_WAIT;
+        ar_state      <= MC_SINGLE_BEAT ? SAT_PREPARE : SAT_CHECK_WAIT;
       end
     end
   end
 
-  assign ip_arready  = rst_n && (!MEMORY_POLICY || !memory_pause) && ar_available &&
+  assign ip_arready  = rst_n && (!MEMORY_POLICY || !admission_pause) && ar_available &&
                       (!READ_PIPELINE || board_reads_pending < READ_COUNT_W'(MC_READ_DEPTH)) &&
                       (!MC_SINGLE_BEAT || (aw_available &&
                        (!ip_awvalid || mc_prefer_read)));
@@ -920,7 +957,7 @@ module capcxl_sat_interceptor
         assert (!f_write_bypassed || !mc_prefer_read);
         assert (!(ip_awvalid && ip_awready && ip_arvalid && ip_arready));
         assert (aw_state == SAT_IDLE || ar_state == SAT_IDLE);
-        assert (!mc_awvalid || (ip_wvalid && mc_wvalid));
+        assert (!mc_awvalid || (mc_wbuffer_valid && mc_wvalid));
         assert (!ip_awready || aw_state == SAT_IDLE || aw_retiring);
         assert (!ip_arready || ar_state == SAT_IDLE || ar_retiring);
         assert (!ip_awready || ar_state == SAT_IDLE || ar_retiring);

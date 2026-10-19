@@ -26,6 +26,7 @@
 #define SAT_COUNT 256
 #define MAGIC UINT64_C(0x43415043584c0002)
 #define MAGIC_V3 UINT64_C(0x43415043584c0003)
+#define MAGIC_V4 UINT64_C(0x43415043584c0004)
 #define OBJECT 0x800
 static volatile uint8_t *bar;
 static FILE *journal;
@@ -187,10 +188,22 @@ int main(int argc, char **argv)
                    MAP_SHARED, fd, CSR_BASE);
         if (bar == MAP_FAILED) die("map BAR0");
         uint64_t magic = rd(ID);
-        bool object_abi = magic == MAGIC_V3;
+        bool window_abi = magic == MAGIC_V4;
+        bool object_abi = magic == MAGIC_V3 || window_abi;
         require((magic == MAGIC || object_abi) && (rd(ID + 8) & 0x1f) == 0x1f,
                 "ABI identity/capabilities mismatch");
         if (object_abi) require(rd(ID + 8) & 0x40, "missing object directory capability");
+        if (window_abi) {
+                require(rd(ID + 8) & 0x80, "missing native mapping-window capability");
+                if (!status) {
+                        const char *setup = getenv("CAPCXL_WINDOW_SETUP");
+                        require(setup && !strcmp(setup, "1"),
+                                "ABI 4 setup requires CAPCXL_WINDOW_SETUP=1; normal mutations belong to the window driver");
+                        require(access("/sys/module/capcxl_windows", F_OK) != 0,
+                                "unload the window driver after revoking all grants before changing base policy");
+                        require(!resume, "ABI 4 admission is resumed by the window driver after minting a grant");
+                }
+        }
         if (object_init || object_set || object_read || object_check || object_invalidate)
                 require(object_abi, "object commands require ABI 3");
         if (!status) pause_and_drain();
@@ -245,8 +258,10 @@ int main(int argc, char **argv)
                         uint64_t meta = (UINT64_C(1) << 48) | (UINT64_C(3) << 29) | (UINT64_C(1) << 28);
                         wr(entry, meta); exact(entry, meta);
                         require((rd(POLICY) & 0x1f) == 0x1b, "grant configuration did not remain drained");
-                        wr(POLICY, 0);
-                        require((rd(POLICY) & 0x1d) == 0x18, "resume failed");
+                        if (!window_abi) {
+                                wr(POLICY, 0);
+                                require((rd(POLICY) & 0x1d) == 0x18, "resume failed");
+                        }
                 }
         }
         if (resume) {
@@ -266,9 +281,9 @@ int main(int argc, char **argv)
         printf("{\"status\":%" PRIu64 ",\"capacity\":%" PRIu64 ",\"hpa\":%" PRIu64 ",\"size\":%" PRIu64,
                state, capacity, base, size);
         if (object_abi) {
-                printf(",\"abi\":3,\"payload_bytes\":%" PRIu64 ",\"object_status\":%" PRIu64
+                printf(",\"abi\":%u,\"payload_bytes\":%" PRIu64 ",\"object_status\":%" PRIu64
                        ",\"object_readback\":[%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 "]",
-                       rd(OBJECT+0x18), rd(OBJECT+8), rd(OBJECT+0x60), rd(OBJECT+0x68),
+                       window_abi ? 4U : 3U, rd(OBJECT+0x18), rd(OBJECT+8), rd(OBJECT+0x60), rd(OBJECT+0x68),
                        rd(OBJECT+0x70), rd(OBJECT+0x78));
                 printf(",\"retired_dpa_page\":%" PRIu64 ",\"spare_dpa_page\":%" PRIu64,
                        rd(OBJECT+0xe0), rd(OBJECT+0xe8));

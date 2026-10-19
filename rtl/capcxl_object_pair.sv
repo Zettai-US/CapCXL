@@ -2,6 +2,7 @@
 // Shared management with two local directory replicas. All logic stays in the
 // existing ip2hdm clock domain; mc_top owns the existing DDR CDC FIFOs.
 module capcxl_object_pair #(
+  parameter bit MAPPING_WINDOWS = 1'b0,
   parameter logic [63:0] RAW_BYTES = capcxl_object_pkg::OBJECT_RAW_BYTES,
   parameter logic [63:0] PAYLOAD_BYTES = capcxl_object_pkg::OBJECT_PAYLOAD_BYTES,
   parameter int CACHE_LINES = capcxl_object_pkg::OBJECT_CACHE_LINES,
@@ -12,7 +13,7 @@ module capcxl_object_pair #(
   input logic clk, rst_n, memory_pause, upstream_idle,
   input logic [15:0] host_id,
   output logic admission_hold, idle,
-  input logic [7:0] csr_address,
+  input logic [8:0] csr_address,
   input logic csr_read, csr_write,
   input logic [63:0] csr_writedata,
   input logic [7:0] csr_byteenable,
@@ -114,27 +115,54 @@ module capcxl_object_pair #(
   logic [127:0] cfg_record;
   logic [1:0][127:0] cfg_readback;
   logic [1:0][63:0] lookups, hits, misses, fills, denied, invalidations;
+  logic [1:0] window_valid, window_write, window_ready, window_rsp_valid, window_allow, window_rsp_ready;
+  logic [1:0][51:0] window_address, window_rsp_address;
+  logic [63:0] object_readdata, window_readdata;
+  logic object_readdatavalid, window_readdatavalid;
+  logic window_idle;
   logic quiesced_q;
+  wire quiesced = memory_pause && quiesced_q;
+  wire window_select = MAPPING_WINDOWS && csr_address[8];
+  assign csr_readdata = window_select ? window_readdata : object_readdata;
+  assign csr_readdatavalid = window_select ? window_readdatavalid : object_readdatavalid;
+  if (MAPPING_WINDOWS) begin : g_windows
+    capcxl_mapping_windows #(.PAYLOAD_BYTES(PAYLOAD_BYTES)) u_windows (
+      .clk, .rst_n, .quiesced,
+      .address(csr_address[7:0]), .read(csr_read && window_select), .write(csr_write && window_select),
+      .writedata(csr_writedata), .byteenable(csr_byteenable),
+      .readdata(window_readdata), .readdatavalid(window_readdatavalid),
+      .req_valid(window_valid), .req_write(window_write), .req_ready(window_ready), .req_address(window_address),
+      .rsp_valid(window_rsp_valid), .rsp_allow(window_allow), .rsp_ready(window_rsp_ready),
+      .rsp_address(window_rsp_address), .idle(window_idle));
+  end else begin : g_no_windows
+    assign window_readdata = 0;
+    assign window_readdatavalid = 0;
+    assign window_ready = 0;
+    assign window_rsp_valid = 0;
+    assign window_allow = 0;
+    assign window_rsp_address = 0;
+    assign window_idle = 1;
+  end
   // Qualify a complete paused-and-idle cycle before accepting management.
   // While paused no new upstream owner can appear. The direct pause term
   // prevents stale qualification from accepting a command after resume.
-  wire quiesced = memory_pause && quiesced_q;
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) quiesced_q <= 0;
-    else quiesced_q <= memory_pause && upstream_idle && (&engine_idle);
+    else quiesced_q <= memory_pause && upstream_idle && (&engine_idle) && window_idle;
   end
-  assign idle = &engine_idle;
+  assign idle = (&engine_idle) && window_idle;
   capcxl_object_csr #(.RAW_BYTES(RAW_BYTES), .PAYLOAD_BYTES(PAYLOAD_BYTES),
     .RETIRED_PAGE(RETIRED_PAGE), .SPARE_PAGE(SPARE_PAGE)) u_control (
-    .clk, .rst_n, .quiesced, .address(csr_address), .read(csr_read), .write(csr_write),
+    .clk, .rst_n, .quiesced, .address(csr_address[7:0]),
+    .read(csr_read && !window_select), .write(csr_write && !window_select),
     .writedata(csr_writedata), .byteenable(csr_byteenable),
-    .readdata(csr_readdata), .readdatavalid(csr_readdatavalid), .admission_hold,
+    .readdata(object_readdata), .readdatavalid(object_readdatavalid), .admission_hold,
     .cfg_valid, .cfg_ready, .cfg_done, .cfg_error, .armed, .fault,
     .cfg_command, .cfg_object, .cfg_record, .cfg_readback,
     .lookups, .hits, .misses, .fills, .denied, .invalidations
   );
   for(genvar c=0;c<2;c++) begin : g_stripe
-    capcxl_object_axi #(.RAW_BYTES(RAW_BYTES), .PAYLOAD_BYTES(PAYLOAD_BYTES),
+    capcxl_object_axi #(.MAPPING_WINDOWS(MAPPING_WINDOWS), .RAW_BYTES(RAW_BYTES), .PAYLOAD_BYTES(PAYLOAD_BYTES),
       .SLICE(c), .CACHE_LINES(CACHE_LINES), .TIMEOUT_CYCLES(TIMEOUT_CYCLES),
       .RETIRED_PAGE(RETIRED_PAGE), .SPARE_PAGE(SPARE_PAGE)) u_filter (
       .clk, .rst_n, .host_id,
@@ -145,6 +173,9 @@ module capcxl_object_pair #(
       .cfg_readback(cfg_readback[c]), .idle(engine_idle[c]), .armed(armed[c]), .fault(fault[c]),
       .lookups(lookups[c]), .hits(hits[c]), .misses(misses[c]), .fills(fills[c]),
       .denied(denied[c]), .invalidations(invalidations[c]),
+      .window_valid(window_valid[c]), .window_write(window_write[c]), .window_address(window_address[c]),
+      .window_ready(window_ready[c]), .window_rsp_valid(window_rsp_valid[c]), .window_allow(window_allow[c]),
+      .window_rsp_address(window_rsp_address[c]), .window_rsp_ready(window_rsp_ready[c]),
       .s_awvalid(s_awvalid[c]),
       .s_awid(s_awid[c]),
       .s_awaddr(s_awaddr[c]),

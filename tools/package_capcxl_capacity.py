@@ -122,6 +122,9 @@ functional = read(functional_path)
 require(functional['passed'] and not functional['hardware_evidence'], 'Missing matched functional tests')
 object_cases = set()
 object_csr_simulators = set()
+window_backend_simulators = set()
+window_csr_simulators = set()
+window_unit_simulators = set()
 for item in functional['reports']:
     path = root / item['path']
     require(item['passed'] and sha(path) == item['sha256'], f'Functional report changed: {path}')
@@ -129,10 +132,17 @@ for item in functional['reports']:
     require(report['passed'], f'Failed functional report: {path}')
     if report.get('object_directory') and report.get('guard_boundary_passed'):
         object_csr_simulators.add(report['simulator'])
+        if report.get('mapping_windows'):
+            window_csr_simulators.add(report['simulator'])
+    if report.get('scope', '').startswith('Privileged-MMIO key registration'):
+        require(not report.get('negative_control'), 'Mutated window RTL is not a fitted functional test')
+        window_unit_simulators.add(report['simulator'])
     for case in [report, *report.get('cases', [])]:
         require(case['passed'], f'Failed nested functional case: {path}')
         if case.get('top', '').startswith('tb_capcxl_object_'):
             object_cases.add((case['simulator'], case['top']))
+        if case.get('top') == 'tb_capcxl_object_backend' and case.get('mapping_windows'):
+            window_backend_simulators.add(case['simulator'])
         hashes = case.get('source_sha256', {})
         if isinstance(hashes, str):
             hashes = {'rtl/mc_top/mc_single_chan_cdc_reqfifo_ver2.sv': hashes}
@@ -168,6 +178,16 @@ if 'CAPCXL_OBJECT_DIRECTORY=1' in (board/'ia780i_golden_top_bbrev1.qsf').read_te
             'Unreviewed fitted object-directory retention check')
     require(read(fitted_path) == check_object_fit(board),
             'Fitted object-directory resources differ from review')
+
+if 'CAPCXL_MAPPING_WINDOWS=1' in (board/'ia780i_golden_top_bbrev1.qsf').read_text():
+    require(window_backend_simulators == {'verilator','vcs'} and
+            window_csr_simulators == {'verilator','vcs'} and
+            window_unit_simulators == {'verilator','vcs'},
+            'ABI 4 requires matched window unit, integrated backend and CSR tests in both simulators')
+    require(read(fitted_path).get('mapping_windows') is True,
+            'ABI 4 requires fitted window and dual bounds-checker retention')
+    require(review.get('native_transport_contract') == 'trusted-kernel-uc-mapping-windows',
+            'ABI 4 must explicitly retain its trusted-kernel UC mapping contract')
 
 # Full-capacity candidates must bind advertisement and physical address width
 # to the actual two SO-DIMMs; a register-only capacity increase is insufficient.

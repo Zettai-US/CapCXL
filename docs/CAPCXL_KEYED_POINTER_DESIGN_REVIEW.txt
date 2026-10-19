@@ -1,6 +1,13 @@
 CapCXL bearer keys and transparent loads: design review, 2026-10-17
 ================================================================
 
+2026-10-19/20 update: the user's kernel-plus-card implementation is now a
+separate ABI-4 trusted-kernel mapping-window prototype, documented in
+CAPCXL_NATIVE_WINDOWS.txt. Full keys use MMIO to authorize mappings; native
+loads carry a physical window selector. LAM tags are not transported, and
+there is no intra-process per-pointer or hostile-kernel protection. This
+does not supersede the stronger architectural target reviewed below.
+
 Decision
 --------
 The revised target uses bearer authority: a valid pointer copy transfers its

@@ -43,7 +43,7 @@ capcxl_check_policy(const struct capcxl_policy_snapshot *s)
             s->diagnostic != (((capcxl_u64)0x20261011 << 32) |
                              ((capcxl_u64)1 << 16) | (30 << 5) | 30))
                 return CAPCXL_CHECK_INVALID;
-        if (s->abi == 3 &&
+        if ((s->abi == 3 || s->abi == 4) &&
             (s->capacity != 34359738368ULL || s->payload_bytes != 33317453824ULL ||
              s->metadata_bytes != 1041170432ULL ||
              s->retired_page != 0x53fac7000ULL || s->spare_page != 0x7fffff000ULL ||
@@ -52,7 +52,7 @@ capcxl_check_policy(const struct capcxl_policy_snapshot *s)
         if ((s->status & 3) == 3 && s->sat_live == 0 &&
             !(s->cap[0] | s->cap[1] | s->cap[2] | s->cap[3]))
                 return CAPCXL_CHECK_DISARMED;
-        if (s->abi == 3 && s->object_status != 6)
+        if ((s->abi == 3 || s->abi == 4) && s->object_status != 6)
                 return CAPCXL_CHECK_INVALID;
         /* The shipped driver supports exactly one root-managed R/W context,
          * epoch 1, in the last SAT slot. Reject extra/widened authority.

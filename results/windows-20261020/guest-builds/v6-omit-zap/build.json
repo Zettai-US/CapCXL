@@ -1,0 +1,39 @@
+{
+  "kernel_release": "6.18.0-rc5-capcxl-lam-20261017",
+  "commands": [
+    [
+      "make",
+      "-C",
+      "/root/CapCXL/build/lam-e2e-20261017/linux",
+      "M=/root/CapCXL/build/board-20261020/guest-v6-omit-zap/driver",
+      "-j4",
+      "modules"
+    ],
+    [
+      "cc",
+      "-static",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-o",
+      "/root/CapCXL/build/board-20261020/guest-v6-omit-zap/init",
+      "/root/CapCXL/build/board-20261020/guest-v6-omit-zap/driver/test_capcxl_windows.c"
+    ]
+  ],
+  "mutation": "omit-zap",
+  "scope": "Build only; test module uses guest RAM and modeled MMIO, production module requires ABI 4.",
+  "source_sha256": {
+    "sw/driver/capcxl_windows.c": "f9f7579e70dffbbc113d27a00a99a143c3e7285615192fb6b240b1b63ae8f232",
+    "sw/driver/capcxl_windows_test.c": "3c9c63941ade4b1cdf602ee9bbb454d6fb9989ddf0864818c683b55435a798c1",
+    "sw/driver/capcxl_windows_uapi.h": "4e63a6e9352eb255d85701e39b789953020e5e135713ceabad136f185543576f",
+    "sw/driver/capcxl_policy.h": "c2379ec51c238e51aa06c1aa5f701ab287efe158286dab65ef0b9ac75a051e49",
+    "sw/driver/test_capcxl_windows.c": "ff63d8cd852d344ea9d285b16e782ef8456b78a8190bbc22c39d2081b22a12c9"
+  },
+  "artifact_sha256": {
+    "init": "8bd79a9caed42f3477d6f0f61c3e73e80993c761844e26b652fdaa02ab1a1c52",
+    "windows-test-initrd.cpio.gz": "f3e54e180eb442d88f958fa1c6b7943a1e99cea43d04dd1add3db52872c62cd2",
+    "driver/capcxl_windows.ko": "6496c45c339eb59f7829f33eb94b79bc7b6a40c8239c91bf6981789f51d8c270",
+    "driver/capcxl_windows_test.ko": "2792e0e25f9b2ab045d4ee32f065f8b216a26c7320b19d4bcbc8508371973c53"
+  }
+}

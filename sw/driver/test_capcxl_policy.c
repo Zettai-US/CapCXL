@@ -77,6 +77,14 @@ int main(void)
         REJECT(bad.capacity = 4ULL << 30);
         REJECT(bad.retired_page += 4096);
         REJECT(bad.spare_page -= 4096);
+        good.abi = 4;
+        assert(capcxl_check_policy(&good) == CAPCXL_CHECK_READY);
+        REJECT(bad.object_status = 0);
+        REJECT(bad.payload_bytes++);
+        REJECT(bad.metadata_bytes--);
+        good.status = 27;
+        assert(capcxl_check_policy(&good) == CAPCXL_CHECK_PAUSED);
+        REJECT(bad.status = 25);
         puts("PASS: disarmed, paused, active, busy and malformed/revoked/lab-bypass policy cases");
         return 0;
 }

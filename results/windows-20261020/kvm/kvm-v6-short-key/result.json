@@ -1,0 +1,52 @@
+{
+  "argv": [
+    "qemu-system-x86_64",
+    "-accel",
+    "kvm",
+    "-cpu",
+    "host,+lam",
+    "-smp",
+    "4",
+    "-m",
+    "512M",
+    "-kernel",
+    "/boot/vmlinuz-6.18.0-rc5-capcxl-lam-20261017",
+    "-initrd",
+    "/tmp/capcxl-windows-20261020/v6-short-key.cpio.gz",
+    "-append",
+    "console=ttyS0 loglevel=6 panic=-1",
+    "-nographic",
+    "-no-reboot",
+    "-nic",
+    "none",
+    "-qmp",
+    "unix:/tmp/capcxl-windows-20261020/kvm-v6-short-key/qmp.sock,server=on,wait=off",
+    "-S"
+  ],
+  "host_kernel": "7.0.0-38-generic",
+  "kernel_sha256": "8471556c1032b765a1efa08fa7883412c841188007734f53a669306b1bc9d0a4",
+  "initrd_sha256": "d78fa50ead334dab2434d536f85b38f348c4c4165d4b21b76a20f99f1ac106c3",
+  "qmp_greeting": {
+    "QMP": {
+      "version": {
+        "qemu": {
+          "micro": 94,
+          "minor": 0,
+          "major": 10
+        },
+        "package": ""
+      },
+      "capabilities": [
+        "oob"
+      ]
+    }
+  },
+  "kvm": {
+    "enabled": true,
+    "present": true
+  },
+  "passed": true,
+  "negative_control": true,
+  "oracle": "WINDOW_DRIVER_FAIL full key match",
+  "native_cxl_hardware": false
+}
