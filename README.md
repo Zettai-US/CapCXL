@@ -1,7 +1,7 @@
 # CapCXL
 
-CapCXL implements native CXL memory on a BittWare IA-780i. The active ABI-2
-profile exposes one CXL Gen5 x16 endpoint: PF0 is the memory/control function,
+CapCXL implements native CXL memory on a BittWare IA-780i. Its native memory
+profiles expose one CXL Gen5 x16 endpoint: PF0 is the memory/control function,
 and PF1 is management. Address bit 6 selects two interleaved DDR channels.
 Both channels enforce HDM range, SAT permissions and a hardware context CEU.
 
@@ -9,13 +9,23 @@ Both channels enforce HDM range, SAT permissions and a hardware context CEU.
 
 Start with the [hardware usage guide (中文)](docs/CAPCXL_HARDWARE_GUIDE.txt)
 for host setup, driver/CEU checks, DAX tests, application benchmarks and recovery.
-The [Ubuntu 7.0 driver port](docs/CAPCXL_KERNEL7.txt) now runs on `6787p`
-under `7.0.0-38-generic`, with native SAT/CEU enabled and 4 GiB device-DAX.
+
+The current development profile is [ABI 4: trusted-kernel native address
+windows](docs/CAPCXL_NATIVE_WINDOWS.txt). Full 128-bit keys cross privileged
+MMIO; Linux authorizes UC mappings and the card checks their physical window
+selectors. LAM tags are masked by the CPU and do not carry keys to the card.
+RTL and Linux 6.18-rc5 + LAM KVM tests pass; the new board timing/CDC iteration
+and physical acceptance remain pending. These ABI-4 tests use grant fds, not
+direct DAX. On the 2026-10-19 preflight, `6787p` was running a NIC stream image
+on kernel 7.0; no ABI-4 SOF had been programmed.
+
+The earlier [Ubuntu 7.0 driver port](docs/CAPCXL_KERNEL7.txt) was validated on
+`6787p` under `7.0.0-38-generic`, with SAT/CEU enabled and 4 GiB device-DAX.
 Full-capacity data checks, paired memory benchmarks and the allocator suites
-passed on the current boot without rebooting or changing the FPGA image.
+passed during that run without rebooting or changing the FPGA image.
 The earlier 98-configuration application report remains a separate 6.18 run.
 
-## Validated laboratory configuration
+## Historical ABI-2 laboratory configuration
 
 On 2026-10-12, host `6787p` passed persistent-image coldboot, both DDR-channel
 initialization, native driver activation, full exposed 4 GiB data checks,
@@ -62,8 +72,8 @@ Application check on/off tests retain the same active FPGA image and enabled
 native SAT/CEU. A laboratory-only `CAPCXL_CEU_ABLATION` build passes modeled
 timing and scoped CDC checks, while full vendor signoff remains open; see its
 [build status](results/workloads-20261012/hardware-preparation/status.json).
-It has not been installed. As requested, `6787p` must not be rebooted or
-switched to that image while the current hold remains in effect.
+It was not installed for those measurements. Hardware changes require an
+exclusively owned card and the profile's deployment acceptance checks.
 
 ## Source map
 
