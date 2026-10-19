@@ -1,0 +1,54 @@
+{
+  "scope": "Userspace test-oracle model ONLY: memfd backing, no driver/CXL/FPGA",
+  "source_sha256": {
+    "sw/driver/test_capcxl_windows_memory_model.c": "4c796618bc66bb27d8dc15fb080fc8354ebd849f7e01c9ecd049ef88aa748e35",
+    "sw/driver/test_capcxl_windows_memory.c": "d49cc909fb9f72c2ce1c4440e279ce03b1da7343303379ca95a9c1fc58a74def",
+    "sw/driver/capcxl_windows_uapi.h": "4e63a6e9352eb255d85701e39b789953020e5e135713ceabad136f185543576f"
+  },
+  "cases": {
+    "positive": {
+      "compile": [
+        "cc",
+        "-static",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-o",
+        "/root/CapCXL/build/board-20261020/memory-oracle/positive-init",
+        "/root/CapCXL/sw/driver/test_capcxl_windows_memory_model.c"
+      ],
+      "initrd_sha256": "0d7218aac84abddf61221b8f60da6c82ea45df02dcad7c6a6188052a45326007"
+    },
+    "ignore-backing": {
+      "compile": [
+        "cc",
+        "-static",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-DMODEL_IGNORE_BACKING",
+        "-o",
+        "/root/CapCXL/build/board-20261020/memory-oracle/ignore-backing-init",
+        "/root/CapCXL/sw/driver/test_capcxl_windows_memory_model.c"
+      ],
+      "initrd_sha256": "2eefb530e65f4fbae95346855193b1996619cdbe25a4d45c2fee3f31ae8ce954"
+    },
+    "drop-address-bit": {
+      "compile": [
+        "cc",
+        "-static",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-DMODEL_DROP_PA_BIT",
+        "-o",
+        "/root/CapCXL/build/board-20261020/memory-oracle/drop-address-bit-init",
+        "/root/CapCXL/sw/driver/test_capcxl_windows_memory_model.c"
+      ],
+      "initrd_sha256": "ddcca01f219804a63ab684e14bcceec05904a7d50e196772234d6e0213ce8acf"
+    }
+  }
+}

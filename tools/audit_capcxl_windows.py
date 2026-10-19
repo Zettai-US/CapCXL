@@ -91,6 +91,22 @@ def audit(directory):
         require(r['oracle'] in (d/'kvm'/('kvm-v6-'+mutation)/'console.log').read_text(), 'Missing guest semantic oracle')
         kernel_hashes.add(r['kernel_sha256'])
     require(len(kernel_hashes) == 1, 'Mixed test kernels')
+    memory = load('memory-oracle/result.json')
+    require(memory['hardware_evidence'] is False and memory['driver_evidence'] is False,
+            'Memory-oracle model must not be relabeled as hardware')
+    memory_build = json.loads((d/'memory-oracle/build.json').read_text())
+    for name, expected in memory_build['source_sha256'].items():
+        require(sha(ROOT/name) == expected, 'Sparse test-oracle source changed: '+name)
+    for name, case in memory['cases'].items():
+        require(case['passed'], 'Sparse address oracle failed: '+name)
+        text = (d/'memory-oracle'/(name+'.log')).read_text()
+        if name == 'positive':
+            require('WINDOW_MEMORY_ORACLE_MODEL_PASS' in text and 'windows=16 pages=337' in text,
+                    'Sparse oracle coverage incomplete')
+        else:
+            require(name in ('ignore-backing','drop-address-bit') and case['negative_control'] and
+                    'WINDOW_MEMORY_DATA ' in text and 'WINDOW_MEMORY_ORACLE_MODEL_PASS' not in text,
+                    'Sparse oracle did not catch address aliasing')
     legacy = load('s15-vcs/regression.json')
     require(legacy['sources_unchanged'] and legacy['reported_cases'] == 105 and legacy['negative_controls'] == 9,
             'Incomplete predecessor regression')

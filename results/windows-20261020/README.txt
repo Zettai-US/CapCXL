@@ -26,6 +26,11 @@ Verified against the pinned implementation:
 * Production module compiles against both requested 6.18-rc5 and installed
   7.0 headers. On the current revision-02 NIC image, its pre-MMIO identity
   guard rejects loading with ENODEV; boot and NIC binding remain unchanged.
+* The prepared native sparse test's data oracle is separately checked with
+  memfd-backed windows in a LAM guest. All 337 selected pages pass; ignoring
+  backing translation or dropping PA bit 28 produces the expected data
+  mismatch. This validates the test oracle only, with no driver or FPGA.
+  The 6787p deployment stage remains unloaded; its identity is archived.
 
 The separate s15-vcs directory contains the predecessor timing-repair
 regression: 21 suites, 105 reported cases, 9 negative controls. It is not

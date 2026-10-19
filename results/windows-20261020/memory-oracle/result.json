@@ -1,0 +1,107 @@
+{
+  "passed": true,
+  "cases": {
+    "positive": {
+      "passed": true,
+      "negative_control": false,
+      "argv": [
+        "qemu-system-x86_64",
+        "-accel",
+        "kvm",
+        "-cpu",
+        "host,+lam",
+        "-smp",
+        "2",
+        "-m",
+        "512M",
+        "-kernel",
+        "/boot/vmlinuz-6.18.0-rc5-capcxl-lam-20261017",
+        "-initrd",
+        "/tmp/capcxl-windows-20261020/memory-oracle/positive.cpio.gz",
+        "-append",
+        "console=ttyS0 loglevel=4 panic=-1",
+        "-nographic",
+        "-no-reboot",
+        "-nic",
+        "none"
+      ],
+      "exit_code": 0,
+      "evidence": [
+        "WINDOW_MEMORY_ORACLE_MODEL_ONLY no_driver_no_CXL_no_FPGA",
+        "WINDOW_MEMORY_BEGIN windows=16 pages=337 payload=33317453824 reversed_backing=1",
+        "WINDOW_MEMORY_ROUND_PASS round=0 pages=337",
+        "WINDOW_MEMORY_ROUND_PASS round=1 pages=337",
+        "WINDOW_MEMORY_PASS windows=16 rounds=2 retired_page=1 full_payload_extent=1",
+        "WINDOW_MEMORY_ORACLE_MODEL_PASS"
+      ]
+    },
+    "ignore-backing": {
+      "passed": true,
+      "negative_control": true,
+      "argv": [
+        "qemu-system-x86_64",
+        "-accel",
+        "kvm",
+        "-cpu",
+        "host,+lam",
+        "-smp",
+        "2",
+        "-m",
+        "512M",
+        "-kernel",
+        "/boot/vmlinuz-6.18.0-rc5-capcxl-lam-20261017",
+        "-initrd",
+        "/tmp/capcxl-windows-20261020/memory-oracle/ignore-backing.cpio.gz",
+        "-append",
+        "console=ttyS0 loglevel=4 panic=-1",
+        "-nographic",
+        "-no-reboot",
+        "-nic",
+        "none"
+      ],
+      "exit_code": 0,
+      "evidence": [
+        "WINDOW_MEMORY_ORACLE_MODEL_ONLY no_driver_no_CXL_no_FPGA",
+        "WINDOW_MEMORY_BEGIN windows=16 pages=337 payload=33317453824 reversed_backing=1",
+        "WINDOW_MEMORY_DATA slot=14 backing=c0000000 expected=acfc993051282a49 actual=a4c79e1b7c716a1a",
+        "WINDOW_MEMORY_FAIL data/alias mismatch errno=17"
+      ]
+    },
+    "drop-address-bit": {
+      "passed": true,
+      "negative_control": true,
+      "argv": [
+        "qemu-system-x86_64",
+        "-accel",
+        "kvm",
+        "-cpu",
+        "host,+lam",
+        "-smp",
+        "2",
+        "-m",
+        "512M",
+        "-kernel",
+        "/boot/vmlinuz-6.18.0-rc5-capcxl-lam-20261017",
+        "-initrd",
+        "/tmp/capcxl-windows-20261020/memory-oracle/drop-address-bit.cpio.gz",
+        "-append",
+        "console=ttyS0 loglevel=4 panic=-1",
+        "-nographic",
+        "-no-reboot",
+        "-nic",
+        "none"
+      ],
+      "exit_code": 0,
+      "evidence": [
+        "WINDOW_MEMORY_ORACLE_MODEL_ONLY no_driver_no_CXL_no_FPGA",
+        "WINDOW_MEMORY_BEGIN windows=16 pages=337 payload=33317453824 reversed_backing=1",
+        "WINDOW_MEMORY_DATA slot=15 backing=0 expected=efe9c15af4d17a7f actual=9fb5f1a97ee0ca27",
+        "WINDOW_MEMORY_FAIL data/alias mismatch errno=17"
+      ]
+    }
+  },
+  "kernel_sha256": "8471556c1032b765a1efa08fa7883412c841188007734f53a669306b1bc9d0a4",
+  "hardware_evidence": false,
+  "driver_evidence": false,
+  "scope": "Userspace test-oracle model ONLY: memfd backing, no driver/CXL/FPGA"
+}
