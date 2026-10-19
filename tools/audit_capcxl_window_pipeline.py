@@ -26,6 +26,7 @@ def main():
     assert manifest['passed'] and manifest['hardware_evidence'] is False
     seen=set()
     for entry in manifest['reports']:
+        assert entry['passed'] is True
         path=ROOT/entry['path']; assert sha(path)==entry['sha256']
         report=json.loads(path.read_text()); assert report['passed'] and not report.get('negative_control')
         if path.name=='object-directory.json':
