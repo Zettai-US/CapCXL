@@ -53,8 +53,12 @@ Each host has one outstanding request and a nonwrapping 64-bit transaction
 counter. Translation and response IDs must match the captured operation.
 Address, key and store data are captured together even if the source changes
 its inputs while translation or transport stalls. A mismatch or timeout
-returns no data, permanently closes that host, and prevents a successful fence.
-A late response cannot start a new operation or reopen admission.
+returns no data and permanently faults the shared domain. The adapter's sticky fault is connected through backend_fault. Both CPU ports stop
+accepting new operations; previously accepted operations may drain. No faulted
+domain can acknowledge a successful fence. A late response cannot reopen it.
+A stalled request retains VALID and its captured payload across timeout until
+it is accepted or the whole domain resets. Timeout is not cancellation: a write
+can still commit after its caller has received a protocol-error response.
 
 CKT1 uses the existing architectural model's 64-byte little-endian header:
 magic, opcode, zero flags, 64-byte length, transaction, epoch, full key,
@@ -116,8 +120,8 @@ memory/link has no delayed traffic. There is no persistent epoch/key history
 across power loss, reset isolation protocol, or autonomous crash recovery.
 rst_n must be supplied by the parent design's verified reset-release network.
 
-Validation and evidence
------------------------
+Historical validation (implementation at commit 3220484)
+-------------------------------------------------------
 results/keyed-rtl-20261019/report.json and audit.py are the entry points.
 The accepted VCS matrix contains three positive suites and six mutation tests:
 
@@ -151,11 +155,15 @@ fresh. See accepted/matrix.json for the full mutation list; ignore-epoch uses
 --case endpoint and wrong-reply uses --case host. Run the old matrix with:
   python3 tools/check_capcxl_vcs_regression.py --build-dir /tmp/keyed-old-regression
 
-Offline source/artifact audit:
+Historical source/artifact audit, from checkout 3220484:
   python3 results/keyed-rtl-20261019/audit.py
 
-Synthesis and remaining acceptance
----------------------------------
+Current stress/fault validation and hardware gates:
+  docs/CAPCXL_KEYED_STRESS_VALIDATION.txt
+  python3 results/keyed-stress-20261019/audit.py
+
+Historical synthesis and remaining acceptance
+--------------------------------------------
 Quartus 25.1 synthesis on AGIB023R18A1E2VR0 succeeds, retaining both host
 instances, endpoint and CEU: 9,341 registers and an estimated 6,769 ALMs.
 These are standalone synthesis estimates with virtual pins, not fitted area,

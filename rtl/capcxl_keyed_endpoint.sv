@@ -50,6 +50,7 @@ module capcxl_keyed_endpoint #(
   logic [63:0] checked_address;
   logic [$clog2(TIMEOUT_CYCLES+1)-1:0] timer;
   logic [64:0] cfg_top;
+  logic drain_mem;
   assign incoming=ckt_decode(req_header);
   assign cfg_top={1'b0,cfg_base}+{1'b0,cfg_extent};
   always_comb begin
@@ -64,7 +65,7 @@ module capcxl_keyed_endpoint #(
   assign cfg_ready=rst_n && quiesced && idle && !fault;
   assign req_ready=rst_n && idle && !cfg_valid && !fault && domain!=0;
   assign rsp_valid=state==RESPONSE;
-  assign mem_valid=state==MEMORY_SEND;
+  assign mem_valid=state==MEMORY_SEND || drain_mem;
   assign mem_address=request_q.address;
   assign mem_write=request_q.op==CKT_WRITE;
   assign mem_wdata=data_q;
@@ -82,6 +83,9 @@ module capcxl_keyed_endpoint #(
     .rsp_addr(checked_address), .rsp_fault(check_fault), .rsp_reason(check_reason));
   task automatic lock_fault;
     fault<=1; rsp_status<=CKT_PROTOCOL; rsp_data<=0; state<=RESPONSE;
+    // Preserve a stalled memory request across timeout; the interface has no
+    // cancel signal. A timed-out write can still commit. Never ACK a fence.
+    if(state==MEMORY_SEND && !mem_ready) drain_mem<=1;
   endtask
   initial begin
     assert(GRANTS>=2 && HOSTS>=2 && TIMEOUT_CYCLES>=16) else $fatal(1,"Invalid keyed endpoint geometry");
@@ -90,10 +94,12 @@ module capcxl_keyed_endpoint #(
     if(!rst_n) begin
       state<=IDLE; used<=0; live<=0; domain<=0; epoch<=0; fault<=0;
       cfg_done<=0; cfg_error<=0; request_q<='0; data_q<=0; timer<=0;
+      drain_mem<=0;
       rsp_channel<=0; rsp_header<=0; rsp_data<=0; rsp_status<=CKT_OK;
       for(int i=0;i<HOSTS;i++) last_txn[i]<=0;
       for(int i=0;i<GRANTS;i++) begin keys[i]<=0; bases[i]<=0; extents[i]<=0; rights[i]<=0; end
     end else begin
+      if(drain_mem && mem_ready) drain_mem<=0;
       cfg_done<=0;
       if(cfg_valid && cfg_ready) begin
         cfg_done<=1; cfg_error<=1;

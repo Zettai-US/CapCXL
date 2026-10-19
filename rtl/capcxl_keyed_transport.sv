@@ -4,6 +4,7 @@
 // This uncached profile has no host data/permission cache to retain authority.
 module capcxl_keyed_transport #(parameter int GRANTS=16, TIMEOUT_CYCLES=65536)(
   input logic clk, rst_n, freeze,
+  input logic backend_fault,
   output logic quiesced, fault,
   input logic cfg_valid,
   output logic cfg_ready, cfg_done, cfg_error,
@@ -51,14 +52,14 @@ module capcxl_keyed_transport #(parameter int GRANTS=16, TIMEOUT_CYCLES=65536)(
   logic [2:0] dev_rsp_status;
   logic dev_idle, dev_fault, dev_cfg_ready;
   logic selected, selection_valid, next_host;
-  assign fault=(|host_fault) || dev_fault;
+  assign fault=(|host_fault) || dev_fault || backend_fault;
   assign quiesced=freeze && (&host_ack) && dev_idle && !selection_valid &&
                   !(|sync_epoch) && !fault;
   assign cfg_ready=dev_cfg_ready && quiesced;
   for(genvar h=0;h<2;h++) begin: hosts
     assign sync_epoch[h]=host_domain[h]!=domain || host_epoch[h]!=epoch;
     capcxl_keyed_host #(.TIMEOUT_CYCLES(TIMEOUT_CYCLES)) host (
-      .clk, .rst_n, .freeze(freeze || sync_epoch[h] || dev_fault),
+      .clk, .rst_n, .freeze(freeze || sync_epoch[h] || fault),
       .fence_ack(host_ack[h]), .idle(host_idle[h]), .fault(host_fault[h]),
       .cfg_valid(sync_epoch[h] && domain!=0), .cfg_ready(host_cfg_ready[h]),
       .cfg_domain(domain), .cfg_epoch(epoch), .domain(host_domain[h]), .epoch(host_epoch[h]),

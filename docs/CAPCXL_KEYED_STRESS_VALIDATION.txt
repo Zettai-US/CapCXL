@@ -1,0 +1,147 @@
+CapCXL keyed transport: stress validation and hardware acceptance limits
+2026-10-19
+======================================================================
+
+The uncached keyed RTL passes the expanded VCS and Verilator functional matrix.
+Three protocol gaps were corrected: withdrawing a stalled request on timeout,
+leaving the other CPU port open after a host fault in the shared domain, and
+missing propagation of a permanent AXI-adapter fault into CPU admission.
+This is not acceptance of native CPU/CXL transport or a programmable board image.
+
+Changes and fault semantics
+---------------------------
+1. Host translation/transport and endpoint memory requests retain VALID and
+   captured payload after timeout until the peer accepts them or the whole
+   domain resets. The caller receives one protocol-error response, no read
+   data, and cannot submit another operation. Late responses are drained.
+2. A host or endpoint fault blocks new CPU admission on both host ports.
+   Previously accepted work may drain. Management remains blocked: a failed
+   domain cannot acknowledge a successful revocation fence.
+3. The backend_fault input connects the adapter's sticky fault output to domain
+   admission. It must remain asserted until whole-domain reset. A recoverable
+   AXI slave error uses mem_error; a wrong ID or malformed reply faults the
+   adapter and closes CPU admission immediately.
+
+Timeout does not cancel a write. A write already offered to a peer may commit
+later, even after the error response. Recovery must reset/drain all participants
+and the backend, then establish a fresh domain. Resetting one participant while
+an external peer retains old traffic is outside this implementation's contract.
+
+The original timeout failure is retained under diagnostics/host-before-fix.
+Restoring each of the four unsafe behaviors is also detected by a dedicated
+mutation test: withdraw-host, withdraw-endpoint, local-fault-only and
+ignore-backend-fault.
+
+What was tested
+---------------
+VCS uses 32 fixed nonzero 32-bit seeds, including all-ones, the top-bit seed and
+seeds equal to each testbench RNG salt. Each seed runs:
+
+* 8,208 CPU-port operations: two concurrent hosts, 4,096 randomized accesses
+  each plus 16 post-reset checks. An independent oracle evaluates key liveness,
+  R/W rights, bounds and expected data from CPU acceptance. It also checks
+  that a denial creates zero memory requests, and that each authorized access
+  creates exactly one. Translation/request/response stalls, operand changes
+  after acceptance, held responses, four concurrent revocations, tombstone
+  rejection and early resume are included.
+* 4,142 AXI-adapter operations: 4,096 randomized transactions plus directed
+  controls. AW and W are independently delayed; reads/writes cover both stripes,
+  zero/high/boundary addresses and 16 ID wraps. Wrong-stripe responses cannot
+  satisfy a request. Slave errors, poison, wrong IDs, missing RLAST, malformed
+  addresses, response backpressure and seven reset points are checked. The
+  slave and DUT reset together, including split AW/W handshakes.
+* The transport test also injects a host fault and resets the entire modeled
+  domain at eight externally distinct states. It enforces bounded admission and
+  completion under its bounded peer delays; these are not workload latencies.
+
+VCS totals: 262,656 CPU-port operations, including 131,248 denied operations;
+132,544 adapter operations, including 672 expected error responses. Maximum
+observed admission wait is 85 cycles and completion wait is 139 cycles under
+these testbench delay schedules. These figures are not performance claims.
+Counted CPU operations exclude aborted reset probes and the separate injected
+fault probe; adapter counts similarly exclude requests aborted by reset.
+
+Verilator repeats eight of the same seeds: 65,664 CPU-port operations and
+33,136 adapter operations. Repeated seeds across simulators are cross-checks,
+not additional independent statistical samples.
+
+Both simulators additionally pass:
+* The real AXI/SAT/context-CEU/mc_top integration: 335 operations plus a held
+  response, and a separate 471-operation expanded profile plus a held response.
+  The expanded profile writes all 62 distinct sparse locations before reading
+  any, covers HPA address bits through the 32 GiB aperture and both stripes,
+  includes the previously problematic DDR offset, and checks eight independent
+  HDM/SAT/decoded-CEU backend denials with zero data/DDR effects.
+* 15 directed host cases, including timeout with stalled translation/transport,
+  late completion, response binding, held-response fences, transaction exhaustion
+  and a completion arriving on the exact timeout edge.
+* 155 endpoint requests, including 150 expected rejections; full-key bit flips,
+  malformed headers, replay, stale 64-bit epochs, grant exhaustion/nonreuse and
+  a stalled write that remains offered after timeout.
+* 14 distinct deliberate RTL mutations. Pass requires the expected semantic
+  assertion failure, not merely nonzero exit status. VCS can exit zero on
+  $fatal. The offline audit checks raw logs and the exact expected oracle.
+
+The pre-existing 21-suite VCS regression also passes: 96 positive cases and
+nine detected negative controls, 105 items total. It covers the demand-filled
+metadata directory, CSR/reset/CDC components and old memory paths. These are
+separate from the new keyed profile's 14 mutations.
+
+Compiler diagnostics
+--------------------
+The standalone keyed tests have no LATCH, MULTIDRIVEN, UNOPTFLAT or PINMISSING
+warnings. The full backend retains the same selected warning counts as the
+previous cohort: per-channel/per-bank packed-vector/reset diagnostics, and two
+unmodeled router diagnostic inputs (memory_status, cafu_trace). This keyed suite
+does not validate those two status readbacks. Full logs and lint-review.json
+retain these limits; no whole-board clean-lint or physical CDC claim is made.
+
+Reproduction and evidence
+-------------------------
+VCS must be on PATH; use fresh output directories:
+
+  python3 tools/check_capcxl_keyed_matrix.py --build-dir /tmp/keyed-vcs --legacy
+  python3 tools/check_capcxl_keyed_matrix.py --simulator verilator --seed-count 8 --build-dir /tmp/keyed-verilator
+  python3 results/keyed-stress-20261019/audit.py
+
+A narrower run:
+  python3 tools/check_capcxl_keyed_stress.py --case adapter --seeds 1 17 --iterations 4096 --build-dir /tmp/keyed-axi
+  python3 tools/check_capcxl_keyed_transport.py --case backend --sparse-capacity --build-dir /tmp/keyed-32g
+
+results/keyed-stress-20261019/report.json summarizes the source-pinned reports.
+The audit checks source hashes, artifact hashes, raw positive/negative markers,
+per-seed coverage, the legacy matrix and hardware acceptance remaining false.
+CPU/MMU and RAM/FIFO peers are behavioral. The sparse test stores 62 lines, not
+32 GiB, and does not emulate DDR cell faults, PHY training or analog CDC.
+
+Synthesis and actual machine status
+----------------------------------
+Quartus 25.1 synthesis for AGIB023R18A1E2VR0 passes after the fixes: 9,346
+registers and an estimated 6,807 ALMs. sv2v/Yosys synthesis and check -assert
+also pass. These are standalone estimates with virtual pins. Reset Release
+DRCs RES-10204 and RES-30134 remain; no fitted timing or physical CDC was
+performed for this keyed subsystem. The earlier S14 board has setup slack
+-0.290 ns and 33,770 violating pairs; that older result is not a new keyed fit.
+
+The read-only check of 6787p found kernel 7.0.0-38-generic, boot ID
+317d3753-c586-4a90-a8ab-b418dac14902, PF0 revision 02/class 1200 bound to
+ia780i_eth, and no cxl_type2_accel module. An 8 GiB dax7.0 entry exists; its
+presence does not demonstrate that the keyed CapCXL path is deployed. No MMIO,
+DAX mapping, driver change, reboot or flash was performed in this validation.
+
+The hardware-readiness.json gate remains false. Before native keyed acceptance:
+* Supply the real CPU/LSU/root-complex key operand/channel. Native LAM alone
+  cannot provide this, and an x86 kernel/FPGA-only change cannot add the missing
+  CPU signal. The testbench CPU port must not be presented as a native CPU test.
+* Connect the endpoint/bridge and authorized key management to the production
+  board; implement transport framing/authentication and the cache/alias/revoke
+  contract, or enforce this uncached 64-byte profile throughout the real path.
+* Integrate reset-release and domain-reset isolation, fit the exact board
+  sources, and pass timing/CDC before producing an attested deployment image.
+* Restore a matching CapCXL image/kernel/driver and stage hardware acceptance:
+  identity and safe CSR readback; decoder/training/CEU readiness; small reads and
+  writes; bounds/revoke checks through a recoverable fault path; increasing
+  working sets; full-capacity patterns/random readback with AER/ECC checks.
+
+The earlier physical DDR failure still requires real-device retesting. Passing
+its address through a sparse model does not certify the cell or its repair.

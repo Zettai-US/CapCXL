@@ -46,31 +46,40 @@ module capcxl_keyed_host #(parameter int TIMEOUT_CYCLES=65536)(
   logic [511:0] data_q;
   logic [$clog2(TIMEOUT_CYCLES+1)-1:0] timer;
   logic [63:0] masked_va;
+  logic drain_xlate, drain_tx;
   assign masked_va=cpu_lam_u57 ? cpu_va & 64'h81ff_ffff_ffff_ffff : cpu_va;
   assign idle=state==IDLE;
   assign fence_ack=freeze && idle && !fault;
   assign cfg_ready=freeze && idle && !fault;
   assign cpu_ready=rst_n && idle && !freeze && !fault && domain!=0 && epoch!=0 && !cfg_valid;
   assign cpu_rsp_valid=state==RESPONSE;
-  assign xlate_valid=state==XLATE_SEND;
+  assign xlate_valid=state==XLATE_SEND || drain_xlate;
   assign xlate_va=va_q;
   assign xlate_id=request_q.txn;
   assign xlate_write=request_q.op==CKT_WRITE;
   assign xlate_rsp_ready=state==XLATE_WAIT || fault;
-  assign tx_valid=state==TX;
+  assign tx_valid=state==TX || drain_tx;
   assign tx_header=ckt_encode(request_q);
   assign tx_data=data_q;
   assign rx_ready=state==RX || fault;
   task automatic fail_closed;
     fault<=1; cpu_status<=CKT_PROTOCOL; cpu_rdata<=0; state<=RESPONSE;
+    // Timeout is not a ready/valid cancellation protocol. Keep an unaccepted
+    // request and its captured payload until the receiver takes it or the
+    // whole domain resets. Faulted hosts drain replies but never reopen.
+    if(state==XLATE_SEND && !xlate_ready) drain_xlate<=1;
+    if(state==TX && !tx_ready) drain_tx<=1;
   endtask
   initial assert(TIMEOUT_CYCLES>=16) else $fatal(1,"Keyed host timeout too short");
   always_ff @(posedge clk or negedge rst_n) begin
     if(!rst_n) begin
       state<=IDLE; fault<=0; domain<=0; epoch<=0; request_q<='0;
       next_txn<=1; va_q<=0; data_q<=0; timer<=0;
+      drain_xlate<=0; drain_tx<=0;
       cpu_rsp_id<=0; cpu_status<=CKT_OK; cpu_rdata<=0;
     end else begin
+      if(drain_xlate && xlate_ready) drain_xlate<=0;
+      if(drain_tx && tx_ready) drain_tx<=0;
       if(cfg_valid && cfg_ready) begin
         if(cfg_domain!=0 && cfg_epoch!=0 &&
            (domain==0 || (cfg_domain==domain && cfg_epoch>=epoch))) begin

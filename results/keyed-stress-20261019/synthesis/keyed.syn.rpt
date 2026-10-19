@@ -1,0 +1,829 @@
+Synthesis report
+Mon Oct 19 21:00:23 2026
+Quartus Prime Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Synthesis Summary
+  3. Synthesis Settings
+  4. Parallel Compilation
+  5. Synthesis Source Files Read
+  6. Synthesis Partition Summary
+---- Analysis & Elaboration Stage Reports ----
+       7. Parameter Settings for Top-Level Entity
+       8. Parameter Settings for User Entity capcxl_keyed_host Instance: hosts[1].host
+       9. Parameter Settings for User Entity capcxl_keyed_endpoint Instance: endpoint
+      10. Top Causes of Logic Optimized Away During Sweep
+---- Logic Synthesis Stage Reports ----
+      11. Partition "root_partition" Resource Utilization by Entity
+      12. State Machine - Summary
+      13. State Machine - hosts[0].host|state
+      14. State Machine - hosts[1].host|state
+      15. State Machine - endpoint|state
+      16. Registers Removed During Synthesis
+      17. Removed Registers Triggering Further Register Optimizations
+      18. General Register Statistics for Partition "root_partition"
+      19. Inverted Register Statistics
+      20. Multiplexer Restructuring Statistics (Restructuring Performed)
+      21. Post-Synthesis Netlist Statistics for Partition "root_partition"
+      22. Synthesis Resource Usage Summary for Partition "root_partition"
+ 23. Warnings for ../../../rtl/capcxl_keyed_transport.sv
+ 24. General Warnings
+ 25. Synthesis INI Usage
+ 26. Synthesis Messages
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Your use of Altera Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Altera Program License 
+Subscription Agreement, the Altera Quartus Prime License Agreement,
+the Altera IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Altera and sold by Altera or its authorized distributors.  Please
+refer to the Altera Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++------------------------------------------------------------------------------------------------+
+; Synthesis Summary                                                                              ;
++--------------------------------------+---------------------------------------------------------+
+; Synthesis Status                     ; Successful - Mon Oct 19 21:00:22 2026                   ;
+; Revision Name                        ; keyed                                                   ;
+; Top-level Entity Name                ; capcxl_keyed_transport                                  ;
+; Family                               ; Agilex 7                                                ;
+; Quartus Prime Version                ; 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition ;
+; Device                               ; AGIB023R18A1E2VR0                                       ;
+; Logic utilization estimate (in ALMs) ; 6,807 / 782,400 ( < 1 % )                               ;
+; Total dedicated logic registers      ; 9346                                                    ;
+; Estimated DSP Blocks Post-Merging    ; 0                                                       ;
++--------------------------------------+---------------------------------------------------------+
+
+
++-------------------------------------------------------------------------------------------------------------------------------------+
+; Synthesis Settings                                                                                                                  ;
++---------------------------------------------------------------------------------+-------------------------+-------------------------+
+; Option                                                                          ; Setting                 ; Default Value           ;
++---------------------------------------------------------------------------------+-------------------------+-------------------------+
+; Device                                                                          ; AGIB023R18A1E2VR0       ;                         ;
+; Top-level entity name                                                           ; capcxl_keyed_transport  ; keyed                   ;
+; Family name                                                                     ; Agilex 7                ; Cyclone 10 GX           ;
+; Maximum processors allowed for parallel compilation                             ; 4                       ;                         ;
+; Enable parallel Assembler and Timing Analyzer during compilation                ; On                      ; On                      ;
+; Enable compact report table                                                     ; Off                     ; Off                     ;
+; Enable Design Assistant in the compilation flow                                 ; On                      ; On                      ;
+; Design Assistant include IP blocks                                              ; Off                     ; Off                     ;
+; High fanout net threshold for RAM inference                                     ; 15                      ; 15                      ;
+; Design Assistant limit on reported violations per rule                          ; 5000                    ; 5000                    ;
+; Optimization Mode                                                               ; Balanced                ; Balanced                ;
+; Allow Register Retiming                                                         ; On                      ; On                      ;
+; Allow RAM Retiming                                                              ; Off                     ; Off                     ;
+; Allow DSP Retiming                                                              ; Off                     ; Off                     ;
+; Restructure Multiplexers                                                        ; Auto                    ; Auto                    ;
+; Waive gated clock synchronizer check                                            ; On                      ; On                      ;
+; MLAB Add Timing Constraints For Mixed-Port Feed-Through Mode Setting Don't Care ; Off                     ; Off                     ;
+; Preserve fewer node names                                                       ; On                      ; On                      ;
+; Intel FPGA IP Evaluation Mode                                                   ; Enable                  ; Enable                  ;
+; Verilog Version                                                                 ; Verilog_2001            ; Verilog_2001            ;
+; VHDL Version                                                                    ; VHDL_1993               ; VHDL_1993               ;
+; State Machine Processing                                                        ; Auto                    ; Auto                    ;
+; Safe State Machine                                                              ; Auto                    ; Auto                    ;
+; Iteration limit for constant Verilog loops                                      ; 5000                    ; 5000                    ;
+; Iteration limit for non-constant Verilog loops                                  ; 250                     ; 250                     ;
+; Infer RAMs from Raw Logic                                                       ; On                      ; On                      ;
+; DSP Action on miss                                                              ; Ignore                  ; Ignore                  ;
+; DSP Block Balancing                                                             ; Auto                    ; Auto                    ;
+; NOT Gate Push-Back                                                              ; On                      ; On                      ;
+; Power-Up Don't Care                                                             ; On                      ; On                      ;
+; Remove Redundant Logic Cells                                                    ; Off                     ; Off                     ;
+; Remove Duplicate Registers                                                      ; On                      ; On                      ;
+; Ignore GLOBAL Buffers                                                           ; Off                     ; Off                     ;
+; Ignore LCELL Buffers                                                            ; Off                     ; Off                     ;
+; Ignore SOFT Buffers                                                             ; On                      ; On                      ;
+; Optimization Technique                                                          ; Balanced                ; Balanced                ;
+; Auto Open-Drain Pins                                                            ; On                      ; On                      ;
+; Perform WYSIWYG Primitive Resynthesis                                           ; Off                     ; Off                     ;
+; Auto ROM Replacement                                                            ; On                      ; On                      ;
+; Auto RAM Replacement                                                            ; On                      ; On                      ;
+; Auto DSP Block Replacement                                                      ; On                      ; On                      ;
+; Auto Shift Register Replacement                                                 ; Auto                    ; Auto                    ;
+; Allow Shift Register Merging across Hierarchies                                 ; Auto                    ; Auto                    ;
+; Physical Shift Register Inference                                               ; On                      ; On                      ;
+; Auto Clock Enable Replacement                                                   ; On                      ; On                      ;
+; Strict RAM Replacement                                                          ; Off                     ; Off                     ;
+; Allow Synchronous Control Signals                                               ; On                      ; On                      ;
+; Force Use of Synchronous Clear Signals                                          ; Off                     ; Off                     ;
+; Auto Resource Sharing                                                           ; Off                     ; Off                     ;
+; Allow Any RAM Size For Recognition                                              ; Off                     ; Off                     ;
+; Allow Any Shift Register Size For Recognition                                   ; Off                     ; Off                     ;
+; Ignore translate_off and synthesis_off directives                               ; Off                     ; Off                     ;
+; Report Propagation of Constraints                                               ; On                      ; On                      ;
+; Ignore Maximum Fan-Out Assignments                                              ; Off                     ; Off                     ;
+; Synchronization Register Chain Length                                           ; 3                       ; 3                       ;
+; Power Optimization During Synthesis                                             ; Normal compilation      ; Normal compilation      ;
+; HDL message level                                                               ; Level2                  ; Level2                  ;
+; Number of Protected Registers Reported in Synthesis Report                      ; 100                     ; 100                     ;
+; Number of Removed Registers Reported in Synthesis Report                        ; 5000                    ; 5000                    ;
+; Number of Optimized Away Hierarchies Reported in Synthesis Report               ; 100                     ; 100                     ;
+; Number of Top Root Causes Reported in Synthesis Report                          ; 10                      ; 10                      ;
+; Group Identical Hierarchies in Optimized Away Hierarchies Report                ; On                      ; On                      ;
+; Number of Swept Nodes Reported in Synthesis Report                              ; 5000                    ; 5000                    ;
+; Number of Inverted Registers Reported in Synthesis Report                       ; 100                     ; 100                     ;
+; Clock MUX Protection                                                            ; On                      ; On                      ;
+; Auto Gated Clock Conversion                                                     ; Off                     ; Off                     ;
+; Block Design Naming                                                             ; Auto                    ; Auto                    ;
+; SDC constraint protection                                                       ; Off                     ; Off                     ;
+; Optimization and Constraint Precedence                                          ; Prioritize Optimization ; Prioritize Optimization ;
+; Synthesis Effort                                                                ; Auto                    ; Auto                    ;
+; Shift Register Replacement - Allow Asynchronous Clear Signal                    ; On                      ; On                      ;
+; Analysis & Synthesis Message Level                                              ; Medium                  ; Medium                  ;
+; Disable Register Merging Across Hierarchies                                     ; Auto                    ; Auto                    ;
+; Resource Aware Inference For Block RAM                                          ; On                      ; On                      ;
+; Automatic Parallel Synthesis                                                    ; On                      ; On                      ;
+; Partial Reconfiguration Bitstream ID                                            ; Off                     ; Off                     ;
+; Disable DSP Negate Inferencing                                                  ; Off                     ; Off                     ;
+; Report Parameter Settings                                                       ; On                      ; On                      ;
+; Report Parameter Settings to ASCII                                              ; On                      ; On                      ;
+; Report Source Assignments                                                       ; On                      ; On                      ;
+; Report Source Assignments to ASCII                                              ; On                      ; On                      ;
+; Report Resource Utilization by Entity to ASCII                                  ; On                      ; On                      ;
+; Size of the Latch Report                                                        ; 100                     ; 100                     ;
+; Enable VHDL static assertion support                                            ; Off                     ; Off                     ;
+; Enable SystemVerilog static assertion support                                   ; Off                     ; Off                     ;
+; Enable State Machines Inference                                                 ; On                      ; On                      ;
+; Allow RAMs Inferred In Generate-For Loop For Verilog                            ; Off                     ; Off                     ;
+; Enable formal verification support during compilation                           ; Off                     ; Off                     ;
+; Size of the PR Initial Conditions Report                                        ; 100                     ; 100                     ;
+; Number of Registers with Ignored Power-Up Settings Reported in Synthesis Report ; 500                     ; 500                     ;
+; Report PR Initial Values as Errors                                              ; Off                     ; Off                     ;
+; Fractal Synthesis                                                               ; Off                     ; Off                     ;
+; Aggressive Multiplexer Area Optimization                                        ; Auto                    ; Auto                    ;
+; 6LUT to Extended Mode Conversion                                                ; Auto                    ; Auto                    ;
+; Synthesis Available Resource Multiplier                                         ; 1                       ; 1                       ;
+; Message Level for Unconnected Output Ports                                      ; Warning                 ; Warning                 ;
+; Pack Barrelshifters into Carry Chains for Better Area                           ; Auto                    ; Auto                    ;
+; Initialize Verilog enums to X                                                   ; Off                     ; Off                     ;
+; Enable dynamic report                                                           ; Off                     ; Off                     ;
+; Show Collapsible Rows in Ascii Report for Warning Summary Reports               ; On                      ; On                      ;
+; Enable RTL Analysis Debug Mode                                                  ; Off                     ; Off                     ;
+; Enable preserve for debug assignments                                           ; Off                     ; Off                     ;
++---------------------------------------------------------------------------------+-------------------------+-------------------------+
+
+
++-------------------------------------+
+; Parallel Compilation                ;
++----------------------------+--------+
+; Processors                 ; Number ;
++----------------------------+--------+
+; Number detected on machine ; 48     ;
+; Maximum allowed            ; 4      ;
++----------------------------+--------+
+
+
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Synthesis Source Files Read                                                                                                                                                                               ;
++------------------------------------------+----------------------------------------+----------------------------------------------+---------+-----------+---------------+----------------------------------+
+; File Name with User-Entered Path         ; File Type                              ; File Name with Absolute Path                 ; Library ; IP Source ; Include Files ; MD5                              ;
++------------------------------------------+----------------------------------------+----------------------------------------------+---------+-----------+---------------+----------------------------------+
+; ../../../rtl/capcxl_key_transport_pkg.sv ; User-Specified SystemVerilog HDL File  ; /root/CapCXL/rtl/capcxl_key_transport_pkg.sv ;         ;           ;               ; 6a10bf7cb24fcd9d40106b3e81bf1938 ;
+; ../../../rtl/capcxl_cheri_check.sv       ; User-Specified SystemVerilog HDL File  ; /root/CapCXL/rtl/capcxl_cheri_check.sv       ;         ;           ;               ; 9c7be9f077a2cb963057681e96b0b083 ;
+; ../../../rtl/capcxl_keyed_host.sv        ; User-Specified SystemVerilog HDL File  ; /root/CapCXL/rtl/capcxl_keyed_host.sv        ;         ;           ;               ; 2edcaf3755fe5505118c95eece860cae ;
+; ../../../rtl/capcxl_keyed_endpoint.sv    ; User-Specified SystemVerilog HDL File  ; /root/CapCXL/rtl/capcxl_keyed_endpoint.sv    ;         ;           ;               ; bd159542407975a44e9cfa68f0e55a8c ;
+; ../../../rtl/capcxl_keyed_transport.sv   ; User-Specified SystemVerilog HDL File  ; /root/CapCXL/rtl/capcxl_keyed_transport.sv   ;         ;           ;               ; 1c523a817146488fb11403a7538a96f6 ;
++------------------------------------------+----------------------------------------+----------------------------------------------+---------+-----------+---------------+----------------------------------+
+
+
++--------------------------------------------------------------------------------------------+
+; Synthesis Partition Summary                                                                ;
++----------------+----------------+---------+--------------+-------+-------------------------+
+; Partition Name ; Hierarchy Path ; Type    ; Preservation ; Empty ; Partition Database File ;
++----------------+----------------+---------+--------------+-------+-------------------------+
+; root_partition ; |              ; Default ;              ;       ;                         ;
++----------------+----------------+---------+--------------+-------+-------------------------+
+
+
++-----------------------------------------+
+; Parameter Settings for Top-Level Entity ;
++----------------+-------+----------------+
+; Parameter Name ; Value ; Type           ;
++----------------+-------+----------------+
+; GRANTS         ; 16    ; Signed Integer ;
+; TIMEOUT_CYCLES ; 65536 ; Signed Integer ;
++----------------+-------+----------------+
+All Instances:
+<top>
+
+
+
++------------------------------------------------------------------------------+
+; Parameter Settings for User Entity capcxl_keyed_host Instance: hosts[1].host ;
++----------------+-------+-----------------------------------------------------+
+; Parameter Name ; Value ; Type                                                ;
++----------------+-------+-----------------------------------------------------+
+; TIMEOUT_CYCLES ; 65536 ; Signed Integer                                      ;
++----------------+-------+-----------------------------------------------------+
+All Instances:
+hosts[0].host
+hosts[1].host
+
+
+
++-----------------------------------------------------------------------------+
+; Parameter Settings for User Entity capcxl_keyed_endpoint Instance: endpoint ;
++----------------+-------+----------------------------------------------------+
+; Parameter Name ; Value ; Type                                               ;
++----------------+-------+----------------------------------------------------+
+; GRANTS         ; 16    ; Signed Integer                                     ;
+; HOSTS          ; 2     ; Signed Integer                                     ;
+; HW             ; 1     ; Signed Integer                                     ;
+; TIMEOUT_CYCLES ; 65536 ; Signed Integer                                     ;
++----------------+-------+----------------------------------------------------+
+All Instances:
+endpoint
+
+
+
+Top root causes of logic optimization that have been identified during sweep. For more details and filtering options, ensure that you have compiled with the "Enable RTL Analysis Debug Mode " setting turned on under Assignments->Settings->Compiler Settings, then go to the " Root Causes Tab " in the " Sweep Hints Viewer " tool in the " RTL Analyzer ".
++-------------------------------------------------------------------------------------+
+; Top Causes of Logic Optimized Away During Sweep                                     ;
++------------------------------+------------------+-------------+---------------------+
+; Root Object Path             ; Root Object Type ; Root Reason ; Swept Objects Count ;
++------------------------------+------------------+-------------+---------------------+
+; hosts[0].host|tx_header[511] ; OUTPUT_PORT      ; stuck at 0  ; 5                   ;
+; hosts[1].host|tx_header[511] ; OUTPUT_PORT      ; stuck at 0  ; 5                   ;
+; hosts[0].host|tx_header[63]  ; OUTPUT_PORT      ; stuck at 0  ; 5                   ;
+; hosts[1].host|tx_header[63]  ; OUTPUT_PORT      ; stuck at 0  ; 5                   ;
+; hosts[0].host|tx_header[47]  ; OUTPUT_PORT      ; stuck at 0  ; 5                   ;
+; hosts[1].host|tx_header[47]  ; OUTPUT_PORT      ; stuck at 0  ; 5                   ;
+; hosts[0].host|tx_header[31]  ; OUTPUT_PORT      ; stuck at 0  ; 4                   ;
+; hosts[1].host|tx_header[31]  ; OUTPUT_PORT      ; stuck at 0  ; 4                   ;
+; hosts[0].host|tx_header[510] ; OUTPUT_PORT      ; stuck at 0  ; 3                   ;
+; hosts[1].host|tx_header[510] ; OUTPUT_PORT      ; stuck at 0  ; 3                   ;
++------------------------------+------------------+-------------+---------------------+
+Table limited at 10 items. To change the number of top root causes reported, set the "Number of Top Root Causes Reported in Synthesis Report " option under Assignments->Settings->Compiler Settings->Advanced Settings (Synthesis)
+
+
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Partition "root_partition" Resource Utilization by Entity                                                                                                                                        ;
++----------------------------+---------------------+---------------------------+-------------------+------------+------+-------------+---------------------+------------------------+--------------+
+; Compilation Hierarchy Node ; Combinational ALUTs ; Dedicated Logic Registers ; Block Memory Bits ; DSP Blocks ; Pins ; Max Depth   ; Full Hierarchy Name ; Entity Name            ; Library Name ;
++----------------------------+---------------------+---------------------------+-------------------+------------+------+-------------+---------------------+------------------------+--------------+
+; |                          ; 6051 (1075)         ; 9346 (3)                  ; 0                 ; 0          ; 4594 ; 18.2 (11.4) ; |                   ; capcxl_keyed_transport ; altera_work  ;
+;    |endpoint|              ; 3856 (3539)         ; 5923 (5857)               ; 0                 ; 0          ; 0    ; 18.2 (18.2) ; endpoint            ; capcxl_keyed_endpoint  ; altera_work  ;
+;       |u_checker|          ; 317 (317)           ; 66 (66)                   ; 0                 ; 0          ; 0    ; 18.2 (18.2) ; endpoint|u_checker  ; capcxl_cheri_check     ; altera_work  ;
+;    |hosts[0].host|         ; 564 (564)           ; 1710 (1710)               ; 0                 ; 0          ; 0    ; 11.4 (11.4) ; hosts[0].host       ; capcxl_keyed_host      ; altera_work  ;
+;    |hosts[1].host|         ; 556 (556)           ; 1710 (1710)               ; 0                 ; 0          ; 0    ; 11.4 (11.4) ; hosts[1].host       ; capcxl_keyed_host      ; altera_work  ;
++----------------------------+---------------------+---------------------------+-------------------+------------+------+-------------+---------------------+------------------------+--------------+
+Note: For table entries with two numbers listed, the numbers in parentheses indicate the number of resources of the given type used by the specific entity alone. The numbers listed outside of parentheses indicate the total resources of the given type used by the specific entity and all of its sub-entities in the hierarchy.
+
+
++---------------------------------------------------------------------------------+
+; State Machine - Summary                                                         ;
++---------------------+------------------+------------+----------------+----------+
+; Name                ; Number of States ; Using aclr ; Encoding Style ; Safeness ;
++---------------------+------------------+------------+----------------+----------+
+; hosts[0].host|state ; 6                ; Yes        ; One-Hot        ; Safe     ;
+; hosts[1].host|state ; 6                ; Yes        ; One-Hot        ; Safe     ;
+; endpoint|state      ; 6                ; Yes        ; One-Hot        ; Safe     ;
++---------------------+------------------+------------+----------------+----------+
+
+
+Encoding Type: Safe One-Hot
++------------------------------------------------------------------------------------------------------------+
+; State Machine - hosts[0].host|state                                                                        ;
++------------------+----------+----------+------------------+------------------+----------------+------------+
+; Name             ; state.RX ; state.TX ; state.XLATE_WAIT ; state.XLATE_SEND ; state.RESPONSE ; state.IDLE ;
++------------------+----------+----------+------------------+------------------+----------------+------------+
+; state.IDLE       ; 0        ; 0        ; 0                ; 0                ; 0              ; 0          ;
+; state.RESPONSE   ; 0        ; 0        ; 0                ; 0                ; 1              ; 1          ;
+; state.XLATE_SEND ; 0        ; 0        ; 0                ; 1                ; 0              ; 1          ;
+; state.XLATE_WAIT ; 0        ; 0        ; 1                ; 0                ; 0              ; 1          ;
+; state.TX         ; 0        ; 1        ; 0                ; 0                ; 0              ; 1          ;
+; state.RX         ; 1        ; 0        ; 0                ; 0                ; 0              ; 1          ;
++------------------+----------+----------+------------------+------------------+----------------+------------+
+
+
+Encoding Type: Safe One-Hot
++------------------------------------------------------------------------------------------------------------+
+; State Machine - hosts[1].host|state                                                                        ;
++------------------+----------+----------+------------------+------------------+----------------+------------+
+; Name             ; state.RX ; state.TX ; state.XLATE_WAIT ; state.XLATE_SEND ; state.RESPONSE ; state.IDLE ;
++------------------+----------+----------+------------------+------------------+----------------+------------+
+; state.IDLE       ; 0        ; 0        ; 0                ; 0                ; 0              ; 0          ;
+; state.RESPONSE   ; 0        ; 0        ; 0                ; 0                ; 1              ; 1          ;
+; state.XLATE_SEND ; 0        ; 0        ; 0                ; 1                ; 0              ; 1          ;
+; state.XLATE_WAIT ; 0        ; 0        ; 1                ; 0                ; 0              ; 1          ;
+; state.TX         ; 0        ; 1        ; 0                ; 0                ; 0              ; 1          ;
+; state.RX         ; 1        ; 0        ; 0                ; 0                ; 0              ; 1          ;
++------------------+----------+----------+------------------+------------------+----------------+------------+
+
+
+Encoding Type: Safe One-Hot
++-------------------------------------------------------------------------------------------------------------------------------+
+; State Machine - endpoint|state                                                                                                ;
++-------------------+------------------+------------------+-------------------+-------------------+----------------+------------+
+; Name              ; state.CHECK_WAIT ; state.CHECK_SEND ; state.MEMORY_WAIT ; state.MEMORY_SEND ; state.RESPONSE ; state.IDLE ;
++-------------------+------------------+------------------+-------------------+-------------------+----------------+------------+
+; state.IDLE        ; 0                ; 0                ; 0                 ; 0                 ; 0              ; 0          ;
+; state.RESPONSE    ; 0                ; 0                ; 0                 ; 0                 ; 1              ; 1          ;
+; state.MEMORY_SEND ; 0                ; 0                ; 0                 ; 1                 ; 0              ; 1          ;
+; state.MEMORY_WAIT ; 0                ; 0                ; 1                 ; 0                 ; 0              ; 1          ;
+; state.CHECK_SEND  ; 0                ; 1                ; 0                 ; 0                 ; 0              ; 1          ;
+; state.CHECK_WAIT  ; 1                ; 0                ; 0                 ; 0                 ; 0              ; 1          ;
++-------------------+------------------+------------------+-------------------+-------------------+----------------+------------+
+
+
++-----------------------------------------------------------------------------------------------------------------------------------------------------+
+; Registers Removed During Synthesis                                                                                                                  ;
++--------------------------------------------------------------------------------------------+--------------------------------------------+-----------+
+; Node name                                                                                  ; Reason for Removal                         ; Node Type ;
++--------------------------------------------------------------------------------------------+--------------------------------------------+-----------+
+; hosts[0].host|request_q.op[2..7]                                                           ; Stuck at GND due to stuck port data_in     ; Register  ;
+; hosts[1].host|request_q.op[2..7]                                                           ; Stuck at GND due to stuck port data_in     ; Register  ;
+; endpoint|rsp_header[2..5,7,10,12..13,15..17,19,21,23,25..27,30..31,34..53,55..63,448..511] ; Stuck at GND due to stuck port data_in     ; Register  ;
+; endpoint|request_q.op[2..7]                                                                ; Stuck at GND due to stuck port data_in     ; Register  ;
+; endpoint|rsp_header[0..1,6,8..9,11,14,18,20,22,24,28..29]                                  ; Merged with endpoint|rsp_header[54]        ; Register  ;
+; endpoint|rsp_header[383]                                                                   ; Merged with endpoint|request_q.address[63] ; Register  ;
+; endpoint|rsp_header[382]                                                                   ; Merged with endpoint|request_q.address[62] ; Register  ;
+; endpoint|rsp_header[381]                                                                   ; Merged with endpoint|request_q.address[61] ; Register  ;
+; endpoint|rsp_header[380]                                                                   ; Merged with endpoint|request_q.address[60] ; Register  ;
+; endpoint|rsp_header[379]                                                                   ; Merged with endpoint|request_q.address[59] ; Register  ;
+; endpoint|rsp_header[378]                                                                   ; Merged with endpoint|request_q.address[58] ; Register  ;
+; endpoint|rsp_header[377]                                                                   ; Merged with endpoint|request_q.address[57] ; Register  ;
+; endpoint|rsp_header[376]                                                                   ; Merged with endpoint|request_q.address[56] ; Register  ;
+; endpoint|rsp_header[375]                                                                   ; Merged with endpoint|request_q.address[55] ; Register  ;
+; endpoint|rsp_header[374]                                                                   ; Merged with endpoint|request_q.address[54] ; Register  ;
+; endpoint|rsp_header[373]                                                                   ; Merged with endpoint|request_q.address[53] ; Register  ;
+; endpoint|rsp_header[372]                                                                   ; Merged with endpoint|request_q.address[52] ; Register  ;
+; endpoint|rsp_header[371]                                                                   ; Merged with endpoint|request_q.address[51] ; Register  ;
+; endpoint|rsp_header[370]                                                                   ; Merged with endpoint|request_q.address[50] ; Register  ;
+; endpoint|rsp_header[369]                                                                   ; Merged with endpoint|request_q.address[49] ; Register  ;
+; endpoint|rsp_header[368]                                                                   ; Merged with endpoint|request_q.address[48] ; Register  ;
+; endpoint|rsp_header[367]                                                                   ; Merged with endpoint|request_q.address[47] ; Register  ;
+; endpoint|rsp_header[366]                                                                   ; Merged with endpoint|request_q.address[46] ; Register  ;
+; endpoint|rsp_header[365]                                                                   ; Merged with endpoint|request_q.address[45] ; Register  ;
+; endpoint|rsp_header[364]                                                                   ; Merged with endpoint|request_q.address[44] ; Register  ;
+; endpoint|rsp_header[363]                                                                   ; Merged with endpoint|request_q.address[43] ; Register  ;
+; endpoint|rsp_header[362]                                                                   ; Merged with endpoint|request_q.address[42] ; Register  ;
+; endpoint|rsp_header[361]                                                                   ; Merged with endpoint|request_q.address[41] ; Register  ;
+; endpoint|rsp_header[360]                                                                   ; Merged with endpoint|request_q.address[40] ; Register  ;
+; endpoint|rsp_header[359]                                                                   ; Merged with endpoint|request_q.address[39] ; Register  ;
+; endpoint|rsp_header[358]                                                                   ; Merged with endpoint|request_q.address[38] ; Register  ;
+; endpoint|rsp_header[357]                                                                   ; Merged with endpoint|request_q.address[37] ; Register  ;
+; endpoint|rsp_header[356]                                                                   ; Merged with endpoint|request_q.address[36] ; Register  ;
+; endpoint|rsp_header[355]                                                                   ; Merged with endpoint|request_q.address[35] ; Register  ;
+; endpoint|rsp_header[354]                                                                   ; Merged with endpoint|request_q.address[34] ; Register  ;
+; endpoint|rsp_header[353]                                                                   ; Merged with endpoint|request_q.address[33] ; Register  ;
+; endpoint|rsp_header[352]                                                                   ; Merged with endpoint|request_q.address[32] ; Register  ;
+; endpoint|rsp_header[351]                                                                   ; Merged with endpoint|request_q.address[31] ; Register  ;
+; endpoint|rsp_header[350]                                                                   ; Merged with endpoint|request_q.address[30] ; Register  ;
+; endpoint|rsp_header[349]                                                                   ; Merged with endpoint|request_q.address[29] ; Register  ;
+; endpoint|rsp_header[348]                                                                   ; Merged with endpoint|request_q.address[28] ; Register  ;
+; endpoint|rsp_header[347]                                                                   ; Merged with endpoint|request_q.address[27] ; Register  ;
+; endpoint|rsp_header[346]                                                                   ; Merged with endpoint|request_q.address[26] ; Register  ;
+; endpoint|rsp_header[345]                                                                   ; Merged with endpoint|request_q.address[25] ; Register  ;
+; endpoint|rsp_header[344]                                                                   ; Merged with endpoint|request_q.address[24] ; Register  ;
+; endpoint|rsp_header[343]                                                                   ; Merged with endpoint|request_q.address[23] ; Register  ;
+; endpoint|rsp_header[342]                                                                   ; Merged with endpoint|request_q.address[22] ; Register  ;
+; endpoint|rsp_header[341]                                                                   ; Merged with endpoint|request_q.address[21] ; Register  ;
+; endpoint|rsp_header[340]                                                                   ; Merged with endpoint|request_q.address[20] ; Register  ;
+; endpoint|rsp_header[339]                                                                   ; Merged with endpoint|request_q.address[19] ; Register  ;
+; endpoint|rsp_header[338]                                                                   ; Merged with endpoint|request_q.address[18] ; Register  ;
+; endpoint|rsp_header[337]                                                                   ; Merged with endpoint|request_q.address[17] ; Register  ;
+; endpoint|rsp_header[336]                                                                   ; Merged with endpoint|request_q.address[16] ; Register  ;
+; endpoint|rsp_header[335]                                                                   ; Merged with endpoint|request_q.address[15] ; Register  ;
+; endpoint|rsp_header[334]                                                                   ; Merged with endpoint|request_q.address[14] ; Register  ;
+; endpoint|rsp_header[333]                                                                   ; Merged with endpoint|request_q.address[13] ; Register  ;
+; endpoint|rsp_header[332]                                                                   ; Merged with endpoint|request_q.address[12] ; Register  ;
+; endpoint|rsp_header[331]                                                                   ; Merged with endpoint|request_q.address[11] ; Register  ;
+; endpoint|rsp_header[330]                                                                   ; Merged with endpoint|request_q.address[10] ; Register  ;
+; endpoint|rsp_header[329]                                                                   ; Merged with endpoint|request_q.address[9]  ; Register  ;
+; endpoint|rsp_header[328]                                                                   ; Merged with endpoint|request_q.address[8]  ; Register  ;
+; endpoint|rsp_header[327]                                                                   ; Merged with endpoint|request_q.address[7]  ; Register  ;
+; endpoint|rsp_header[326]                                                                   ; Merged with endpoint|request_q.address[6]  ; Register  ;
+; endpoint|rsp_header[325]                                                                   ; Merged with endpoint|request_q.address[5]  ; Register  ;
+; endpoint|rsp_header[324]                                                                   ; Merged with endpoint|request_q.address[4]  ; Register  ;
+; endpoint|rsp_header[323]                                                                   ; Merged with endpoint|request_q.address[3]  ; Register  ;
+; endpoint|rsp_header[322]                                                                   ; Merged with endpoint|request_q.address[2]  ; Register  ;
+; endpoint|rsp_header[321]                                                                   ; Merged with endpoint|request_q.address[1]  ; Register  ;
+; endpoint|rsp_header[320]                                                                   ; Merged with endpoint|request_q.address[0]  ; Register  ;
+; endpoint|rsp_header[319]                                                                   ; Merged with endpoint|request_q.key[127]    ; Register  ;
+; endpoint|rsp_header[318]                                                                   ; Merged with endpoint|request_q.key[126]    ; Register  ;
+; endpoint|rsp_header[317]                                                                   ; Merged with endpoint|request_q.key[125]    ; Register  ;
+; endpoint|rsp_header[316]                                                                   ; Merged with endpoint|request_q.key[124]    ; Register  ;
+; endpoint|rsp_header[315]                                                                   ; Merged with endpoint|request_q.key[123]    ; Register  ;
+; endpoint|rsp_header[314]                                                                   ; Merged with endpoint|request_q.key[122]    ; Register  ;
+; endpoint|rsp_header[313]                                                                   ; Merged with endpoint|request_q.key[121]    ; Register  ;
+; endpoint|rsp_header[312]                                                                   ; Merged with endpoint|request_q.key[120]    ; Register  ;
+; endpoint|rsp_header[311]                                                                   ; Merged with endpoint|request_q.key[119]    ; Register  ;
+; endpoint|rsp_header[310]                                                                   ; Merged with endpoint|request_q.key[118]    ; Register  ;
+; endpoint|rsp_header[309]                                                                   ; Merged with endpoint|request_q.key[117]    ; Register  ;
+; endpoint|rsp_header[308]                                                                   ; Merged with endpoint|request_q.key[116]    ; Register  ;
+; endpoint|rsp_header[307]                                                                   ; Merged with endpoint|request_q.key[115]    ; Register  ;
+; endpoint|rsp_header[306]                                                                   ; Merged with endpoint|request_q.key[114]    ; Register  ;
+; endpoint|rsp_header[305]                                                                   ; Merged with endpoint|request_q.key[113]    ; Register  ;
+; endpoint|rsp_header[304]                                                                   ; Merged with endpoint|request_q.key[112]    ; Register  ;
+; endpoint|rsp_header[303]                                                                   ; Merged with endpoint|request_q.key[111]    ; Register  ;
+; endpoint|rsp_header[302]                                                                   ; Merged with endpoint|request_q.key[110]    ; Register  ;
+; endpoint|rsp_header[301]                                                                   ; Merged with endpoint|request_q.key[109]    ; Register  ;
+; endpoint|rsp_header[300]                                                                   ; Merged with endpoint|request_q.key[108]    ; Register  ;
+; endpoint|rsp_header[299]                                                                   ; Merged with endpoint|request_q.key[107]    ; Register  ;
+; endpoint|rsp_header[298]                                                                   ; Merged with endpoint|request_q.key[106]    ; Register  ;
+; endpoint|rsp_header[297]                                                                   ; Merged with endpoint|request_q.key[105]    ; Register  ;
+; endpoint|rsp_header[296]                                                                   ; Merged with endpoint|request_q.key[104]    ; Register  ;
+; endpoint|rsp_header[295]                                                                   ; Merged with endpoint|request_q.key[103]    ; Register  ;
+; endpoint|rsp_header[294]                                                                   ; Merged with endpoint|request_q.key[102]    ; Register  ;
+; endpoint|rsp_header[293]                                                                   ; Merged with endpoint|request_q.key[101]    ; Register  ;
+; endpoint|rsp_header[292]                                                                   ; Merged with endpoint|request_q.key[100]    ; Register  ;
+; endpoint|rsp_header[291]                                                                   ; Merged with endpoint|request_q.key[99]     ; Register  ;
+; endpoint|rsp_header[290]                                                                   ; Merged with endpoint|request_q.key[98]     ; Register  ;
+; endpoint|rsp_header[289]                                                                   ; Merged with endpoint|request_q.key[97]     ; Register  ;
+; endpoint|rsp_header[288]                                                                   ; Merged with endpoint|request_q.key[96]     ; Register  ;
+; endpoint|rsp_header[287]                                                                   ; Merged with endpoint|request_q.key[95]     ; Register  ;
+; endpoint|rsp_header[286]                                                                   ; Merged with endpoint|request_q.key[94]     ; Register  ;
+; endpoint|rsp_header[285]                                                                   ; Merged with endpoint|request_q.key[93]     ; Register  ;
+; endpoint|rsp_header[284]                                                                   ; Merged with endpoint|request_q.key[92]     ; Register  ;
+; endpoint|rsp_header[283]                                                                   ; Merged with endpoint|request_q.key[91]     ; Register  ;
+; endpoint|rsp_header[282]                                                                   ; Merged with endpoint|request_q.key[90]     ; Register  ;
+; endpoint|rsp_header[281]                                                                   ; Merged with endpoint|request_q.key[89]     ; Register  ;
+; endpoint|rsp_header[280]                                                                   ; Merged with endpoint|request_q.key[88]     ; Register  ;
+; endpoint|rsp_header[279]                                                                   ; Merged with endpoint|request_q.key[87]     ; Register  ;
+; endpoint|rsp_header[278]                                                                   ; Merged with endpoint|request_q.key[86]     ; Register  ;
+; endpoint|rsp_header[277]                                                                   ; Merged with endpoint|request_q.key[85]     ; Register  ;
+; endpoint|rsp_header[276]                                                                   ; Merged with endpoint|request_q.key[84]     ; Register  ;
+; endpoint|rsp_header[275]                                                                   ; Merged with endpoint|request_q.key[83]     ; Register  ;
+; endpoint|rsp_header[274]                                                                   ; Merged with endpoint|request_q.key[82]     ; Register  ;
+; endpoint|rsp_header[273]                                                                   ; Merged with endpoint|request_q.key[81]     ; Register  ;
+; endpoint|rsp_header[272]                                                                   ; Merged with endpoint|request_q.key[80]     ; Register  ;
+; endpoint|rsp_header[271]                                                                   ; Merged with endpoint|request_q.key[79]     ; Register  ;
+; endpoint|rsp_header[270]                                                                   ; Merged with endpoint|request_q.key[78]     ; Register  ;
+; endpoint|rsp_header[269]                                                                   ; Merged with endpoint|request_q.key[77]     ; Register  ;
+; endpoint|rsp_header[268]                                                                   ; Merged with endpoint|request_q.key[76]     ; Register  ;
+; endpoint|rsp_header[267]                                                                   ; Merged with endpoint|request_q.key[75]     ; Register  ;
+; endpoint|rsp_header[266]                                                                   ; Merged with endpoint|request_q.key[74]     ; Register  ;
+; endpoint|rsp_header[265]                                                                   ; Merged with endpoint|request_q.key[73]     ; Register  ;
+; endpoint|rsp_header[264]                                                                   ; Merged with endpoint|request_q.key[72]     ; Register  ;
+; endpoint|rsp_header[263]                                                                   ; Merged with endpoint|request_q.key[71]     ; Register  ;
+; endpoint|rsp_header[262]                                                                   ; Merged with endpoint|request_q.key[70]     ; Register  ;
+; endpoint|rsp_header[261]                                                                   ; Merged with endpoint|request_q.key[69]     ; Register  ;
+; endpoint|rsp_header[260]                                                                   ; Merged with endpoint|request_q.key[68]     ; Register  ;
+; endpoint|rsp_header[259]                                                                   ; Merged with endpoint|request_q.key[67]     ; Register  ;
+; endpoint|rsp_header[258]                                                                   ; Merged with endpoint|request_q.key[66]     ; Register  ;
+; endpoint|rsp_header[257]                                                                   ; Merged with endpoint|request_q.key[65]     ; Register  ;
+; endpoint|rsp_header[256]                                                                   ; Merged with endpoint|request_q.key[64]     ; Register  ;
+; endpoint|rsp_header[255]                                                                   ; Merged with endpoint|request_q.key[63]     ; Register  ;
+; endpoint|rsp_header[254]                                                                   ; Merged with endpoint|request_q.key[62]     ; Register  ;
+; endpoint|rsp_header[253]                                                                   ; Merged with endpoint|request_q.key[61]     ; Register  ;
+; endpoint|rsp_header[252]                                                                   ; Merged with endpoint|request_q.key[60]     ; Register  ;
+; endpoint|rsp_header[251]                                                                   ; Merged with endpoint|request_q.key[59]     ; Register  ;
+; endpoint|rsp_header[250]                                                                   ; Merged with endpoint|request_q.key[58]     ; Register  ;
+; endpoint|rsp_header[249]                                                                   ; Merged with endpoint|request_q.key[57]     ; Register  ;
+; endpoint|rsp_header[248]                                                                   ; Merged with endpoint|request_q.key[56]     ; Register  ;
+; endpoint|rsp_header[247]                                                                   ; Merged with endpoint|request_q.key[55]     ; Register  ;
+; endpoint|rsp_header[246]                                                                   ; Merged with endpoint|request_q.key[54]     ; Register  ;
+; endpoint|rsp_header[245]                                                                   ; Merged with endpoint|request_q.key[53]     ; Register  ;
+; endpoint|rsp_header[244]                                                                   ; Merged with endpoint|request_q.key[52]     ; Register  ;
+; endpoint|rsp_header[243]                                                                   ; Merged with endpoint|request_q.key[51]     ; Register  ;
+; endpoint|rsp_header[242]                                                                   ; Merged with endpoint|request_q.key[50]     ; Register  ;
+; endpoint|rsp_header[241]                                                                   ; Merged with endpoint|request_q.key[49]     ; Register  ;
+; endpoint|rsp_header[240]                                                                   ; Merged with endpoint|request_q.key[48]     ; Register  ;
+; endpoint|rsp_header[239]                                                                   ; Merged with endpoint|request_q.key[47]     ; Register  ;
+; endpoint|rsp_header[238]                                                                   ; Merged with endpoint|request_q.key[46]     ; Register  ;
+; endpoint|rsp_header[237]                                                                   ; Merged with endpoint|request_q.key[45]     ; Register  ;
+; endpoint|rsp_header[236]                                                                   ; Merged with endpoint|request_q.key[44]     ; Register  ;
+; endpoint|rsp_header[235]                                                                   ; Merged with endpoint|request_q.key[43]     ; Register  ;
+; endpoint|rsp_header[234]                                                                   ; Merged with endpoint|request_q.key[42]     ; Register  ;
+; endpoint|rsp_header[233]                                                                   ; Merged with endpoint|request_q.key[41]     ; Register  ;
+; endpoint|rsp_header[232]                                                                   ; Merged with endpoint|request_q.key[40]     ; Register  ;
+; endpoint|rsp_header[231]                                                                   ; Merged with endpoint|request_q.key[39]     ; Register  ;
+; endpoint|rsp_header[230]                                                                   ; Merged with endpoint|request_q.key[38]     ; Register  ;
+; endpoint|rsp_header[229]                                                                   ; Merged with endpoint|request_q.key[37]     ; Register  ;
+; endpoint|rsp_header[228]                                                                   ; Merged with endpoint|request_q.key[36]     ; Register  ;
+; endpoint|rsp_header[227]                                                                   ; Merged with endpoint|request_q.key[35]     ; Register  ;
+; endpoint|rsp_header[226]                                                                   ; Merged with endpoint|request_q.key[34]     ; Register  ;
+; endpoint|rsp_header[225]                                                                   ; Merged with endpoint|request_q.key[33]     ; Register  ;
+; endpoint|rsp_header[224]                                                                   ; Merged with endpoint|request_q.key[32]     ; Register  ;
+; endpoint|rsp_header[223]                                                                   ; Merged with endpoint|request_q.key[31]     ; Register  ;
+; endpoint|rsp_header[222]                                                                   ; Merged with endpoint|request_q.key[30]     ; Register  ;
+; endpoint|rsp_header[221]                                                                   ; Merged with endpoint|request_q.key[29]     ; Register  ;
+; endpoint|rsp_header[220]                                                                   ; Merged with endpoint|request_q.key[28]     ; Register  ;
+; endpoint|rsp_header[219]                                                                   ; Merged with endpoint|request_q.key[27]     ; Register  ;
+; endpoint|rsp_header[218]                                                                   ; Merged with endpoint|request_q.key[26]     ; Register  ;
+; endpoint|rsp_header[217]                                                                   ; Merged with endpoint|request_q.key[25]     ; Register  ;
+; endpoint|rsp_header[216]                                                                   ; Merged with endpoint|request_q.key[24]     ; Register  ;
+; endpoint|rsp_header[215]                                                                   ; Merged with endpoint|request_q.key[23]     ; Register  ;
+; endpoint|rsp_header[214]                                                                   ; Merged with endpoint|request_q.key[22]     ; Register  ;
+; endpoint|rsp_header[213]                                                                   ; Merged with endpoint|request_q.key[21]     ; Register  ;
+; endpoint|rsp_header[212]                                                                   ; Merged with endpoint|request_q.key[20]     ; Register  ;
+; endpoint|rsp_header[211]                                                                   ; Merged with endpoint|request_q.key[19]     ; Register  ;
+; endpoint|rsp_header[210]                                                                   ; Merged with endpoint|request_q.key[18]     ; Register  ;
+; endpoint|rsp_header[209]                                                                   ; Merged with endpoint|request_q.key[17]     ; Register  ;
+; endpoint|rsp_header[208]                                                                   ; Merged with endpoint|request_q.key[16]     ; Register  ;
+; endpoint|rsp_header[207]                                                                   ; Merged with endpoint|request_q.key[15]     ; Register  ;
+; endpoint|rsp_header[206]                                                                   ; Merged with endpoint|request_q.key[14]     ; Register  ;
+; endpoint|rsp_header[205]                                                                   ; Merged with endpoint|request_q.key[13]     ; Register  ;
+; endpoint|rsp_header[204]                                                                   ; Merged with endpoint|request_q.key[12]     ; Register  ;
+; endpoint|rsp_header[203]                                                                   ; Merged with endpoint|request_q.key[11]     ; Register  ;
+; endpoint|rsp_header[202]                                                                   ; Merged with endpoint|request_q.key[10]     ; Register  ;
+; endpoint|rsp_header[201]                                                                   ; Merged with endpoint|request_q.key[9]      ; Register  ;
+; endpoint|rsp_header[200]                                                                   ; Merged with endpoint|request_q.key[8]      ; Register  ;
+; endpoint|rsp_header[199]                                                                   ; Merged with endpoint|request_q.key[7]      ; Register  ;
+; endpoint|rsp_header[198]                                                                   ; Merged with endpoint|request_q.key[6]      ; Register  ;
+; endpoint|rsp_header[197]                                                                   ; Merged with endpoint|request_q.key[5]      ; Register  ;
+; endpoint|rsp_header[196]                                                                   ; Merged with endpoint|request_q.key[4]      ; Register  ;
+; endpoint|rsp_header[195]                                                                   ; Merged with endpoint|request_q.key[3]      ; Register  ;
+; endpoint|rsp_header[194]                                                                   ; Merged with endpoint|request_q.key[2]      ; Register  ;
+; endpoint|rsp_header[193]                                                                   ; Merged with endpoint|request_q.key[1]      ; Register  ;
+; endpoint|rsp_header[192]                                                                   ; Merged with endpoint|request_q.key[0]      ; Register  ;
+; endpoint|rsp_header[159]                                                                   ; Merged with endpoint|request_q.epoch[31]   ; Register  ;
+; endpoint|rsp_header[158]                                                                   ; Merged with endpoint|request_q.epoch[30]   ; Register  ;
+; endpoint|rsp_header[157]                                                                   ; Merged with endpoint|request_q.epoch[29]   ; Register  ;
+; endpoint|rsp_header[156]                                                                   ; Merged with endpoint|request_q.epoch[28]   ; Register  ;
+; endpoint|rsp_header[155]                                                                   ; Merged with endpoint|request_q.epoch[27]   ; Register  ;
+; endpoint|rsp_header[154]                                                                   ; Merged with endpoint|request_q.epoch[26]   ; Register  ;
+; endpoint|rsp_header[153]                                                                   ; Merged with endpoint|request_q.epoch[25]   ; Register  ;
+; endpoint|rsp_header[152]                                                                   ; Merged with endpoint|request_q.epoch[24]   ; Register  ;
+; endpoint|rsp_header[151]                                                                   ; Merged with endpoint|request_q.epoch[23]   ; Register  ;
+; endpoint|rsp_header[150]                                                                   ; Merged with endpoint|request_q.epoch[22]   ; Register  ;
+; endpoint|rsp_header[149]                                                                   ; Merged with endpoint|request_q.epoch[21]   ; Register  ;
+; endpoint|rsp_header[148]                                                                   ; Merged with endpoint|request_q.epoch[20]   ; Register  ;
+; endpoint|rsp_header[147]                                                                   ; Merged with endpoint|request_q.epoch[19]   ; Register  ;
+; endpoint|rsp_header[146]                                                                   ; Merged with endpoint|request_q.epoch[18]   ; Register  ;
+; endpoint|rsp_header[145]                                                                   ; Merged with endpoint|request_q.epoch[17]   ; Register  ;
+; endpoint|rsp_header[144]                                                                   ; Merged with endpoint|request_q.epoch[16]   ; Register  ;
+; endpoint|rsp_header[143]                                                                   ; Merged with endpoint|request_q.epoch[15]   ; Register  ;
+; endpoint|rsp_header[142]                                                                   ; Merged with endpoint|request_q.epoch[14]   ; Register  ;
+; endpoint|rsp_header[141]                                                                   ; Merged with endpoint|request_q.epoch[13]   ; Register  ;
+; endpoint|rsp_header[140]                                                                   ; Merged with endpoint|request_q.epoch[12]   ; Register  ;
+; endpoint|rsp_header[139]                                                                   ; Merged with endpoint|request_q.epoch[11]   ; Register  ;
+; endpoint|rsp_header[138]                                                                   ; Merged with endpoint|request_q.epoch[10]   ; Register  ;
+; endpoint|rsp_header[137]                                                                   ; Merged with endpoint|request_q.epoch[9]    ; Register  ;
+; endpoint|rsp_header[136]                                                                   ; Merged with endpoint|request_q.epoch[8]    ; Register  ;
+; endpoint|rsp_header[135]                                                                   ; Merged with endpoint|request_q.epoch[7]    ; Register  ;
+; endpoint|rsp_header[134]                                                                   ; Merged with endpoint|request_q.epoch[6]    ; Register  ;
+; endpoint|rsp_header[133]                                                                   ; Merged with endpoint|request_q.epoch[5]    ; Register  ;
+; endpoint|rsp_header[132]                                                                   ; Merged with endpoint|request_q.epoch[4]    ; Register  ;
+; endpoint|rsp_header[131]                                                                   ; Merged with endpoint|request_q.epoch[3]    ; Register  ;
+; endpoint|rsp_header[130]                                                                   ; Merged with endpoint|request_q.epoch[2]    ; Register  ;
+; endpoint|rsp_header[129]                                                                   ; Merged with endpoint|request_q.epoch[1]    ; Register  ;
+; endpoint|rsp_header[128]                                                                   ; Merged with endpoint|request_q.epoch[0]    ; Register  ;
+; endpoint|rsp_header[33]                                                                    ; Merged with endpoint|request_q.op[1]       ; Register  ;
+; endpoint|rsp_header[32]                                                                    ; Merged with endpoint|request_q.op[0]       ; Register  ;
+; hosts[0].host|state~0                                                                      ; Lost fanout                                ; Register  ;
+; hosts[0].host|state~1                                                                      ; Lost fanout                                ; Register  ;
+; hosts[0].host|state~2                                                                      ; Lost fanout                                ; Register  ;
+; hosts[1].host|state~0                                                                      ; Lost fanout                                ; Register  ;
+; hosts[1].host|state~1                                                                      ; Lost fanout                                ; Register  ;
+; hosts[1].host|state~2                                                                      ; Lost fanout                                ; Register  ;
+; endpoint|state~0                                                                           ; Lost fanout                                ; Register  ;
+; endpoint|state~1                                                                           ; Lost fanout                                ; Register  ;
+; endpoint|state~2                                                                           ; Lost fanout                                ; Register  ;
+; hosts[0].host|cpu_status[2]                                                                ; Stuck at GND due to stuck port data_in     ; Register  ;
+; hosts[1].host|cpu_status[2]                                                                ; Stuck at GND due to stuck port data_in     ; Register  ;
+; endpoint|rsp_status[2]                                                                     ; Stuck at GND due to stuck port data_in     ; Register  ;
+; Total Number of Removed Nodes = 381                                                        ;                                            ;           ;
++--------------------------------------------------------------------------------------------+--------------------------------------------+-----------+
+
+
++---------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Removed Registers Triggering Further Register Optimizations                                                                                                         ;
++-------------------------------+----------------------------------------+-----------+--------------------------------------------------------------------------------+
+; Node name                     ; Reason for Removal                     ; Node Type ; Nodes Removed due to This Node                                                 ;
++-------------------------------+----------------------------------------+-----------+--------------------------------------------------------------------------------+
+; hosts[0].host|request_q.op[7] ; Stuck at GND due to stuck port data_in ; Register  ; endpoint|request_q.op[7], endpoint|rsp_header[39], hosts[0].host|cpu_status[2] ;
+; hosts[0].host|request_q.op[6] ; Stuck at GND due to stuck port data_in ; Register  ; endpoint|request_q.op[6], endpoint|rsp_header[38]                              ;
+; hosts[0].host|request_q.op[5] ; Stuck at GND due to stuck port data_in ; Register  ; endpoint|request_q.op[5], endpoint|rsp_header[37]                              ;
+; hosts[0].host|request_q.op[4] ; Stuck at GND due to stuck port data_in ; Register  ; endpoint|request_q.op[4], endpoint|rsp_header[36]                              ;
+; hosts[0].host|request_q.op[3] ; Stuck at GND due to stuck port data_in ; Register  ; endpoint|request_q.op[3], endpoint|rsp_header[35]                              ;
+; hosts[0].host|request_q.op[2] ; Stuck at GND due to stuck port data_in ; Register  ; endpoint|request_q.op[2], endpoint|rsp_header[34]                              ;
+; hosts[1].host|request_q.op[7] ; Stuck at GND due to stuck port data_in ; Register  ; hosts[1].host|cpu_status[2]                                                    ;
++-------------------------------+----------------------------------------+-----------+--------------------------------------------------------------------------------+
+
+
++------------------------------------------------------------+
+; General Register Statistics for Partition "root_partition" ;
++----------------------------------------------+-------------+
+; Statistic                                    ; Value       ;
++----------------------------------------------+-------------+
+; Total registers                              ; 9346        ;
+; Number of registers using Synchronous Clear  ; 2866        ;
+; Number of registers using Synchronous Load   ; 0           ;
+; Number of registers using Asynchronous Clear ; 9346        ;
+; Number of registers using Asynchronous Load  ; 0           ;
+; Number of registers using Clock Enable       ; 9313        ;
+; Number of registers using Preset             ; 0           ;
++----------------------------------------------+-------------+
+
+
++--------------------------------------------------+
+; Inverted Register Statistics                     ;
++----------------------------------------+---------+
+; Inverted Register                      ; Fan out ;
++----------------------------------------+---------+
+; hosts[0].host|next_txn[0]              ; 4       ;
+; hosts[1].host|next_txn[0]              ; 4       ;
+; Total number of inverted registers = 2 ;         ;
++----------------------------------------+---------+
+
+
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Multiplexer Restructuring Statistics (Restructuring Performed)                                                                                                              ;
++--------------------+-----------+---------------+----------------------+------------------------+------------+-------------------------------------+-------------------------+
+; Multiplexer Inputs ; Bus Width ; Baseline Area ; Area if Restructured ; Saving if Restructured ; Registered ; Example Multiplexer Output          ; Restructuring Performed ;
++--------------------+-----------+---------------+----------------------+------------------------+------------+-------------------------------------+-------------------------+
+; 6:1                ; 64 bits   ; 256 LEs       ; 64 LEs               ; 192 LEs                ; Yes        ; endpoint|epoch[63]                  ; Yes                     ;
+; 5:1                ; 64 bits   ; 192 LEs       ; 0 LEs                ; 192 LEs                ; Yes        ; hosts[0].host|request_q.address[18] ; Yes                     ;
+; 5:1                ; 64 bits   ; 192 LEs       ; 0 LEs                ; 192 LEs                ; Yes        ; hosts[1].host|request_q.address[23] ; Yes                     ;
+; 5:1                ; 17 bits   ; 51 LEs        ; 0 LEs                ; 51 LEs                 ; Yes        ; endpoint|timer[0]                   ; Yes                     ;
+; 6:1                ; 512 bits  ; 2048 LEs      ; 0 LEs                ; 2048 LEs               ; Yes        ; endpoint|rsp_data[310]              ; Yes                     ;
+; 6:1                ; 2 bits    ; 8 LEs         ; 4 LEs                ; 4 LEs                  ; Yes        ; endpoint|rsp_status[1]              ; Yes                     ;
+; 7:1                ; 512 bits  ; 2048 LEs      ; 0 LEs                ; 2048 LEs               ; Yes        ; hosts[1].host|cpu_rdata[164]        ; Yes                     ;
+; 7:1                ; 512 bits  ; 2048 LEs      ; 0 LEs                ; 2048 LEs               ; Yes        ; hosts[0].host|cpu_rdata[163]        ; Yes                     ;
+; 7:1                ; 17 bits   ; 68 LEs        ; 0 LEs                ; 68 LEs                 ; Yes        ; hosts[1].host|timer[6]              ; Yes                     ;
+; 7:1                ; 17 bits   ; 68 LEs        ; 0 LEs                ; 68 LEs                 ; Yes        ; hosts[0].host|timer[15]             ; Yes                     ;
+; 9:1                ; 2 bits    ; 12 LEs        ; 2 LEs                ; 10 LEs                 ; No         ; endpoint|cfg_index[31]              ; Yes                     ;
+; 8:1                ; 3 bits    ; 15 LEs        ; 9 LEs                ; 6 LEs                  ; No         ; endpoint|i30815                     ; Yes                     ;
+; 8:1                ; 3 bits    ; 15 LEs        ; 9 LEs                ; 6 LEs                  ; No         ; hosts[1].host|i10926                ; Yes                     ;
+; 8:1                ; 3 bits    ; 15 LEs        ; 9 LEs                ; 6 LEs                  ; No         ; hosts[0].host|i10931                ; Yes                     ;
+; 4:1                ; 2 bits    ; 4 LEs         ; 4 LEs                ; 0 LEs                  ; No         ; endpoint|u_checker|reason[2]        ; Yes                     ;
+; 16:1               ; 128 bits  ; 1280 LEs      ; 1280 LEs             ; 0 LEs                  ; No         ; endpoint|Mux_17                     ; Yes                     ;
+; 17:1               ; 2 bits    ; 22 LEs        ; 22 LEs               ; 0 LEs                  ; No         ; endpoint|i7796                      ; Yes                     ;
+; 9:1                ; 2 bits    ; 12 LEs        ; 2 LEs                ; 10 LEs                 ; No         ; endpoint|match_index[3]             ; Yes                     ;
++--------------------+-----------+---------------+----------------------+------------------------+------------+-------------------------------------+-------------------------+
+
+
++------------------------------------------------------------------+
+; Post-Synthesis Netlist Statistics for Partition "root_partition" ;
++------------------------+-----------------------------------------+
+; Type                   ; Count                                   ;
++------------------------+-----------------------------------------+
+; boundary_port          ; 4594                                    ;
+; tennm_ff               ; 9346                                    ;
+;     CLR                ; 33                                      ;
+;     ENA CLR            ; 6447                                    ;
+;     ENA CLR SCLR       ; 2866                                    ;
+; tennm_lcell_comb       ; 6051                                    ;
+;     arith              ; 785                                     ;
+;         0 data inputs  ; 9                                       ;
+;         1 data inputs  ; 297                                     ;
+;         2 data inputs  ; 218                                     ;
+;         3 data inputs  ; 193                                     ;
+;         4 data inputs  ; 68                                      ;
+;     extend             ; 6                                       ;
+;         7 data inputs  ; 1                                       ;
+;         8 data inputs  ; 5                                       ;
+;     normal             ; 5260                                    ;
+;         0 data inputs  ; 1                                       ;
+;         1 data inputs  ; 10                                      ;
+;         2 data inputs  ; 79                                      ;
+;         3 data inputs  ; 1031                                    ;
+;         4 data inputs  ; 1029                                    ;
+;         5 data inputs  ; 994                                     ;
+;         6 data inputs  ; 2116                                    ;
+;                        ;                                         ;
+; Number of carry chains ; 15                                      ;
+; Max carry chain length ; 66                                      ;
+;                        ;                                         ;
+; Max LUT depth          ; 18.20                                   ;
+; Average LUT depth      ; 8.71                                    ;
++------------------------+-----------------------------------------+
+
+
++-----------------------------------------------------------------+
+; Synthesis Resource Usage Summary for Partition "root_partition" ;
++---------------------------------------------+-------------------+
+; Resource                                    ; Usage             ;
++---------------------------------------------+-------------------+
+; Estimate of Logic utilization (ALMs needed) ; 6807              ;
+;                                             ;                   ;
+; Combinational ALUT usage for logic          ; 6051              ;
+;     -- 8 input functions                    ; 5                 ;
+;     -- 7 input functions                    ; 1                 ;
+;     -- 6 input functions                    ; 2116              ;
+;     -- 5 input functions                    ; 994               ;
+;     -- 4 input functions                    ; 1097              ;
+;     -- <=3 input functions                  ; 1838              ;
+;                                             ;                   ;
+; Dedicated logic registers                   ; 9346              ;
+;                                             ;                   ;
+; I/O pins                                    ; 4594              ;
+;                                             ;                   ;
+; Total DSP Blocks                            ; 0                 ;
+;     -- [A] Total Fixed Point DSP Blocks     ; 0                 ;
+;     -- [B] Total Floating Point DSP Blocks  ; 0                 ;
+;                                             ;                   ;
+; Maximum fan-out node                        ; rst_n             ;
+; Maximum fan-out                             ; 9354              ;
+; Total fan-out                               ; 69680             ;
+; Average fan-out                             ; 3.49              ;
++---------------------------------------------+-------------------+
+
+
++------------------------------------------------------------------------------------------------------------------+
+; Warnings for ../../../rtl/capcxl_keyed_transport.sv                                                              ;
++-------------+----------+-------+---------------------------------------------------------------------------------+
+; Message ID  ; Severity ; Count ; Sample Warning                                                                  ;
++-------------+----------+-------+---------------------------------------------------------------------------------+
+; 13024:13410 ; Warning  ; 1     ; Output pins are stuck at VCC or GND : Pin "cpu_status[0..1][2]" is stuck at GND ;
++-------------+----------+-------+---------------------------------------------------------------------------------+
+
+
++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; General Warnings                                                                                                                                                                                                                                                                      ;
++------------+------------------+-------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Message ID ; Severity         ; Count ; Sample Warning                                                                                                                                                                                                                                ;
++------------+------------------+-------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; 20759      ; Critical Warning ; 1     ; Use the Reset Release IP in Intel Agilex 7 FPGA designs to ensure a successful configuration. For more information about the Reset Release IP, refer to the Configuration User Guide.                                                         ;
+; 21620      ; Warning          ; 1     ; Design Assistant Results: 1 of 1 High severity rules issued violations in snapshot 'partitioned'. Please refer to DRC report '/root/CapCXL/build/keyed-stress-20261019/synthesis/output_files/keyed.drc.partitioned.rpt' for more information ;
++------------+------------------+-------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+
++---------------------------------------------------+
+; Synthesis INI Usage                               ;
++-------------------------------------------+-------+
+; Option                                    ; Usage ;
++-------------------------------------------+-------+
+;                                           ;       ;
+; Internally Set INI's:                     ;       ;
+; enforce_clock_enable_dedicated_connection ; on    ;
++-------------------------------------------+-------+
+
+
++--------------------+
+; Synthesis Messages ;
++--------------------+
+Info: *******************************************************************
+Info: Running Quartus Prime Synthesis
+    Info: Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+    Info: Copyright (C) 2025  Altera Corporation. All rights reserved.
+    Info: Your use of Altera Corporation's design tools, logic functions 
+    Info: and other software and tools, and any partner logic 
+    Info: functions, and any output files from any of the foregoing 
+    Info: (including device programming or simulation files), and any 
+    Info: associated documentation or information are expressly subject 
+    Info: to the terms and conditions of the Altera Program License 
+    Info: Subscription Agreement, the Altera Quartus Prime License Agreement,
+    Info: the Altera IP License Agreement, or other applicable license
+    Info: agreement, including, without limitation, that your use is for
+    Info: the sole purpose of programming logic devices manufactured by
+    Info: Altera and sold by Altera or its authorized distributors.  Please
+    Info: refer to the Altera Software License Subscription Agreements 
+    Info: on the Quartus Prime software download page.
+    Info: Processing started: Mon Oct 19 20:59:58 2026
+    Info: System process ID: 1484504
+Info: Command: quartus_syn build/keyed-stress-20261019/synthesis/keyed
+Info: qis_default_flow_script.tcl version: #1
+Info: Initializing Synthesis...
+Info: Project = "keyed"
+Info: Revision = "keyed"
+Info (21958): Initialized Quartus Message Database
+Info: Analyzing source files
+Critical Warning (20759): Use the Reset Release IP in Intel Agilex 7 FPGA designs to ensure a successful configuration. For more information about the Reset Release IP, refer to the Configuration User Guide.
+Info: Elaborating from top-level entity "capcxl_keyed_transport"
+Info: Found 5 design entities
+Info: There are 5 partitions after elaboration.
+Info: DA report generation in native DNI mode
+Info (21615): Running Design Assistant Rules for snapshot 'partitioned'
+Info: No waiver waived any violations
+Info (22360): Design Assistant Results: 9 of 10 enabled rules passed, and 1 rules was disabled, in snapshot 'partitioned'
+Warning (21620): Design Assistant Results: 1 of 1 High severity rules issued violations in snapshot 'partitioned'. Please refer to DRC report '/root/CapCXL/build/keyed-stress-20261019/synthesis/output_files/keyed.drc.partitioned.rpt' for more information
+Info (21621): Design Assistant Results: 0 of 1 Medium severity rules issued violations in snapshot 'partitioned'
+Info (21622): Design Assistant Results: 0 of 8 Low severity rules issued violations in snapshot 'partitioned'
+Info: Synthesizing partition "root_partition"
+Info (284007): State machine "hosts[0].host|state" will be implemented as a safe state machine. File: /root/CapCXL/rtl/capcxl_keyed_host.sv Line: 43
+Info (284007): State machine "hosts[1].host|state" will be implemented as a safe state machine. File: /root/CapCXL/rtl/capcxl_keyed_host.sv Line: 43
+Info (284007): State machine "endpoint|state" will be implemented as a safe state machine. File: /root/CapCXL/rtl/capcxl_keyed_endpoint.sv Line: 39
+Warning (13024): Output pins are stuck at VCC or GND
+    Warning (13410): Pin "cpu_status[0..1][2]" is stuck at GND File: /root/CapCXL/rtl/capcxl_keyed_transport.sv Line: 26
+Info (17049): 9 registers lost all their fanouts during netlist optimizations.
+Info (21057): Implemented 19648 device resources after synthesis - the final resource count might be different
+    Info (21058): Implemented 2554 input pins
+    Info (21059): Implemented 2040 output pins
+    Info (21061): Implemented 15054 logic cells
+Info: Successfully synthesized partition
+Info: Saving post-synthesis snapshots for 1 partition(s)
+Info (21615): Running Design Assistant Rules for snapshot 'synthesized'
+Info: No waiver waived any violations
+Info (22360): Design Assistant Results: 12 of 13 enabled rules passed, and 7 rules was disabled, in snapshot 'synthesized'
+Info (21661): Design Assistant Results: 0 of 1 High severity rules issued violations in snapshot 'synthesized'
+Info (21621): Design Assistant Results: 1 of 6 Medium severity rules issued violations in snapshot 'synthesized'. Please refer to DRC report '/root/CapCXL/build/keyed-stress-20261019/synthesis/output_files/keyed.drc.synthesized.rpt' for more information
+Info (21622): Design Assistant Results: 0 of 6 Low severity rules issued violations in snapshot 'synthesized'
+Info: Quartus Prime Synthesis was successful. 0 errors, 3 warnings
+    Info: Peak virtual memory: 2204 megabytes
+    Info: Processing ended: Mon Oct 19 21:00:23 2026
+    Info: Elapsed time: 00:00:25
+    Info: System process ID: 1484504
+
+

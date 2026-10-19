@@ -12,7 +12,7 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 57 experiment/status entries. Six manuscript evaluation
+The catalog covers 58 experiment/status entries. Six manuscript evaluation
 figures show protected memory kernels, every primary application configuration,
 allocator borrowing, Qwen bounded weight reuse, permission caching and separate
 RTL admission, fairness and read-window experiments. Three new system diagrams
@@ -45,6 +45,16 @@ RAM and FIFO behavior remains modeled; this is not a native x86/CXL deployment
 or a cached-CPU security result. See ../docs/CAPCXL_KEYED_TRANSPORT_RTL.txt and
 ../results/keyed-rtl-20261019/report.json. The older model below covers a broader
 cached-host architectural contract and remains separately labeled.
+
+The follow-up RTL stress cohort fixes timeout VALID withdrawal and propagates
+host/adapter faults to shared-domain admission. Thirty-two VCS seeds cover
+262,656 CPU-port operations and 132,544 AXI-adapter operations; eight seeds are
+cross-checked with Verilator. Fourteen semantic mutations are detected, including
+fault-line disconnection. Independent data/permission oracles, split AW/W,
+reset, revoke, late replies and sparse 32 GiB keyed integration are included.
+These counts are functional coverage, not workload throughput. Hardware gates
+remain false; see ../docs/CAPCXL_KEYED_STRESS_VALIDATION.txt and
+../results/keyed-stress-20261019/report.json.
 
 The separate keyed-transport host-extension model has 37 passing functional
 tests and eight detected security mutations. It carries a 128-bit key beside

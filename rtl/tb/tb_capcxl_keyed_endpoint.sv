@@ -15,12 +15,13 @@ module tb_capcxl_keyed_endpoint;
   logic [511:0] mem_wdata,mem_rdata=0;
   int ticks=0,delay=0,memory_ops=0,requests=0,rejected=0;
   bit suppress_memory=0;
+  bit stall_memory=0;
   logic [511:0] pending_data;
   localparam logic [127:0] KEY=128'h12345678_abcdef01_00112233_44556605;
   localparam logic [63:0] BASE=64'h4100000000;
   logic [63:0] serial=1;
   capcxl_keyed_endpoint #(.GRANTS(4),.TIMEOUT_CYCLES(128)) dut(.*);
-  assign mem_ready=delay==0 && !mem_rsp_valid && ticks%5>=2;
+  assign mem_ready=!stall_memory && delay==0 && !mem_rsp_valid && ticks%5>=2;
   always @(posedge clk) begin
     ticks++;
     if(mem_rsp_valid && mem_rsp_ready) mem_rsp_valid<=0;
@@ -135,6 +136,24 @@ module tb_capcxl_keyed_endpoint;
     @(negedge clk);mem_rsp_valid=1;mem_rdata='1;
     repeat(8) @(negedge clk);
     assert(fault && !req_ready && !rsp_valid) else $fatal(1,"KEYED_ENDPOINT_LATE_REPLY");
+    // Timeout while offering a WRITE must preserve VALID/data until accepted.
+    // Even after a protocol-error response, the old write can still commit.
+    @(negedge clk);rst_n=0;mem_rsp_valid=0;stall_memory=1;
+    repeat(3) @(negedge clk);rst_n=1;cfg_domain=64'hc103;
+    manage(CKT_INIT,0,0,0,0);manage(CKT_MINT,KEY,BASE,256,3);
+    h=packet(KEY,BASE,CKT_WRITE);send(h,'1,CKT_PROTOCOL);
+    repeat(8) begin
+      @(negedge clk);
+      assert(mem_valid && mem_address==BASE && mem_write && mem_wdata=='1 && fault && !req_ready && !cfg_ready)
+        else $fatal(1,"KEYED_ENDPOINT_TIMEOUT_HOLD");
+    end
+    stall_memory=0;
+    do @(posedge clk);while(!mem_ready);
+    @(negedge clk);
+    assert(!mem_valid) else $fatal(1,"KEYED_ENDPOINT_TIMEOUT_DRAIN");
+    mem_rsp_valid=1;mem_rdata='1;
+    repeat(8) @(negedge clk);
+    assert(!rsp_valid && fault && !req_ready && !cfg_ready) else $fatal(1,"KEYED_ENDPOINT_TIMEOUT_REOPEN");
     // Exhaustion cannot wrap a revocation epoch and revalidate old packets.
     @(negedge clk);rst_n=0;mem_rsp_valid=0;
     repeat(3) @(negedge clk);rst_n=1;cfg_domain=64'hc102;
@@ -142,7 +161,7 @@ module tb_capcxl_keyed_endpoint;
     force dut.epoch=64'hffff_ffff_ffff_ffff;
     manage(CKT_REVOKE,KEY,0,0,0,1);release dut.epoch;
     assert(fault && !req_ready && !cfg_ready) else $fatal(1,"KEYED_ENDPOINT_EPOCH_WRAP");
-    $display("KEYED_ENDPOINT_PASS: requests=%0d rejected=%0d memory_ops=%0d key_bit_flips=128 codec_vector=1 malformed_fields=12 replay_channels=2 stale_epoch=1 timeout_late_reply=1 tombstones_capacity=1 epoch_exhaustion=1",requests,rejected,memory_ops);
+    $display("KEYED_ENDPOINT_PASS: requests=%0d rejected=%0d memory_ops=%0d key_bit_flips=128 codec_vector=1 malformed_fields=12 replay_channels=2 stale_epoch=1 timeout_late_reply=1 stalled_write_timeout_hold=1 tombstones_capacity=1 epoch_exhaustion=1",requests,rejected,memory_ops);
     $finish;
   end
   initial begin #1000000;$fatal(1,"KEYED_ENDPOINT_GLOBAL_TIMEOUT");end

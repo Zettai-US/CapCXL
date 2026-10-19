@@ -106,8 +106,42 @@ module tb_capcxl_keyed_host;
     @(negedge clk);cpu_valid=0;release dut.next_txn;
     receive_cpu(CKT_PROTOCOL,1);
     assert(!tx_valid && !xlate_valid) else $fatal(1,"KEYED_HOST_TXN_WRAP");
-    assert(cases==12) else $fatal(1,"KEYED_HOST_COVERAGE");
-    $display("KEYED_HOST_PASS: cases=%0d full_reply_binding_fields=6 wrong_translation_id=1 translation_timeout=1 link_timeout=1 late_completions=2 response_drain=1 txn_exhaustion=1",cases);
+    // Timeout must close CPU admission WITHOUT withdrawing an offered request.
+    // A ready/valid receiver may already be relying on VALID/payload stability.
+    reset_host();
+    @(negedge clk);cpu_valid=1;
+    do @(posedge clk);while(!cpu_ready);
+    @(negedge clk);cpu_valid=0;saved_txn=xlate_id;
+    receive_cpu(CKT_PROTOCOL,1);
+    repeat(8) begin
+      @(negedge clk);
+      assert(xlate_valid && xlate_id==saved_txn && xlate_va==64'h123400000080)
+        else $fatal(1,"KEYED_HOST_TIMEOUT_HOLD: translation request withdrawn");
+    end
+    xlate_ready=1;@(negedge clk);xlate_ready=0;
+    assert(!xlate_valid) else $fatal(1,"KEYED_HOST_TIMEOUT_DRAIN");
+    xlate_rsp_valid=1;xlate_rsp_id=saved_txn;
+    repeat(4) begin @(negedge clk);assert(!tx_valid && !cpu_ready && !cpu_rsp_valid && !fence_ack)
+      else $fatal(1,"KEYED_HOST_TIMEOUT_REOPEN");end
+    reset_host();issue();translate();saved=tx_header;
+    receive_cpu(CKT_PROTOCOL,1);
+    repeat(8) begin
+      @(negedge clk);
+      assert(tx_valid && tx_header==saved && tx_data==0)
+        else $fatal(1,"KEYED_HOST_TIMEOUT_HOLD: link request withdrawn");
+    end
+    tx_ready=1;@(negedge clk);tx_ready=0;
+    assert(!tx_valid) else $fatal(1,"KEYED_HOST_TIMEOUT_DRAIN");
+    rx_valid=1;rx_header=saved;rx_status=CKT_OK;
+    repeat(4) begin @(negedge clk);assert(!cpu_ready && !cpu_rsp_valid && !fence_ack)
+      else $fatal(1,"KEYED_HOST_TIMEOUT_REOPEN");end
+    // Completion at the exact timeout edge is consumed but cannot beat timeout.
+    reset_host();issue();translate();send_packet();
+    do @(negedge clk);while(dut.timer!=63);
+    rx_valid=1;rx_header=saved;rx_status=CKT_OK;
+    @(negedge clk);rx_valid=0;receive_cpu(CKT_PROTOCOL,1);
+    assert(cases==15) else $fatal(1,"KEYED_HOST_COVERAGE");
+    $display("KEYED_HOST_PASS: cases=%0d full_reply_binding_fields=6 wrong_translation_id=1 translation_timeout=1 link_timeout=1 late_completions=4 response_drain=1 txn_exhaustion=1 stalled_valid_timeout_hold=2 timeout_collision=1",cases);
     $finish;
   end
   initial begin #1000000;$fatal(1,"KEYED_HOST_GLOBAL_TIMEOUT");end

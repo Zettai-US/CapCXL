@@ -46,8 +46,10 @@ def main():
     p.add_argument('--build-dir',type=Path,required=True)
     p.add_argument('--simulator',choices=['vcs','verilator'],default='vcs')
     p.add_argument('--case',choices=['backend','endpoint','host'],default='backend')
+    p.add_argument('--sparse-capacity',action='store_true',help='Keyed path across sparse 32 GiB addresses and independent backend denials')
     p.add_argument('--mutation',choices=['drop-key','short-key','early-fence','reuse-key','ignore-epoch','wrong-reply'])
     a=p.parse_args();build=a.build_dir.resolve();build.mkdir(parents=True,exist_ok=False)
+    if a.sparse_capacity and a.case!='backend':p.error('--sparse-capacity requires backend')
     sources=list(KEY_SOURCES);defines=[]
     if a.case=='backend':
         backend_fixture(build)
@@ -63,6 +65,7 @@ def main():
           '+define+SIM_MC_RAM_INIT_W_ZERO_PARTIAL_ONLY=1','+define+CAPCXL_BOARD_BACKEND_MODE=1',
           '+define+CAPCXL_BACKEND_NATIVE=1','+define+CAPCXL_BACKEND_CSR=1','+define+CAPCXL_BACKEND_SAT=1',
           '+define+CAPCXL_BACKEND_KEY_TRANSPORT=1','+incdir+'+str(build),'+incdir+'+str(ROOT/'rtl/tb')]
+        if a.sparse_capacity:defines+=['+define+CAPCXL_BACKEND_SPARSE_CAPACITY=1','+define+CAPCXL_KEYED_WIDE=1']
     else:
         top='tb_capcxl_keyed_'+a.case;marker='KEYED_'+a.case.upper()+'_PASS:'
         sources+=['rtl/tb/'+top+'.sv']
