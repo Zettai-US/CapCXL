@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Audit the revised window-command RTL; no board acceptance is implied."""
 import argparse
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -63,7 +64,21 @@ def main():
                 if name.startswith('rtl/'):
                     assert sha(ROOT/name)==expected,name
             negatives+=1
+    diagnostic=d.parent/'timing-diagnostics/s18b'
+    timing=json.loads((diagnostic/'summary.json').read_text())
+    assert timing['internal_setup_hold_passed'] and timing['board_timing_accepted'] is False
+    assert timing['frequency_mhz']==450 and len(timing['corners'])==5
+    rows=list(csv.DictReader((diagnostic/'timing.tsv').open(),delimiter='\t'))
+    assert {(r['corner'],r['check']) for r in rows}=={
+        (corner,check) for corner in timing['corners'] for check in ['setup','hold']}
+    assert all(float(r['slack_ns'])>=0 for r in rows)
+    for check in ['setup','hold']:
+        assert min((r for r in rows if r['check']==check),key=lambda r:float(r['slack_ns']))==timing['worst'][check]
+    for name,expected in json.loads((diagnostic/'source.json').read_text()).items():
+        assert sha(ROOT/'rtl'/name)==expected,name
+        assert sha(diagnostic/name)==expected,name
     print(json.dumps(dict(passed=True,functional_reports=len(seen),negative_controls=negatives,
+        standalone_internal_setup_hold_passed=True,
         hardware_evidence=False,board_timing_accepted=False,
         scope='Matched asynchronous-command window RTL; board timing/CDC and native hardware remain separate'),indent=2))
 

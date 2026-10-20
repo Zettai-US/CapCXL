@@ -13,7 +13,11 @@ of the window block. Its virtual data pins and excluded external I/O paths
 make it useful for internal path diagnosis only. S16b fails setup at -1.241 ns
 on key_arg to key-table writeback. S17 fails at -0.298 ns on selected generation
 read/increment/writeback. Full board S16 was superseded; S18 includes both
-pipeline fixes. The full-board timing/CDC/reset gates remain mandatory.
+pipeline fixes. S18b has positive internal setup/hold margins of +0.250/+0.092
+ns across the five reported corners. The S18 diagnostic first stalled in
+the bundled tcmalloc allocator; a one-worker retry completed. This diagnostic
+uses the same synthesizable RTL as the full-board S18 candidate. The full-board
+timing/CDC/reset gates remain mandatory.
 
 The 6787p driver stage and unchanged-driver KVM evidence are recorded in
 results/windows-20261020. No ABI-4 native SOF has been accepted or programmed.
