@@ -16,7 +16,7 @@ def sha(path):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--directory',type=Path,default=ROOT/'results/windows-pipeline-20261020/v18')
+    p.add_argument('--directory',type=Path,default=ROOT/'results/windows-pipeline-20261020/v19')
     a=p.parse_args(); d=a.directory.resolve()
     artifacts=json.loads((d.parent/'artifacts.json').read_text())
     assert artifacts['hardware_evidence'] is False

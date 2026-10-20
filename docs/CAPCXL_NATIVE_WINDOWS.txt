@@ -39,7 +39,24 @@ kernel VMAs, page-table revocation and guest RAM with modeled management
 registers. KVM has no CXL device attached. These are complementary tests,
 not a completed physical CPU-to-card demonstration.
 
-The S15b board build isolates the earlier SAT timing repairs. S16 was
+On 2026-10-20, 6787p booted 6.18.0-rc5-capcxl-lam-20261017 on bare metal.
+Anonymous-DRAM LAM tests passed all 64 tags, 4096 cross-tag aliases, three
+read/write passes and 64 atomic operations. The disabled-LAM negative case
+faulted as expected. Evidence is results/native-lam-20261020. The FPGA is
+on its verified factory image at 0000:15:00.0, unbound and disabled, with no
+DAX or CXL memory devices. This validates CPU LAM, not the ABI-4 CXL path.
+
+The completed S15b board build still fails setup at -0.302 ns. The worst
+path runs from a read-response last bit through arbitration to the write
+CHECK_WAIT state. Other failing paths include SAT request distribution,
+context CEU comparisons and the policy-write drain condition. Reset extension
+passes with 16 provided core cycles versus 8 required. S19 restricts admission
+state updates to IDLE and retiring response states, removing the global
+admission override from CHECK_WAIT. It preserves response-edge reuse and
+passed 134 directed core cases across VCS and Verilator, plus the integrated
+window/backend/CSR suites. Its full-board fit remains pending.
+
+S16 was
 superseded after a standalone physical timing diagnostic found a -1.241 ns
 key-compare-to-table-write setup path. Separating the command comparison and
 commit stages reduced that diagnostic to -0.298 ns, now on the selected
@@ -174,12 +191,15 @@ Reproducible verification
     --object-directory --mapping-windows --pipeline-config-read \
     --build-dir /tmp/window-csr
 
-The matched S18 simulation cohort is results/windows-pipeline-20261020/v18.
+The matched S19 simulation cohort is results/windows-pipeline-20261020/v19.
 Run python3 tools/audit_capcxl_window_pipeline.py to verify its six positive
 reports and ten semantic negative controls against the current RTL. The older
 results/windows-20261020 RTL cohort pins the original implementation and must
 not be treated as a match for the new command pipeline. Its earlier KVM and
 sparse userspace oracle evidence remains a separate software result.
+The legacy 52-bit PF0 core benchmark still deliberately reports exit 2 and
+missing_token_bits_62_57; it is not a passing native-window test. Both its
+blocked result and the successful SAT/SRAM checks are preserved in v19.
 
 Add --simulator vcs to reproduce on IC_EDA. Unit negative controls include
 short-key, ignore-rights, wrong-backing, early-revoke and short-generation. Each must fail at

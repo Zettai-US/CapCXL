@@ -1,0 +1,94 @@
+COMMAND: verilator --binary --timing --assert -j 4 -Wall -Wno-fatal +define+BENCH_MODE=1 --top-module tb_capcxl_object_geometry --Mdir /root/CapCXL/build/board-20261020/regression-s19/verilator/object/geometry/obj /root/CapCXL/rtl/capcxl_object_pkg.sv /root/CapCXL/rtl/capcxl_object_ceu.sv /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:23:40: Cell pin connected by name with empty reference: 'req_ready'
+   23 |       .clk, .rst_n, .req_valid(1'b0), .req_ready(), .req_dpa(52'b0),
+      |                                        ^~~~~~~~~
+                          ... For warning description see https://verilator.org/warn/PINCONNECTEMPTY?v=5.032
+                          ... Use "/* verilator lint_off PINCONNECTEMPTY */" and lint_on around source to disable this message.
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:24:44: Cell pin connected by name with empty reference: 'rsp_valid'
+   24 |       .req_write(1'b0), .req_host(16'd1), .rsp_valid(), .rsp_ready(1'b1), .rsp_allow(),
+      |                                            ^~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:24:76: Cell pin connected by name with empty reference: 'rsp_allow'
+   24 |       .req_write(1'b0), .req_host(16'd1), .rsp_valid(), .rsp_ready(1'b1), .rsp_allow(),
+      |                                                                            ^~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:27:66: Cell pin connected by name with empty reference: 'idle'
+   27 |       .cfg_error(cfg_error[c]), .cfg_readback(cfg_readback[c]), .idle(), .armed(armed[c]), .fault(fault[c]),
+      |                                                                  ^~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:28:8: Cell pin connected by name with empty reference: 'lookups'
+   28 |       .lookups(), .hits(), .misses(), .fills(), .denied(), .invalidations(),
+      |        ^~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:28:20: Cell pin connected by name with empty reference: 'hits'
+   28 |       .lookups(), .hits(), .misses(), .fills(), .denied(), .invalidations(),
+      |                    ^~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:28:29: Cell pin connected by name with empty reference: 'misses'
+   28 |       .lookups(), .hits(), .misses(), .fills(), .denied(), .invalidations(),
+      |                             ^~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:28:40: Cell pin connected by name with empty reference: 'fills'
+   28 |       .lookups(), .hits(), .misses(), .fills(), .denied(), .invalidations(),
+      |                                        ^~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:28:50: Cell pin connected by name with empty reference: 'denied'
+   28 |       .lookups(), .hits(), .misses(), .fills(), .denied(), .invalidations(),
+      |                                                  ^~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:28:61: Cell pin connected by name with empty reference: 'invalidations'
+   28 |       .lookups(), .hits(), .misses(), .fills(), .denied(), .invalidations(),
+      |                                                             ^~~~~~~~~~~~~
+%Warning-WIDTHEXPAND: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:43:30: Operator EQ expects 64 bits on the LHS, but LHS's SEL generates 52 bits.
+                                                                            : ... note: In instance 'tb_capcxl_object_geometry'
+   43 |         assert(mem_address[c]==expected_address && {12'b0,mem_address[c]}+64'd64<=64'd34358624256)
+      |                              ^~
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:45:12: Logical operator LOGNOT expects 1 bit on the LHS, but LHS's CMETHODHARD 'exists' generates 32 bits.
+                                                                           : ... note: In instance 'tb_capcxl_object_geometry'
+   45 |         if(!storage[c].exists(expected_address)) storage[c][expected_address]=0;
+      |            ^
+%Warning-WIDTHEXPAND: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:66:29: Operator EQ expects 32 bits on the LHS, but LHS's SEL generates 25 bits.
+                                                                            : ... note: In instance 'tb_capcxl_object_geometry'
+   66 |         assert(got.object_id==object_id && got[96:25]==cfg_record[96:25] &&
+      |                             ^~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_object_ceu.sv:70:19: Bits of signal are not used: 'record_check_q'[96:65]
+                                                                  : ... note: In instance 'tb_capcxl_object_geometry.g[0].dut'
+   70 |   object_record_t record_check_q;
+      |                   ^~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_object_pkg.sv:12:27: Parameter is not used: 'OBJECT_RETIRED_PAGE'
+                                                                 : ... note: In instance 'tb_capcxl_object_geometry.g[1].dut'
+   12 |   localparam logic [51:0] OBJECT_RETIRED_PAGE = 52'h000053fac7000;
+      |                           ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_object_pkg.sv:13:27: Parameter is not used: 'OBJECT_SPARE_PAGE'
+                                                                 : ... note: In instance 'tb_capcxl_object_geometry.g[1].dut'
+   13 |   localparam logic [51:0] OBJECT_SPARE_PAGE = 52'h00007fffff000;
+      |                           ^~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_object_pkg.sv:14:27: Parameter is not used: 'OBJECT_CSR_MAGIC'
+                                                                 : ... note: In instance 'tb_capcxl_object_geometry.g[1].dut'
+   14 |   localparam logic [63:0] OBJECT_CSR_MAGIC = 64'h434f424a00000001;
+      |                           ^~~~~~~~~~~~~~~~
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:8:16: Blocking assignment '=' in sequential logic process
+                                                                      : ... Suggest using delayed assignment '<='
+    8 |   always #2 clk=~clk;
+      |                ^
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:45:78: Blocking assignment '=' in sequential logic process
+                                                                       : ... Suggest using delayed assignment '<='
+   45 |         if(!storage[c].exists(expected_address)) storage[c][expected_address]=0;
+      |                                                                              ^
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:47:89: Blocking assignment '=' in sequential logic process
+                                                                       : ... Suggest using delayed assignment '<='
+   47 |           for(int b=0;b<64;b++) if(mem_wstrb[c][b]) storage[c][expected_address][b*8+:8]=mem_wdata[c][b*8+:8];
+      |                                                                                         ^
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:48:17: Blocking assignment '=' in sequential logic process
+                                                                       : ... Suggest using delayed assignment '<='
+   48 |           writes++;
+      |                 ^~
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_object_geometry.sv:49:23: Blocking assignment '=' in sequential logic process
+                                                                       : ... Suggest using delayed assignment '<='
+   49 |         end else reads++;
+      |                       ^~
+make: Entering directory '/root/CapCXL/build/board-20261020/regression-s19/verilator/object/geometry/obj'
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated.o /usr/share/verilator/include/verilated.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_timing.o /usr/share/verilator/include/verilated_timing.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_threads.o /usr/share/verilator/include/verilated_threads.cpp
+python3 /usr/share/verilator/bin/verilator_includer -DVL_INCLUDE_OPT=include Vtb_capcxl_object_geometry.cpp Vtb_capcxl_object_geometry___024root__DepSet_h04cef240__0.cpp Vtb_capcxl_object_geometry___024root__DepSet_h19905065__0.cpp Vtb_capcxl_object_geometry__main.cpp Vtb_capcxl_object_geometry__ConstPool_0.cpp Vtb_capcxl_object_geometry___024root__Slow.cpp Vtb_capcxl_object_geometry___024root__DepSet_h04cef240__0__Slow.cpp Vtb_capcxl_object_geometry___024root__DepSet_h19905065__0__Slow.cpp Vtb_capcxl_object_geometry__Syms.cpp > Vtb_capcxl_object_geometry__ALL.cpp
+echo "" > Vtb_capcxl_object_geometry__ALL.verilator_deplist.tmp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o Vtb_capcxl_object_geometry__ALL.o Vtb_capcxl_object_geometry__ALL.cpp
+g++    verilated.o verilated_timing.o verilated_threads.o Vtb_capcxl_object_geometry__ALL.a    -pthread -lpthread -latomic   -o Vtb_capcxl_object_geometry
+rm Vtb_capcxl_object_geometry__ALL.verilator_deplist.tmp
+make: Leaving directory '/root/CapCXL/build/board-20261020/regression-s19/verilator/object/geometry/obj'
+- V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
+- Verilator: Built from 0.067 MB sources in 4 modules, into 1.000 MB in 9 C++ files needing 0.001 MB
+- Verilator: Walltime 4.222 s (elab=0.003, cvt=0.047, bld=4.161); cpu 0.072 s on 4 threads; alloced 26.398 MB

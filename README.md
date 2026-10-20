@@ -15,9 +15,10 @@ windows](docs/CAPCXL_NATIVE_WINDOWS.txt). Full 128-bit keys cross privileged
 MMIO; Linux authorizes UC mappings and the card checks their physical window
 selectors. LAM tags are masked by the CPU and do not carry keys to the card.
 RTL and Linux 6.18-rc5 + LAM KVM tests pass; the new board timing/CDC iteration
-and physical acceptance remain pending. These ABI-4 tests use grant fds, not
-direct DAX. On the 2026-10-19 preflight, `6787p` was running a NIC stream image
-on kernel 7.0; no ABI-4 SOF had been programmed.
+and physical acceptance remain pending. These ABI-4 tests use grant fds. On
+2026-10-20, `6787p` booted the requested 6.18-rc5 kernel and passed
+[native CPU LAM tests on DRAM](results/native-lam-20261020/result.json).
+The card is idle on its factory image; no ABI-4 SOF has been programmed.
 
 The earlier [Ubuntu 7.0 driver port](docs/CAPCXL_KERNEL7.txt) was validated on
 `6787p` under `7.0.0-38-generic`, with SAT/CEU enabled and 4 GiB device-DAX.

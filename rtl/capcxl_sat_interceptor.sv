@@ -526,7 +526,10 @@ module capcxl_sat_interceptor
       aw_remaining  <= '0;
     end else begin
       case (aw_state)
-        SAT_IDLE: aw_state <= SAT_IDLE;
+        SAT_IDLE: begin
+          if (ip_awvalid && ip_awready)
+            aw_state <= MC_SINGLE_BEAT ? SAT_PREPARE : SAT_CHECK_WAIT;
+        end
 
         SAT_PREPARE: aw_state <= SAT_CHECK_WAIT;
 
@@ -556,23 +559,23 @@ module capcxl_sat_interceptor
           end
         end
 
-        SAT_WAIT_RSP: begin
-          if (aw_retiring)
-            aw_state <= SAT_IDLE;
-        end
-
-        SAT_FAULT_RSP: begin
-          if (aw_retiring)
-            aw_state <= SAT_IDLE;
+        SAT_WAIT_RSP, SAT_FAULT_RSP: begin
+          if (aw_retiring) begin
+            if (MC_SINGLE_BEAT && ip_awvalid && ip_awready)
+              aw_state <= SAT_PREPARE;
+            else
+              aw_state <= SAT_IDLE;
+          end
         end
 
         default: aw_state <= SAT_IDLE;
       endcase
 
-      // Capture after retirement so a new handshake owns the next cycle.
+      // A new handshake owns the next payload after retirement. Keep state
+      // admission in IDLE/response states: a global state override would put
+      // the other channel's retirement/arbitration cone on CHECK_WAIT's D pin.
       if (ip_awvalid && ip_awready) begin
         aw_remaining  <= ip_awlen;
-        aw_state      <= MC_SINGLE_BEAT ? SAT_PREPARE : SAT_CHECK_WAIT;
       end
     end
   end
@@ -657,7 +660,10 @@ module capcxl_sat_interceptor
       ar_remaining  <= '0;
     end else begin
       case (ar_state)
-        SAT_IDLE: ar_state <= SAT_IDLE;
+        SAT_IDLE: begin
+          if (ip_arvalid && ip_arready)
+            ar_state <= MC_SINGLE_BEAT ? SAT_PREPARE : SAT_CHECK_WAIT;
+        end
 
         SAT_PREPARE: ar_state <= SAT_CHECK_WAIT;
 
@@ -677,15 +683,22 @@ module capcxl_sat_interceptor
         end
 
         SAT_TRANSFER: begin
-          if (ar_retiring)
-            ar_state <= SAT_IDLE;
+          if (ar_retiring) begin
+            if (MC_SINGLE_BEAT && !READ_PIPELINE && ip_arvalid && ip_arready)
+              ar_state <= SAT_PREPARE;
+            else
+              ar_state <= SAT_IDLE;
+          end
         end
 
         SAT_FAULT_RSP: begin
           if (local_read_retiring) begin
-            if (ar_remaining == 0)
-              ar_state <= SAT_IDLE;
-            else
+            if (ar_remaining == 0) begin
+              if (MC_SINGLE_BEAT && !READ_PIPELINE && ip_arvalid && ip_arready)
+                ar_state <= SAT_PREPARE;
+              else
+                ar_state <= SAT_IDLE;
+            end else
               ar_remaining <= ar_remaining - 1'b1;
           end
         end
@@ -693,10 +706,10 @@ module capcxl_sat_interceptor
         default: ar_state <= SAT_IDLE;
       endcase
 
-      // Capture after retirement so a new handshake owns the next cycle.
+      // Payload capture retains response-edge reuse without an admission
+      // override on every state bit (see the write-state admission above).
       if (ip_arvalid && ip_arready) begin
         ar_remaining  <= ip_arlen;
-        ar_state      <= MC_SINGLE_BEAT ? SAT_PREPARE : SAT_CHECK_WAIT;
       end
     end
   end
