@@ -18,6 +18,18 @@ def rows(path):
         return list(csv.DictReader(source, delimiter='\t'))
 
 
+def fitted_seed(build):
+    """Use the completed Fitter report, not a requested iteration label."""
+    report = build / 'output_files/ia780i_golden_top_bbrev1.fit.rpt'
+    seeds = re.findall(r'^;\s*Fitter Initial Placement Seed\s*;\s*(\d+)\s*;',
+                       report.read_text(), re.M)
+    settings = re.findall(r'^set_global_assignment\s+-name\s+SEED\s+(\d+)\s*$',
+                          (build/'ia780i_golden_top_bbrev1.qsf').read_text(), re.M)
+    if len(seeds) != 1 or len(settings) != 1 or seeds != settings:
+        raise ValueError('Missing or inconsistent fitted seed evidence')
+    return int(seeds[0])
+
+
 def board_entries(path, required=128):
     entries = rows(path)
     indices = {int(r['index']) for r in entries}
@@ -136,7 +148,10 @@ def main():
             g['worst_path'] = {field: r[field] for field in
                                ('from', 'to', 'from_clock', 'to_clock', 'data_delay_ns',
                                 'logic_levels', 'clock_skew_ns') if field in r}
-    report = {'scope': 'Full IA-780I board', 'seed': inputs['seed'], 'counts': counts,
+    actual_seed = fitted_seed(build)
+    report = {'scope': 'Full IA-780I board', 'seed': actual_seed,
+              'requested_seed': inputs['seed'],
+              'seed_matches_requested': actual_seed == inputs['seed'], 'counts': counts,
               'worst_slack_ns': {kind: min(r['slack_ns'] for r in timing if r['check'] == kind)
                                 for kind in ('setup', 'hold', 'recovery', 'removal')},
               'timing': timing, 'checks': checks, 'unconstrained': unconstrained,

@@ -43,6 +43,11 @@ for name, expected in review['reviewed_input_sha256'].items():
 
 build = read(board / 'board-build.json')
 timing = read(board / 'timing_audit/summary.json')
+from summarize_capcxl_board_timing import fitted_seed
+require(timing['seed'] == fitted_seed(board), 'Timing report does not identify the actual fitted seed')
+if timing['seed'] != build['seed']:
+    require(review.get('effective_seed') == timing['seed'],
+            'Requested/fitted seed mismatch requires explicit metadata review')
 for stage in ('syn', 'fit', 'sta', 'board-audit', 'csr-cdc-audit'):
     require(build.get('stages', {}).get(stage, {}).get('exit_code') == 0, f'Incomplete {stage}')
 require(timing['timing_passed'] and timing['violating_pairs'] == 0, 'Physical timing is not closed')

@@ -18,12 +18,14 @@ class BoardTimingEvidenceTest(unittest.TestCase):
         self.audit = self.build / 'timing_audit'
         self.audit.mkdir()
         (self.build / 'board-build.json').write_text('{"status":"FITTED","seed":5}')
-        (self.build / 'ia780i_golden_top_bbrev1.qsf').write_text('')
+        (self.build / 'ia780i_golden_top_bbrev1.qsf').write_text('set_global_assignment -name SEED 5\n')
         (self.build / 'rtl').mkdir()
         (self.build / 'rtl/capcxl_g5x8x2_top.sv').write_text(
             "mc_top u_mc_top (.emif_avmm_1_axi_0(1'b1));\n"
             'capcxl_reset_sync #(.EXTRA_RELEASE_CYCLES(16)) u_capcxl_reset_sync ();')
         (self.build / 'output_files').mkdir()
+        (self.build / 'output_files/ia780i_golden_top_bbrev1.fit.rpt').write_text(
+            '; Fitter Initial Placement Seed ; 5 ; 1 ;\n')
         (self.build / 'output_files/ia780i_golden_top_bbrev1.syn.rpt').write_text(
             '; fifo ; 100 ; 600 ; 43200 ; 0 ; 0 ; 6.0 ; '
             'u_capcxl|u_mc_top|GENFOR_CHAN_COUNT[1].inst_cdc_reqfifo ; '
@@ -72,6 +74,22 @@ class BoardTimingEvidenceTest(unittest.TestCase):
 
     def test_complete_nonnegative_evidence_passes(self):
         self.assertTrue(self.run_report()['passed'])
+
+    def test_reported_seed_comes_from_fitter(self):
+        (self.build/'board-build.json').write_text('{"status":"FITTED","seed":20}')
+        result = self.run_report()
+        self.assertEqual(result['seed'], 5)
+        self.assertEqual(result['requested_seed'], 20)
+        self.assertFalse(result['seed_matches_requested'])
+
+    def test_changed_or_missing_seed_is_rejected(self):
+        path = self.build/'ia780i_golden_top_bbrev1.qsf'
+        for text in ['set_global_assignment -name SEED 20\n', '',
+                     'set_global_assignment -name SEED 5\n'*2]:
+            with self.subTest(text=text):
+                path.write_text(text)
+                with self.assertRaisesRegex(ValueError, 'fitted seed'):
+                    self.run_report()
 
     def test_audit_stage_requires_completed_build_stages(self):
         manifest = {'status': 'TIMING-SUMMARY', 'seed': 5,
