@@ -49,6 +49,9 @@ The bare-metal kernel model also passed 4,425 checks in both normal delayed
 completion and forced-timeout runs, with successful module unload and no new
 kernel errors. These use UC DRAM and modeled management registers; they make
 no CXL hardware access. KVM's count includes four additional PID-1 setup checks.
+The verified 6.18-rc5 entry is now the saved GRUB default, with manual CXL
+driver activation and the previous default/GRUB environment backed up. This
+selection did not reboot the host; see default-kernel.json in the native log.
 
 The completed S15b board build still fails setup at -0.302 ns. The worst
 path runs from a read-response last bit through arbitration to the write
