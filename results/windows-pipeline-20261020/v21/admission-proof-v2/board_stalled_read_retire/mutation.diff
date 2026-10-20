@@ -1,0 +1,11 @@
+--- rtl/capcxl_sat_interceptor.sv
++++ board_stalled_read_retire/rtl/capcxl_sat_interceptor.sv
+@@ -200,7 +200,7 @@
+   logic [AXI_ADDR_WIDTH-1:0] aw_dpa_buf, ar_dpa_buf;
+   logic aw_retiring, ar_retiring, aw_available, ar_available;
+   assign aw_retiring = ip_bvalid && ip_bready;
+-  assign ar_retiring = ip_rvalid && ip_rready && ip_rlast;
++  assign ar_retiring = ip_rvalid && ip_rlast;
+   // Only board mode reuses a slot on its final response handshake. The old
+   // response and buffered identity remain intact until that sampling edge.
+   assign aw_available = (aw_state == SAT_IDLE) || (MC_SINGLE_BEAT && aw_retiring);

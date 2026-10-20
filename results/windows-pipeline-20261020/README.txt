@@ -3,9 +3,12 @@ Window-command timing pipeline verification
 
 The root verilator/ and vcs/ directories preserve the first command pipeline
 (S17). v18/ pins the later selected-generation pipeline and final boundary
-fixtures. tools/audit_capcxl_window_pipeline.py checks v18 against current RTL.
+fixtures. v20/ adds the SAT/footprint/context-checker pipelines. The current
+cohort is v21/: two-cycle window CSR snapshots, a registered router boundary,
+and cancellation of pending CSR target writes on timeout. The default
+tools/audit_capcxl_window_pipeline.py checks v21 against current RTL.
 Both simulators pass the unit, complete modeled backend and CSR tests; each
-also detects five distinct injected functional defects. This is simulation,
+also detects eight window defects and a late-write CSR defect. This is simulation,
 not native hardware acceptance.
 
 The timing-diagnostics/ directory records independent 450 MHz physical fits
@@ -26,3 +29,18 @@ The driver-async/ cohort exercises delayed MMIO completion in real Linux
 6.18-rc5 + LAM KVM guests: three positive CPU-count variants, one completion
 timeout/cleanup case, and five semantic driver mutations. All pass. It uses
 guest RAM and a register model, with no native CXL device attached.
+
+S18's complete board results are retained under board-checkpoints/s18. Actual
+setup/recovery/removal fail at -0.342/-0.168/-0.008 ns, while all four custom
+CDC checks pass. S20 and S21 are subsequent in-progress board iterations;
+the standalone diagnostics do not replace those gates. S20's old runner
+used actual seed 18, despite requesting 20. S21's parameterized runner uses
+verified seed 21. Iteration labels alone must not be read as Fitter seeds.
+The S21 window-only fit has +0.372 ns setup/+0.089 ns hold across five corners
+at 450 MHz. This excludes its external I/O/reset paths and is not board closure.
+
+v21/prior-failures preserves both simulators' initial object-test timeout
+(an address-holding bug in the test driver) and the Verilator late-write
+reproduction before the RTL fix. The dedicated negative controls reproduce
+the latter defect on both simulators. v21's formal reports are reused from
+v20 with unchanged source hashes, not a claim of new proofs for the CSR logic.

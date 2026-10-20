@@ -49,6 +49,10 @@ module capcxl_csr_fabric #(
   logic router_read, router_write, router_waitrequest, router_readdatavalid;
   logic [63:0] router_writedata, router_readdata;
   logic [7:0] router_byteenable;
+  logic [21:0] fabric_address;
+  logic fabric_read, fabric_write, fabric_waitrequest, fabric_readdatavalid;
+  logic [63:0] fabric_writedata, fabric_readdata;
+  logic [7:0] fabric_byteenable;
   logic [95:0] csr_cfg;
   logic [63:0] cafu_trace;
   logic [1:0][15:0] target_address;
@@ -58,6 +62,10 @@ module capcxl_csr_fabric #(
   logic guarded_read, guarded_write, mailbox_waitrequest, mailbox_readdatavalid, mailbox_fault;
   logic [63:0] mailbox_readdata;
   wire cfg_run_n;
+  // Fault is sticky until rst_n is asserted. Cancel unaccepted target strobes
+  // immediately on quarantine; release still follows the normal reset leaf.
+  // Otherwise a timed-out write could execute when a stalled target recovers.
+  wire target_run_n = rst_n && !csr_fault;
   (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS; -name PRESERVE_REGISTER ON; -name DONT_MERGE_REGISTER ON; -name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW" *)
   logic [2:0] hdm_enable_sync_q;
   (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS; -name PRESERVE_REGISTER ON; -name DONT_MERGE_REGISTER ON; -name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW" *)
@@ -129,10 +137,23 @@ module capcxl_csr_fabric #(
     .s_writedata(client_writedata), .s_byteenable(client_byteenable),
     .s_waitrequest(client_waitrequest), .s_readdatavalid(client_readdatavalid),
     .s_writeresponsevalid(client_writeresponsevalid),
-    .s_readdata(client_readdata), .m_address(router_address), .m_read(router_read),
-    .m_write(router_write), .m_writedata(router_writedata), .m_byteenable(router_byteenable),
-    .m_waitrequest(router_waitrequest), .m_readdatavalid(router_readdatavalid),
-    .m_readdata(router_readdata), .fault(csr_fault)
+    .s_readdata(client_readdata), .m_address(fabric_address), .m_read(fabric_read),
+    .m_write(fabric_write), .m_writedata(fabric_writedata), .m_byteenable(fabric_byteenable),
+    .m_waitrequest(fabric_waitrequest), .m_readdatavalid(fabric_readdatavalid),
+    .m_readdata(fabric_readdata), .fault(csr_fault)
+  );
+  // Register router completion before ingress arbitration. In particular,
+  // live SAT/backend drain state must not feed the arbiter's timeout/fault
+  // state through the router's waitrequest decode in one 450 MHz cycle.
+  capcxl_csr_target_pipeline #(.ADDRESS_WIDTH(22)) u_router_target (
+    .clk, .rst_n(target_run_n), .s_address(fabric_address), .s_read(fabric_read),
+    .s_write(fabric_write), .s_writedata(fabric_writedata),
+    .s_byteenable(fabric_byteenable), .s_waitrequest(fabric_waitrequest),
+    .s_readdata(fabric_readdata), .s_readdatavalid(fabric_readdatavalid),
+    .m_address(router_address), .m_read(router_read), .m_write(router_write),
+    .m_writedata(router_writedata), .m_byteenable(router_byteenable),
+    .m_waitrequest(router_waitrequest), .m_readdata(router_readdata),
+    .m_readdatavalid(router_readdatavalid)
   );
   capcxl_cafu_avmm_router #(.NATIVE_MEMORY(NATIVE_MEMORY), .OBJECT_DIRECTORY(OBJECT_DIRECTORY),
     .MAPPING_WINDOWS(MAPPING_WINDOWS), .MEMORY_BYTES(MEMORY_BYTES)) u_router (
@@ -154,7 +175,7 @@ module capcxl_csr_fabric #(
     .sat_waitrequest(target_waitrequest[1])
   );
   capcxl_csr_target_pipeline u_ceu_target (
-    .clk, .rst_n, .s_address(target_address[0]), .s_read(target_read[0]),
+    .clk, .rst_n(target_run_n), .s_address(target_address[0]), .s_read(target_read[0]),
     .s_write(target_write[0]), .s_writedata(target_writedata[0]),
     .s_byteenable(target_ceu_byteenable), .s_waitrequest(target_waitrequest[0]),
     .s_readdata(target_readdata[0]), .s_readdatavalid(target_readdatavalid[0]),
@@ -164,7 +185,7 @@ module capcxl_csr_fabric #(
     .m_readdatavalid(ceu_readdatavalid)
   );
   capcxl_csr_target_pipeline u_sat_target (
-    .clk, .rst_n, .s_address(target_address[1]), .s_read(target_read[1]),
+    .clk, .rst_n(target_run_n), .s_address(target_address[1]), .s_read(target_read[1]),
     .s_write(target_write[1]), .s_writedata(target_writedata[1]),
     .s_byteenable(8'hff), .s_waitrequest(target_waitrequest[1]),
     .s_readdata(target_readdata[1]), .s_readdatavalid(target_readdatavalid[1]),
@@ -191,16 +212,18 @@ endmodule
 // Register the target address independently of ingress arbitration and router
 // decode. A write is acknowledged only after the target's pipelined commit;
 // the upstream arbiter cannot issue a following read or resume ahead of it.
-module capcxl_csr_target_pipeline (
+module capcxl_csr_target_pipeline #(
+  parameter int ADDRESS_WIDTH = 16
+)(
   input logic clk, rst_n,
-  input logic [15:0] s_address,
+  input logic [ADDRESS_WIDTH-1:0] s_address,
   input logic s_read, s_write,
   input logic [63:0] s_writedata,
   input logic [7:0] s_byteenable,
   output logic s_waitrequest, s_readdatavalid,
   output logic [63:0] s_readdata,
   (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF; -name PRESERVE_REGISTER ON; -name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW" *)
-  output logic [15:0] m_address,
+  output logic [ADDRESS_WIDTH-1:0] m_address,
   (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF; -name MAX_FANOUT 32" *)
   output logic m_read, m_write,
   (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF; -name PRESERVE_REGISTER ON; -name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW" *)

@@ -105,7 +105,7 @@ def pipeline_evidence(directory, manifest):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--directory',type=Path,default=ROOT/'results/windows-pipeline-20261020/v20')
+    p.add_argument('--directory',type=Path,default=ROOT/'results/windows-pipeline-20261020/v21')
     a=p.parse_args(); d=a.directory.resolve()
     artifacts=json.loads((d.parent/'artifacts.json').read_text())
     assert artifacts['hardware_evidence'] is False
@@ -125,10 +125,14 @@ def main():
             assert any('transactions=3970 denied=1173' in x for x in report['cases'][-1]['evidence'])
         if path.name=='csr-fabric.json':
             assert report['mapping_windows'] and report['guard_boundary_passed']
+            assert any('timed-out pending write cancelled before late target acceptance' in x
+                       for x in report['evidence'])
         if path.name=='mapping-windows.json':
             assert any('pending_write_abort=2 reset_cancels_command=1' in x for x in report['evidence'])
             assert any('queries=188 denials=119 commands=162' in x and
                        'generation_64bit_carry_and_saturation=1' in x for x in report['evidence'])
+            assert any('WINDOW_CSR_PIPELINE_PASS commit_snapshot=1 simultaneous_slot_write=1 '
+                       'consecutive_reads=4 reset_flush=2' in x for x in report['evidence'])
         for case in [report,*report.get('cases',[])]:
             assert case['passed']
             for name,expected in case.get('source_sha256',{}).items():
@@ -141,10 +145,12 @@ def main():
                   ['mapping-windows.json','object-directory.json','csr-fabric.json']}
     negatives=0
     for sim in ['verilator','vcs']:
-        for mutation in ['short-key','ignore-rights','wrong-backing','early-revoke','short-generation']:
+        for mutation in ['short-key','ignore-rights','wrong-backing','early-revoke','short-generation',
+                         'csr-live-generation','csr-live-address','csr-reset-pending']:
             directory=d/sim/('table-'+mutation)
             r=json.loads((directory/'mapping-windows.json').read_text())
             assert r['passed'] and r['negative_control'] and r['mutation']==mutation
+            assert r['mutation_base_sha256']==sha(ROOT/'rtl/capcxl_mapping_windows.sv')
             text=(directory/'run.log').read_text()
             assert r['oracle'] in text and 'MAPPING_WINDOWS_PASS ' not in text
             assert 'Fatal:' in text or 'Error' in text
@@ -154,6 +160,29 @@ def main():
                 if name.startswith('rtl/'):
                     assert sha(ROOT/name)==expected,name
             negatives+=1
+    reset_sims=set()
+    for entry in manifest['reset_reports']:
+        path=ROOT/entry['path'];assert entry['passed'] and sha(path)==entry['sha256']
+        r=json.loads(path.read_text());assert r['passed']
+        sources(r,path.parent)
+        log=(path.parent/'run.log').read_text()
+        assert 'RESET_PASS: 200 assertions,' in log
+        assert 'Fatal:' not in log and 'RESET_EXTENSION:' not in log
+        reset_sims.add(r['simulator'])
+    assert reset_sims=={'verilator','vcs'}
+    late_write_sims=set()
+    for entry in manifest['csr_negative_controls']:
+        path=ROOT/entry['path'];assert entry['passed'] and sha(path)==entry['sha256']
+        r=json.loads(path.read_text())
+        assert r['negative_control'] and r['mutation']=='late-write'
+        assert r['expectation_met'] and r['passed'] is False
+        assert r['mutation_base_sha256']==sha(ROOT/'rtl/capcxl_csr_fabric.sv')
+        sources(r,path.parent)
+        log=(path.parent/'run.log').read_text()
+        assert 'CSR_LATE_WRITE' in log and 'CSR_FABRIC_PASS:' not in log
+        assert 'Fatal:' in log or 'Error' in log
+        late_write_sims.add(r['simulator'])
+    assert late_write_sims=={'verilator','vcs'}
     additional = pipeline_evidence(d, manifest)
     diagnostic=d.parent/manifest['standalone_diagnostic']
     timing=json.loads((diagnostic/'summary.json').read_text())
@@ -211,6 +240,7 @@ def main():
         log=(path.parent/'console.log').read_text()
         assert entry['oracle']==r['oracle'] and r['oracle'] in log and '"passed":true' not in log
     print(json.dumps(dict(passed=True,functional_reports=len(seen),negative_controls=negatives,
+        reset_reports=len(reset_sims),late_write_negative_controls=len(late_write_sims),
         additional_pipeline_reports=additional,formal_experiments=20,
         standalone_internal_setup_hold_passed=True,
         kvm_delayed_command_cases=4,kvm_negative_controls=5,

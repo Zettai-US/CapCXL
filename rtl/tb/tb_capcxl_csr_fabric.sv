@@ -489,6 +489,17 @@ module tb_capcxl_csr_fabric;
     if (!csr_fault) $fatal(1, "stalled acceptance did not trip target watchdog");
     $display("CSR_CASE_PASS: permanently asserted waitrequest bounded");
     reset_all();
+    ceu_stall = 1;
+    pio_transfer(1, 22'h1c0100, 64'hbadbadbadbadbadb);
+    for(int n=0;n<100 && !csr_fault;n++) @(negedge clk);
+    if (!csr_fault) $fatal(1, "stalled write did not trip target watchdog");
+    before_commands = ceu_commands;
+    ceu_stall = 0;
+    repeat (20) @(negedge clk);
+    if (ceu_commands != before_commands || ceu_write)
+      $fatal(1, "CSR_LATE_WRITE: timed-out unaccepted write reached CEU");
+    $display("CSR_CASE_PASS: timed-out pending write cancelled before late target acceptance");
+    reset_all();
     @(negedge clk); clock_run = 0;
     cafu_transfer(0, 22'h1c0008, '1);
     if (!cafu_fault) $fatal(1, "stopped target clock did not trip source watchdog");

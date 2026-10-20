@@ -1895,7 +1895,9 @@ module capcxl_g5x8x2_top
     assign ceu_avmm_waitrequest = object_csr_select ? 1'b0 : legacy_ceu_waitrequest;
     assign memory_admission_pause = memory_pause || hold_admission;
     capcxl_object_pair #(.MAPPING_WINDOWS(MAPPING_WINDOWS), .RAW_BYTES(NATIVE_MEMORY_BYTES)) u_objects (
-      .clk(ip2hdm_clk), .rst_n(capcxl_reset_n[2]), .host_id(p1_host_id),
+      // Use the independent, same-edge leaf instead of sharing the P0 SAT
+      // reset tree with both directory engines and the window descriptor RAM.
+      .clk(ip2hdm_clk), .rst_n(capcxl_reset_n[3]), .host_id(p1_host_id),
       .memory_pause, .upstream_idle(&memory_slice_idle),
       .admission_hold(hold_admission), .idle(object_idle),
       .csr_address(ceu_avmm_address[8:0]),

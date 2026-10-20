@@ -75,7 +75,24 @@ and commits policy writes through registered byte enables. A live pause/drain
 check still qualifies each write. The native SAT path adds two authorization
 cycles; the context checker adds one and retains elastic backpressure. A
 policy write commits one cycle after acceptance with pending-read forwarding.
-The full-board S18 baseline and S20 candidate remain in progress.
+The completed S18 board baseline fails setup at -0.342 ns, recovery at
+-0.168 ns and removal at -0.008 ns; hold is nonnegative. Its worst setup
+path is again arbitration into SAT_CHECK_WAIT. All four custom CSR, key,
+FIFO and BAR CDC audits pass, but do not waive these actual timing failures.
+S20 is still fitting. Its old build runner used effective seed 18 despite
+the preparation manifest requesting 20; timing and packaging now report
+that distinction explicitly. S21 uses the new runner with verified seed 21.
+
+S21 additionally separates window CSR descriptor selection from response
+selection, registers the router boundary before CSR arbitration, and gives
+the object pair its own existing reset leaf. All seven reset leaves retain
+the same nineteenth-edge release. Window CSR reads take two cycles and
+return the acceptance-edge snapshot, including a read concurrent with MINT
+completion or a slot write. Reset discards either pending response stage.
+The CSR timeout test also exposed a pending write that could execute after
+the target recovered. Sticky quarantine now cancels router/CEU/SAT target
+pipeline strobes. The corresponding injected defect is detected in both
+simulators. Full-board timing and CDC must validate these changes.
 
 S16 was
 superseded after a standalone physical timing diagnostic found a -1.241 ns
@@ -88,9 +105,13 @@ after a four-worker synthesis attempt stalled in Quartus's bundled allocator.
 The S18 full-board build retains the 450 MHz constraint. No ABI-4 SOF is yet
 accepted; consult the iteration manifests and final timing/CDC reports.
 Standalone diagnostics exclude external I/O paths and are not board signoff.
-The current-source S20 standalone recheck reproduces +0.250 ns setup and
+The earlier S20 standalone recheck reproduces +0.250 ns setup and
 +0.092 ns hold across all five corners; source hashes and reports are under
 results/windows-pipeline-20261020/timing-diagnostics/s20.
+The subsequent S21 window pipeline has +0.372 ns setup and +0.089 ns hold
+across the same five corners at 450 MHz, with its own current-source snapshot
+under timing-diagnostics/s21. External I/O/reset paths are excluded in these
+standalone diagnostics; full-board timing and reset checks remain necessary.
 The installed Quartus 25.1 device model remains a vendor signoff limitation.
 
 Data and control paths
@@ -215,9 +236,9 @@ Reproducible verification
     --object-directory --mapping-windows --pipeline-config-read \
     --build-dir /tmp/window-csr
 
-The matched S20 simulation cohort is results/windows-pipeline-20261020/v20.
+The matched S21 simulation cohort is results/windows-pipeline-20261020/v21.
 Run python3 tools/audit_capcxl_window_pipeline.py to verify its six positive
-reports, ten window semantic negative controls and 18 additional pipeline,
+reports, sixteen window semantic negative controls and 18 additional pipeline,
 core, backend and pipeline-mutation reports against the current RTL. Each
 simulator passes 67 core cases and 1,278 pipelined CEU comparisons, including
 all fault reasons, held responses and reset cancellation. Four deliberately
@@ -227,7 +248,10 @@ four read/write combinations, and three deliberately broken arbiters. The
 footprint proof compares the actual split arithmetic against the frozen S18
 function over all binary inputs in nine configurations, with two negative
 controls. It does not prove registered-stage alignment; RTL simulation covers
-that sequencing. Both formal reports contain 20 experiments in total. The older
+that sequencing. Both formal reports contain 20 experiments in total. They
+are explicitly reused from S20 because their implementation/proof sources
+are unchanged; the auditor rechecks those hashes. Two reset regressions and
+two late-write negative controls cover the S21 control/reset changes. The older
 results/windows-20261020 RTL cohort pins the original implementation and must
 not be treated as a match for the new command pipeline. Its earlier KVM and
 sparse userspace oracle evidence remains a separate software result.
@@ -236,8 +260,12 @@ missing_token_bits_62_57; it is not a passing native-window test. Both its
 blocked result and the successful SAT/SRAM checks are preserved in v19.
 
 Add --simulator vcs to reproduce on IC_EDA. Unit negative controls include
-short-key, ignore-rights, wrong-backing, early-revoke and short-generation. Each must fail at
-its semantic oracle, rather than merely failing to compile.
+short-key, ignore-rights, wrong-backing, early-revoke, short-generation,
+csr-live-generation, csr-live-address and csr-reset-pending. Each must fail
+at its semantic oracle, rather than merely failing to compile. The CSR
+runner additionally accepts --mutation late-write. Its negative report has
+expectation_met=true and passed=false because the deliberately broken RTL
+must fail the functional test.
 
   python3 tools/build_capcxl_windows_guest.py --kernel-build KERNEL_BUILD \
     --output /tmp/window-guest
@@ -298,8 +326,10 @@ on success or failure while this prototype owns the aperture. Native test
 stdout is persisted as it runs so an interrupted test retains its last phase.
 
 The final native tests and this activation flow have not yet executed on an
-accepted ABI-4 SOF. The prepared 6787p stage does not change its running kernel,
-NIC binding or boot selection.
+accepted ABI-4 SOF. 6787p is already running the verified LAM kernel with that
+entry saved as the default, while its factory FPGA remains disabled/unbound.
+Staging or running the activation tool does not itself switch kernels or
+program the FPGA.
 
 Sources
 -------

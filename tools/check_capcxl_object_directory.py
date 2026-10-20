@@ -39,7 +39,15 @@ def generate(build, mapping_windows=False):
     text = text.replace(".ip_read(1'b0)", '.ip_read(native_cfg_read)')
     text = text.replace('.ip_readdata()', '.ip_readdata(native_cfg_readdata)')
     text = text.replace('.ip_readdatavalid()', '.ip_readdatavalid(native_cfg_readdatavalid)')
-    text = text.replace('.ip_address(native_cfg_write ?', '.ip_address((native_cfg_write || native_cfg_read) ?')
+    # This harness serializes management operations, just as the board CSR
+    # arbiter does. Keep a native read's address selected until its delayed
+    # response arrives; dropping native_cfg_read is not transaction completion.
+    # SAT accesses here are writes only, so they select their address while
+    # asserted and otherwise leave the native master's stable address visible.
+    old_address = '.ip_address(native_cfg_write ? native_cfg_address : {6\'h1c, sat_cfg_address})'
+    assert old_address in text
+    text = text.replace(old_address,
+        '.ip_address(sat_cfg_write ? {6\'h1c, sat_cfg_address} : native_cfg_address)')
     for name in ('address','read','write','writedata','byteenable','readdata','readdatavalid'):
         if name in ('readdata','readdatavalid'):
             old = '.ceu_'+name+("(64'b0)" if name=='readdata' else "(1'b0)")

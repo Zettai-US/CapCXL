@@ -19,6 +19,7 @@ module tb_capcxl_mapping_windows;
   task automatic rd(input int a, output logic [63:0] d);
     @(negedge clk); address=8'(a); read=1;
     @(negedge clk); read=0;
+    for(int n=0;n<8 && !readdatavalid;n++) @(negedge clk);
     assert(readdatavalid) else $fatal(1,"WINDOW_CSR read timeout");
     d=readdata;
   endtask
@@ -62,6 +63,34 @@ module tb_capcxl_mapping_windows;
   initial begin
     repeat(4) @(negedge clk); rst_n=1;
     rd(0,result); assert(result==64'h43415057494e0001) else $fatal(1,"WINDOW_MAGIC");
+    // Reset must discard a CSR read in either pipeline stage.
+    for(int delay_cycles=0;delay_cycles<2;delay_cycles++) begin
+      @(negedge clk); read=1; address=0;
+      @(negedge clk); read=0;
+      repeat(delay_cycles) @(negedge clk);
+      rst_n=0;
+      #0.001;
+      assert(!readdatavalid) else $fatal(1,"WINDOW_CSR_RESET");
+      repeat(2) @(negedge clk); rst_n=1;
+      repeat(3) begin
+        @(negedge clk);
+        assert(!readdatavalid) else $fatal(1,"WINDOW_CSR_RESET stale response");
+      end
+    end
+    // A CSR read accepted on the MINT completion edge sees the old row,
+    // even though its response is returned after the new row is installed.
+    quiesced=1;
+    stage(0,key,0,4096,3); wr('h40,1);
+    repeat(3) @(negedge clk);
+    assert(dut.command_pending==4) else $fatal(1,"WINDOW_CSR_SNAPSHOT setup");
+    address='h50; read=1;
+    @(negedge clk); read=0;
+    assert(!readdatavalid) else $fatal(1,"WINDOW_CSR_LATENCY");
+    @(negedge clk);
+    assert(readdatavalid && readdata==0) else $fatal(1,"WINDOW_CSR_SNAPSHOT commit edge");
+    rd('h50,result); assert(result==1) else $fatal(1,"WINDOW_CSR_SNAPSHOT new row");
+    @(negedge clk); rst_n=0;
+    repeat(2) @(negedge clk); rst_n=1; quiesced=0;
     // Reset is fail closed even at addresses with no LAM metadata.
     for(int c=0;c<2;c++) query(c,0,0,0,0);
     quiesced=1;
@@ -84,6 +113,26 @@ module tb_capcxl_mapping_windows;
       stage(s,key+128'(s),64'(s)*4096,4096,3); command(1,1);
       rd('h50,result); assert(result==1) else $fatal(1,"WINDOW_GENERATION");
     end
+    // Consecutive CSR responses must retain their address and snapshot. A
+    // simultaneous slot write returns the pre-write slot, then the new row.
+    wr('h10,0);
+    @(negedge clk); address='h10; writedata=1; read=1; write=1;
+    @(negedge clk); address='h58; write=0;
+    assert(!readdatavalid) else $fatal(1,"WINDOW_CSR_LATENCY consecutive");
+    @(negedge clk);
+    assert(readdatavalid && readdata==0) else $fatal(1,"WINDOW_CSR_SNAPSHOT slot write");
+    address='h50;
+    @(negedge clk);
+    assert(readdatavalid && readdata==4096) else $fatal(1,"WINDOW_CSR_SNAPSHOT backing");
+    address='h68;
+    @(negedge clk);
+    assert(readdatavalid && readdata==1) else $fatal(1,"WINDOW_CSR_SNAPSHOT generation");
+    read=0;
+    @(negedge clk);
+    assert(readdatavalid && readdata==3) else $fatal(1,"WINDOW_CSR_SNAPSHOT rights");
+    @(negedge clk);
+    assert(!readdatavalid) else $fatal(1,"WINDOW_CSR_SNAPSHOT duplicate response");
+    $display("WINDOW_CSR_PIPELINE_PASS commit_snapshot=1 simultaneous_slot_write=1 consecutive_reads=4 reset_flush=2");
     quiesced=0;
     // Every slot, both interleaving stripes, first/last legal line, one past
     // the extent, and high address bits that must not alias a valid slot.

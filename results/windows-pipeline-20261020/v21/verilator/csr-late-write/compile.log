@@ -1,0 +1,385 @@
+COMMAND: verilator --binary --timing --assert -j 4 -Wall -Wno-fatal +define+BENCH_MODE=1 --top-module tb_capcxl_csr_fabric --Mdir /root/CapCXL/build/board-20261020/regression-s21-r2/verilator/csr-late-write/obj /root/CapCXL/rtl/capcxl_object_pkg.sv /root/CapCXL/rtl/capcxl_object_csr.sv /root/CapCXL/rtl/capcxl_pkg.sv /root/CapCXL/rtl/capcxl_reset_sync.sv /root/CapCXL/rtl/capcxl_avmm_256to64.sv /root/CapCXL/rtl/capcxl_cafu_avmm_router.sv /root/CapCXL/rtl/capcxl_csr_cdc.sv /root/CapCXL/rtl/capcxl_csr_guard.sv /root/CapCXL/rtl/capcxl_csr_arbiter.sv /root/CapCXL/build/board-20261020/regression-s21-r2/verilator/csr-late-write/capcxl_csr_fabric.sv /root/CapCXL/rtl/capability_extension_unit.sv /root/CapCXL/rtl/capcxl_access_control.sv /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv /root/CapCXL/rtl/capcxl_cheri_check.sv /root/CapCXL/rtl/capcxl_mapping_windows.sv +define+CAPCXL_TEST_CAPACITY_BITS=35 +define+CAPCXL_PIPELINE_CFG_READ +define+CAPCXL_NATIVE_MEMORY_TEST +define+CAPCXL_OBJECT_DIRECTORY_TEST +define+CAPCXL_MAPPING_WINDOWS_TEST --output-split 0 --output-split-cfuncs 0
+%Warning-PINCONNECTEMPTY: /root/CapCXL/build/board-20261020/regression-s21-r2/verilator/csr-late-write/capcxl_csr_fabric.sv:193:35: Cell pin connected by name with empty reference: 'm_byteenable'
+  193 |     .m_writedata(sat_writedata), .m_byteenable(),
+      |                                   ^~~~~~~~~~~~
+                          ... For warning description see https://verilator.org/warn/PINCONNECTEMPTY?v=5.032
+                          ... Use "/* verilator lint_off PINCONNECTEMPTY */" and lint_on around source to disable this message.
+%Warning-DECLFILENAME: /root/CapCXL/build/board-20261020/regression-s21-r2/verilator/csr-late-write/capcxl_csr_fabric.sv:215:8: Filename 'capcxl_csr_fabric' does not match MODULE name: 'capcxl_csr_target_pipeline'
+  215 | module capcxl_csr_target_pipeline #(
+      |        ^~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:101:62: Cell pin connected by name with empty reference: 'memory_hdm_enable'
+  101 |     .memory_ready(1'b1), .memory_idle(1'b1), .memory_pause, .memory_hdm_enable(),
+      |                                                              ^~~~~~~~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:102:6: Cell pin connected by name with empty reference: 'memory_base'
+  102 |     .memory_base(), .memory_size(), .memory_cap(),
+      |      ^~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:102:22: Cell pin connected by name with empty reference: 'memory_size'
+  102 |     .memory_base(), .memory_size(), .memory_cap(),
+      |                      ^~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:102:38: Cell pin connected by name with empty reference: 'memory_cap'
+  102 |     .memory_base(), .memory_size(), .memory_cap(),
+      |                                      ^~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:118:30: Cell pin connected by name with empty reference: 'req_ready'
+  118 |     .req_access_type(3'b0), .req_ready(), .rsp_valid(), .rsp_addr(), .rsp_fault(),
+      |                              ^~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:118:44: Cell pin connected by name with empty reference: 'rsp_valid'
+  118 |     .req_access_type(3'b0), .req_ready(), .rsp_valid(), .rsp_addr(), .rsp_fault(),
+      |                                            ^~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:118:58: Cell pin connected by name with empty reference: 'rsp_addr'
+  118 |     .req_access_type(3'b0), .req_ready(), .rsp_valid(), .rsp_addr(), .rsp_fault(),
+      |                                                          ^~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:118:71: Cell pin connected by name with empty reference: 'rsp_fault'
+  118 |     .req_access_type(3'b0), .req_ready(), .rsp_valid(), .rsp_addr(), .rsp_fault(),
+      |                                                                       ^~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:119:6: Cell pin connected by name with empty reference: 'rsp_status'
+  119 |     .rsp_status(), .rsp_ready(1'b1), .shadow_regs(), .avmm_address(ceu_address),
+      |      ^~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:119:39: Cell pin connected by name with empty reference: 'shadow_regs'
+  119 |     .rsp_status(), .rsp_ready(1'b1), .shadow_regs(), .avmm_address(ceu_address),
+      |                                       ^~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:124:87: Cell pin connected by name with empty reference: 'fault_irq'
+  124 |     .avmm_waitrequest(ceu_wait_raw), .spdm_derived_key(6'b0), .spdm_key_valid(1'b0), .fault_irq()
+      |                                                                                       ^~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:132:42: Cell pin connected by name with empty reference: 'req_ready'
+  132 |     .req_valid(2'b0), .req_write(2'b0), .req_ready(), .req_address(104'b0),
+      |                                          ^~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:133:6: Cell pin connected by name with empty reference: 'rsp_valid'
+  133 |     .rsp_valid(), .rsp_allow(), .rsp_ready(2'b0), .rsp_address(), .idle());
+      |      ^~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:133:20: Cell pin connected by name with empty reference: 'rsp_allow'
+  133 |     .rsp_valid(), .rsp_allow(), .rsp_ready(2'b0), .rsp_address(), .idle());
+      |                    ^~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:133:52: Cell pin connected by name with empty reference: 'rsp_address'
+  133 |     .rsp_valid(), .rsp_allow(), .rsp_ready(2'b0), .rsp_address(), .idle());
+      |                                                    ^~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:133:68: Cell pin connected by name with empty reference: 'idle'
+  133 |     .rsp_valid(), .rsp_allow(), .rsp_ready(2'b0), .rsp_address(), .idle());
+      |                                                                    ^~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:159:72: Cell pin connected by name with empty reference: 'admission_hold'
+  159 |     .readdata(object_readdata), .readdatavalid(object_readdatavalid), .admission_hold(),
+      |                                                                        ^~~~~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:162:6: Cell pin connected by name with empty reference: 'cfg_command'
+  162 |     .cfg_command(), .cfg_object(), .cfg_record(), .cfg_readback(256'b0),
+      |      ^~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:162:22: Cell pin connected by name with empty reference: 'cfg_object'
+  162 |     .cfg_command(), .cfg_object(), .cfg_record(), .cfg_readback(256'b0),
+      |                      ^~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:162:37: Cell pin connected by name with empty reference: 'cfg_record'
+  162 |     .cfg_command(), .cfg_object(), .cfg_record(), .cfg_readback(256'b0),
+      |                                     ^~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:175:49: Cell pin connected by name with empty reference: 'mem_req_ready'
+  175 |     .mem_req_type(3'b0), .mem_req_data(64'b0), .mem_req_ready(), .mem_out_valid(),
+      |                                                 ^~~~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:175:67: Cell pin connected by name with empty reference: 'mem_out_valid'
+  175 |     .mem_req_type(3'b0), .mem_req_data(64'b0), .mem_req_ready(), .mem_out_valid(),
+      |                                                                   ^~~~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:176:6: Cell pin connected by name with empty reference: 'mem_out_addr'
+  176 |     .mem_out_addr(), .mem_out_type(), .mem_out_data(), .mem_out_ready(1'b1),
+      |      ^~~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:176:23: Cell pin connected by name with empty reference: 'mem_out_type'
+  176 |     .mem_out_addr(), .mem_out_type(), .mem_out_data(), .mem_out_ready(1'b1),
+      |                       ^~~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:176:40: Cell pin connected by name with empty reference: 'mem_out_data'
+  176 |     .mem_out_addr(), .mem_out_type(), .mem_out_data(), .mem_out_ready(1'b1),
+      |                                        ^~~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:177:6: Cell pin connected by name with empty reference: 'access_violation'
+  177 |     .access_violation(), .violation_host_id(), .violation_addr(), .violation_irq()
+      |      ^~~~~~~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:177:27: Cell pin connected by name with empty reference: 'violation_host_id'
+  177 |     .access_violation(), .violation_host_id(), .violation_addr(), .violation_irq()
+      |                           ^~~~~~~~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:177:49: Cell pin connected by name with empty reference: 'violation_addr'
+  177 |     .access_violation(), .violation_host_id(), .violation_addr(), .violation_irq()
+      |                                                 ^~~~~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:177:68: Cell pin connected by name with empty reference: 'violation_irq'
+  177 |     .access_violation(), .violation_host_id(), .violation_addr(), .violation_irq()
+      |                                                                    ^~~~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/capcxl_mapping_windows.sv:205:8: Cell pin connected by name with empty reference: 'rsp_addr'
+  205 |       .rsp_addr(), .rsp_fault(check_fault), .rsp_reason());
+      |        ^~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/capcxl_mapping_windows.sv:205:46: Cell pin connected by name with empty reference: 'rsp_reason'
+  205 |       .rsp_addr(), .rsp_fault(check_fault), .rsp_reason());
+      |                                              ^~~~~~~~~~
+%Warning-WIDTHEXPAND: /root/CapCXL/rtl/capability_extension_unit.sv:438:29: Bit extraction of var[63:0] requires 6 bit index, not 4 bits.
+                                                                          : ... note: In instance 'tb_capcxl_csr_fabric.ceu'
+  438 |               shadow_base_we[mmio_token_in[19:16]] = 1'b1;
+      |                             ^
+%Warning-WIDTHEXPAND: /root/CapCXL/rtl/capability_extension_unit.sv:439:30: Bit extraction of var[63:0] requires 6 bit index, not 4 bits.
+                                                                          : ... note: In instance 'tb_capcxl_csr_fabric.ceu'
+  439 |               shadow_bound_we[mmio_token_in[19:16]] = 1'b1;
+      |                              ^
+%Warning-WIDTHEXPAND: /root/CapCXL/rtl/capability_extension_unit.sv:440:29: Bit extraction of var[63:0] requires 6 bit index, not 4 bits.
+                                                                          : ... note: In instance 'tb_capcxl_csr_fabric.ceu'
+  440 |               shadow_meta_we[mmio_token_in[19:16]] = 1'b1;
+      |                             ^
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/capability_extension_unit.sv:448:28: Bit extraction of var[63:0] requires 6 bit index, not 8 bits.
+                                                                         : ... note: In instance 'tb_capcxl_csr_fabric.ceu'
+  448 |               shadow_revoke[mmio_addr_in[11:4]] = 1'b1;
+      |                            ^
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:48:16: Bits of signal are not used: 'cafu2ip_csr0_cfg_if'[95:3,1:0]
+                                                                        : ... note: In instance 'tb_capcxl_csr_fabric'
+   48 |   logic [95:0] cafu2ip_csr0_cfg_if;
+      |                ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/build/board-20261020/regression-s21-r2/verilator/csr-late-write/capcxl_csr_fabric.sv:45:15: Bits of signal are not used: 'client_writeresponsevalid'[0]
+                                                                                                                              : ... note: In instance 'tb_capcxl_csr_fabric.dut'
+   45 |   logic [1:0] client_writeresponsevalid;
+      |               ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capability_extension_unit.sv:84:15: Signal is not used: 'csr_byteenable'
+                                                                          : ... note: In instance 'tb_capcxl_csr_fabric.ceu'
+   84 |   logic [7:0] csr_byteenable;
+      |               ^~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capability_extension_unit.sv:163:53: Bits of signal are not used: 'shadow_meta_data'[63:14,11:9]
+                                                                           : ... note: In instance 'tb_capcxl_csr_fabric.ceu'
+  163 |   logic [63:0] shadow_base_data, shadow_bound_data, shadow_meta_data;
+      |                                                     ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capability_extension_unit.sv:196:33: Signal is not used: 's1_lam_bits'
+                                                                           : ... note: In instance 'tb_capcxl_csr_fabric.ceu'
+  196 |   logic [LAM_TOKEN_WIDTH-1:0]   s1_lam_bits;
+      |                                 ^~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capability_extension_unit.sv:197:33: Signal is not used: 's1_xor_result'
+                                                                           : ... note: In instance 'tb_capcxl_csr_fabric.ceu'
+  197 |   logic [XOR_KEY_WIDTH-1:0]     s1_xor_result;
+      |                                 ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capability_extension_unit.sv:263:22: Bits of signal are not used: 'shadow_entry'[10:5]
+                                                                           : ... note: In instance 'tb_capcxl_csr_fabric.ceu'
+  263 |   shadow_reg_entry_t shadow_entry;
+      |                      ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capability_extension_unit.sv:289:39: Bits of signal are not used: 'addr'[63:52,15:0]
+                                                                           : ... note: In instance 'tb_capcxl_csr_fabric.ceu'
+  289 |     input logic [PHYS_ADDR_WIDTH-1:0] addr
+      |                                       ^~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capability_extension_unit.sv:296:16: Bits of signal are not used: 'meta_ctrl_word'[11:10]
+                                                                           : ... note: In instance 'tb_capcxl_csr_fabric.ceu'
+  296 |   logic [63:0] meta_ctrl_word;
+      |                ^~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capability_extension_unit.sv:496:34: Signal is not used: 'mmio_read_data'
+                                                                           : ... note: In instance 'tb_capcxl_csr_fabric.ceu'
+  496 |   logic [63:0] shadow_read_data, mmio_read_data, dedicated_read_data;
+      |                                  ^~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capability_extension_unit.sv:703:25: Bits of signal are not used: 'idx'[31:12]
+                                                                           : ... note: In instance 'tb_capcxl_csr_fabric.ceu'
+  703 |           automatic int idx = int'(csr_writedata[META_IDX_WIDTH-1:0]);
+      |                         ^~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_access_control.sv:98:29: Signal is not used: 'req_end_q'
+                                                                      : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+   98 |   logic [PHYS_ADDR_WIDTH:0] req_end_q;
+      |                             ^~~~~~~~~
+%Warning-UNDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:113:21: Signal is not driven: 'partial_q'
+                                                                   : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+  113 |   partial_compare_t partial_q [SAT_TABLE_DEPTH];
+      |                     ^~~~~~~~~
+%Warning-UNDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:114:9: Signal is not driven: 'request_hi_gt_q'
+                                                                  : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+  114 |   logic request_hi_gt_q, request_hi_eq_q, request_lo_gt_q;
+      |         ^~~~~~~~~~~~~~~
+%Warning-UNDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:114:26: Signal is not driven: 'request_hi_eq_q'
+                                                                   : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+  114 |   logic request_hi_gt_q, request_hi_eq_q, request_lo_gt_q;
+      |                          ^~~~~~~~~~~~~~~
+%Warning-UNDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:114:43: Signal is not driven: 'request_lo_gt_q'
+                                                                   : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+  114 |   logic request_hi_gt_q, request_hi_eq_q, request_lo_gt_q;
+      |                                           ^~~~~~~~~~~~~~~
+%Warning-UNDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:115:9: Signal is not driven: 'request_end_in_space_q'
+                                                                  : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+  115 |   logic request_end_in_space_q;
+      |         ^~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_access_control.sv:116:31: Signal is not used: 'partial_match'
+                                                                       : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+  116 |   logic [SAT_TABLE_DEPTH-1:0] partial_match;
+      |                               ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_access_control.sv:327:35: Bits of signal are not used: 'cfg_local_read'[63:1]
+                                                                       : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+  327 |   logic [CFG_READ_BANK_COUNT-1:0] cfg_local_read, cfg_local_write;
+      |                                   ^~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_object_pkg.sv:8:18: Parameter is not used: 'OBJECT_CACHE_LINES'
+                                                                : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+    8 |   localparam int OBJECT_CACHE_LINES = 32;
+      |                  ^~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_object_pkg.sv:40:26: Parameter is not used: 'OBJ_INIT'
+                                                                 : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+   40 |   localparam logic [2:0] OBJ_INIT = 1, OBJ_UPDATE = 2,
+      |                          ^~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_object_pkg.sv:40:40: Parameter is not used: 'OBJ_UPDATE'
+                                                                 : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+   40 |   localparam logic [2:0] OBJ_INIT = 1, OBJ_UPDATE = 2,
+      |                                        ^~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_object_pkg.sv:41:46: Parameter is not used: 'OBJ_READ'
+                                                                 : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+   41 |                          OBJ_INVALIDATE = 3, OBJ_READ = 4, OBJ_CHECK = 5;
+      |                                              ^~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_object_pkg.sv:41:60: Parameter is not used: 'OBJ_CHECK'
+                                                                 : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+   41 |                          OBJ_INVALIDATE = 3, OBJ_READ = 4, OBJ_CHECK = 5;
+      |                                                            ^~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_pkg.sv:16:18: Parameter is not used: 'REAL_VA_WIDTH'
+                                                          : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+   16 |   localparam int REAL_VA_WIDTH     = 57;   
+      |                  ^~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_pkg.sv:20:18: Parameter is not used: 'SHADOW_REG_WIDTH'
+                                                          : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+   20 |   localparam int SHADOW_REG_WIDTH  = 64;
+      |                  ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_pkg.sv:99:18: Parameter is not used: 'SAT_ADDR_WIDTH'
+                                                          : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+   99 |   localparam int SAT_ADDR_WIDTH   = $clog2(SAT_TABLE_DEPTH);
+      |                  ^~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_pkg.sv:111:18: Parameter is not used: 'MMIO_CEU_KEY'
+                                                           : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+  111 |   localparam int MMIO_CEU_KEY       = 32'h0000_0030;
+      |                  ^~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_pkg.sv:121:18: Parameter is not used: 'MMIO_SAT_BASE'
+                                                           : ... note: In instance 'tb_capcxl_csr_fabric.sat'
+  121 |   localparam int MMIO_SAT_BASE      = 32'h0000_1000;   
+      |                  ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_cafu_avmm_router.sv:28:24: Signal is not used: 'ip2cafu_csr0_cfg_if'
+                                                                        : ... note: In instance 'tb_capcxl_csr_fabric.dut.u_router'
+   28 |   input  logic [6:0]   ip2cafu_csr0_cfg_if,
+      |                        ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_cafu_avmm_router.sv:140:15: Bits of signal are not used: 'cap_off'[2:0]
+                                                                         : ... note: In instance 'tb_capcxl_csr_fabric.dut.u_router'
+  140 |   wire [11:0] cap_off = live_cap_sel ?
+      |               ^~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_cafu_avmm_router.sv:164:15: Bits of signal are not used: 'gbl_write'[31:2,0]
+                                                                         : ... note: In instance 'tb_capcxl_csr_fabric.dut.u_router'
+  164 |   wire [31:0] gbl_write = merge_hdm_write(hdm_gbl_ctrl, 6'h04, hdm_off, ip_writedata, ip_byteenable);
+      |               ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_cafu_avmm_router.sv:165:15: Bits of signal are not used: 'ctrl_write'[31:13,11:10]
+                                                                         : ... note: In instance 'tb_capcxl_csr_fabric.dut.u_router'
+  165 |   wire [31:0] ctrl_write = merge_hdm_write(hdm_ctrl, 6'h20, hdm_off, ip_writedata, ip_byteenable);
+      |               ^~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_cafu_avmm_router.sv:179:15: Bits of signal are not used: 'dvsec_write_lock'[31:1]
+                                                                         : ... note: In instance 'tb_capcxl_csr_fabric.dut.u_router'
+  179 |   wire [31:0] dvsec_write_lock = merge_hdm_write({31'b0,dvsec_lock}, 6'h14,
+      |               ^~~~~~~~~~~~~~~~
+%Warning-UNSIGNED: /root/CapCXL/rtl/capcxl_cafu_avmm_router.sv:136:36: Comparison is constant due to unsigned arithmetic
+                                                                     : ... note: In instance 'tb_capcxl_csr_fabric.dut.u_router'
+  136 |                        (ip_address >= LEGACY_CEU_BASE && ip_address < (LEGACY_CEU_BASE + 22'h1000)));
+      |                                    ^~
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:31:36: Blocking assignment '=' in sequential logic process
+                                                                  : ... Suggest using delayed assignment '<='
+   31 |   always #1.111 if (clock_run) clk = ~clk;
+      |                                    ^
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:32:46: Blocking assignment '=' in sequential logic process
+                                                                  : ... Suggest using delayed assignment '<='
+   32 |   always #4.003 if (cafu_clock_run) cafu_clk = ~cafu_clk;
+      |                                              ^
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:69:95: Blocking assignment '=' in sequential logic process
+                                                                  : ... Suggest using delayed assignment '<='
+   69 |   always @(posedge clk) if (rst_n && (ceu_read || ceu_write) && !ceu_waitrequest) ceu_commands++;
+      |                                                                                               ^~
+%Warning-SYNCASYNCNET: /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:33:9: Signal flopped as both synchronous and async: 'tb_capcxl_csr_fabric.rst_n'
+                       /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:145:10: ... Location of async usage
+  145 |     if (!rst_n) begin object_cfg_done <= 0; object_cfg_delay <= 0; end
+      |          ^~~~~
+                       /root/CapCXL/rtl/tb/tb_capcxl_csr_fabric.sv:69:29: ... Location of sync usage
+   69 |   always @(posedge clk) if (rst_n && (ceu_read || ceu_write) && !ceu_waitrequest) ceu_commands++;
+      |                             ^~~~~
+%Warning-SYNCASYNCNET: /root/CapCXL/rtl/capcxl_reset_sync.sv:17:26: Signal flopped as both synchronous and async: 'tb_capcxl_csr_fabric.dut.u_cafu_cdc.u_dst_reset_sync.release_q'
+                       /root/CapCXL/rtl/capcxl_csr_cdc.sv:112:3: ... Location of async usage
+  112 |   always_ff @(posedge dst_clk or negedge dst_run_n) begin
+      |   ^~~~~~~~~
+                       /root/CapCXL/rtl/capcxl_csr_cdc.sv:72:9: ... Location of sync usage
+   72 |     if (dst_run_n && complete) response_hold_q <= m_readdata;
+      |         ^~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:342:37: Signal has multiple driving blocks with different clocking: 'tb_capcxl_csr_fabric.sat.g_cfg_distribution.bank_reset_n'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:372:11: ... Location of first driving block
+  372 |           bank_reset_n[bank] <= 1'b1;
+      |           ^~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:372:11: ... Location of other driving block
+  372 |           bank_reset_n[bank] <= 1'b1;
+      |           ^~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:327:35: Signal has multiple driving blocks with different clocking: 'tb_capcxl_csr_fabric.sat.cfg_local_read'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:373:11: ... Location of first driving block
+  373 |           cfg_local_read[bank] <= read_q[bank/CFG_BANKS_PER_GROUP];
+      |           ^~~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:373:11: ... Location of other driving block
+  373 |           cfg_local_read[bank] <= read_q[bank/CFG_BANKS_PER_GROUP];
+      |           ^~~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:327:51: Signal has multiple driving blocks with different clocking: 'tb_capcxl_csr_fabric.sat.cfg_local_write'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:374:11: ... Location of first driving block
+  374 |           cfg_local_write[bank] <= write_q[bank/CFG_BANKS_PER_GROUP];
+      |           ^~~~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:374:11: ... Location of other driving block
+  374 |           cfg_local_write[bank] <= write_q[bank/CFG_BANKS_PER_GROUP];
+      |           ^~~~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:312:31: Signal has multiple driving blocks with different clocking: 'tb_capcxl_csr_fabric.sat.cfg_limit_base_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:535:11: ... Location of first driving block
+  535 |           cfg_limit_base_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd1;
+      |           ^~~~~~~~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:535:11: ... Location of other driving block
+  535 |           cfg_limit_base_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd1;
+      |           ^~~~~~~~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:310:31: Signal has multiple driving blocks with different clocking: 'tb_capcxl_csr_fabric.sat.cfg_meta_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:532:11: ... Location of first driving block
+  532 |           cfg_meta_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd0;
+      |           ^~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:532:11: ... Location of other driving block
+  532 |           cfg_meta_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd0;
+      |           ^~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:310:46: Signal has multiple driving blocks with different clocking: 'tb_capcxl_csr_fabric.sat.cfg_base_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:533:11: ... Location of first driving block
+  533 |           cfg_base_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd1;
+      |           ^~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:533:11: ... Location of other driving block
+  533 |           cfg_base_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd1;
+      |           ^~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:310:61: Signal has multiple driving blocks with different clocking: 'tb_capcxl_csr_fabric.sat.cfg_size_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:534:11: ... Location of first driving block
+  534 |           cfg_size_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd2;
+      |           ^~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:534:11: ... Location of other driving block
+  534 |           cfg_size_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd2;
+      |           ^~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:312:52: Signal has multiple driving blocks with different clocking: 'tb_capcxl_csr_fabric.sat.cfg_limit_size_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:536:11: ... Location of first driving block
+  536 |           cfg_limit_size_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd2;
+      |           ^~~~~~~~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:536:11: ... Location of other driving block
+  536 |           cfg_limit_size_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd2;
+      |           ^~~~~~~~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:75:31: Signal has multiple driving blocks with different clocking: 'tb_capcxl_csr_fabric.sat.sat_valid'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:547:13: ... Location of first driving block
+  547 |             sat_valid[bank*CFG_READ_BANK_SIZE+slot] <= cfg_writedata_q[bank][28];
+      |             ^~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:547:13: ... Location of other driving block
+  547 |             sat_valid[bank*CFG_READ_BANK_SIZE+slot] <= cfg_writedata_q[bank][28];
+      |             ^~~~~~~~~
+make: Entering directory '/root/CapCXL/build/board-20261020/regression-s21-r2/verilator/csr-late-write/obj'
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated.o /usr/share/verilator/include/verilated.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_timing.o /usr/share/verilator/include/verilated_timing.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_threads.o /usr/share/verilator/include/verilated_threads.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -x c++-header Vtb_capcxl_csr_fabric__pch.h -o Vtb_capcxl_csr_fabric__pch.h.fast.gch
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -x c++-header Vtb_capcxl_csr_fabric__pch.h -o Vtb_capcxl_csr_fabric__pch.h.slow.gch
+echo "" > Vtb_capcxl_csr_fabric__ALL.verilator_deplist.tmp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.fast -c -o Vtb_capcxl_csr_fabric.o Vtb_capcxl_csr_fabric.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.fast -c -o Vtb_capcxl_csr_fabric___024root__DepSet_h0eaa4e37__0.o Vtb_capcxl_csr_fabric___024root__DepSet_h0eaa4e37__0.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.fast -c -o Vtb_capcxl_csr_fabric___024root__DepSet_h77959e0d__0.o Vtb_capcxl_csr_fabric___024root__DepSet_h77959e0d__0.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.fast -c -o Vtb_capcxl_csr_fabric__main.o Vtb_capcxl_csr_fabric__main.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_0.o Vtb_capcxl_csr_fabric__ConstPool_0.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_1.o Vtb_capcxl_csr_fabric__ConstPool_1.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_2.o Vtb_capcxl_csr_fabric__ConstPool_2.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_3.o Vtb_capcxl_csr_fabric__ConstPool_3.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_4.o Vtb_capcxl_csr_fabric__ConstPool_4.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_5.o Vtb_capcxl_csr_fabric__ConstPool_5.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_6.o Vtb_capcxl_csr_fabric__ConstPool_6.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_7.o Vtb_capcxl_csr_fabric__ConstPool_7.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_8.o Vtb_capcxl_csr_fabric__ConstPool_8.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_9.o Vtb_capcxl_csr_fabric__ConstPool_9.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_10.o Vtb_capcxl_csr_fabric__ConstPool_10.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_11.o Vtb_capcxl_csr_fabric__ConstPool_11.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_12.o Vtb_capcxl_csr_fabric__ConstPool_12.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_13.o Vtb_capcxl_csr_fabric__ConstPool_13.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_14.o Vtb_capcxl_csr_fabric__ConstPool_14.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_15.o Vtb_capcxl_csr_fabric__ConstPool_15.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__ConstPool_16.o Vtb_capcxl_csr_fabric__ConstPool_16.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric___024root__Slow.o Vtb_capcxl_csr_fabric___024root__Slow.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric___024root__DepSet_h0eaa4e37__0__Slow.o Vtb_capcxl_csr_fabric___024root__DepSet_h0eaa4e37__0__Slow.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric___024root__DepSet_h77959e0d__0__Slow.o Vtb_capcxl_csr_fabric___024root__DepSet_h77959e0d__0__Slow.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_csr_fabric__pch.h.slow -c -o Vtb_capcxl_csr_fabric__Syms.o Vtb_capcxl_csr_fabric__Syms.cpp
+g++    verilated.o verilated_timing.o verilated_threads.o Vtb_capcxl_csr_fabric__ALL.a    -pthread -lpthread -latomic   -o Vtb_capcxl_csr_fabric
+rm Vtb_capcxl_csr_fabric__ALL.verilator_deplist.tmp
+make: Leaving directory '/root/CapCXL/build/board-20261020/regression-s21-r2/verilator/csr-late-write/obj'
+- V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
+- Verilator: Built from 1.003 MB sources in 17 modules, into 9.350 MB in 25 C++ files needing 0.016 MB
+- Verilator: Walltime 62.067 s (elab=0.062, cvt=2.232, bld=59.607); cpu 2.678 s on 4 threads; alloced 94.609 MB

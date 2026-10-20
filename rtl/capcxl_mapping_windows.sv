@@ -67,36 +67,72 @@ module capcxl_mapping_windows #(
   end
   logic [1:0] busy;
   assign idle = !(|busy) && command_pending == 0;
+  // Snapshot the selected descriptor separately from the CSR response mux.
+  // Reads retain their acceptance-edge value even if a following write changes
+  // the slot or a command commits before the two-cycle response is returned.
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+  logic read_pending_q;
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+  logic [7:0] read_address_q;
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+  logic [63:0] read_scalar_q, read_generation_q;
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+  logic [51:0] read_backing_q;
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+  logic [31:0] read_extent_q;
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+  logic [1:0] read_rights_q;
+  (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+  logic read_live_q;
+  always_ff @(posedge clk) if (read) begin
+    read_address_q <= address;
+    read_generation_q <= generation[slot];
+    read_backing_q <= backing[slot];
+    read_extent_q <= extent[slot];
+    read_rights_q <= rights[slot];
+    read_live_q <= live[slot];
+    read_scalar_q <= 0;
+    case (address)
+      8'h00: read_scalar_q <= MAGIC;
+      8'h08: read_scalar_q <= {45'b0,live,quiesced,idle,error_q};
+      8'h10: read_scalar_q <= {60'b0,slot};
+      8'h18: read_scalar_q <= key_arg[63:0];
+      8'h20: read_scalar_q <= key_arg[127:64];
+      8'h28: read_scalar_q <= base_arg;
+      8'h30: read_scalar_q <= size_arg;
+      8'h38: read_scalar_q <= {62'b0,rights_arg};
+      8'h48: read_scalar_q <= sequence_q;
+      8'h70: read_scalar_q <= 64'h0010001f00001000;
+      8'h78: read_scalar_q <= PAYLOAD_BYTES;
+      default: ;
+    endcase
+  end
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      read_pending_q <= 0;
+      readdatavalid <= 0;
+      readdata <= 0;
+    end else begin
+      read_pending_q <= read;
+      readdatavalid <= read_pending_q;
+      if (read_pending_q) begin
+        case (read_address_q)
+          8'h50: readdata <= read_generation_q;
+          8'h58: readdata <= read_live_q ? {12'b0,read_backing_q} : 64'b0;
+          8'h60: readdata <= read_live_q ? {32'b0,read_extent_q} : 64'b0;
+          8'h68: readdata <= read_live_q ? {62'b0,read_rights_q} : 64'b0;
+          default: readdata <= read_scalar_q;
+        endcase
+      end
+    end
+  end
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       live <= 0; slot <= 0; key_arg <= 0; base_arg <= 0; size_arg <= 0;
       rights_arg <= 0; error_q <= 0; sequence_q <= 0;
       command_pending <= 0; command_q <= 0;
-      readdatavalid <= 0; readdata <= 0;
       for (int i=0;i<16;i++) generation[i] <= 0;
     end else begin
-      readdatavalid <= read;
-      if (read) begin
-        readdata <= 0;
-        case (address)
-          8'h00: readdata <= MAGIC;
-          8'h08: readdata <= {45'b0,live,quiesced,idle,error_q};
-          8'h10: readdata <= {60'b0,slot};
-          8'h18: readdata <= key_arg[63:0];
-          8'h20: readdata <= key_arg[127:64];
-          8'h28: readdata <= base_arg;
-          8'h30: readdata <= size_arg;
-          8'h38: readdata <= {62'b0,rights_arg};
-          8'h48: readdata <= sequence_q;
-          8'h50: readdata <= generation[slot];
-          8'h58: readdata <= live[slot] ? {12'b0,backing[slot]} : 64'b0;
-          8'h60: readdata <= live[slot] ? {32'b0,extent[slot]} : 64'b0;
-          8'h68: readdata <= live[slot] ? {62'b0,rights[slot]} : 64'b0;
-          8'h70: readdata <= 64'h0010001f00001000; // 16 slots, shift 31, 4 KiB granule
-          8'h78: readdata <= PAYLOAD_BYTES;
-          default: ;
-        endcase
-      end
       if (command_pending != 0) begin
         if (command_pending == 4) begin
           command_pending <= 0;

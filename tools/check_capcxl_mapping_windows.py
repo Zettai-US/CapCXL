@@ -12,7 +12,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--build-dir', type=Path, required=True)
     p.add_argument('--simulator', choices=['vcs', 'verilator'], default='verilator')
-    p.add_argument('--mutation', choices=['short-key', 'ignore-rights', 'wrong-backing', 'early-revoke', 'short-generation'])
+    p.add_argument('--mutation', choices=['short-key', 'ignore-rights', 'wrong-backing', 'early-revoke', 'short-generation',
+                                         'csr-live-generation', 'csr-live-address', 'csr-reset-pending'])
     a = p.parse_args()
     out = a.build_dir.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -28,10 +29,16 @@ def main():
                          '!quiesced || command_pending != 0 || byteenable', 'WINDOW_EARLY_REVOKE'),
         'short-generation': ("next_generation_q <= generation_q + 64'd1;",
                               "next_generation_q <= {32'b0, (generation_q[31:0] + 32'd1)};",
-                              'WINDOW_GENERATION_CARRY')}
+                              'WINDOW_GENERATION_CARRY'),
+        'csr-live-generation': ("8'h50: readdata <= read_generation_q;",
+                                "8'h50: readdata <= generation[slot];", 'WINDOW_CSR_SNAPSHOT'),
+        'csr-live-address': ('case (read_address_q)', 'case (address)', 'WINDOW_CSR_SNAPSHOT'),
+        'csr-reset-pending': ('read_pending_q <= 0;', 'read_pending_q <= read_pending_q;', 'WINDOW_CSR_RESET')}
     oracle = None
+    mutation_base_sha256 = None
     if a.mutation:
         source = ROOT/sources[2]; s = source.read_text(); old, new, oracle = mutations[a.mutation]
+        mutation_base_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
         assert s.count(old) == 1
         mutation = out/'capcxl_mapping_windows.sv'; mutation.write_text(s.replace(old, new))
         sources[2] = str(mutation)
@@ -42,6 +49,7 @@ def main():
               ('Fatal:' in output or 'Error' in output))
     report = dict(passed=passed, simulator=a.simulator, seconds=seconds,
                   negative_control=bool(a.mutation), mutation=a.mutation, oracle=oracle,
+                  mutation_base_sha256=mutation_base_sha256, simulator_exit_code=code,
                   scope='Privileged-MMIO key registration and native PA-window resolution; '
                         'trusted kernel/PTEs required. LAM does not carry the key.',
                   source_sha256={s:hashlib.sha256((ROOT/s).read_bytes()).hexdigest() for s in sources},
