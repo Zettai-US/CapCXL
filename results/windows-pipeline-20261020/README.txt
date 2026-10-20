@@ -21,3 +21,8 @@ timing/CDC/reset gates remain mandatory.
 
 The 6787p driver stage and unchanged-driver KVM evidence are recorded in
 results/windows-20261020. No ABI-4 native SOF has been accepted or programmed.
+
+The driver-async/ cohort exercises delayed MMIO completion in real Linux
+6.18-rc5 + LAM KVM guests: three positive CPU-count variants, one completion
+timeout/cleanup case, and five semantic driver mutations. All pass. It uses
+guest RAM and a register model, with no native CXL device attached.

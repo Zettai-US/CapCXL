@@ -15,7 +15,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--kernel-build', required=True, type=Path)
     p.add_argument('--output', required=True, type=Path)
-    p.add_argument('--mutation', choices=['short-key', 'omit-zap', 'stale-fault', 'mmap-bounds'])
+    p.add_argument('--mutation', choices=['short-key', 'omit-zap', 'stale-fault', 'mmap-bounds', 'skip-command-wait'])
     a = p.parse_args()
     out = a.output.resolve(); out.mkdir(parents=True, exist_ok=False)
     driver = out/'driver'; driver.mkdir()
@@ -31,7 +31,8 @@ def main():
         'stale-fault': ('if (!broken && !g->revoked && offset < g->bytes)',
                         'if (!broken && offset < g->bytes)'),
         'mmap-bounds': ('!length || offset >= g->bytes || length > g->bytes-offset',
-                        '!length || offset >= g->bytes')}
+                        '!length || offset >= g->bytes'),
+        'skip-command-wait': ('status == seq+1,', 'true,')}
     if a.mutation:
         path = driver/'capcxl_windows.c'; s = path.read_text(); old, new = mutations[a.mutation]
         assert s.count(old) == 1

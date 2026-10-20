@@ -64,13 +64,12 @@ static u64 test_reg[CSR_BYTES/8], test_key[SLOTS][2], test_generation[SLOTS];
 static bool test_live[SLOTS];
 static unsigned int test_fail_command;
 module_param(test_fail_command, uint, 0600);
-static u64 mmio_read(unsigned int off) { return test_reg[off/8]; }
-static void mmio_write(unsigned int off, u64 value)
+static unsigned int test_pending_command, test_pending_reads;
+static unsigned int test_deferred_reads;
+module_param(test_deferred_reads, uint, 0400);
+static void test_complete_command(unsigned int value)
 {
         unsigned int slot = test_reg[(WIN+0x10)/8];
-        test_reg[off/8] = value;
-        if (off == POLICY) test_reg[off/8] = value ? 27 : 26;
-        if (off != WIN+0x40) return;
         test_reg[(WIN+0x48)/8]++;
         test_reg[(WIN+0x08)/8] = 6;
         if (test_fail_command == value) {
@@ -87,6 +86,31 @@ static void mmio_write(unsigned int off, u64 value)
                         test_reg[(WIN+0x08)/8] |= 1;
                 else if (value == 2) test_live[slot] = false;
         }
+}
+static u64 mmio_read(unsigned int off)
+{
+        if (off == WIN+0x48 && test_pending_command) {
+                // Model an asynchronous device completion, including a
+                // deliberately lost completion for the timeout test. These
+                // read-count delays do not model physical CXL latency.
+                test_deferred_reads++;
+                if (test_fail_command != (0x100U | test_pending_command) &&
+                    !--test_pending_reads) {
+                        test_complete_command(test_pending_command);
+                        test_pending_command = 0;
+                }
+        }
+        return test_reg[off/8];
+}
+static void mmio_write(unsigned int off, u64 value)
+{
+        test_reg[off/8] = value;
+        if (off == POLICY) test_reg[off/8] = value ? 27 : 26;
+        if (off != WIN+0x40) return;
+        if (value >= 1 && value <= 3) {
+                test_pending_command = value;
+                test_pending_reads = 4;
+        } else test_complete_command(value);
 }
 #else
 static u64 mmio_read(unsigned int off) { return readq(csr + off); }

@@ -1,0 +1,97 @@
+{
+  "scope": "Guest-RAM/MMIO model with delayed command completion and timeout; no CXL device attached",
+  "hardware_evidence": false,
+  "positive": [
+    {
+      "path": "results/windows-pipeline-20261020/driver-async/kvm-v7/result.json",
+      "sha256": "924d5be6527f3792827f18d6150c19badf7971895fa4d73ec8a2666ec8b1431c",
+      "test": {
+        "passed": true,
+        "checks": 4429,
+        "lam_tags": 64,
+        "cross_tag_reads": 4096,
+        "key_bit_flips": 128,
+        "concurrent_freezes": 64,
+        "model_deferred_reads": 424,
+        "model_command_timeout": false,
+        "trust": "kernel_and_PTEs",
+        "lam_key_transport": false
+      }
+    },
+    {
+      "path": "results/windows-pipeline-20261020/driver-async/kvm-v7-cpu1/result.json",
+      "sha256": "5e55ae17a6104acb2bd050551a7160f74157d4b0e30107bf8561a7281093b78e",
+      "test": {
+        "passed": true,
+        "checks": 4429,
+        "lam_tags": 64,
+        "cross_tag_reads": 4096,
+        "key_bit_flips": 128,
+        "concurrent_freezes": 64,
+        "model_deferred_reads": 424,
+        "model_command_timeout": false,
+        "trust": "kernel_and_PTEs",
+        "lam_key_transport": false
+      }
+    },
+    {
+      "path": "results/windows-pipeline-20261020/driver-async/kvm-v7-cpu8/result.json",
+      "sha256": "597df238673b176190c502f5627d30251cd9c5f8ac1991429931617669b6b9e5",
+      "test": {
+        "passed": true,
+        "checks": 4429,
+        "lam_tags": 64,
+        "cross_tag_reads": 4096,
+        "key_bit_flips": 128,
+        "concurrent_freezes": 64,
+        "model_deferred_reads": 424,
+        "model_command_timeout": false,
+        "trust": "kernel_and_PTEs",
+        "lam_key_transport": false
+      }
+    },
+    {
+      "path": "results/windows-pipeline-20261020/driver-async/kvm-v7-timeout/result.json",
+      "sha256": "4898a1889325310bb254cb604087230576929ad7643e0122deab3675b79e4480",
+      "test": {
+        "passed": true,
+        "checks": 4429,
+        "lam_tags": 64,
+        "cross_tag_reads": 4096,
+        "key_bit_flips": 128,
+        "concurrent_freezes": 64,
+        "model_deferred_reads": 4487,
+        "model_command_timeout": true,
+        "trust": "kernel_and_PTEs",
+        "lam_key_transport": false
+      }
+    }
+  ],
+  "negative": [
+    {
+      "path": "results/windows-pipeline-20261020/driver-async/kvm-v7-mmap-bounds/result.json",
+      "sha256": "e4a6e6199a0bc67f9b8d5e734b545b5e3802a3647565f44101b70ccac8ebc183",
+      "oracle": "WINDOW_DRIVER_FAIL mmap extent"
+    },
+    {
+      "path": "results/windows-pipeline-20261020/driver-async/kvm-v7-omit-zap/result.json",
+      "sha256": "841a30d743a99aecbb24bcde767ca7c0da19c111b236318c1bd930ac60726461",
+      "oracle": "WINDOW_DRIVER_FAIL concurrent revocation faults reader"
+    },
+    {
+      "path": "results/windows-pipeline-20261020/driver-async/kvm-v7-short-key/result.json",
+      "sha256": "bbe39520f226a5c00630f12693dbb4bb0e2506ed0eb1164c696d75f140aef940",
+      "oracle": "WINDOW_DRIVER_FAIL full key match"
+    },
+    {
+      "path": "results/windows-pipeline-20261020/driver-async/kvm-v7-skip-command-wait/result.json",
+      "sha256": "3828d4c2a103846a07dd3fda61ed58be41625dfbf2da4d740eaa298a8235054c",
+      "oracle": "WINDOW_DRIVER_FAIL mint errno=5"
+    },
+    {
+      "path": "results/windows-pipeline-20261020/driver-async/kvm-v7-stale-fault/result.json",
+      "sha256": "42b0bbf0ff566e58ff0ae828eca75a27a8d5d91ec7a93690db3abf99cc5ebcb9",
+      "oracle": "WINDOW_DRIVER_FAIL concurrent revocation faults reader"
+    }
+  ]
+}

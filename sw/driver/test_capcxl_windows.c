@@ -69,6 +69,10 @@ static int run_test(const char *path)
         struct capcxl_window g, ro, copy, temp, slots[16];
         uintptr_t p, q, rp;
         int status;
+        int model=!strcmp(path,"/dev/capcxl-windows-test");
+        int model_timeout=model && getenv("capcxl_model_timeout") &&
+                          !strcmp(getenv("capcxl_model_timeout"),"1");
+        unsigned deferred_reads=0;
         uint64_t maxbits=0;
         device=open(path,O_RDWR|O_CLOEXEC); need(device>=0,"open control");
         need(!syscall(SYS_arch_prctl,0x4003,&maxbits) && maxbits>=6,"LAM available");
@@ -165,21 +169,29 @@ static int run_test(const char *path)
         temp=(struct capcxl_window){.bytes=4096,.rights=3};
         errno=0; need(ioctl(device,CAPCXL_WIN_MINT,&temp)==-1 && errno==ENOSPC,"slot capacity");
         for(unsigned i=0;i<16;i++) { revoke_grant(&slots[i]); close(slots[i].fd); }
-        if (!strcmp(path,"/dev/capcxl-windows-test")) {
+        if (model) {
                 // Guest-only management fault: production has no injection
                 // parameter. Existing mappings must become unusable and the
                 // failed unpublished grant must not leak a module reference.
                 g=mint(0,3); p=map_grant(&g,PROT_READ|PROT_WRITE);
                 int inject=open("/sys/module/capcxl_windows_test/parameters/test_fail_command",O_WRONLY);
-                need(inject>=0 && write(inject,"1",1)==1,"inject management failure"); close(inject);
+                const char *failure=model_timeout ? "257" : "1";
+                size_t failure_bytes=strlen(failure);
+                need(inject>=0 && write(inject,failure,failure_bytes)==(ssize_t)failure_bytes,
+                     "inject management failure"); close(inject);
                 temp=(struct capcxl_window){.backing=4096,.bytes=4096,.rights=3};
-                errno=0; need(ioctl(device,CAPCXL_WIN_MINT,&temp)==-1 && errno==EIO,"management failure propagated");
+                errno=0; need(ioctl(device,CAPCXL_WIN_MINT,&temp)==-1 &&
+                             errno==(model_timeout ? ETIMEDOUT : EIO),"management failure propagated");
                 expect_fault(p,SIGBUS);
                 errno=0; need(ioctl(device,CAPCXL_WIN_IMPORT,&g)==-1 && errno==EIO,"fault closes all admissions");
                 munmap((void *)p,4096); close(g.fd);
+                FILE *counts=fopen("/sys/module/capcxl_windows_test/parameters/test_deferred_reads","r");
+                need(counts && fscanf(counts,"%u",&deferred_reads)==1 && deferred_reads>=400,
+                     "asynchronous management completion exercised");
+                fclose(counts);
         }
         close(device);
-        printf("WINDOW_DRIVER_RESULT {\"passed\":true,\"checks\":%d,\"lam_tags\":64,\"cross_tag_reads\":4096,\"key_bit_flips\":128,\"concurrent_freezes\":64,\"trust\":\"kernel_and_PTEs\",\"lam_key_transport\":false}\n",checks);
+        printf("WINDOW_DRIVER_RESULT {\"passed\":true,\"checks\":%d,\"lam_tags\":64,\"cross_tag_reads\":4096,\"key_bit_flips\":128,\"concurrent_freezes\":64,\"model_deferred_reads\":%u,\"model_command_timeout\":%s,\"trust\":\"kernel_and_PTEs\",\"lam_key_transport\":false}\n",checks,deferred_reads,model_timeout ? "true" : "false");
         return 0;
 }
 int main(int argc,char **argv)

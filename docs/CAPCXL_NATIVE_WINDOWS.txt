@@ -178,8 +178,8 @@ The matched S18 simulation cohort is results/windows-pipeline-20261020/v18.
 Run python3 tools/audit_capcxl_window_pipeline.py to verify its six positive
 reports and ten semantic negative controls against the current RTL. The older
 results/windows-20261020 RTL cohort pins the original implementation and must
-not be treated as a match for the new command pipeline. Its unchanged-driver
-KVM and sparse userspace oracle evidence remains a separate software result.
+not be treated as a match for the new command pipeline. Its earlier KVM and
+sparse userspace oracle evidence remains a separate software result.
 
 Add --simulator vcs to reproduce on IC_EDA. Unit negative controls include
 short-key, ignore-rights, wrong-backing, early-revoke and short-generation. Each must fail at
@@ -196,6 +196,15 @@ Only that test module has modeled registers/RAM and fault injection. Negative
 guest builds cover shortened keys, omitted PTE zapping, stale-fault remapping
 and missing mmap extent checks. The test requires the specific failure oracle
 and a successful final module unload for a positive result.
+
+The current driver-async cohort under results/windows-pipeline-20261020 adds
+four-read delayed completion to the guest-only register model. Linux 6.18-rc5
+passes 4,429 checks on 1, 4 and 8 vCPUs. A fourth run with --model-timeout
+withholds the last MINT completion, verifies ETIMEDOUT, inaccessible old VMAs,
+closed admissions and successful module unload. Five injected driver defects,
+including skipped completion polling, fail at their expected semantic oracle.
+These delays test the polling/lifecycle contract; they do not model CXL latency.
+Production builds contain no test model, delay or fault-injection parameters.
 
 On an accepted native ABI-4 card, the same userspace test can run as:
 

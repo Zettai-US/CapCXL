@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -77,8 +78,42 @@ def main():
     for name,expected in json.loads((diagnostic/'source.json').read_text()).items():
         assert sha(ROOT/'rtl'/name)==expected,name
         assert sha(diagnostic/name)==expected,name
+    driver=d.parent/'driver-async'
+    guests=json.loads((driver/'manifest.json').read_text())
+    assert guests['hardware_evidence'] is False
+    positive_build=json.loads((driver/'build/build.json').read_text())
+    for name,expected in positive_build['source_sha256'].items():
+        assert sha(ROOT/name)==expected,name
+        assert sha(driver/'build/source'/Path(name).name)==expected,name
+    assert len(guests['positive'])==4 and len(guests['negative'])==5
+    cpus=set(); timeouts=0
+    for entry in guests['positive']:
+        path=ROOT/entry['path'];assert sha(path)==entry['sha256']
+        r=json.loads(path.read_text());assert r['passed'] and r['native_cxl_hardware'] is False
+        assert r['kvm']=={'enabled':True,'present':True}
+        assert r['initrd_sha256']==positive_build['artifact_sha256']['windows-test-initrd.cpio.gz']
+        assert r['test']['checks']==4429 and r['test']['model_deferred_reads']>=400
+        assert r['test']['lam_key_transport'] is False
+        log=(path.parent/'console.log').read_text()
+        assert 'WINDOW_DRIVER_GUEST_EXIT 0' in log
+        assert not re.search(r'BUG:|Oops:|WARNING:|general protection fault|Kernel panic',log,re.I)
+        if r['test']['model_command_timeout']:timeouts+=1
+        else:cpus.add(int(r['argv'][r['argv'].index('-smp')+1]))
+    assert cpus=={1,4,8} and timeouts==1
+    for entry in guests['negative']:
+        path=ROOT/entry['path'];assert sha(path)==entry['sha256']
+        r=json.loads(path.read_text());assert r['passed'] and r['negative_control']
+        mutation=path.parent.name.removeprefix('kvm-v7-')
+        b=json.loads((driver/('build-'+mutation)/'build.json').read_text())
+        assert b['mutation']==mutation
+        assert r['initrd_sha256']==b['artifact_sha256']['windows-test-initrd.cpio.gz']
+        for name,expected in b['source_sha256'].items():
+            assert sha(driver/('build-'+mutation)/'source'/Path(name).name)==expected,name
+        log=(path.parent/'console.log').read_text()
+        assert entry['oracle']==r['oracle'] and r['oracle'] in log and '"passed":true' not in log
     print(json.dumps(dict(passed=True,functional_reports=len(seen),negative_controls=negatives,
         standalone_internal_setup_hold_passed=True,
+        kvm_delayed_command_cases=4,kvm_negative_controls=5,
         hardware_evidence=False,board_timing_accepted=False,
         scope='Matched asynchronous-command window RTL; board timing/CDC and native hardware remain separate'),indent=2))
 

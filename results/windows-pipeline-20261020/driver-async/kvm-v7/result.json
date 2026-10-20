@@ -1,0 +1,63 @@
+{
+  "argv": [
+    "qemu-system-x86_64",
+    "-accel",
+    "kvm",
+    "-cpu",
+    "host,+lam",
+    "-smp",
+    "4",
+    "-m",
+    "512M",
+    "-kernel",
+    "/boot/vmlinuz-6.18.0-rc5-capcxl-lam-20261017",
+    "-initrd",
+    "/tmp/capcxl-windows-20261020-v7/windows-test-initrd.cpio.gz",
+    "-append",
+    "console=ttyS0 loglevel=6 panic=-1",
+    "-nographic",
+    "-no-reboot",
+    "-nic",
+    "none",
+    "-qmp",
+    "unix:/tmp/capcxl-windows-20261020-v7/kvm-v7/qmp.sock,server=on,wait=off",
+    "-S"
+  ],
+  "host_kernel": "7.0.0-38-generic",
+  "kernel_sha256": "8471556c1032b765a1efa08fa7883412c841188007734f53a669306b1bc9d0a4",
+  "initrd_sha256": "4a3b7fb87d238a52f9a1bcec1f096e004c33562fdf68e5fa74adb810e3cd84c6",
+  "qmp_greeting": {
+    "QMP": {
+      "version": {
+        "qemu": {
+          "micro": 94,
+          "minor": 0,
+          "major": 10
+        },
+        "package": ""
+      },
+      "capabilities": [
+        "oob"
+      ]
+    }
+  },
+  "kvm": {
+    "enabled": true,
+    "present": true
+  },
+  "passed": true,
+  "test": {
+    "passed": true,
+    "checks": 4429,
+    "lam_tags": 64,
+    "cross_tag_reads": 4096,
+    "key_bit_flips": 128,
+    "concurrent_freezes": 64,
+    "model_deferred_reads": 424,
+    "model_command_timeout": false,
+    "trust": "kernel_and_PTEs",
+    "lam_key_transport": false
+  },
+  "native_cxl_hardware": false,
+  "scope": "Real guest kernel/LAM/driver VMAs; modeled MMIO and guest RAM, no CXL device attached"
+}

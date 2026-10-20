@@ -15,13 +15,16 @@ def main():
     for name in ('kernel', 'initrd', 'output'):
         p.add_argument('--' + name, type=Path, required=True)
     p.add_argument('--cpus', type=int, choices=[1,2,4,8], default=4)
+    p.add_argument('--model-timeout', action='store_true',
+                   help='Withhold a modeled management completion and check fail-closed cleanup')
     p.add_argument('--negative-oracle', choices=['full key match', 'expected revoked/read-protection fault',
-                   'concurrent revocation faults reader', 'mmap extent'])
+                   'concurrent revocation faults reader', 'mmap extent', 'mint errno=5'])
     a = p.parse_args(); out = a.output.resolve(); out.mkdir(parents=True, exist_ok=False)
     sockpath = out/'qmp.sock'
     argv = ['qemu-system-x86_64', '-accel', 'kvm', '-cpu', 'host,+lam', '-smp', str(a.cpus), '-m', '512M',
             '-kernel', str(a.kernel.resolve()), '-initrd', str(a.initrd.resolve()),
-            '-append', 'console=ttyS0 loglevel=6 panic=-1', '-nographic', '-no-reboot',
+            '-append', 'console=ttyS0 loglevel=6 panic=-1'+
+                       (' capcxl_model_timeout=1' if a.model_timeout else ''), '-nographic', '-no-reboot',
             '-nic', 'none', '-qmp', 'unix:' + str(sockpath) + ',server=on,wait=off', '-S']
     report = dict(argv=argv, host_kernel=os.uname().release,
                   kernel_sha256=hashlib.sha256(a.kernel.read_bytes()).hexdigest(),
@@ -62,6 +65,8 @@ def main():
                 return
             results = [json.loads(x.removeprefix('WINDOW_DRIVER_RESULT ')) for x in lines if x.startswith('WINDOW_DRIVER_RESULT ')]
             assert len(results) == 1 and results[0]['passed'], 'Window/LAM driver test failed'
+            assert results[0]['model_deferred_reads'] >= 400
+            assert results[0]['model_command_timeout'] is a.model_timeout
             assert 'WINDOW_DRIVER_GUEST_EXIT 0' in lines
             report.update(passed=True, test=results[0], native_cxl_hardware=False,
                           scope='Real guest kernel/LAM/driver VMAs; modeled MMIO and guest RAM, no CXL device attached')
