@@ -131,6 +131,7 @@ def main():
                for m in ['cxl_core','cxl_port','cxl_pmem','cxl_acpi','cxl_mem']}
     modules.update({m:driver/(m+'.ko') for m in ['capcxl_memory','capcxl_windows']})
     versions = {}
+    dependencies = set()
     for name, path in modules.items():
         require(run('vermagic-'+name,['modinfo','-F','vermagic',path]).split()[0] == KERNEL,
                 'Module kernel mismatch: '+name)
@@ -139,11 +140,36 @@ def main():
         versions[name] = dict(path=str(path),sha256=sha(path),srcversion=version)
         require(not loaded(name) or read(Path('/sys/module',name,'srcversion')) == version,
                 'Conflicting loaded module: '+name)
+        dependencies.update(filter(None, run('depends-'+name,
+            ['modinfo','-F','depends',path]).strip().split(',')))
+    dependencies -= modules.keys()
+    # This exact 6.18 build exports CXL error-injection support through einj.
+    # insmod does not resolve dependencies. Load only the reviewed external
+    # dependency; CXL modules themselves must still come from the staged tree.
+    require(dependencies <= {'einj'}, 'Unexpected external module dependency')
+    dependency_versions = {}
+    for name in sorted(dependencies):
+        path = Path(run('dependency-path-'+name,['modinfo','-n',name]).strip())
+        require(path.is_file() and
+                run('dependency-vermagic-'+name,['modinfo','-F','vermagic',path]).split()[0] == KERNEL,
+                'Dependency kernel mismatch: '+name)
+        version = run('dependency-srcversion-'+name,['modinfo','-F','srcversion',path]).strip()
+        require(version and (not loaded(name) or
+                read(Path('/sys/module',name,'srcversion')) == version),
+                'Conflicting loaded dependency: '+name)
+        dependency_versions[name] = dict(path=str(path),sha256=sha(path),srcversion=version)
+    save('dependencies.json',dependency_versions)
     save('modules.json',versions); save('profile.json',p); save('image.json',image)
     save('boot.json',dict(boot_id=boot,kernel=KERNEL,cmdline=read('/proc/cmdline')))
     save('executables.json',{n:sha(driver/n) for n in
         ['capcxl-memory-ctl','test-capcxl-windows','test-capcxl-windows-memory']})
     try:
+        for name in sorted(dependencies):
+            if not loaded(name):
+                # Module loading only; never write an error-injection control.
+                run('load-dependency-'+name,['modprobe',name])
+            require(read(Path('/sys/module',name,'srcversion')) == dependency_versions[name]['srcversion'],
+                    'Dependency source version changed: '+name)
         for name in ['cxl_core','cxl_port','cxl_pmem','cxl_acpi','cxl_mem']:
             if not loaded(name):
                 params = ['capcxl_rch_uid=2','capcxl_vh_uid=3'] if name=='cxl_acpi' else []

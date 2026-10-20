@@ -1,0 +1,61 @@
+{
+  "scope": "Activation-only EINJ dependency fix; staged modules and test binaries unchanged",
+  "boot_id": "5cda0cad-b699-426c-9b4d-097e2347ec34",
+  "previous_manifest_sha256": "a102674a36fc6ee41ae6a2801e0a2066392d7dfee7f1afb967eb48ceca5ebfd4",
+  "activation_sha256": "c6d7ea0158c3338ff96e6144abaffefde831ba6567709407f1d6b5ef3098eb52",
+  "files": {
+    "stage/cxl/core/cxl_core.ko": {
+      "sha256": "a0da093ae4e2ce1305fb010fe931c00ef32a82728c69f68966b24cd835c7c561",
+      "vermagic": "6.18.0-rc5-capcxl-lam-20261017 SMP preempt mod_unload"
+    },
+    "stage/cxl/cxl_acpi.ko": {
+      "sha256": "e143a66f41a23be2eb0e8d6f8b014654065084093c2585bb8c5766feed11ba9e",
+      "vermagic": "6.18.0-rc5-capcxl-lam-20261017 SMP preempt mod_unload"
+    },
+    "stage/cxl/cxl_mem.ko": {
+      "sha256": "1c1d0f23b7829e90083beb5d1075370966a6121a3c015084e4280eb596b469f8",
+      "vermagic": "6.18.0-rc5-capcxl-lam-20261017 SMP preempt mod_unload"
+    },
+    "stage/cxl/cxl_pmem.ko": {
+      "sha256": "6ce7cfb5e357c392217d9aa802d57da6f033388688fbd8166e714860d474ce40",
+      "vermagic": "6.18.0-rc5-capcxl-lam-20261017 SMP preempt mod_unload"
+    },
+    "stage/cxl/cxl_port.ko": {
+      "sha256": "3db43d4e6bdf9aba3ba5050bc04086b490085b289bc9a70a6047e37d1402599e",
+      "vermagic": "6.18.0-rc5-capcxl-lam-20261017 SMP preempt mod_unload"
+    },
+    "stage/driver/capcxl-memory-ctl": {
+      "sha256": "3ced5cbb1b0c3f7f1c4715376777362647b22b5b60167df02db5e3ad17213905"
+    },
+    "stage/driver/capcxl_memory.ko": {
+      "sha256": "21ccdb06c12915ee4dc67023263d9e968e3cbe1195e58e71b8577b9b0084a54b",
+      "vermagic": "6.18.0-rc5-capcxl-lam-20261017 SMP preempt mod_unload"
+    },
+    "stage/driver/capcxl_windows.ko": {
+      "sha256": "4654837c38d3636f401e9ede7fca7b7b0adc65295cc2819ea20e35179a1f14e1",
+      "vermagic": "6.18.0-rc5-capcxl-lam-20261017 SMP preempt mod_unload"
+    },
+    "stage/driver/test-capcxl-windows": {
+      "sha256": "06fbdd4109dfd673452c7d17b910c80955be3f02e53063597df23e22ec844de9"
+    },
+    "stage/driver/test-capcxl-windows-memory": {
+      "sha256": "fbedc0de780fe22138ff634eafd1ff4cf62bc279db98a2c5738915fef450c9b0"
+    },
+    "activate_capcxl_windows.py": {
+      "sha256": "c6d7ea0158c3338ff96e6144abaffefde831ba6567709407f1d6b5ef3098eb52"
+    },
+    "capcxl_kernel_log.py": {
+      "sha256": "651b9208aa8226339c24400c52471990539d9cc5c3d3dfc6aadcdec2f40277d1"
+    }
+  },
+  "dependencies": {
+    "cxl_pmem.ko": "cxl_core",
+    "cxl_mem.ko": "cxl_core,cxl_port",
+    "cxl_acpi.ko": "cxl_core",
+    "cxl_port.ko": "cxl_core",
+    "capcxl_memory.ko": "cxl_core",
+    "capcxl_windows.ko": "",
+    "cxl_core.ko": "einj"
+  },
+  "native_cxl_hardware_activated": false
+}

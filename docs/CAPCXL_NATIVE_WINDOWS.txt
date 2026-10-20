@@ -52,6 +52,13 @@ no CXL hardware access. KVM's count includes four additional PID-1 setup checks.
 The verified 6.18-rc5 entry is now the saved GRUB default, with manual CXL
 driver activation and the previous default/GRUB environment backed up. This
 selection did not reboot the host; see default-kernel.json in the native log.
+The production cxl_core and capcxl_memory modules also loaded and unloaded
+on this kernel while the factory card stayed disabled/unbound. The window
+module rejected that card before MMIO. This exposed and fixed a deployment
+dependency: this cxl_core build requires einj to be loaded first. The activation
+tool validates and loads that dependency without performing error injection.
+Logs and the refreshed stage manifest are in production-load; this test is
+not native CXL memory acceptance.
 
 The completed S15b board build still fails setup at -0.302 ns. The worst
 path runs from a read-response last bit through arbitration to the write
