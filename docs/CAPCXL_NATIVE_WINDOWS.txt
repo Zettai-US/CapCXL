@@ -112,6 +112,11 @@ The subsequent S21 window pipeline has +0.372 ns setup and +0.089 ns hold
 across the same five corners at 450 MHz, with its own current-source snapshot
 under timing-diagnostics/s21. External I/O/reset paths are excluded in these
 standalone diagnostics; full-board timing and reset checks remain necessary.
+The S20 native SAT/context interceptor also passes its separate 450 MHz fit:
+setup +0.228 ns, hold nonnegative, internal recovery +0.572 ns and removal
++0.127 ns, with all 256 SAT entries retained. It excludes external I/O/reset
+paths and does not replace the two-stripe full-board checks. Evidence is in
+timing-diagnostics/interceptor-s20 and remains source-matched to S21.
 The installed Quartus 25.1 device model remains a vendor signoff limitation.
 
 Data and control paths

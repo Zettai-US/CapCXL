@@ -1,0 +1,49 @@
+{
+  "scope": "Standalone internal register paths only; external I/O/reset paths excluded",
+  "frequency_mhz": 450,
+  "board_timing_accepted": false,
+  "internal_timing_passed": true,
+  "corners": [
+    "2_slow_vid2_100c",
+    "2_slow_vid2b_100c",
+    "MIN_fast_vid2_100c",
+    "MIN_fast_vid2a_0c",
+    "MIN_fast_vid2a_100c"
+  ],
+  "worst": {
+    "hold": {
+      "corner": "MIN_fast_vid2_100c",
+      "check": "hold",
+      "slack_ns": "0.000",
+      "from": "u_interceptor|u_sat|sat_dcd_region_limit[179][3]",
+      "to": "u_interceptor|u_sat|sat_dcd_region_limit[179][3]~BLOCK_INPUT_MUX_PASSTHROUGH_X105_Y221_N0_I15_dff",
+      "has_violation": "0"
+    },
+    "recovery": {
+      "corner": "2_slow_vid2b_100c",
+      "check": "recovery",
+      "slack_ns": "0.572",
+      "from": "u_interceptor|u_sat|g_cfg_distribution.group_reset_n[3]",
+      "to": "u_interceptor|u_sat|g_cfg_distribution.bank_reset_n[58]",
+      "has_violation": "0"
+    },
+    "removal": {
+      "corner": "MIN_fast_vid2_100c",
+      "check": "removal",
+      "slack_ns": "0.127",
+      "from": "u_interceptor|u_sat|g_cfg_distribution.bank_reset_n[24]",
+      "to": "u_interceptor|u_sat|cfg_limit_base_we_q[99]~SynDup",
+      "has_violation": "0"
+    },
+    "setup": {
+      "corner": "2_slow_vid2_100c",
+      "check": "setup",
+      "slack_ns": "0.228",
+      "from": "u_interceptor|aw_state.SAT_CHECK_WAIT",
+      "to": "u_interceptor|g_board_lookup_input.addr_q[14]~SynDup_1",
+      "has_violation": "0"
+    }
+  },
+  "retained_sat_entries": 256,
+  "wrapper_sha256": "3111b965d807e08cfcfe8b79ddcd5f87a754a77c5e6148c73dd135e322a5e45a"
+}

@@ -197,6 +197,19 @@ def main():
     for name,expected in json.loads((diagnostic/'source.json').read_text()).items():
         assert sha(ROOT/'rtl'/name)==expected,name
         assert sha(diagnostic/name)==expected,name
+    interceptor=d.parent/manifest['interceptor_diagnostic']
+    report=json.loads((interceptor/'summary.json').read_text())
+    assert report['internal_timing_passed'] and report['board_timing_accepted'] is False
+    assert report['frequency_mhz']==450 and report['retained_sat_entries']==256
+    assert sha(interceptor/'capcxl_interceptor_timing_top.sv')==report['wrapper_sha256']
+    indices={int(r['index']) for r in csv.DictReader((interceptor/'retained_entries.tsv').open(),delimiter='\t')}
+    assert indices==set(range(256))
+    rows=list(csv.DictReader((interceptor/'timing.tsv').open(),delimiter='\t'))
+    assert {r['check'] for r in rows}=={'setup','hold','recovery','removal'}
+    assert len({r['corner'] for r in rows})==5
+    assert all(float(r['slack_ns'])>=0 and r['has_violation']=='0' for r in rows)
+    for name,expected in json.loads((interceptor/'source.json').read_text()).items():
+        assert sha(ROOT/'rtl'/name)==expected and sha(interceptor/name)==expected,name
     driver=d.parent/'driver-async'
     guests=json.loads((driver/'manifest.json').read_text())
     assert guests['hardware_evidence'] is False
@@ -243,6 +256,7 @@ def main():
         reset_reports=len(reset_sims),late_write_negative_controls=len(late_write_sims),
         additional_pipeline_reports=additional,formal_experiments=20,
         standalone_internal_setup_hold_passed=True,
+        interceptor_internal_timing_passed=True,
         kvm_delayed_command_cases=4,kvm_negative_controls=5,
         hardware_evidence=False,board_timing_accepted=False,
         scope='Matched asynchronous-command window RTL; board timing/CDC and native hardware remain separate'),indent=2))

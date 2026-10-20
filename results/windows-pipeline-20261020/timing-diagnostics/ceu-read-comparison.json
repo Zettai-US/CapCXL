@@ -1,0 +1,80 @@
+{
+  "scope": "Legacy CEU internal readback diagnostic only; all external I/O/reset excluded; no board timing acceptance",
+  "variants": {
+    "s21": {
+      "worst": {
+        "setup": {
+          "corner": "2_slow_vid2b_100c",
+          "check": "setup",
+          "slack_ns": "0.049",
+          "from": "u_ceu|csr_address[7]",
+          "to": "u_ceu|shadow_payload[57].base[18]"
+        },
+        "hold": {
+          "corner": "MIN_fast_vid2a_0c",
+          "check": "hold",
+          "slack_ns": "0.001",
+          "from": "u_ceu|shadow_payload[0].base[11]",
+          "to": "u_ceu|shadow_payload[0].base[11]~BLOCK_INPUT_MUX_PASSTHROUGH_X40_Y158_N0_I0_dff"
+        }
+      },
+      "corners": [
+        "2_slow_vid2_100c",
+        "2_slow_vid2b_100c",
+        "MIN_fast_vid2_100c",
+        "MIN_fast_vid2a_0c",
+        "MIN_fast_vid2a_100c"
+      ],
+      "source": {
+        "scope": "Diagnostic only; native board legacy CEU idle inline ports; external IO/reset false-pathed; no board acceptance",
+        "variant": "s21",
+        "reference_ceu_sha256": "3baaebeb9c7741eafda6a239db1be45006af94cb80755641011259c893d45499",
+        "frequency_mhz": 450,
+        "seed": 16,
+        "source_sha256": {
+          "ceu_read_timing.sv": "a34d66380cdb129de58297e0c888492eedda379ac79bced526942d21eea01158",
+          "capability_extension_unit.sv": "3baaebeb9c7741eafda6a239db1be45006af94cb80755641011259c893d45499",
+          "capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449"
+        }
+      }
+    },
+    "preserve": {
+      "worst": {
+        "setup": {
+          "corner": "2_slow_vid2b_100c",
+          "check": "setup",
+          "slack_ns": "-0.051",
+          "from": "u_ceu|csr_address[9]",
+          "to": "u_ceu|read_bank_q[10][51]"
+        },
+        "hold": {
+          "corner": "MIN_fast_vid2a_100c",
+          "check": "hold",
+          "slack_ns": "0.074",
+          "from": "u_ceu|read_bank_q[12][55]",
+          "to": "u_ceu|read_group_q[3][55]"
+        }
+      },
+      "corners": [
+        "2_slow_vid2_100c",
+        "2_slow_vid2b_100c",
+        "MIN_fast_vid2_100c",
+        "MIN_fast_vid2a_0c",
+        "MIN_fast_vid2a_100c"
+      ],
+      "source": {
+        "scope": "Diagnostic only; native board legacy CEU idle inline ports; external IO/reset false-pathed; no board acceptance",
+        "variant": "preserve",
+        "reference_ceu_sha256": "3baaebeb9c7741eafda6a239db1be45006af94cb80755641011259c893d45499",
+        "frequency_mhz": 450,
+        "seed": 16,
+        "source_sha256": {
+          "ceu_read_timing.sv": "a34d66380cdb129de58297e0c888492eedda379ac79bced526942d21eea01158",
+          "capability_extension_unit.sv": "a533aabe0cfb72ef1fd45a944d27c36f1a2cbd74aeb0adeeb9509b418e38755f",
+          "capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449"
+        }
+      }
+    }
+  },
+  "only_synthesis_attributes_changed": true
+}
