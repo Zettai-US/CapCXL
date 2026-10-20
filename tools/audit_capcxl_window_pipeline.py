@@ -100,6 +100,15 @@ def main():
         if r['test']['model_command_timeout']:timeouts+=1
         else:cpus.add(int(r['argv'][r['argv'].index('-smp')+1]))
     assert cpus=={1,4,8} and timeouts==1
+    stage=json.loads((driver/'native-stage-manifest.json').read_text())
+    assert stage['loaded'] is False and stage['hardware_actions'] is False
+    assert stage['wrong_kernel_guard']['passed']
+    assert stage['wrong_kernel_guard']['boot_id']==stage['boot_id']
+    assert stage['files']['stage/driver/capcxl_windows.ko']['sha256']==positive_build['artifact_sha256']['driver/capcxl_windows.ko']
+    native_test=json.loads((driver/'native-test-build.json').read_text())
+    assert native_test['exit_code']==0
+    assert native_test['source_sha256']==sha(ROOT/'sw/driver/test_capcxl_windows.c')
+    assert native_test['binary_sha256']==stage['files']['stage/driver/test-capcxl-windows']['sha256']
     for entry in guests['negative']:
         path=ROOT/entry['path'];assert sha(path)==entry['sha256']
         r=json.loads(path.read_text());assert r['passed'] and r['negative_control']
