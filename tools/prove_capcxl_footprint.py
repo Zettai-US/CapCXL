@@ -10,11 +10,21 @@ import re
 from bench_capcxl_core import ROOT, execute
 
 
-def wrapper(source, name):
+def wrapper(source, name, split_board=False):
     text = source.read_text()
     typedef = re.search(r"typedef struct packed \{[^}]+\} footprint_t;", text).group()
     function = re.search(r"function automatic footprint_t burst_footprint\(.*?endfunction",
                          text, re.S).group()
+    extra = ""
+    expression = "burst_footprint(addr, len, size, burst)"
+    if split_board:
+        selector = re.search(r"localparam bit SPLIT_FOOTPRINT =.*?;", text, re.S).group()
+        split_type = re.search(r"typedef struct packed \{[^}]+\} split_t;", text).group()
+        split_function = re.search(r"function automatic split_t split_line\(.*?endfunction", text, re.S).group()
+        finish_function = re.search(r"function automatic footprint_t finish_line\(.*?endfunction", text, re.S).group()
+        extra = "\n".join([selector, "localparam int HALF = PHYS_ADDR_WIDTH/2;",
+                            split_type, split_function, finish_function])
+        expression = "SPLIT_FOOTPRINT ? finish_line(split_line(addr, len, size, burst)) : " + expression
     return f"""module {name} #(
       parameter AXI_ADDR_WIDTH=52, AXI_LEN_WIDTH=10, AXI_STRB_WIDTH=64,
       parameter MC_SINGLE_BEAT=1, PHYS_ADDR_WIDTH=64
@@ -22,7 +32,8 @@ def wrapper(source, name):
        input [2:0] size, input [1:0] burst, output [2*PHYS_ADDR_WIDTH:0] result);
     {typedef}
     {function}
-    assign result = burst_footprint(addr, len, size, burst);
+    {extra}
+    assign result = {expression};
     endmodule
     """
 
@@ -50,13 +61,21 @@ def main():
     endmodule
     """
     before = wrapper(reference, "footprint_before")
-    after = wrapper(current, "footprint_after")
+    split_board = 'g_board_split_footprint' in current.read_text()
+    after = wrapper(current, "footprint_after", split_board)
     # Guard against a vacuous test by deliberately allowing misaligned lines.
-    needle = "((first & (PHYS_ADDR_WIDTH+1)'(AXI_STRB_WIDTH - 1)) == 0)"
+    needle = ("(first & PHYS_ADDR_WIDTH'(AXI_STRB_WIDTH-1)) == 0" if split_board else
+              "((first & (PHYS_ADDR_WIDTH+1)'(AXI_STRB_WIDTH - 1)) == 0)")
     if needle not in after:
         raise RuntimeError("Cannot create alignment negative control")
     variants = {"current": after, "missing_alignment": after.replace(needle, "1'b1", 1)}
+    if split_board:
+        carry = "part.low_sum[HALF] ? part.high_increment : {1'b0,part.base[PHYS_ADDR_WIDTH-1:HALF]}"
+        assert after.count(carry) == 1
+        variants['missing_carry'] = after.replace(carry, "{1'b0,part.base[PHYS_ADDR_WIDTH-1:HALF]}")
     report = {"scope": "combinational equivalence for every binary input, no assumptions",
+              "split_board_footprint": split_board,
+              "registered_stage_alignment_proved": False,
               "source_sha256": {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
                                 for p in (reference, current)}, "experiments": []}
     configs = [(52,64,1), (64,64,1), (6,64,1), (12,4096,1), (52,1,1),

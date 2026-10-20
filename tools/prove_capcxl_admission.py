@@ -57,6 +57,10 @@ def main():
         # initial credits could otherwise survive an unbounded receiver stall.
         ownership = '''
   always @(posedge clk) if (rst_n && MC_SINGLE_BEAT) begin
+    assert (!(ip_awvalid && ip_awready) || aw_state == SAT_IDLE ||
+            aw_state == SAT_WAIT_RSP || aw_state == SAT_FAULT_RSP);
+    assert (!(ip_arvalid && ip_arready) || ar_state == SAT_IDLE ||
+            ar_state == SAT_TRANSFER || ar_state == SAT_FAULT_RSP);
     assert (!mc_bready || aw_state == SAT_WAIT_RSP);
     assert (!mc_rready || ar_state == SAT_TRANSFER);
     assert (!ip_bvalid || aw_state == SAT_WAIT_RSP || aw_state == SAT_FAULT_RSP);
@@ -69,7 +73,13 @@ def main():
         if normalized.count('endmodule') != 1:
             raise RuntimeError('Unexpected interceptor module structure')
         formal_source.write_text(normalized.replace('endmodule', ownership+'\nendmodule'))
-        sources = [ROOT / "rtl/capcxl_pkg.sv", ROOT / SAT,
+        formal_sat = directory / 'formal_sat.sv'
+        sat_source = (ROOT / SAT).read_text()
+        cache_action = 'else $fatal(1, "SAT cache size must be a power of two, at most 64");'
+        if sat_source.count(cache_action) != 1:
+            raise RuntimeError('Cache parameter assertion changed; review formal conversion')
+        formal_sat.write_text(sat_source.replace(cache_action, ';'))
+        sources = [ROOT / "rtl/capcxl_pkg.sv", formal_sat,
                    formal_source]
         code, output, _ = execute(["sv2v", "-D", "FORMAL", "--exclude=Assert",
                                   "--write=" + str(converted), *sources],
@@ -102,9 +112,9 @@ def main():
         if not passed:
             print(output[-1500:], flush=True)
         if variant == "board_frontend" and passed:
-            reach = ("sat -seq 16 -set-assumes -set rst_n 1 -set-at 1 rst_n 0 "
-                     "-set-at 2 ip_awvalid 1 -set-at 2 ip_awready 1 -set-at 6 mc_awvalid 1 "
-                     "-set-at 12 ip_arvalid 1 -set-at 12 ip_arready 1 -set-at 15 mc_arvalid 1 "
+            reach = ("sat -seq 20 -set-assumes -set rst_n 1 -set-at 1 rst_n 0 "
+                     "-set-at 2 ip_awvalid 1 -set-at 2 ip_awready 1 -set-at 8 mc_awvalid 1 "
+                     "-set-at 14 ip_arvalid 1 -set-at 14 ip_arready 1 -set-at 19 mc_arvalid 1 "
                      "-show ip_awvalid -show ip_awready -show ip_arvalid -show ip_arready "
                      "-show mc_awvalid -show mc_arvalid -show rst_n "
                      "-dump_vcd reachable_traffic.vcd")
@@ -118,13 +128,13 @@ def main():
             for old, new in (("aw", "aw"), ("aw", "ar"), ("ar", "aw"), ("ar", "ar")):
                 retiring = "aw_retiring" if old == "aw" else "ar_retiring"
                 overlap = (
-                    "sat -seq 12 -set-assumes -set rst_n 1 -set-at 1 rst_n 0 "
+                    "sat -seq 18 -set-assumes -set rst_n 1 -set-at 1 rst_n 0 "
                     f"-set-at 2 ip_{old}valid 1 -set-at 2 ip_{old}ready 1 "
-                    f"-set-at 5 mc_{old}valid 1 -set-at 5 mc_{old}ready 1 "
+                    f"-set-at 8 mc_{old}valid 1 -set-at 8 mc_{old}ready 1 "
                     # One cycle now transfers the backend response into the
                     # board's response register before upstream retirement.
-                    f"-set-at 7 {retiring} 1 -set-at 7 ip_{new}valid 1 "
-                    f"-set-at 7 ip_{new}ready 1 -set-at 10 mc_{new}valid 1 "
+                    f"-set-at 10 {retiring} 1 -set-at 10 ip_{new}valid 1 "
+                    f"-set-at 10 ip_{new}ready 1 -set-at 16 mc_{new}valid 1 "
                     "-show ip_awvalid -show ip_awready -show ip_arvalid -show ip_arready "
                     "-show aw_retiring -show ar_retiring -show aw_state -show ar_state "
                     f"-dump_vcd overlap_{old}_{new}.vcd")

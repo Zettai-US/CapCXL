@@ -1,0 +1,20 @@
+--- rtl/capcxl_sat_interceptor.sv
++++ board_write_priority/rtl/capcxl_sat_interceptor.sv
+@@ -673,7 +673,7 @@
+   assign ip_awready  = rst_n && (!MEMORY_POLICY || !admission_pause) && aw_available &&
+                       (!READ_PIPELINE || board_reads_pending == 0) &&
+                       (!MC_SINGLE_BEAT || (ar_available &&
+-                       (!ip_arvalid || !mc_prefer_read)));
++                       1'b1));
+   assign mc_awvalid  = (aw_state == SAT_FORWARD) &&
+                       (!MC_SINGLE_BEAT || mc_wbuffer_valid);
+   assign mc_awid     = aw_id_buf;
+@@ -808,7 +808,7 @@
+   assign ip_arready  = rst_n && (!MEMORY_POLICY || !admission_pause) && ar_available &&
+                       (!READ_PIPELINE || board_reads_pending < READ_COUNT_W'(MC_READ_DEPTH)) &&
+                       (!MC_SINGLE_BEAT || (aw_available &&
+-                       (!ip_awvalid || mc_prefer_read)));
++                       !ip_awvalid));
+   assign mc_arvalid  = (ar_state == SAT_FORWARD);
+   assign mc_arid     = ar_id_buf;
+   assign mc_araddr   = MEMORY_POLICY ? ar_dpa_buf : ar_addr_buf;

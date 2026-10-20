@@ -85,6 +85,36 @@ module capcxl_cafu_avmm_router #(
   wire dvsec_sel = NATIVE_MEMORY && ip_address >= 22'hf00 && ip_address < 22'hf38;
   wire policy_sel = NATIVE_MEMORY && ip_address >= 22'h1c3000 && ip_address < 22'h1c3040;
   wire policy_mutable = memory_pause && memory_idle;
+  // Qualify a policy write against the live drain condition at acceptance,
+  // then commit through local byte enables. This keeps backend-idle reduction
+  // out of the 256-bit capability register's enable fanout. A subsequent
+  // resume cannot admit traffic before this one-cycle commit has completed.
+  logic [31:0] policy_cap_we_q;
+  logic [63:0] policy_cap_data_q;
+  logic [255:0] policy_cap_readback;
+  always_ff @(posedge clk) policy_cap_data_q <= ip_writedata;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      policy_cap_we_q <= '0;
+      memory_cap <= '0;
+    end else begin
+      for (int byte_index=0; byte_index<32; byte_index++) begin
+        policy_cap_we_q[byte_index] <= NATIVE_MEMORY && ip_write && policy_sel &&
+          ip_address[5] && policy_mutable && ip_address[4:3] == 2'(byte_index/8) &&
+          ip_byteenable[byte_index%8];
+        if (policy_cap_we_q[byte_index])
+          memory_cap[byte_index*8 +: 8] <= policy_cap_data_q[(byte_index%8)*8 +: 8];
+      end
+    end
+  end
+  always_comb begin
+    // Read-after-write observes an already accepted pending write; a read
+    // simultaneous with a new write still observes the previous value.
+    policy_cap_readback = memory_cap;
+    for (int byte_index=0; byte_index<32; byte_index++)
+      if (policy_cap_we_q[byte_index])
+        policy_cap_readback[byte_index*8 +: 8] = policy_cap_data_q[(byte_index%8)*8 +: 8];
+  end
   logic [31:0] hdm_gbl_ctrl;
   logic [31:0] hdm_base_low;
   logic [31:0] hdm_base_high;
@@ -192,10 +222,10 @@ module capcxl_cafu_avmm_router #(
         1: ip_readdata = MEMORY_BYTES;
         2: ip_readdata = memory_base;
         3: ip_readdata = memory_size;
-        4: ip_readdata = memory_cap[63:0];
-        5: ip_readdata = memory_cap[127:64];
-        6: ip_readdata = memory_cap[191:128];
-        7: ip_readdata = memory_cap[255:192];
+        4: ip_readdata = policy_cap_readback[63:0];
+        5: ip_readdata = policy_cap_readback[127:64];
+        6: ip_readdata = policy_cap_readback[191:128];
+        7: ip_readdata = policy_cap_readback[255:192];
       endcase
     end else if (NATIVE_MEMORY && ip_address == 22'h1c3040) begin
       // Read-only diagnostic revision 1. Each five-bit channel is the
@@ -287,7 +317,6 @@ module capcxl_cafu_avmm_router #(
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       memory_pause <= 1;
-      memory_cap <= 0;
       policy_write_error <= 0;
       dvsec_control <= 32'h2;
       dvsec_lock <= 0;
@@ -299,10 +328,7 @@ module capcxl_cafu_avmm_router #(
         if (ip_writedata[2]) policy_write_error <= 0;
       end
       if (policy_sel && ip_address[5]) begin
-        if (policy_mutable) begin
-          for (int b=0; b<8; b++)
-            if (ip_byteenable[b]) memory_cap[64*ip_address[4:3]+8*b +: 8] <= ip_writedata[8*b +: 8];
-        end else policy_write_error <= 1;
+        if (!policy_mutable) policy_write_error <= 1;
       end
       if ((sat_sel || hdm_sel) && !policy_mutable) policy_write_error <= 1;
       if (dvsec_sel) begin

@@ -117,7 +117,39 @@ module tb_capcxl_memory_control;
     write64(22'h151f20,0);
     read64(22'h151f20,64'h1700); // LockOnCommit cannot be cleared by software.
     ready=0; #1; assert(!enable_mem) else $fatal(1,"Unready media enabled");
-    $display("MEMORY_CONTROL_PASS: native DVSEC, real HDM outputs, commit validation/locks, drained metadata updates, fail-closed reset");
+    // Consecutive policy writes: pending forwarding must preserve byte masks
+    // and the read-before-new-write ordering of this combinational CSR port.
+    @(negedge clk);addr=22'h1c3028;wr=1;be=8'hff;wd=64'h1122334455667788;
+    @(posedge clk);#1;assert(cap[127:64]==0) else $fatal(1,"POLICY_COMMIT_STAGE");
+    @(negedge clk);rd=1;be=8'h0f;wd=64'haabbccddcafef00d;
+    #1;assert(data==64'h1122334455667788) else $fatal(1,"POLICY_PENDING_READ");
+    @(posedge clk);#1;assert(cap[127:64]==64'h1122334455667788)
+      else $fatal(1,"POLICY_FIRST_COMMIT");
+    @(negedge clk);wr=0;
+    #1;assert(data==64'h11223344cafef00d) else $fatal(1,"POLICY_BYTE_FORWARD");
+    @(posedge clk);#1;assert(cap[127:64]==64'h11223344cafef00d)
+      else $fatal(1,"POLICY_BYTE_COMMIT");
+    // A just-busy backend must reject an update even if it was idle on the
+    // preceding clock. Never qualify writes with a stale registered idle.
+    @(negedge clk);rd=0;wr=1;idle=0;be=8'hff;wd='1;
+    @(negedge clk);wr=0;
+    repeat(2) @(negedge clk);
+    assert(cap[127:64]==64'h11223344cafef00d) else $fatal(1,"POLICY_STALE_IDLE");
+    // A policy write immediately followed by resume commits before pause
+    // clears; the admitted request can only observe the complete new policy.
+    idle=1;addr=22'h1c3028;wr=1;wd=64'hdeadbeef;
+    @(negedge clk);addr=22'h1c3000;wd=0;
+    @(posedge clk);#1;assert(!pause_mem && cap[127:64]==64'hdeadbeef)
+      else $fatal(1,"POLICY_RESUME_ORDER");
+    @(negedge clk);wr=0;
+    write64(22'h1c3000,1);
+    @(negedge clk);addr=22'h1c3028;wr=1;wd='1;
+    @(negedge clk);wr=0;rst_n=0;
+    #1;assert(cap==0 && pause_mem) else $fatal(1,"POLICY_RESET_PENDING");
+    repeat(2) @(negedge clk);rst_n=1;
+    repeat(3) @(negedge clk);
+    assert(cap==0) else $fatal(1,"POLICY_RESET_RESURRECTION");
+    $display("MEMORY_CONTROL_PASS: native DVSEC, real HDM outputs, commit validation/locks, drained metadata updates, fail-closed reset; policy_pending_read byte_masks stale_idle resume_order pending_reset");
     $finish;
   end
   initial begin #10000; $fatal(1,"Memory CSR timeout"); end

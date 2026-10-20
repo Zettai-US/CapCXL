@@ -164,7 +164,7 @@ module capcxl_sat_interceptor
   //--------------------------------------------------------------------------
   // SAT check state machine
   //--------------------------------------------------------------------------
-  typedef enum logic [2:0] {
+  typedef enum logic [3:0] {
     SAT_IDLE,
     SAT_CHECK_WAIT,
     SAT_FORWARD,
@@ -172,11 +172,15 @@ module capcxl_sat_interceptor
     SAT_WAIT_RSP,
     SAT_FAULT_DRAIN,
     SAT_FAULT_RSP,
-    SAT_PREPARE
+    SAT_PREPARE,
+    SAT_FOOTPRINT_WAIT
   } sat_state_t;
 
   sat_state_t aw_state, ar_state;
   localparam bit READ_PIPELINE = MC_SINGLE_BEAT && MC_READ_DEPTH > 1;
+  localparam bit SPLIT_FOOTPRINT = MC_SINGLE_BEAT && AXI_STRB_WIDTH > 0 &&
+    AXI_STRB_WIDTH <= 4096 && (AXI_STRB_WIDTH & (AXI_STRB_WIDTH-1)) == 0 &&
+    AXI_ADDR_WIDTH >= $clog2(AXI_STRB_WIDTH) && AXI_ADDR_WIDTH <= PHYS_ADDR_WIDTH;
   localparam int READ_COUNT_W = $clog2(MC_READ_DEPTH+1);
   logic [READ_COUNT_W-1:0] board_reads_pending;
   logic local_read_retiring;
@@ -350,7 +354,44 @@ module capcxl_sat_interceptor
   // the full-line end calculation after raw capture, not on that long path.
   // PREPARE owns the captured request until the footprint is ready. The
   // generic AXI path retains its existing latency.
-  if (MC_SINGLE_BEAT) begin : g_board_footprint
+  if (SPLIT_FOOTPRINT) begin : g_board_split_footprint
+    localparam int HALF = PHYS_ADDR_WIDTH/2;
+    typedef struct packed {
+      logic [PHYS_ADDR_WIDTH-1:0] base;
+      logic [HALF:0] low_sum;
+      logic [PHYS_ADDR_WIDTH-HALF:0] high_increment;
+      logic legal;
+    } split_t;
+    (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
+    split_t aw_split, ar_split;
+    function automatic split_t split_line(
+      input logic [AXI_ADDR_WIDTH-1:0] addr,
+      input logic [AXI_LEN_WIDTH-1:0] len,
+      input logic [2:0] size,
+      input logic [1:0] burst
+    );
+      logic [PHYS_ADDR_WIDTH-1:0] first;
+      first = PHYS_ADDR_WIDTH'(addr);
+      split_line.base = first;
+      split_line.low_sum = {1'b0,first[HALF-1:0]} + (HALF+1)'(AXI_STRB_WIDTH);
+      split_line.high_increment = {1'b0,first[PHYS_ADDR_WIDTH-1:HALF]} + 1'b1;
+      split_line.legal = len == 0 && size == 3'($clog2(AXI_STRB_WIDTH)) &&
+        (first & PHYS_ADDR_WIDTH'(AXI_STRB_WIDTH-1)) == 0 &&
+        (burst == 2'b01 || burst == 2'b00);
+    endfunction
+    function automatic footprint_t finish_line(input split_t part);
+      finish_line.base = part.base;
+      finish_line.limit = !part.legal ? '0 : {
+        part.low_sum[HALF] ? part.high_increment : {1'b0,part.base[PHYS_ADDR_WIDTH-1:HALF]},
+        part.low_sum[HALF-1:0]};
+    endfunction
+    always_ff @(posedge clk) begin
+      aw_split <= split_line(aw_addr_buf, aw_len_buf, aw_size_buf, aw_burst_buf);
+      ar_split <= split_line(ar_addr_buf, ar_len_buf, ar_size_buf, ar_burst_buf);
+      aw_footprint <= finish_line(aw_split);
+      ar_footprint <= finish_line(ar_split);
+    end
+  end else if (MC_SINGLE_BEAT) begin : g_board_footprint
     always_ff @(posedge clk) begin
       aw_footprint <= burst_footprint(aw_addr_buf, aw_len_buf, aw_size_buf, aw_burst_buf);
       ar_footprint <= burst_footprint(ar_addr_buf, ar_len_buf, ar_size_buf, ar_burst_buf);
@@ -446,7 +487,7 @@ module capcxl_sat_interceptor
     // This checker consumes device-resident, privileged management metadata.
     // The physical link identifies one trusted host; AXI IDs are not identities.
     // This is context/range policy, not native pointer-capability provenance.
-    capcxl_cheri_check u_ceu (
+    capcxl_cheri_check #(.PIPELINE_BOUNDS(1'b1)) u_ceu (
       .clk, .rst_n, .req_valid(policy_req_q && !ceu_bypass), .req_ready(),
       .req_addr(policy_addr_q), .req_bytes(32'd64), .req_access(policy_type_q),
       .cap_base(memory_cap[63:0]), .cap_top(memory_cap[128:64]),
@@ -482,19 +523,67 @@ module capcxl_sat_interceptor
     assign violation_irq = raw_violation_irq;
   end
 
+  logic lookup_valid, lookup_ready;
+  logic [PHYS_ADDR_WIDTH-1:0] lookup_addr;
+  logic [PHYS_ADDR_WIDTH:0] lookup_end;
+  logic [15:0] lookup_host;
+  logic [2:0] lookup_type;
+  logic [63:0] lookup_data;
+  if (MC_SINGLE_BEAT) begin : g_board_lookup_input
+    // One owned lookup is in flight. Capture read/write selection before
+    // distributing the request to all SAT comparators. Busy includes this
+    // stage, so policy management cannot commit until its response retires.
+    logic valid_q;
+    (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF; -name MAX_FANOUT 32" *)
+    logic [PHYS_ADDR_WIDTH-1:0] addr_q;
+    (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF; -name MAX_FANOUT 32" *)
+    logic [PHYS_ADDR_WIDTH:0] end_q;
+    (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF; -name MAX_FANOUT 32" *)
+    logic [15:0] host_q;
+    logic [2:0] type_q;
+    assign sat_req_ready = !valid_q;
+    assign lookup_valid = valid_q;
+    assign lookup_addr = addr_q;
+    assign lookup_end = end_q;
+    assign lookup_host = host_q;
+    assign lookup_type = type_q;
+    assign lookup_data = '0;
+    always_ff @(posedge clk) begin
+      if (!valid_q) begin
+        addr_q <= sat_req_addr;
+        end_q <= sat_req_end;
+        host_q <= sat_req_host_id;
+        type_q <= sat_req_type;
+      end
+    end
+    always_ff @(posedge clk or negedge rst_n) begin
+      if (!rst_n) valid_q <= 0;
+      else if (sat_req_valid && sat_req_ready) valid_q <= 1;
+      else if (lookup_ready) valid_q <= 0;
+    end
+  end else begin : g_direct_lookup_input
+    assign lookup_valid = sat_req_valid;
+    assign lookup_addr = sat_req_addr;
+    assign lookup_end = sat_req_end;
+    assign lookup_host = sat_req_host_id;
+    assign lookup_type = sat_req_type;
+    assign lookup_data = sat_req_data;
+    assign sat_req_ready = lookup_ready;
+  end
+
   capcxl_access_control #(.PIPELINE_COMPARE(MC_SINGLE_BEAT),
                           .PIPELINE_CFG_READ(MC_SINGLE_BEAT),
                           .LOOKUP_CACHE_ENTRIES(SAT_LOOKUP_CACHE_ENTRIES)) u_sat (
     .clk                (clk),
     .rst_n              (rst_n),
 
-    .mem_req_valid      (sat_req_valid),
-    .mem_req_addr       (sat_req_addr),
-    .mem_req_end        (sat_req_end),
-    .mem_req_host_id    (sat_req_host_id),
-    .mem_req_type       (sat_req_type),
-    .mem_req_data       (sat_req_data),
-    .mem_req_ready      (sat_req_ready),
+    .mem_req_valid      (lookup_valid),
+    .mem_req_addr       (lookup_addr),
+    .mem_req_end        (lookup_end),
+    .mem_req_host_id    (lookup_host),
+    .mem_req_type       (lookup_type),
+    .mem_req_data       (lookup_data),
+    .mem_req_ready      (lookup_ready),
 
     .mem_out_valid      (raw_sat_out_valid),
     .mem_out_addr       (sat_out_addr),
@@ -531,7 +620,8 @@ module capcxl_sat_interceptor
             aw_state <= MC_SINGLE_BEAT ? SAT_PREPARE : SAT_CHECK_WAIT;
         end
 
-        SAT_PREPARE: aw_state <= SAT_CHECK_WAIT;
+        SAT_PREPARE: aw_state <= SPLIT_FOOTPRINT ? SAT_FOOTPRINT_WAIT : SAT_CHECK_WAIT;
+        SAT_FOOTPRINT_WAIT: aw_state <= SAT_CHECK_WAIT;
 
         SAT_CHECK_WAIT: begin
           // Wait for the fixed-latency SAT compare/reduction pipeline.
@@ -634,7 +724,7 @@ module capcxl_sat_interceptor
   assign mc_wuser  = MC_SINGLE_BEAT ? mc_wuser_q : ip_wuser;
   assign ip_wready = rst_n && (MC_SINGLE_BEAT ?
                     ((aw_state == SAT_FAULT_DRAIN && !mc_wbuffer_valid) ||
-                     (!mc_wbuffer_valid && (aw_state == SAT_PREPARE ||
+                     (!mc_wbuffer_valid && (aw_state == SAT_PREPARE || aw_state == SAT_FOOTPRINT_WAIT ||
                       aw_state == SAT_CHECK_WAIT || aw_state == SAT_FORWARD)) ||
                      (ip_awvalid && ip_awready)) :
                     (aw_state == SAT_FAULT_DRAIN ||
@@ -665,7 +755,8 @@ module capcxl_sat_interceptor
             ar_state <= MC_SINGLE_BEAT ? SAT_PREPARE : SAT_CHECK_WAIT;
         end
 
-        SAT_PREPARE: ar_state <= SAT_CHECK_WAIT;
+        SAT_PREPARE: ar_state <= SPLIT_FOOTPRINT ? SAT_FOOTPRINT_WAIT : SAT_CHECK_WAIT;
+        SAT_FOOTPRINT_WAIT: ar_state <= SAT_CHECK_WAIT;
 
         SAT_CHECK_WAIT: begin
           if (sat_busy && !sat_owner_wr) begin

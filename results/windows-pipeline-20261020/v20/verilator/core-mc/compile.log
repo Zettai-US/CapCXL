@@ -1,0 +1,820 @@
+COMMAND: verilator --binary --timing --assert -j 4 -Wall -Wno-fatal +define+BENCH_MODE=1 --top-module tb_capcxl_core_correctness --Mdir /root/CapCXL/build/board-20261020/regression-s20/verilator/core-mc/obj /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv /root/CapCXL/rtl/capcxl_pkg.sv /root/CapCXL/rtl/capability_extension_unit.sv /root/CapCXL/rtl/capcxl_hdm_interceptor.sv /root/CapCXL/rtl/capcxl_access_control.sv /root/CapCXL/rtl/capcxl_sat_interceptor.sv /root/CapCXL/rtl/capcxl_axi_sram.sv /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv +define+BENCH_MC_FRONTEND
+%Warning-EOFNEWLINE: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:181:7: Missing newline at end of file (POSIX 3.206).
+                                                                                         : ... Suggest add newline.
+  181 | `endif
+      |       ^
+                     ... For warning description see https://verilator.org/warn/EOFNEWLINE?v=5.032
+                     ... Use "/* verilator lint_off EOFNEWLINE */" and lint_on around source to disable this message.
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:491:63: Cell pin connected by name with empty reference: 'req_ready'
+  491 |       .clk, .rst_n, .req_valid(policy_req_q && !ceu_bypass), .req_ready(),
+      |                                                               ^~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:497:8: Cell pin connected by name with empty reference: 'rsp_addr'
+  497 |       .rsp_addr(), .rsp_fault(ceu_fault), .rsp_reason()
+      |        ^~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:497:44: Cell pin connected by name with empty reference: 'rsp_reason'
+  497 |       .rsp_addr(), .rsp_fault(ceu_fault), .rsp_reason()
+      |                                            ^~~~~~~~~~
+%Warning-DECLFILENAME: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:6:11: Filename 'tb_capcxl_core_bench' does not match IFACE name: 'capcxl_bench_axi'
+    6 | interface capcxl_bench_axi;
+      |           ^~~~~~~~~~~~~~~~
+%Warning-PINMISSING: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:144:62: Cell has missing pin: 'memory_pause'
+  144 |       capcxl_sat_interceptor #(.MC_SINGLE_BEAT(MC_FRONTEND)) dut (
+      |                                                              ^~~
+                     /root/CapCXL/rtl/capcxl_sat_interceptor.sv:38:15: ... Location of port declaration
+   38 |   input logic memory_pause, memory_hdm_enable,
+      |               ^~~~~~~~~~~~
+%Warning-PINMISSING: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:144:62: Cell has missing pin: 'memory_hdm_enable'
+  144 |       capcxl_sat_interceptor #(.MC_SINGLE_BEAT(MC_FRONTEND)) dut (
+      |                                                              ^~~
+                     /root/CapCXL/rtl/capcxl_sat_interceptor.sv:38:29: ... Location of port declaration
+   38 |   input logic memory_pause, memory_hdm_enable,
+      |                             ^~~~~~~~~~~~~~~~~
+%Warning-PINMISSING: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:144:62: Cell has missing pin: 'memory_base'
+  144 |       capcxl_sat_interceptor #(.MC_SINGLE_BEAT(MC_FRONTEND)) dut (
+      |                                                              ^~~
+                     /root/CapCXL/rtl/capcxl_sat_interceptor.sv:39:22: ... Location of port declaration
+   39 |   input logic [63:0] memory_base, memory_size,
+      |                      ^~~~~~~~~~~
+%Warning-PINMISSING: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:144:62: Cell has missing pin: 'memory_size'
+  144 |       capcxl_sat_interceptor #(.MC_SINGLE_BEAT(MC_FRONTEND)) dut (
+      |                                                              ^~~
+                     /root/CapCXL/rtl/capcxl_sat_interceptor.sv:39:35: ... Location of port declaration
+   39 |   input logic [63:0] memory_base, memory_size,
+      |                                   ^~~~~~~~~~~
+%Warning-PINMISSING: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:144:62: Cell has missing pin: 'memory_cap'
+  144 |       capcxl_sat_interceptor #(.MC_SINGLE_BEAT(MC_FRONTEND)) dut (
+      |                                                              ^~~
+                     /root/CapCXL/rtl/capcxl_sat_interceptor.sv:40:23: ... Location of port declaration
+   40 |   input logic [255:0] memory_cap,
+      |                       ^~~~~~~~~~
+%Warning-PINMISSING: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:144:62: Cell has missing pin: 'memory_idle'
+  144 |       capcxl_sat_interceptor #(.MC_SINGLE_BEAT(MC_FRONTEND)) dut (
+      |                                                              ^~~
+                     /root/CapCXL/rtl/capcxl_sat_interceptor.sv:41:16: ... Location of port declaration
+   41 |   output logic memory_idle,
+      |                ^~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:168:39: Cell pin connected by name with empty reference: 'shadow_regs'
+  168 |         .rsp_status(ceu_rsp_status), .shadow_regs(), .avmm_address(cfg_address),
+      |                                       ^~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:172:58: Cell pin connected by name with empty reference: 'fault_irq'
+  172 |         .spdm_derived_key(6'b0), .spdm_key_valid(1'b0), .fault_irq()
+      |                                                          ^~~~~~~~~
+%Warning-TIMESCALEMOD: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:43:9: Timescale missing on this module as other modules have it (IEEE 1800-2023 3.14.2.3)
+   43 | package ddr_mc_top_common_pkg;
+      |         ^~~~~~~~~~~~~~~~~~~~~
+                       /root/CapCXL/rtl/capcxl_pkg.sv:7:9: ... Location of module with timescale
+    7 | package capcxl_pkg;
+      |         ^~~~~~~~~~
+%Warning-TIMESCALEMOD: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:31:8: Timescale missing on this module as other modules have it (IEEE 1800-2023 3.14.2.3)
+   31 | module mc_single_chan_ip2hdm_axi_req_chans
+      |        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                       /root/CapCXL/rtl/capcxl_pkg.sv:7:9: ... Location of module with timescale
+    7 | package capcxl_pkg;
+      |         ^~~~~~~~~~
+%Warning-VARHIDDEN: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:591:46: Declaration of signal hides declaration in upper scope: 'denied_write'
+  591 |     bit entry_valid, region_ok, denied_read, denied_write;
+      |                                              ^~~~~~~~~~~~
+                    /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:185:18: ... Location of original declaration
+  185 |   task automatic denied_write;
+      |                  ^~~~~~~~~~~~
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:504:37: Logical operator COND expects 1 bit on the Conditional Test, but Conditional Test's VARREF 'old_denied' generates 32 bits.
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness'
+  504 |             old_length = old_denied ? 4 : 1;
+      |                                     ^
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:505:35: Logical operator COND expects 1 bit on the Conditional Test, but Conditional Test's VARREF 'old_denied' generates 32 bits.
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness'
+  505 |             old_addr = old_denied ? BASE + 128 : BASE;
+      |                                   ^
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:506:13: Logical operator IF expects 1 bit on the If, but If's VARREF 'old_write' generates 32 bits.
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness'
+  506 |             if (old_write) begin
+      |             ^~
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:517:36: Logical operator COND expects 1 bit on the Conditional Test, but Conditional Test's VARREF 'new_denied' generates 32 bits.
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness'
+  517 |             h.host_id = new_denied ? 16'h0043 : h.OWNER;
+      |                                    ^
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:518:13: Logical operator IF expects 1 bit on the If, but If's VARREF 'new_write' generates 32 bits.
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness'
+  518 |             if (new_write) begin
+      |             ^~
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:543:30: Logical operator COND expects 1 bit on the Conditional Test, but Conditional Test's VARREF 'new_write' generates 32 bits.
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness'
+  543 |               if ((new_write ? h.ip.awready : h.ip.arready) !==
+      |                              ^
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:544:30: Logical operator COND expects 1 bit on the Conditional Test, but Conditional Test's VARREF 'old_write' generates 32 bits.
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness'
+  544 |                   (old_write ? (h.ip.bvalid && h.ip.bready) :
+      |                              ^
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:549:49: Logical operator COND expects 1 bit on the Conditional Test, but Conditional Test's VARREF 'old_denied' generates 32 bits.
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness'
+  549 |                     h.ip.b.resp !== (old_denied ? 2'b10 : 2'b00)))
+      |                                                 ^
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:553:49: Logical operator COND expects 1 bit on the Conditional Test, but Conditional Test's VARREF 'old_denied' generates 32 bits.
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness'
+  553 |                     h.ip.r.resp !== (old_denied ? 2'b10 : 2'b00) ||
+      |                                                 ^
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:554:49: Logical operator COND expects 1 bit on the Conditional Test, but Conditional Test's VARREF 'old_denied' generates 32 bits.
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness'
+  554 |                     h.ip.r.data !== (old_denied ? 512'b0 : h.pattern(BASE)))
+      |                                                 ^
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:547:15: Logical operator IF expects 1 bit on the If, but If's VARREF 'old_write' generates 32 bits.
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness'
+  547 |               if (old_write) begin
+      |               ^~
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:558:36: Logical operator COND expects 1 bit on the Conditional Test, but Conditional Test's VARREF 'new_write' generates 32 bits.
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness'
+  558 |             end while (!(new_write ? h.ip.awready : h.ip.arready));
+      |                                    ^
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:563:36: Logical operator COND expects 1 bit on the Conditional Test, but Conditional Test's VARREF 'new_denied' generates 32 bits.
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness'
+  563 |             h.host_id = new_denied ? h.OWNER : 16'h0043;
+      |                                    ^
+%Warning-WIDTHTRUNC: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:564:13: Logical operator IF expects 1 bit on the If, but If's VARREF 'new_write' generates 32 bits.
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness'
+  564 |             if (new_write) begin
+      |             ^~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:399:10: Signal is not used: 'latency'
+                                                                               : ... note: In instance 'tb_capcxl_core_correctness'
+  399 |     real latency, admission;
+      |          ^~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:399:19: Signal is not used: 'admission'
+                                                                               : ... note: In instance 'tb_capcxl_core_correctness'
+  399 |     real latency, admission;
+      |                   ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:453:19: Signal is not used: 'admission'
+                                                                               : ... note: In instance 'tb_capcxl_core_correctness'
+  453 |     real latency, admission;
+      |                   ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:584:18: Bits of signal are not used: 'control'[31:9]
+                                                                               : ... note: In instance 'tb_capcxl_core_correctness'
+  584 |     logic [31:0] control, timing, choices;
+      |                  ^~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:584:27: Bits of signal are not used: 'timing'[31:10]
+                                                                               : ... note: In instance 'tb_capcxl_core_correctness'
+  584 |     logic [31:0] control, timing, choices;
+      |                           ^~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:584:35: Bits of signal are not used: 'choices'[31:8]
+                                                                               : ... note: In instance 'tb_capcxl_core_correctness'
+  584 |     logic [31:0] control, timing, choices;
+      |                                   ^~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:593:10: Signal is not used: 'latency'
+                                                                               : ... note: In instance 'tb_capcxl_core_correctness'
+  593 |     real latency, admission;
+      |          ^~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:593:19: Signal is not used: 'admission'
+                                                                               : ... note: In instance 'tb_capcxl_core_correctness'
+  593 |     real latency, admission;
+      |                   ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:680:10: Signal is not used: 'latency'
+                                                                               : ... note: In instance 'tb_capcxl_core_correctness'
+  680 |     real latency, admission;
+      |          ^~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:680:19: Signal is not used: 'admission'
+                                                                               : ... note: In instance 'tb_capcxl_core_correctness'
+  680 |     real latency, admission;
+      |                   ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:117:16: Signal is not used: 'cfg_readdata'
+                                                                         : ... note: In instance 'tb_capcxl_core_correctness.h'
+  117 |   logic [63:0] cfg_readdata;
+      |                ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:118:9: Signal is not used: 'cfg_readdatavalid'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h'
+  118 |   logic cfg_readdatavalid, cfg_waitrequest;
+      |         ^~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:118:28: Signal is not used: 'cfg_waitrequest'
+                                                                         : ... note: In instance 'tb_capcxl_core_correctness.h'
+  118 |   logic cfg_readdatavalid, cfg_waitrequest;
+      |                            ^~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:119:9: Signal is not used: 'fault_irq'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h'
+  119 |   logic fault_irq;
+      |         ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:120:9: Signal is not driven, nor used: 'ceu_req_valid'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h'
+  120 |   logic ceu_req_valid, ceu_req_ready, ceu_req_is_cxl;
+      |         ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:120:24: Signal is not driven, nor used: 'ceu_req_ready'
+                                                                         : ... note: In instance 'tb_capcxl_core_correctness.h'
+  120 |   logic ceu_req_valid, ceu_req_ready, ceu_req_is_cxl;
+      |                        ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:120:39: Signal is not driven, nor used: 'ceu_req_is_cxl'
+                                                                         : ... note: In instance 'tb_capcxl_core_correctness.h'
+  120 |   logic ceu_req_valid, ceu_req_ready, ceu_req_is_cxl;
+      |                                       ^~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:121:16: Signal is not driven, nor used: 'ceu_req_addr'
+                                                                         : ... note: In instance 'tb_capcxl_core_correctness.h'
+  121 |   logic [63:0] ceu_req_addr, ceu_rsp_addr;
+      |                ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:121:30: Signal is not driven, nor used: 'ceu_rsp_addr'
+                                                                         : ... note: In instance 'tb_capcxl_core_correctness.h'
+  121 |   logic [63:0] ceu_req_addr, ceu_rsp_addr;
+      |                              ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:122:15: Signal is not driven, nor used: 'ceu_req_access_type'
+                                                                         : ... note: In instance 'tb_capcxl_core_correctness.h'
+  122 |   logic [2:0] ceu_req_access_type;
+      |               ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:123:9: Signal is not driven, nor used: 'ceu_rsp_valid'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h'
+  123 |   logic ceu_rsp_valid, ceu_rsp_ready, ceu_rsp_fault;
+      |         ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:123:24: Signal is not driven, nor used: 'ceu_rsp_ready'
+                                                                         : ... note: In instance 'tb_capcxl_core_correctness.h'
+  123 |   logic ceu_rsp_valid, ceu_rsp_ready, ceu_rsp_fault;
+      |                        ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:123:39: Signal is not driven, nor used: 'ceu_rsp_fault'
+                                                                         : ... note: In instance 'tb_capcxl_core_correctness.h'
+  123 |   logic ceu_rsp_valid, ceu_rsp_ready, ceu_rsp_fault;
+      |                                       ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:124:16: Signal is not driven, nor used: 'ceu_rsp_status'
+                                                                         : ... note: In instance 'tb_capcxl_core_correctness.h'
+  124 |   ceu_status_t ceu_rsp_status;
+      |                ^~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:209:41: Bits of signal are not used: 'mc_request'[658,592:576]
+                                                                         : ... note: In instance 'tb_capcxl_core_correctness.h'
+  209 |   ddr_mc_top_common_pkg::t_reqfifo_data mc_request;
+      |                                         ^~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:357:63: Bits of signal are not used: 'addr'[51:32]
+                                                                         : ... note: In instance 'tb_capcxl_core_correctness.h'
+  357 |   function automatic logic [511:0] pattern(input logic [51:0] addr);
+      |                                                               ^~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:66:72: Signal is not used: 'ip2hdm_aximm_awlen'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   66 |    input logic [ddr_mc_top_common_pkg::MCTOP_MC_AXI_WAC_BLEN_BW-1:0]   ip2hdm_aximm_awlen,
+      |                                                                        ^~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:67:72: Signal is not used: 'ip2hdm_aximm_awregion'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   67 |    input logic [ddr_mc_top_common_pkg::MCTOP_MC_AXI_WAC_REGION_BW-1:0] ip2hdm_aximm_awregion,
+      |                                                                        ^~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:68:72: Signal is not used: 'ip2hdm_aximm_awuser'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   68 |    input logic [ddr_mc_top_common_pkg::MCTOP_MC_AXI_WAC_USER_BW-1:0]   ip2hdm_aximm_awuser,
+      |                                                                        ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:69:72: Signal is not used: 'ip2hdm_aximm_awsize'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   69 |    input logic [ddr_mc_top_common_pkg::MCTOP_AFU_AXI_SIZE_WIDTH-1:0]   ip2hdm_aximm_awsize,
+      |                                                                        ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:70:72: Signal is not used: 'ip2hdm_aximm_awburst'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   70 |    input logic [ddr_mc_top_common_pkg::MCTOP_AFU_AXI_BURST_WIDTH-1:0]  ip2hdm_aximm_awburst,
+      |                                                                        ^~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:71:72: Signal is not used: 'ip2hdm_aximm_awprot'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   71 |    input logic [ddr_mc_top_common_pkg::MCTOP_AFU_AXI_PROT_WIDTH-1:0]   ip2hdm_aximm_awprot,
+      |                                                                        ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:72:72: Signal is not used: 'ip2hdm_aximm_awqos'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   72 |    input logic [ddr_mc_top_common_pkg::MCTOP_AFU_AXI_QOS_WIDTH-1:0]    ip2hdm_aximm_awqos,
+      |                                                                        ^~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:73:72: Signal is not used: 'ip2hdm_aximm_awcache'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   73 |    input logic [ddr_mc_top_common_pkg::MCTOP_AFU_AXI_CACHE_WIDTH-1:0]  ip2hdm_aximm_awcache,
+      |                                                                        ^~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:74:72: Signal is not used: 'ip2hdm_aximm_awlock'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   74 |    input logic [ddr_mc_top_common_pkg::MCTOP_AFU_AXI_LOCK_WIDTH-1:0]   ip2hdm_aximm_awlock,
+      |                                                                        ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:78:70: Signal is not used: 'ip2hdm_aximm_wvalid'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   78 |    input logic                                                       ip2hdm_aximm_wvalid,
+      |                                                                      ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:81:70: Signal is not used: 'ip2hdm_aximm_wlast'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   81 |    input logic                                                       ip2hdm_aximm_wlast,
+      |                                                                      ^~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:89:72: Signal is not used: 'ip2hdm_aximm_arlen'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   89 |    input logic [ddr_mc_top_common_pkg::MCTOP_MC_AXI_RAC_BLEN_BW-1:0]   ip2hdm_aximm_arlen,
+      |                                                                        ^~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:90:72: Signal is not used: 'ip2hdm_aximm_arregion'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   90 |    input logic [ddr_mc_top_common_pkg::MCTOP_MC_AXI_RAC_REGION_BW-1:0] ip2hdm_aximm_arregion,
+      |                                                                        ^~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:91:72: Signal is not used: 'ip2hdm_aximm_aruser'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   91 |    input logic [ddr_mc_top_common_pkg::MCTOP_MC_AXI_RAC_USER_BW-1:0]   ip2hdm_aximm_aruser,
+      |                                                                        ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:92:72: Signal is not used: 'ip2hdm_aximm_arsize'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   92 |    input logic [ddr_mc_top_common_pkg::MCTOP_AFU_AXI_SIZE_WIDTH-1:0]   ip2hdm_aximm_arsize,
+      |                                                                        ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:93:72: Signal is not used: 'ip2hdm_aximm_arburst'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   93 |    input logic [ddr_mc_top_common_pkg::MCTOP_AFU_AXI_BURST_WIDTH-1:0]  ip2hdm_aximm_arburst,
+      |                                                                        ^~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:94:72: Signal is not used: 'ip2hdm_aximm_arprot'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   94 |    input logic [ddr_mc_top_common_pkg::MCTOP_AFU_AXI_PROT_WIDTH-1:0]   ip2hdm_aximm_arprot,
+      |                                                                        ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:95:72: Signal is not used: 'ip2hdm_aximm_arqos'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   95 |    input logic [ddr_mc_top_common_pkg::MCTOP_AFU_AXI_QOS_WIDTH-1:0]    ip2hdm_aximm_arqos,
+      |                                                                        ^~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:96:72: Signal is not used: 'ip2hdm_aximm_arcache'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   96 |    input logic [ddr_mc_top_common_pkg::MCTOP_AFU_AXI_CACHE_WIDTH-1:0]  ip2hdm_aximm_arcache,
+      |                                                                        ^~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:97:72: Signal is not used: 'ip2hdm_aximm_arlock'
+                                                                                           : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+   97 |    input logic [ddr_mc_top_common_pkg::MCTOP_AFU_AXI_LOCK_WIDTH-1:0]   ip2hdm_aximm_arlock,
+      |                                                                        ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv:152:61: Bits of signal are not used: 'selected_address'[6:0]
+                                                                                            : ... note: In instance 'tb_capcxl_core_correctness.h.frontend'
+  152 | logic [ddr_mc_top_common_pkg::MCTOP_MC_AXI_WAC_ADDR_BW-1:0] selected_address;
+      |                                                             ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:38:29: Signal is not used: 'memory_hdm_enable'
+                                                                       : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+   38 |   input logic memory_pause, memory_hdm_enable,
+      |                             ^~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:40:23: Signal is not used: 'memory_cap'
+                                                                       : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+   40 |   input logic [255:0] memory_cap,
+      |                       ^~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:425:34: Signal is not used: 'sat_req_data'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  425 |   logic [63:0]                   sat_req_data;
+      |                                  ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:429:33: Signal is not used: 'sat_out_addr'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  429 |   logic [PHYS_ADDR_WIDTH-1:0]   sat_out_addr;
+      |                                 ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:430:34: Signal is not used: 'sat_out_type'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  430 |   logic [2:0]                    sat_out_type;
+      |                                  ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:431:34: Signal is not used: 'sat_out_data'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  431 |   logic [63:0]                   sat_out_data;
+      |                                  ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:435:34: Signal is not used: 'sat_violation_host_id'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  435 |   logic [15:0]                   sat_violation_host_id;
+      |                                  ^~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:436:33: Signal is not used: 'sat_violation_addr'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  436 |   logic [PHYS_ADDR_WIDTH-1:0]   sat_violation_addr;
+      |                                 ^~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:439:9: Signal is not driven, nor used: 'ceu_result_valid'
+                                                                       : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  439 |   logic ceu_result_valid, ceu_fault, ceu_done, ceu_fault_q, hdm_fault_q;
+      |         ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:439:27: Signal is not driven, nor used: 'ceu_fault'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  439 |   logic ceu_result_valid, ceu_fault, ceu_done, ceu_fault_q, hdm_fault_q;
+      |                           ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:439:38: Signal is not driven, nor used: 'ceu_done'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  439 |   logic ceu_result_valid, ceu_fault, ceu_done, ceu_fault_q, hdm_fault_q;
+      |                                      ^~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:439:48: Signal is not driven, nor used: 'ceu_fault_q'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  439 |   logic ceu_result_valid, ceu_fault, ceu_done, ceu_fault_q, hdm_fault_q;
+      |                                                ^~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:439:61: Signal is not driven, nor used: 'hdm_fault_q'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  439 |   logic ceu_result_valid, ceu_fault, ceu_done, ceu_fault_q, hdm_fault_q;
+      |                                                             ^~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_sat_interceptor.sv:440:16: Signal is not used: 'hdm_limit'
+                                                                        : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  440 |   logic [64:0] hdm_limit;
+      |                ^~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:74:14: Parameter is not used: 'MCTOP_GRAM_AUTO'
+                                                                            : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+   74 |   localparam MCTOP_GRAM_AUTO = "no_rw_check";        
+      |              ^~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:75:14: Parameter is not used: 'MCTOP_GRAM_BLCK'
+                                                                            : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+   75 |   localparam MCTOP_GRAM_BLCK = "no_rw_check, M20K";
+      |              ^~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:76:14: Parameter is not used: 'MCTOP_GRAM_DIST'
+                                                                            : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+   76 |   localparam MCTOP_GRAM_DIST = "no_rw_check, MLAB";
+      |              ^~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:102:12: Parameter is not used: 'MCTOP_MC_HA_DDR4_ADDR_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  102 | localparam MCTOP_MC_HA_DDR4_ADDR_WIDTH     = 17;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:103:12: Parameter is not used: 'MCTOP_MC_HA_DDR4_BA_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  103 | localparam MCTOP_MC_HA_DDR4_BA_WIDTH       = 2;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:104:12: Parameter is not used: 'MCTOP_MC_HA_DDR4_BG_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  104 | localparam MCTOP_MC_HA_DDR4_BG_WIDTH       = 2;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:105:12: Parameter is not used: 'MCTOP_MC_HA_DDR4_CK_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  105 | localparam MCTOP_MC_HA_DDR4_CK_WIDTH       = 1;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:106:12: Parameter is not used: 'MCTOP_MC_HA_DDR4_CKE_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  106 | localparam MCTOP_MC_HA_DDR4_CKE_WIDTH      = 1;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:107:12: Parameter is not used: 'MCTOP_MC_HA_DDR4_CS_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  107 | localparam MCTOP_MC_HA_DDR4_CS_WIDTH       = 1;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:108:12: Parameter is not used: 'MCTOP_MC_HA_DDR4_ODT_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  108 | localparam MCTOP_MC_HA_DDR4_ODT_WIDTH      = 1;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:114:12: Parameter is not used: 'MCTOP_MC_HA_DDR4_DQS_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  114 | localparam MCTOP_MC_HA_DDR4_DQS_WIDTH      = 9;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:115:12: Parameter is not used: 'MCTOP_MC_HA_DDR4_DQ_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  115 | localparam MCTOP_MC_HA_DDR4_DQ_WIDTH       = 72;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:116:12: Parameter is not used: 'MCTOP_MC_HA_DDR4_DBI_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  116 | localparam MCTOP_MC_HA_DDR4_DBI_WIDTH      = 9;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:127:12: Parameter is not used: 'MCTOP_EMIF_AMM_ADDR_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  127 | localparam MCTOP_EMIF_AMM_ADDR_WIDTH      = 27;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:130:12: Parameter is not used: 'MCTOP_EMIF_AMM_BURST_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  130 | localparam MCTOP_EMIF_AMM_BURST_WIDTH     = 7;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:131:12: Parameter is not used: 'MCTOP_EMIF_AMM_BE_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  131 | localparam MCTOP_EMIF_AMM_BE_WIDTH        = (MCTOP_EMIF_AMM_DATA_WIDTH/8);
+      |            ^~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:133:12: Parameter is not used: 'MCTOP_EMIF_AXI_ADDR_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  133 | localparam MCTOP_EMIF_AXI_ADDR_WIDTH = 46;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:134:12: Parameter is not used: 'MCTOP_EMIF_AXI_DATA_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  134 | localparam MCTOP_EMIF_AXI_DATA_WIDTH = 512;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:135:12: Parameter is not used: 'MCTOP_EMIF_AXI_STRB_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  135 | localparam MCTOP_EMIF_AXI_STRB_WIDTH = 64;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:136:12: Parameter is not used: 'MCTOP_EMIF_AXI_ECC_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  136 | localparam MCTOP_EMIF_AXI_ECC_WIDTH  = 64;   
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:138:12: Parameter is not used: 'MCTOP_REG_ON_REQFIFO_INPUT_EN'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  138 | localparam MCTOP_REG_ON_REQFIFO_INPUT_EN  = 0;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:139:12: Parameter is not used: 'MCTOP_REG_ON_REQFIFO_OUTPUT_EN'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  139 | localparam MCTOP_REG_ON_REQFIFO_OUTPUT_EN = 1;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:140:12: Parameter is not used: 'MCTOP_REG_ON_RSPFIFO_OUTPUT_EN'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  140 | localparam MCTOP_REG_ON_RSPFIFO_OUTPUT_EN = 0;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:142:12: Parameter is not used: 'MCTOP_MC_HA_DP_ADDR_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  142 | localparam MCTOP_MC_HA_DP_ADDR_WIDTH       = 46;   
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:144:12: Parameter is not used: 'MCTOP_MC_ECC_EN'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  144 | localparam MCTOP_MC_ECC_EN                 = 1;
+      |            ^~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:145:12: Parameter is not used: 'MCTOP_MC_ECC_ENC_LATENCY'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  145 | localparam MCTOP_MC_ECC_ENC_LATENCY        = 1;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:146:12: Parameter is not used: 'MCTOP_MC_ECC_DEC_LATENCY'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  146 | localparam MCTOP_MC_ECC_DEC_LATENCY        = 1;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:147:12: Parameter is not used: 'MCTOP_MC_RAM_INIT_W_ZERO_EN'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  147 | localparam MCTOP_MC_RAM_INIT_W_ZERO_EN     = 1;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:148:12: Parameter is not used: 'MCTOP_MEMSIZE_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  148 | localparam MCTOP_MEMSIZE_WIDTH             = 64;
+      |            ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:154:12: Parameter is not used: 'MCTOP_MC_SR_STAT_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  154 | localparam MCTOP_MC_SR_STAT_WIDTH          = 5;
+      |            ^~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:157:12: Parameter is not used: 'MCTOP_REQFIFO_DEPTH_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  157 | localparam MCTOP_REQFIFO_DEPTH_WIDTH       = 6;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:158:12: Parameter is not used: 'MCTOP_RSPFIFO_DEPTH_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  158 | localparam MCTOP_RSPFIFO_DEPTH_WIDTH       = 6;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:162:12: Parameter is not used: 'MCTOP_ALTECC_WIDTH_CODEWORD'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  162 | localparam MCTOP_ALTECC_WIDTH_CODEWORD = 72;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:168:12: Parameter is not used: 'MCTOP_CXLIP_FULL_ADDR_MSB'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  168 | localparam MCTOP_CXLIP_FULL_ADDR_MSB = 51;
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:214:14: Parameter is not used: 'MCTOP_DEVMEM_SIZE_ADDR'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  214 |   localparam MCTOP_DEVMEM_SIZE_ADDR = 15 - $clog2(MCTOP_NUM_SLICES);  
+      |              ^~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:232:16: Parameter is not used: 'MCTOP_AFU_AXI_MAX_ADDR_USER_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  232 |     localparam MCTOP_AFU_AXI_MAX_ADDR_USER_WIDTH    = 5;
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:234:16: Parameter is not used: 'MCTOP_AFU_AXI_MAX_BRESP_USER_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  234 |     localparam MCTOP_AFU_AXI_MAX_BRESP_USER_WIDTH   = 4;
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:236:16: Parameter is not used: 'MCTOP_AFU_AXI_MAX_DATA_USER_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  236 |     localparam MCTOP_AFU_AXI_MAX_DATA_USER_WIDTH    = 4;
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:375:16: Parameter is not used: 'MCTOP_AFU_AXI_AWUSER_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  375 |     localparam MCTOP_AFU_AXI_AWUSER_WIDTH = $bits(t_mctop_axi4_awuser);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:384:16: Parameter is not used: 'MCTOP_AFU_AXI_WUSER_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  384 |     localparam MCTOP_AFU_AXI_WUSER_WIDTH = $bits(t_mctop_axi4_wuser);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:402:16: Parameter is not used: 'MCTOP_AFU_AXI_ARUSER_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  402 |     localparam MCTOP_AFU_AXI_ARUSER_WIDTH = $bits(t_mctop_axi4_aruser);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:412:16: Parameter is not used: 'MCTOP_AFU_AXI_RUSER_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  412 |     localparam MCTOP_AFU_AXI_RUSER_WIDTH = $bits(t_mctop_axi4_ruser);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:483:16: Parameter is not used: 'MCTOP_AFU_AXI_WR_ADDR_CH_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  483 |     localparam MCTOP_AFU_AXI_WR_ADDR_CH_WIDTH = $bits(t_mctop_axi4_wr_addr_ch);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:484:16: Parameter is not used: 'MCTOP_AFU_AXI_WR_DATA_CH_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  484 |     localparam MCTOP_AFU_AXI_WR_DATA_CH_WIDTH = $bits(t_mctop_axi4_wr_data_ch);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:485:16: Parameter is not used: 'MCTOP_AFU_AXI_WR_RESP_CH_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  485 |     localparam MCTOP_AFU_AXI_WR_RESP_CH_WIDTH = $bits(t_mctop_axi4_wr_resp_ch);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:486:16: Parameter is not used: 'MCTOP_AFU_AXI_RD_ADDR_CH_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  486 |     localparam MCTOP_AFU_AXI_RD_ADDR_CH_WIDTH = $bits(t_mctop_axi4_rd_addr_ch);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:487:16: Parameter is not used: 'MCTOP_AFU_AXI_RD_RESP_CH_WIDTH'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  487 |     localparam MCTOP_AFU_AXI_RD_RESP_CH_WIDTH = $bits(t_mctop_axi4_rd_resp_ch);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:531:14: Parameter is not used: 'MCTOP_MC_AXI_RRC_USER_BW'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  531 |   localparam MCTOP_MC_AXI_RRC_USER_BW = $bits( t_rd_rsp_user_mctop );
+      |              ^~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:573:14: Parameter is not used: 'TO_MC_AXI4_BW'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  573 |   localparam TO_MC_AXI4_BW = $bits(t_to_mctop_axi4);
+      |              ^~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:595:14: Parameter is not used: 'MCTOP_FROM_MC_AXI4_BW'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  595 |   localparam MCTOP_FROM_MC_AXI4_BW = $bits(t_from_mctop_axi4);
+      |              ^~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:596:14: Parameter is not used: 'MCTOP_FROM_MC_AXI4_BW_PARM'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  596 |   localparam MCTOP_FROM_MC_AXI4_BW_PARM = $bits(t_from_mctop_axi4);
+      |              ^~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:613:14: Parameter is not used: 'MCTOP_FROM_MC_AXI4_RCHAN_BW'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  613 |   localparam MCTOP_FROM_MC_AXI4_RCHAN_BW = $bits(t_from_mctop_axi4_rchan);
+      |              ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:627:14: Parameter is not used: 'MCTOP_FROM_MC_AXI4_BCHAN_BW'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  627 |   localparam MCTOP_FROM_MC_AXI4_BCHAN_BW = $bits(t_from_mctop_axi4_bchan);
+      |              ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:664:12: Parameter is not used: 'FROM_MC_LOCAL_AXI4_BCHAN_BW'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  664 | localparam FROM_MC_LOCAL_AXI4_BCHAN_BW = $bits(t_from_mc_local_axi4_bchan);
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:679:12: Parameter is not used: 'FROM_MC_LOCAL_AXI4_RCHAN_BW'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  679 | localparam FROM_MC_LOCAL_AXI4_RCHAN_BW = $bits(t_from_mc_local_axi4_rchan);
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:704:12: Parameter is not used: 'MC_LOCAL_REQFIFO_DATA_BW'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  704 | localparam MC_LOCAL_REQFIFO_DATA_BW = $bits(t_reqfifo_data);
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:724:12: Parameter is not used: 'MC_LOCAL_REQFIFO_POSTRMW_DATA_BW'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  724 | localparam MC_LOCAL_REQFIFO_POSTRMW_DATA_BW = $bits(t_reqfifo_data_postRMW_preECC);
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:769:12: Parameter is not used: 'MC_LOCAL_RHCAN_RSPFIFO_DATA_BW'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  769 | localparam MC_LOCAL_RHCAN_RSPFIFO_DATA_BW = $bits(t_rchan_rspfifo_data);
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:781:12: Parameter is not used: 'MC_LOCAL_RHCAN_RSPFIFO_ECC_BW'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  781 | localparam MC_LOCAL_RHCAN_RSPFIFO_ECC_BW = $bits(t_rchan_rspfifo_ecc);
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:790:12: Parameter is not used: 'MC_LOCAL_RHCAN_RSPFIFO_BW'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  790 | localparam MC_LOCAL_RHCAN_RSPFIFO_BW = $bits(t_rchan_rspfifo);
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/mc_top/ddr_mc_top_common_pkg.sv:801:12: Parameter is not used: 'MC_LOCAL_BHCAN_RSPFIFO_DATA_BW'
+                                                                             : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut'
+  801 | localparam MC_LOCAL_BHCAN_RSPFIFO_DATA_BW = $bits(t_bchan_rspfifo_data);
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_access_control.sv:98:29: Signal is not used: 'req_end_q'
+                                                                      : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut.u_sat'
+   98 |   logic [PHYS_ADDR_WIDTH:0] req_end_q;
+      |                             ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_access_control.sv:130:8: Signal is not used: 'request_range_valid'
+                                                                      : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut.u_sat'
+  130 |   wire request_range_valid = mem_req_end > {1'b0, mem_req_addr} &&
+      |        ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/capcxl_access_control.sv:327:35: Bits of signal are not used: 'cfg_local_read'[63:1]
+                                                                       : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut.u_sat'
+  327 |   logic [CFG_READ_BANK_COUNT-1:0] cfg_local_read, cfg_local_write;
+      |                                   ^~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_pkg.sv:16:18: Parameter is not used: 'REAL_VA_WIDTH'
+                                                          : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut.u_sat'
+   16 |   localparam int REAL_VA_WIDTH     = 57;   
+      |                  ^~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_pkg.sv:20:18: Parameter is not used: 'SHADOW_REG_WIDTH'
+                                                          : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut.u_sat'
+   20 |   localparam int SHADOW_REG_WIDTH  = 64;
+      |                  ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_pkg.sv:99:18: Parameter is not used: 'SAT_ADDR_WIDTH'
+                                                          : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut.u_sat'
+   99 |   localparam int SAT_ADDR_WIDTH   = $clog2(SAT_TABLE_DEPTH);
+      |                  ^~~~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_pkg.sv:111:18: Parameter is not used: 'MMIO_CEU_KEY'
+                                                           : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut.u_sat'
+  111 |   localparam int MMIO_CEU_KEY       = 32'h0000_0030;
+      |                  ^~~~~~~~~~~~
+%Warning-UNUSEDPARAM: /root/CapCXL/rtl/capcxl_pkg.sv:121:18: Parameter is not used: 'MMIO_SAT_BASE'
+                                                           : ... note: In instance 'tb_capcxl_core_correctness.h..sat_path.dut.u_sat'
+  121 |   localparam int MMIO_SAT_BASE      = 32'h0000_1000;   
+      |                  ^~~~~~~~~~~~~
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:32:25: Blocking assignment '=' in sequential logic process
+                                                                        : ... Suggest using delayed assignment '<='
+   32 |           read_bypassed = 0;
+      |                         ^
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:35:25: Blocking assignment '=' in sequential logic process
+                                                                        : ... Suggest using delayed assignment '<='
+   35 |           read_bypassed = 1;
+      |                         ^
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:38:26: Blocking assignment '=' in sequential logic process
+                                                                        : ... Suggest using delayed assignment '<='
+   38 |           write_bypassed = 0;
+      |                          ^
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:41:26: Blocking assignment '=' in sequential logic process
+                                                                        : ... Suggest using delayed assignment '<='
+   41 |           write_bypassed = 1;
+      |                          ^
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:44:55: Blocking assignment '=' in sequential logic process
+                                                                        : ... Suggest using delayed assignment '<='
+   44 |       if (h.ip.wvalid && h.ip.wready) accepted_w_beats++;
+      |                                                       ^~
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:45:49: Blocking assignment '=' in sequential logic process
+                                                                        : ... Suggest using delayed assignment '<='
+   45 |       if (h.ip.arvalid && h.ip.arready) ar_count++;
+      |                                                 ^~
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:47:16: Blocking assignment '=' in sequential logic process
+                                                                        : ... Suggest using delayed assignment '<='
+   47 |         b_count++;
+      |                ^~
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:54:17: Blocking assignment '=' in sequential logic process
+                                                                        : ... Suggest using delayed assignment '<='
+   54 |         aw_count++;
+      |                 ^~
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:55:26: Blocking assignment '=' in sequential logic process
+                                                                        : ... Suggest using delayed assignment '<='
+   55 |         expected_w_beats += longint'(h.ip.aw.len) + 1;
+      |                          ^~
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:57:61: Blocking assignment '=' in sequential logic process
+                                                                        : ... Suggest using delayed assignment '<='
+   57 |       if (h.ip.rvalid && h.ip.rready && h.ip.r.last) r_count++;
+      |                                                             ^~
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:77:21: Blocking assignment '=' in sequential logic process
+                                                                        : ... Suggest using delayed assignment '<='
+   77 |         trace_start = h.cycle;
+      |                     ^
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:80:21: Blocking assignment '=' in sequential logic process
+                                                                        : ... Suggest using delayed assignment '<='
+   80 |         last_accept = h.cycle;
+      |                     ^
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:81:23: Blocking assignment '=' in sequential logic process
+                                                                        : ... Suggest using delayed assignment '<='
+   81 |         accepted_reads++;
+      |                       ^~
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:91:24: Blocking assignment '=' in sequential logic process
+                                                                        : ... Suggest using delayed assignment '<='
+   91 |         completed_reads++;
+      |                        ^~
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:313:15: Blocking assignment '=' in sequential logic process
+                                                                   : ... Suggest using delayed assignment '<='
+  313 |     ip.rready = rst_n && !hold_responses && (!stall || cycle % 7 >= 3);
+      |               ^
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:314:15: Blocking assignment '=' in sequential logic process
+                                                                   : ... Suggest using delayed assignment '<='
+  314 |     ip.bready = rst_n && !hold_responses && (!stall || cycle % 7 >= 3);
+      |               ^
+%Warning-SYNCASYNCNET: /root/CapCXL/rtl/tb/tb_capcxl_core_bench.sv:94:7: Signal flopped as both synchronous and async: 'tb_capcxl_core_correctness.h.rst_n'
+                       /root/CapCXL/rtl/capcxl_sat_interceptor.sv:209:10: ... Location of async usage
+  209 |     if (!rst_n)
+      |          ^~~~~
+                       /root/CapCXL/rtl/tb/tb_capcxl_core_correctness.sv:27:11: ... Location of sync usage
+   27 |     if (h.rst_n) begin
+      |           ^~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:342:37: Signal has multiple driving blocks with different clocking: 'tb_capcxl_core_correctness.h.sat_path.dut.u_sat.g_cfg_distribution.bank_reset_n'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:372:11: ... Location of first driving block
+  372 |           bank_reset_n[bank] <= 1'b1;
+      |           ^~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:372:11: ... Location of other driving block
+  372 |           bank_reset_n[bank] <= 1'b1;
+      |           ^~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:327:51: Signal has multiple driving blocks with different clocking: 'tb_capcxl_core_correctness.h.sat_path.dut.u_sat.cfg_local_write'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:374:11: ... Location of first driving block
+  374 |           cfg_local_write[bank] <= write_q[bank/CFG_BANKS_PER_GROUP];
+      |           ^~~~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:374:11: ... Location of other driving block
+  374 |           cfg_local_write[bank] <= write_q[bank/CFG_BANKS_PER_GROUP];
+      |           ^~~~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:312:31: Signal has multiple driving blocks with different clocking: 'tb_capcxl_core_correctness.h.sat_path.dut.u_sat.cfg_limit_base_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:535:11: ... Location of first driving block
+  535 |           cfg_limit_base_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd1;
+      |           ^~~~~~~~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:535:11: ... Location of other driving block
+  535 |           cfg_limit_base_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd1;
+      |           ^~~~~~~~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:310:31: Signal has multiple driving blocks with different clocking: 'tb_capcxl_core_correctness.h.sat_path.dut.u_sat.cfg_meta_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:532:11: ... Location of first driving block
+  532 |           cfg_meta_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd0;
+      |           ^~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:532:11: ... Location of other driving block
+  532 |           cfg_meta_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd0;
+      |           ^~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:310:46: Signal has multiple driving blocks with different clocking: 'tb_capcxl_core_correctness.h.sat_path.dut.u_sat.cfg_base_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:533:11: ... Location of first driving block
+  533 |           cfg_base_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd1;
+      |           ^~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:533:11: ... Location of other driving block
+  533 |           cfg_base_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd1;
+      |           ^~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:310:61: Signal has multiple driving blocks with different clocking: 'tb_capcxl_core_correctness.h.sat_path.dut.u_sat.cfg_size_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:534:11: ... Location of first driving block
+  534 |           cfg_size_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd2;
+      |           ^~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:534:11: ... Location of other driving block
+  534 |           cfg_size_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd2;
+      |           ^~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:312:52: Signal has multiple driving blocks with different clocking: 'tb_capcxl_core_correctness.h.sat_path.dut.u_sat.cfg_limit_size_we_q'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:536:11: ... Location of first driving block
+  536 |           cfg_limit_size_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd2;
+      |           ^~~~~~~~~~~~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:536:11: ... Location of other driving block
+  536 |           cfg_limit_size_we_q[ENTRY] <= selected && cfg_local_address[bank][4:3] == 2'd2;
+      |           ^~~~~~~~~~~~~~~~~~~
+%Warning-MULTIDRIVEN: /root/CapCXL/rtl/capcxl_access_control.sv:75:31: Signal has multiple driving blocks with different clocking: 'tb_capcxl_core_correctness.h.sat_path.dut.u_sat.sat_valid'
+                      /root/CapCXL/rtl/capcxl_access_control.sv:547:13: ... Location of first driving block
+  547 |             sat_valid[bank*CFG_READ_BANK_SIZE+slot] <= cfg_writedata_q[bank][28];
+      |             ^~~~~~~~~
+                      /root/CapCXL/rtl/capcxl_access_control.sv:547:13: ... Location of other driving block
+  547 |             sat_valid[bank*CFG_READ_BANK_SIZE+slot] <= cfg_writedata_q[bank][28];
+      |             ^~~~~~~~~
+make: Entering directory '/root/CapCXL/build/board-20261020/regression-s20/verilator/core-mc/obj'
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated.o /usr/share/verilator/include/verilated.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_timing.o /usr/share/verilator/include/verilated_timing.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_threads.o /usr/share/verilator/include/verilated_threads.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -x c++-header Vtb_capcxl_core_correctness__pch.h -o Vtb_capcxl_core_correctness__pch.h.fast.gch
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -x c++-header Vtb_capcxl_core_correctness__pch.h -o Vtb_capcxl_core_correctness__pch.h.slow.gch
+echo "" > Vtb_capcxl_core_correctness__ALL.verilator_deplist.tmp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness.o Vtb_capcxl_core_correctness.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__0.o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__0.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__1.o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__1.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__2.o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__2.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__3.o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__3.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__4.o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__4.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__5.o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__5.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__6.o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__6.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__7.o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__7.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__8.o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__8.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__9.o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__9.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__10.o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__10.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__11.o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__11.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hd53fdf00__0.o Vtb_capcxl_core_correctness___024root__DepSet_hd53fdf00__0.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hd53fdf00__1.o Vtb_capcxl_core_correctness___024root__DepSet_hd53fdf00__1.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness___024root__DepSet_hd53fdf00__2.o Vtb_capcxl_core_correctness___024root__DepSet_hd53fdf00__2.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness_capcxl_bench_axi__DepSet_hcde64d93__0.o Vtb_capcxl_core_correctness_capcxl_bench_axi__DepSet_hcde64d93__0.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.fast -c -o Vtb_capcxl_core_correctness__main.o Vtb_capcxl_core_correctness__main.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.slow -c -o Vtb_capcxl_core_correctness__ConstPool_0.o Vtb_capcxl_core_correctness__ConstPool_0.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.slow -c -o Vtb_capcxl_core_correctness___024root__Slow.o Vtb_capcxl_core_correctness___024root__Slow.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.slow -c -o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__0__Slow.o Vtb_capcxl_core_correctness___024root__DepSet_hb6fc513e__0__Slow.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.slow -c -o Vtb_capcxl_core_correctness___024root__DepSet_hd53fdf00__0__Slow.o Vtb_capcxl_core_correctness___024root__DepSet_hd53fdf00__0__Slow.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.slow -c -o Vtb_capcxl_core_correctness_capcxl_bench_axi__Slow.o Vtb_capcxl_core_correctness_capcxl_bench_axi__Slow.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.slow -c -o Vtb_capcxl_core_correctness_capcxl_bench_axi__DepSet_hcde64d93__0__Slow.o Vtb_capcxl_core_correctness_capcxl_bench_axi__DepSet_hcde64d93__0__Slow.cpp
+g++   -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -include Vtb_capcxl_core_correctness__pch.h.slow -c -o Vtb_capcxl_core_correctness__Syms.o Vtb_capcxl_core_correctness__Syms.cpp
+g++    verilated.o verilated_timing.o verilated_threads.o Vtb_capcxl_core_correctness__ALL.a    -pthread -lpthread -latomic   -o Vtb_capcxl_core_correctness
+rm Vtb_capcxl_core_correctness__ALL.verilator_deplist.tmp
+make: Leaving directory '/root/CapCXL/build/board-20261020/regression-s20/verilator/core-mc/obj'
+- V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
+- Verilator: Built from 1.156 MB sources in 13 modules, into 10.361 MB in 25 C++ files needing 0.005 MB
+- Verilator: Walltime 20.307 s (elab=0.133, cvt=2.739, bld=17.216); cpu 3.324 s on 4 threads; alloced 95.113 MB

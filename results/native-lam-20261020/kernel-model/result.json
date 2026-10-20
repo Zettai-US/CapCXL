@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "scope": "Bare-metal Linux VMAs, LAM and UC DRAM with modeled management registers; no CXL hardware accesses",
+  "kernel": "6.18.0-rc5-capcxl-lam-20261017",
+  "boot_id": "5cda0cad-b699-426c-9b4d-097e2347ec34",
+  "native_cxl_window_acceptance": false,
+  "module_unloaded": true,
+  "cases": [
+    {
+      "passed": true,
+      "checks": 4425,
+      "lam_tags": 64,
+      "cross_tag_reads": 4096,
+      "key_bit_flips": 128,
+      "concurrent_freezes": 64,
+      "model_deferred_reads": 424,
+      "model_command_timeout": false,
+      "trust": "kernel_and_PTEs",
+      "lam_key_transport": false
+    },
+    {
+      "passed": true,
+      "checks": 4425,
+      "lam_tags": 64,
+      "cross_tag_reads": 4096,
+      "key_bit_flips": 128,
+      "concurrent_freezes": 64,
+      "model_deferred_reads": 6369,
+      "model_command_timeout": true,
+      "trust": "kernel_and_PTEs",
+      "lam_key_transport": false
+    }
+  ],
+  "check_count_note": "4425 native process checks; KVM init has four additional PID-1 mount/module-load checks (4429). Initial harness count assertion corrected; test itself passed.",
+  "kernel_error_matches": [],
+  "module_sha256": "9ab23a3230c9b4691a37279ea5b345b38ae043a22959221efafbccfb3db72cd3",
+  "binary_sha256": "2ea8cebbe52bd7c84ff4991ca6e7321cf0b07ae4195010139e97190f02820739",
+  "source_manifest": "results/windows-pipeline-20261020/driver-async/build/build.json"
+}

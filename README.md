@@ -18,6 +18,8 @@ RTL and Linux 6.18-rc5 + LAM KVM tests pass; the new board timing/CDC iteration
 and physical acceptance remain pending. These ABI-4 tests use grant fds. On
 2026-10-20, `6787p` booted the requested 6.18-rc5 kernel and passed
 [native CPU LAM tests on DRAM](results/native-lam-20261020/result.json).
+The bare-metal [kernel mapping model](results/native-lam-20261020/kernel-model/result.json)
+also passes delayed-command and timeout tests; it does not access CXL memory.
 The card is idle on its factory image; no ABI-4 SOF has been programmed.
 
 The earlier [Ubuntu 7.0 driver port](docs/CAPCXL_KERNEL7.txt) was validated on

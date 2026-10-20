@@ -14,9 +14,98 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def sources(report, directory):
+    for name, expected in report.get('source_sha256', {}).items():
+        relative = name if name.startswith('rtl/') else (
+            'rtl/' + name.split('/rtl/', 1)[1] if '/rtl/' in name else None)
+        path = ROOT / relative if relative else directory / Path(name).name
+        assert sha(path) == expected, str(path)
+
+
+def pipeline_evidence(directory, manifest):
+    expected = {(sim, name) for sim in ['verilator', 'vcs'] for name in
+                ['core-mc', 'core-axi', 'pipelines', 'native-32g', 'read-window',
+                 'pipelines-omit-end-bound', 'pipelines-live-top',
+                 'pipelines-stale-idle', 'pipelines-ignore-byte-mask']}
+    found = set()
+    oracles = {'omit-end-bound': 'CEU_PIPELINE_ORACLE',
+               'live-top': 'CEU_PIPELINE_ORACLE',
+               'stale-idle': 'POLICY_STALE_IDLE',
+               'ignore-byte-mask': 'POLICY_BYTE_FORWARD'}
+    for entry in manifest['additional_reports']:
+        path = ROOT / entry['path']
+        assert entry['passed'] and sha(path) == entry['sha256']
+        report = json.loads(path.read_text())
+        found.add((report['simulator'], path.parent.name))
+        assert report.get('passed', True)
+        sources(report, path.parent)
+        for case in report.get('cases', []):
+            assert case['passed']
+            sources(case, path.parent)
+        if report.get('negative_control'):
+            mutation = report['mutation']
+            assert path.parent.name == 'pipelines-' + mutation
+            assert len(report['cases']) == 1
+            case = report['cases'][0]
+            log = (path.parent / case['top'] / 'run.log').read_text()
+            # VCS may return zero after $fatal; require the semantic failure
+            # and absence of the positive completion marker in both tools.
+            assert oracles[mutation] in log
+            if report['simulator'] == 'verilator':
+                assert case['simulator_exit_code'] != 0
+            assert 'Fatal:' in log or 'Error' in log
+            assert 'CEU_PIPELINE_PASS ' not in log and 'MEMORY_CONTROL_PASS:' not in log
+        elif path.name == 'correctness.json':
+            assert len(report['cases']) == (35 if report['mc_frontend'] else 32)
+            for case in report['cases']:
+                assert case['simulator_exit_code'] == 0
+                assert (path.parent / case['log']).is_file()
+        elif path.name == 'board-pipelines.json':
+            assert len(report['cases']) == 3
+            evidence = '\n'.join(x for c in report['cases'] for x in c['evidence'])
+            assert 'compared=1278 denied=885 blocked=3724 reset_discarded=4 all_reasons=1' in evidence
+            assert 'policy_pending_read byte_masks stale_idle resume_order pending_reset' in evidence
+        elif path.name == 'backend.json':
+            assert report['native_memory'] and report['capacity_bytes'] == 34359738368
+            if path.parent.name == 'read-window':
+                assert report['read_depth'] == 4 and report['lookup_cache_entries'] == 4
+                assert report['read_window_test']
+            else:
+                assert report['sparse_capacity'] and report['extended_policy']
+    assert found == expected
+
+    admission = directory / 'admission-proof-v2'
+    report = json.loads((admission / 'formal.json').read_text())
+    assert report['passed'] and report['read_depth'] == 1
+    sources(report, admission)
+    assert len(report['experiments']) == 9
+    for case in report['experiments']:
+        assert case['expectation_met'] and case['exit_code'] == 0
+        log = (admission / case['log']).read_text()
+        marker = ('Induction step proven: SUCCESS!' if case['type'] == 'inductive_proof'
+                  else 'SAT proof finished - model found: FAIL!' if case['type'] == 'negative_control'
+                  else 'SAT solving finished - model found:')
+        assert marker in log
+    footprint = directory / 'footprint-proof-v2'
+    report = json.loads((footprint / 'equivalence.json').read_text())
+    assert report['passed'] and report['split_board_footprint']
+    assert report['registered_stage_alignment_proved'] is False
+    assert len(report['experiments']) == 11
+    for name, expected in report['source_sha256'].items():
+        path = (footprint / 'reference-interceptor.sv' if '/board-s18/' in name
+                else ROOT / 'rtl' / Path(name).name)
+        assert sha(path) == expected
+    for case in report['experiments']:
+        assert case['passed']
+        marker = ('SAT proof finished - no model found: SUCCESS!' if case['name'].startswith('current-')
+                  else 'SAT proof finished - model found: FAIL!')
+        assert marker in (footprint / case['log']).read_text()
+    return len(found)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--directory',type=Path,default=ROOT/'results/windows-pipeline-20261020/v19')
+    p.add_argument('--directory',type=Path,default=ROOT/'results/windows-pipeline-20261020/v20')
     a=p.parse_args(); d=a.directory.resolve()
     artifacts=json.loads((d.parent/'artifacts.json').read_text())
     assert artifacts['hardware_evidence'] is False
@@ -65,7 +154,8 @@ def main():
                 if name.startswith('rtl/'):
                     assert sha(ROOT/name)==expected,name
             negatives+=1
-    diagnostic=d.parent/'timing-diagnostics/s18b'
+    additional = pipeline_evidence(d, manifest)
+    diagnostic=d.parent/manifest['standalone_diagnostic']
     timing=json.loads((diagnostic/'summary.json').read_text())
     assert timing['internal_setup_hold_passed'] and timing['board_timing_accepted'] is False
     assert timing['frequency_mhz']==450 and len(timing['corners'])==5
@@ -121,6 +211,7 @@ def main():
         log=(path.parent/'console.log').read_text()
         assert entry['oracle']==r['oracle'] and r['oracle'] in log and '"passed":true' not in log
     print(json.dumps(dict(passed=True,functional_reports=len(seen),negative_controls=negatives,
+        additional_pipeline_reports=additional,formal_experiments=20,
         standalone_internal_setup_hold_passed=True,
         kvm_delayed_command_cases=4,kvm_negative_controls=5,
         hardware_evidence=False,board_timing_accepted=False,

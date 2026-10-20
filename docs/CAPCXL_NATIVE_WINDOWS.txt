@@ -45,6 +45,10 @@ read/write passes and 64 atomic operations. The disabled-LAM negative case
 faulted as expected. Evidence is results/native-lam-20261020. The FPGA is
 on its verified factory image at 0000:15:00.0, unbound and disabled, with no
 DAX or CXL memory devices. This validates CPU LAM, not the ABI-4 CXL path.
+The bare-metal kernel model also passed 4,425 checks in both normal delayed
+completion and forced-timeout runs, with successful module unload and no new
+kernel errors. These use UC DRAM and modeled management registers; they make
+no CXL hardware access. KVM's count includes four additional PID-1 setup checks.
 
 The completed S15b board build still fails setup at -0.302 ns. The worst
 path runs from a read-response last bit through arbitration to the write
@@ -54,7 +58,14 @@ passes with 16 provided core cycles versus 8 required. S19 restricts admission
 state updates to IDLE and retiring response states, removing the global
 admission override from CHECK_WAIT. It preserves response-edge reuse and
 passed 134 directed core cases across VCS and Verilator, plus the integrated
-window/backend/CSR suites. Its full-board fit remains pending.
+window/backend/CSR suites. S19 was superseded during synthesis by S20; it has
+no fitted timing result. S20 retains that state fix and registers SAT request
+selection, splits the native footprint carry and context-CEU bounds check,
+and commits policy writes through registered byte enables. A live pause/drain
+check still qualifies each write. The native SAT path adds two authorization
+cycles; the context checker adds one and retains elastic backpressure. A
+policy write commits one cycle after acceptance with pending-read forwarding.
+The full-board S18 baseline and S20 candidate remain in progress.
 
 S16 was
 superseded after a standalone physical timing diagnostic found a -1.241 ns
@@ -67,6 +78,9 @@ after a four-worker synthesis attempt stalled in Quartus's bundled allocator.
 The S18 full-board build retains the 450 MHz constraint. No ABI-4 SOF is yet
 accepted; consult the iteration manifests and final timing/CDC reports.
 Standalone diagnostics exclude external I/O paths and are not board signoff.
+The current-source S20 standalone recheck reproduces +0.250 ns setup and
++0.092 ns hold across all five corners; source hashes and reports are under
+results/windows-pipeline-20261020/timing-diagnostics/s20.
 The installed Quartus 25.1 device model remains a vendor signoff limitation.
 
 Data and control paths
@@ -191,9 +205,19 @@ Reproducible verification
     --object-directory --mapping-windows --pipeline-config-read \
     --build-dir /tmp/window-csr
 
-The matched S19 simulation cohort is results/windows-pipeline-20261020/v19.
+The matched S20 simulation cohort is results/windows-pipeline-20261020/v20.
 Run python3 tools/audit_capcxl_window_pipeline.py to verify its six positive
-reports and ten semantic negative controls against the current RTL. The older
+reports, ten window semantic negative controls and 18 additional pipeline,
+core, backend and pipeline-mutation reports against the current RTL. Each
+simulator passes 67 core cases and 1,278 pipelined CEU comparisons, including
+all fault reasons, held responses and reset cancellation. Four deliberately
+broken CEU/policy implementations per simulator fail at their semantic oracle.
+The admission proof checks legal admission states, response-edge reuse in all
+four read/write combinations, and three deliberately broken arbiters. The
+footprint proof compares the actual split arithmetic against the frozen S18
+function over all binary inputs in nine configurations, with two negative
+controls. It does not prove registered-stage alignment; RTL simulation covers
+that sequencing. Both formal reports contain 20 experiments in total. The older
 results/windows-20261020 RTL cohort pins the original implementation and must
 not be treated as a match for the new command pipeline. Its earlier KVM and
 sparse userspace oracle evidence remains a separate software result.

@@ -1,0 +1,70 @@
+COMMAND: verilator --binary --timing --assert -j 4 -Wall -Wno-fatal +define+BENCH_MODE=1 --top-module tb_capcxl_memory_control --Mdir /root/CapCXL/build/board-20261020/regression-s20/verilator/pipelines-ignore-byte-mask/tb_capcxl_memory_control/obj /root/CapCXL/build/board-20261020/regression-s20/verilator/pipelines-ignore-byte-mask/capcxl_cafu_avmm_router.sv /root/CapCXL/rtl/tb/tb_capcxl_memory_control.sv +define+CAPCXL_TEST_CAPACITY_BITS=35
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_memory_control.sv:27:6: Cell pin connected by name with empty reference: 'ceu_address'
+   27 |     .ceu_address(),.ceu_read(ceu_rd),.ceu_write(ceu_wr),.ceu_writedata(),.ceu_byteenable(),
+      |      ^~~~~~~~~~~
+                          ... For warning description see https://verilator.org/warn/PINCONNECTEMPTY?v=5.032
+                          ... Use "/* verilator lint_off PINCONNECTEMPTY */" and lint_on around source to disable this message.
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_memory_control.sv:27:58: Cell pin connected by name with empty reference: 'ceu_writedata'
+   27 |     .ceu_address(),.ceu_read(ceu_rd),.ceu_write(ceu_wr),.ceu_writedata(),.ceu_byteenable(),
+      |                                                          ^~~~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_memory_control.sv:27:75: Cell pin connected by name with empty reference: 'ceu_byteenable'
+   27 |     .ceu_address(),.ceu_read(ceu_rd),.ceu_write(ceu_wr),.ceu_writedata(),.ceu_byteenable(),
+      |                                                                           ^~~~~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_memory_control.sv:29:6: Cell pin connected by name with empty reference: 'sat_address'
+   29 |     .sat_address(),.sat_read(),.sat_write(sat_wr),.sat_writedata(),
+      |      ^~~~~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_memory_control.sv:29:21: Cell pin connected by name with empty reference: 'sat_read'
+   29 |     .sat_address(),.sat_read(),.sat_write(sat_wr),.sat_writedata(),
+      |                     ^~~~~~~~
+%Warning-PINCONNECTEMPTY: /root/CapCXL/rtl/tb/tb_capcxl_memory_control.sv:29:52: Cell pin connected by name with empty reference: 'sat_writedata'
+   29 |     .sat_address(),.sat_read(),.sat_write(sat_wr),.sat_writedata(),
+      |                                                    ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/rtl/tb/tb_capcxl_memory_control.sv:16:16: Signal is not used: 'sideband'
+                                                                            : ... note: In instance 'tb_capcxl_memory_control'
+   16 |   logic [95:0] sideband;
+      |                ^~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/build/board-20261020/regression-s20/verilator/pipelines-ignore-byte-mask/capcxl_cafu_avmm_router.sv:28:24: Signal is not used: 'ip2cafu_csr0_cfg_if'
+                                                                                                                                             : ... note: In instance 'tb_capcxl_memory_control.dut'
+   28 |   input  logic [6:0]   ip2cafu_csr0_cfg_if,
+      |                        ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/build/board-20261020/regression-s20/verilator/pipelines-ignore-byte-mask/capcxl_cafu_avmm_router.sv:140:15: Bits of signal are not used: 'cap_off'[2:0]
+                                                                                                                                              : ... note: In instance 'tb_capcxl_memory_control.dut'
+  140 |   wire [11:0] cap_off = live_cap_sel ?
+      |               ^~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/build/board-20261020/regression-s20/verilator/pipelines-ignore-byte-mask/capcxl_cafu_avmm_router.sv:164:15: Bits of signal are not used: 'gbl_write'[31:2,0]
+                                                                                                                                              : ... note: In instance 'tb_capcxl_memory_control.dut'
+  164 |   wire [31:0] gbl_write = merge_hdm_write(hdm_gbl_ctrl, 6'h04, hdm_off, ip_writedata, ip_byteenable);
+      |               ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/build/board-20261020/regression-s20/verilator/pipelines-ignore-byte-mask/capcxl_cafu_avmm_router.sv:165:15: Bits of signal are not used: 'ctrl_write'[31:13,11:10]
+                                                                                                                                              : ... note: In instance 'tb_capcxl_memory_control.dut'
+  165 |   wire [31:0] ctrl_write = merge_hdm_write(hdm_ctrl, 6'h20, hdm_off, ip_writedata, ip_byteenable);
+      |               ^~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /root/CapCXL/build/board-20261020/regression-s20/verilator/pipelines-ignore-byte-mask/capcxl_cafu_avmm_router.sv:179:15: Bits of signal are not used: 'dvsec_write_lock'[31:1]
+                                                                                                                                              : ... note: In instance 'tb_capcxl_memory_control.dut'
+  179 |   wire [31:0] dvsec_write_lock = merge_hdm_write({31'b0,dvsec_lock}, 6'h14,
+      |               ^~~~~~~~~~~~~~~~
+%Warning-UNSIGNED: /root/CapCXL/build/board-20261020/regression-s20/verilator/pipelines-ignore-byte-mask/capcxl_cafu_avmm_router.sv:136:36: Comparison is constant due to unsigned arithmetic
+                                                                                                                                          : ... note: In instance 'tb_capcxl_memory_control.dut'
+  136 |                        (ip_address >= LEGACY_CEU_BASE && ip_address < (LEGACY_CEU_BASE + 22'h1000)));
+      |                                    ^~
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_memory_control.sv:8:16: Blocking assignment '=' in sequential logic process
+                                                                     : ... Suggest using delayed assignment '<='
+    8 |   always #5 clk=~clk;
+      |                ^
+%Warning-BLKSEQ: /root/CapCXL/rtl/tb/tb_capcxl_memory_control.sv:32:46: Blocking assignment '=' in sequential logic process
+                                                                      : ... Suggest using delayed assignment '<='
+   32 |   always @(posedge clk) if(sat_wr) sat_writes++;
+      |                                              ^~
+make: Entering directory '/root/CapCXL/build/board-20261020/regression-s20/verilator/pipelines-ignore-byte-mask/tb_capcxl_memory_control/obj'
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated.o /usr/share/verilator/include/verilated.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_timing.o /usr/share/verilator/include/verilated_timing.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_threads.o /usr/share/verilator/include/verilated_threads.cpp
+python3 /usr/share/verilator/bin/verilator_includer -DVL_INCLUDE_OPT=include Vtb_capcxl_memory_control.cpp Vtb_capcxl_memory_control___024root__DepSet_h71b1a0c5__0.cpp Vtb_capcxl_memory_control___024root__DepSet_h3dca9357__0.cpp Vtb_capcxl_memory_control__main.cpp Vtb_capcxl_memory_control__ConstPool_0.cpp Vtb_capcxl_memory_control___024root__Slow.cpp Vtb_capcxl_memory_control___024root__DepSet_h71b1a0c5__0__Slow.cpp Vtb_capcxl_memory_control___024root__DepSet_h3dca9357__0__Slow.cpp Vtb_capcxl_memory_control__Syms.cpp > Vtb_capcxl_memory_control__ALL.cpp
+echo "" > Vtb_capcxl_memory_control__ALL.verilator_deplist.tmp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o Vtb_capcxl_memory_control__ALL.o Vtb_capcxl_memory_control__ALL.cpp
+g++    verilated.o verilated_timing.o verilated_threads.o Vtb_capcxl_memory_control__ALL.a    -pthread -lpthread -latomic   -o Vtb_capcxl_memory_control
+rm Vtb_capcxl_memory_control__ALL.verilator_deplist.tmp
+make: Leaving directory '/root/CapCXL/build/board-20261020/regression-s20/verilator/pipelines-ignore-byte-mask/tb_capcxl_memory_control/obj'
+- V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
+- Verilator: Built from 0.069 MB sources in 3 modules, into 0.484 MB in 9 C++ files needing 0.002 MB
+- Verilator: Walltime 2.392 s (elab=0.002, cvt=0.025, bld=2.356); cpu 0.044 s on 4 threads; alloced 20.371 MB

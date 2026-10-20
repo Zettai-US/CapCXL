@@ -1,0 +1,96 @@
+{
+  "utc": "2026-10-20T01:13:47.092448+00:00",
+  "scope": "depth-1 interceptor control; SAT checker outputs unconstrained, not a policy or read-window proof",
+  "read_depth": 1,
+  "assumptions": [
+    "rst_n is low at the initial sampled clock"
+  ],
+  "source_sha256": {
+    "rtl/capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449",
+    "rtl/capcxl_access_control.sv": "ac282a706a039a1f41cb9636b61fb148a39b5550f380c3f58f4a2fd81fb533b9",
+    "rtl/capcxl_sat_interceptor.sv": "a34eaa8253f4fcb47a7defb91bfe63f230bfc5b12fe33dd2fb56d471dae978f7"
+  },
+  "tools": {
+    "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)",
+    "sv2v": "sv2v v0.0.13"
+  },
+  "experiments": [
+    {
+      "variant": "board_frontend",
+      "expectation_met": true,
+      "type": "inductive_proof",
+      "converted_sha256": "fc03388b4f5cb0e612ac190f860dc9e477fb122499cd0447d496d4923efb293e",
+      "wall_seconds": 6.2318130899220705,
+      "exit_code": 0,
+      "log": "board_frontend/proof.log"
+    },
+    {
+      "variant": "board_frontend",
+      "type": "nonvacuity_reachability",
+      "expectation_met": true,
+      "wall_seconds": 7.78755957307294,
+      "exit_code": 0,
+      "log": "board_frontend/reachability.log"
+    },
+    {
+      "variant": "board_frontend",
+      "type": "overlap_aw_aw",
+      "expectation_met": true,
+      "wall_seconds": 7.043029316002503,
+      "exit_code": 0,
+      "log": "board_frontend/overlap_aw_aw.log"
+    },
+    {
+      "variant": "board_frontend",
+      "type": "overlap_aw_ar",
+      "expectation_met": true,
+      "wall_seconds": 6.88319268100895,
+      "exit_code": 0,
+      "log": "board_frontend/overlap_aw_ar.log"
+    },
+    {
+      "variant": "board_frontend",
+      "type": "overlap_ar_aw",
+      "expectation_met": true,
+      "wall_seconds": 7.132193112047389,
+      "exit_code": 0,
+      "log": "board_frontend/overlap_ar_aw.log"
+    },
+    {
+      "variant": "board_frontend",
+      "type": "overlap_ar_ar",
+      "expectation_met": true,
+      "wall_seconds": 7.428559585940093,
+      "exit_code": 0,
+      "log": "board_frontend/overlap_ar_ar.log"
+    },
+    {
+      "variant": "board_write_priority",
+      "expectation_met": true,
+      "type": "negative_control",
+      "converted_sha256": "fb4ac07c1198eaffce205e33dc0d70e6b1b793cb84b469e870086684b67a2383",
+      "wall_seconds": 7.680218215100467,
+      "exit_code": 0,
+      "log": "board_write_priority/proof.log"
+    },
+    {
+      "variant": "board_early_read_retire",
+      "expectation_met": true,
+      "type": "negative_control",
+      "converted_sha256": "a7f6b60ea2307d14274f4a46468f95b3691c772cccae6946fbbea36f8d716075",
+      "wall_seconds": 7.533210625872016,
+      "exit_code": 0,
+      "log": "board_early_read_retire/proof.log"
+    },
+    {
+      "variant": "board_stalled_read_retire",
+      "expectation_met": true,
+      "type": "negative_control",
+      "converted_sha256": "221a475a1acf892d0917ba466dadc9fcde2bdb2453e3b86058299320ecffea02",
+      "wall_seconds": 7.377942773047835,
+      "exit_code": 0,
+      "log": "board_stalled_read_retire/proof.log"
+    }
+  ],
+  "passed": true
+}
