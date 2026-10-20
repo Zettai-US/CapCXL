@@ -1,0 +1,116 @@
+{
+  "scope": "Standalone CEU diagnostic including registered upstream CSR inputs. External I/O and reset excluded. No full-board acceptance.",
+  "frequency_mhz": 450,
+  "seed": 16,
+  "adopted_in_root": false,
+  "decision": "Keep existing RTL: predecode does not improve worst setup and increases fitted ALMs in this paired diagnostic.",
+  "variants": {
+    "registered-base": {
+      "source_sha256": {
+        "ceu_read_timing.sv": "5f32e0b47a571f0cdbcbb821bf59aca4459a060f7bbea75b578b52226be9a192",
+        "capability_extension_unit.sv": "3baaebeb9c7741eafda6a239db1be45006af94cb80755641011259c893d45499",
+        "capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449"
+      },
+      "internal_timing_passed": true,
+      "corners": [
+        "2_slow_vid2_100c",
+        "2_slow_vid2b_100c",
+        "MIN_fast_vid2_100c",
+        "MIN_fast_vid2a_0c",
+        "MIN_fast_vid2a_100c"
+      ],
+      "worst": {
+        "hold": {
+          "corner": "MIN_fast_vid2a_0c",
+          "check": "hold",
+          "slack_ns": "0.000",
+          "from": "u_ceu|mmio_token_in[6]",
+          "to": "u_ceu|mmio_token_in[6]~BLOCK_INPUT_MUX_PASSTHROUGH_X228_Y150_N0_I56_dff",
+          "has_violation": "0"
+        },
+        "setup": {
+          "corner": "2_slow_vid2_100c",
+          "check": "setup",
+          "slack_ns": "0.229",
+          "from": "u_ceu|csr_writedata[2]",
+          "to": "u_ceu|shadow_payload[9].base[52]~ENA_dff",
+          "has_violation": "0"
+        }
+      },
+      "fitted_alms": 4756,
+      "fitted_registers": 20690
+    },
+    "predecode": {
+      "source_sha256": {
+        "ceu_read_timing.sv": "5f32e0b47a571f0cdbcbb821bf59aca4459a060f7bbea75b578b52226be9a192",
+        "capability_extension_unit.sv": "a395e5bbe97d62b6165bbd6ce44cfa891db411ba94c1939a8e6941dcccbb33fa",
+        "capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449"
+      },
+      "internal_timing_passed": true,
+      "corners": [
+        "2_slow_vid2_100c",
+        "2_slow_vid2b_100c",
+        "MIN_fast_vid2_100c",
+        "MIN_fast_vid2a_0c",
+        "MIN_fast_vid2a_100c"
+      ],
+      "worst": {
+        "hold": {
+          "corner": "MIN_fast_vid2_100c",
+          "check": "hold",
+          "slack_ns": "0.001",
+          "from": "u_ceu|shadow_meta_written[45]",
+          "to": "u_ceu|shadow_meta_written[45]~BLOCK_INPUT_MUX_PASSTHROUGH_X81_Y192_N0_I56_dff",
+          "has_violation": "0"
+        },
+        "setup": {
+          "corner": "2_slow_vid2_100c",
+          "check": "setup",
+          "slack_ns": "0.208",
+          "from": "u_ceu|csr_address[2]~DUPLICATE",
+          "to": "u_ceu|shadow_payload[0].bound[15]",
+          "has_violation": "0"
+        }
+      },
+      "fitted_alms": 6686,
+      "fitted_registers": 12217
+    }
+  },
+  "simulations": [
+    {
+      "simulator": "verilator",
+      "profile": "native",
+      "passed": true,
+      "report": "regression/verilator/native/csr-fabric.json",
+      "sha256": "463cace51f67bed355ae24495b0f40f09cf6a60624317500000ba407802653cf"
+    },
+    {
+      "simulator": "verilator",
+      "profile": "legacy",
+      "passed": true,
+      "report": "regression/verilator/legacy/csr-fabric.json",
+      "sha256": "eef4a913b3dbaa1ecb4dc6f4c460149593cc93619abb83f3984fa5eeaa2cea78"
+    },
+    {
+      "simulator": "vcs",
+      "profile": "native",
+      "passed": true,
+      "report": "regression/vcs/native/csr-fabric.json",
+      "sha256": "88d4579fedd883a2de461c73e293b9806a420e4bcc05e0839c43c8e3ea3ad428"
+    },
+    {
+      "simulator": "vcs",
+      "profile": "legacy",
+      "passed": true,
+      "report": "regression/vcs/legacy/csr-fabric.json",
+      "sha256": "c70276cc3e117d4f119e25653bb085e26d9a590838bbd29a585802aa0062c237"
+    }
+  ],
+  "formal": {
+    "passed": true,
+    "experiments": 4,
+    "positive": 2,
+    "negative_controls": 2,
+    "scope": "All binary CSR addresses; exact source-extracted read selectors and their existing input-stage alignment in direct/pipelined modes. Does not prove payload/write logic or physical timing."
+  }
+}

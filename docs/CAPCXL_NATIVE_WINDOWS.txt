@@ -79,9 +79,16 @@ The completed S18 board baseline fails setup at -0.342 ns, recovery at
 -0.168 ns and removal at -0.008 ns; hold is nonnegative. Its worst setup
 path is again arbitration into SAT_CHECK_WAIT. All four custom CSR, key,
 FIFO and BAR CDC audits pass, but do not waive these actual timing failures.
-S20 is still fitting. Its old build runner used effective seed 18 despite
-the preparation manifest requesting 20; timing and packaging now report
-that distinction explicitly. S21 uses the new runner with verified seed 21.
+S20's completed STA reduces this to five setup start/end pairs across two
+slow corners, all ending at the CSR arbiter fault register. Object-directory
+busy state propagates through the router waitrequest decode; worst setup is
+-0.030 ns. Hold is nonnegative, recovery is +0.216 ns, and removal is +0.082 ns.
+All four custom CDC audits pass, and the reset extension provides 16 cycles
+against five required. Complete results are in board-checkpoints/s20.
+This remains a failed candidate. Its old build runner used effective seed 18
+despite the preparation manifest requesting 20; timing and packaging report
+that distinction explicitly. S21 uses the new runner with verified seed 21;
+S22 is a seed-22 comparison with exactly the same source snapshot as S21.
 
 S21 additionally separates window CSR descriptor selection from response
 selection, registers the router boundary before CSR arbitration, and gives
@@ -117,6 +124,14 @@ setup +0.228 ns, hold nonnegative, internal recovery +0.572 ns and removal
 +0.127 ns, with all 256 SAT entries retained. It excludes external I/O/reset
 paths and does not replace the two-stripe full-board checks. Evidence is in
 timing-diagnostics/interceptor-s20 and remains source-matched to S21.
+An additional legacy-CEU predecode experiment passes both simulators in
+native and legacy CSR profiles and source-extracted selector/alignment proofs.
+Its paired physical diagnostic includes the upstream address register: the
+unchanged implementation has +0.229 ns setup, versus +0.208 ns for predecode.
+Fitted ALMs increase from 4,756 to 6,686. The candidate is therefore not adopted;
+these results do not establish a board-level benefit. The immutable sources,
+four simulations and four formal experiments (including two negative controls)
+are in timing-diagnostics/ceu-predecode-study, with a local check.py.
 The installed Quartus 25.1 device model remains a vendor signoff limitation.
 
 Data and control paths

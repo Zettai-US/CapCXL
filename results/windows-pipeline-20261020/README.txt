@@ -32,10 +32,14 @@ guest RAM and a register model, with no native CXL device attached.
 
 S18's complete board results are retained under board-checkpoints/s18. Actual
 setup/recovery/removal fail at -0.342/-0.168/-0.008 ns, while all four custom
-CDC checks pass. S20 and S21 are subsequent in-progress board iterations;
-the standalone diagnostics do not replace those gates. S20's old runner
-used actual seed 18, despite requesting 20. S21's parameterized runner uses
-verified seed 21. Iteration labels alone must not be read as Fitter seeds.
+CDC checks pass. S20's subsequent STA has five setup pairs ending at the CSR
+arbiter fault register, worst -0.030 ns. Recovery/removal are +0.216/+0.082 ns
+and hold is nonnegative. All four custom CDC audits pass; the final reports
+are under board-checkpoints/s20. S21 adds a registered router boundary on that path;
+S21 and its identical-source seed-22 comparison are still in progress.
+The standalone diagnostics do not replace those gates. S20's old runner used
+actual seed 18, despite requesting 20. S21's parameterized runner uses verified
+seed 21. Iteration labels alone must not be read as Fitter seeds.
 The S21 window-only fit has +0.372 ns setup/+0.089 ns hold across five corners
 at 450 MHz. This excludes its external I/O/reset paths and is not board closure.
 
@@ -44,3 +48,10 @@ v21/prior-failures preserves both simulators' initial object-test timeout
 reproduction before the RTL fix. The dedicated negative controls reproduce
 the latter defect on both simulators. v21's formal reports are reused from
 v20 with unchanged source hashes, not a claim of new proofs for the CSR logic.
+
+timing-diagnostics/ceu-predecode-study preserves an unadopted candidate.
+Both variants include a registered upstream CSR boundary and pass internal
+setup/hold checks. The original has +0.229 ns setup and 4,756 fitted ALMs;
+predecode has +0.208 ns and 6,686 ALMs. Four CSR simulations and four selector
+formal experiments pass their expected outcomes. check.py verifies the source
+snapshots, reports and negative-control oracles. These are not board results.

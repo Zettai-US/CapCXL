@@ -1,0 +1,51 @@
+{
+  "passed": true,
+  "scope": "All binary CSR addresses; exact source-extracted read selectors and their existing input-stage alignment in direct/pipelined modes. Does not prove payload/write logic or physical timing.",
+  "source_sha256": {
+    "/root/CapCXL/rtl/capability_extension_unit.sv": "3baaebeb9c7741eafda6a239db1be45006af94cb80755641011259c893d45499",
+    "/root/CapCXL/build/board-20261020/ceu-predecode-source/rtl/capability_extension_unit.sv": "a395e5bbe97d62b6165bbd6ce44cfa891db411ba94c1939a8e6941dcccbb33fa",
+    "/root/CapCXL/rtl/capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449"
+  },
+  "experiments": [
+    {
+      "name": "direct",
+      "mode": 0,
+      "negative_control": false,
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 0.4917017458938062,
+      "oracle": "Induction step proven: SUCCESS!",
+      "log": "direct.log"
+    },
+    {
+      "name": "pipeline",
+      "mode": 1,
+      "negative_control": false,
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 0.43231196282431483,
+      "oracle": "Induction step proven: SUCCESS!",
+      "log": "pipeline.log"
+    },
+    {
+      "name": "shadow-overlap",
+      "mode": 1,
+      "negative_control": true,
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 0.28377405018545687,
+      "oracle": "SAT proof finished - model found: FAIL!",
+      "log": "shadow-overlap.log"
+    },
+    {
+      "name": "extra-select-stage",
+      "mode": 1,
+      "negative_control": true,
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 0.28780119796283543,
+      "oracle": "SAT proof finished - model found: FAIL!",
+      "log": "extra-select-stage.log"
+    }
+  ]
+}
