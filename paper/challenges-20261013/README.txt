@@ -1,6 +1,15 @@
 CapCXL manuscript: hardware follow-up revision, 2026-10-15
 ==========================================================
 
+2026-10-21 architecture revision: dual-ceu-note.tex/pdf specifies fixed
+64-byte allocation descriptors, two host-facing CEUs and explicit multi-host
+ALLOC/SHARE/OFFER/IMPORT under an untrusted-OS threat model. Build it with
+make dual-ceu-note. Its 36 model/TLS tests and 12 mutation controls are in
+results/dual-ceu-20261021/accepted. Protected execution and hardware attestation
+are premises, not measured implementations. This two-page note is separate
+from the historical 12-page baseline below; it does not relabel that baseline's
+trusted-host hardware results as untrusted-OS enforcement.
+
 capcxl.pdf is the reviewed 12-page draft: 11 body pages and one references
 page. main.tex builds the complete manuscript independently of Overleaf.
 Challenges and Design Insights motivate permission reuse and bounded weight

@@ -10,17 +10,25 @@ Both channels enforce HDM range, SAT permissions and a hardware context CEU.
 Start with the [hardware usage guide (中文)](docs/CAPCXL_HARDWARE_GUIDE.txt)
 for host setup, driver/CEU checks, DAX tests, application benchmarks and recovery.
 
-The current development profile is [ABI 4: trusted-kernel native address
-windows](docs/CAPCXL_NATIVE_WINDOWS.txt). Full 128-bit keys cross privileged
-MMIO; Linux authorizes UC mappings and the card checks their physical window
-selectors. LAM tags are masked by the CPU and do not carry keys to the card.
-RTL and Linux 6.18-rc5 + LAM KVM tests pass; the new board timing/CDC iteration
-and physical acceptance remain pending. These ABI-4 tests use grant fds. On
+The current research target is [explicit multi-host object sharing with an
+untrusted host OS](docs/CAPCXL_MULTIHOST_SHARING.txt): one 64-byte authoritative
+record per allocation, two host-facing CEUs, and protected-context
+`ALLOC → SHARE → OFFER → IMPORT`. The [two-page architecture note](paper/challenges-20261013/dual-ceu-note.pdf)
+separates the passing model/TLS tests from required protected-host hardware,
+attestation and native key transport, which remain unimplemented.
+
+The earlier [ABI 4 native address-window profile](docs/CAPCXL_NATIVE_WINDOWS.txt)
+is a trusted-kernel baseline. Full keys cross privileged MMIO; Linux authorizes
+UC mappings and the card checks physical window selectors. LAM tags are masked
+by the CPU. Its S21 build passes actual board timing and scoped custom CDC
+checks, and was flashed on October 20; native window acceptance remains pending.
+The non-final timing model and vendor findings still prevent full signoff. On
 2026-10-20, `6787p` booted the requested 6.18-rc5 kernel and passed
 [native CPU LAM tests on DRAM](results/native-lam-20261020/result.json).
 The bare-metal [kernel mapping model](results/native-lam-20261020/kernel-model/result.json)
 also passes delayed-command and timeout tests; it does not access CXL memory.
-The card is idle on its factory image; no ABI-4 SOF has been programmed.
+The October 21 read-only check found a later 7.0 kernel boot and unbound native
+PCI functions; the current image has not been re-attested after that boot.
 
 The earlier [Ubuntu 7.0 driver port](docs/CAPCXL_KERNEL7.txt) was validated on
 `6787p` under `7.0.0-38-generic`, with SAT/CEU enabled and 4 GiB device-DAX.

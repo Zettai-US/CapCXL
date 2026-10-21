@@ -1,0 +1,173 @@
+\documentclass[conference,letterpaper,10pt]{IEEEtran}
+\usepackage{amsmath,booktabs,tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdfauthor={},pdftitle={CapCXL: Explicit Multi-Host Sharing with Fixed Allocation Metadata}}
+\begin{document}
+\title{CapCXL: Explicit Multi-Host Sharing with Fixed Allocation Metadata}
+\author{Architecture revision --- October 21, 2026\\
+Executable model; protected-host hardware integration pending}
+\maketitle
+
+\begin{abstract}
+We revise the research target to exclude host operating systems from trust.
+Each allocation has one 64-byte authoritative descriptor, shared by two
+host-facing capability enforcement units (CEUs). Object sharing explicitly
+distributes the same bearer key to enrolled protected execution contexts;
+recipient identity authenticates key delivery, while memory authorization
+depends on the full key, bounds and rights. An executable model exercises
+two and four hosts, separate CEU caches, TLS control exchanges, and global
+revocation. These results do not establish protected execution, native
+CPU-to-CXL key transport, FPGA area, or hardware performance.
+\end{abstract}
+
+\section{Threat Model and Implementation Boundary}
+The adversary controls either host OS, address translation and software
+relays. Trusted components are the device manager and directory, both CEUs,
+hardware-protected application execution, cache/coherence authorization,
+and authenticated transport and enrollment endpoints. Keys, plaintext and
+saved application state must remain inaccessible to the OS. Otherwise the
+OS can steal a valid bearer and obtain exactly its authority.
+
+The existing kernel-authorized UC mapping prototype is therefore a
+\emph{trusted-OS baseline}. Enabling LAM does not instantiate this stronger
+boundary: address masking does not transport a complete key to the
+device~\cite{intel}. Protected hardware must retain the key through
+translation, check authorization before cache data release, and prevent
+unkeyed privileged or DMA aliases. A generic TEE does not by itself establish
+compatibility with this CXL path. Denial of service and erasing data already
+copied by an authorized application are outside the guarantee.
+
+\section{Metadata Scales with Allocations}
+One allocation record contains a 128-bit key, 64-bit base and extent,
+128-bit allocation serial, 32-bit rights and flags, and 64 reserved bits.
+Its encoded size is 64 bytes regardless of allocation size or host count.
+Both CEUs cache descriptors from one protected directory; neither maintains
+a full per-host replica. Identical rights and revocation lifetime are shared
+with the same key. Independent rights or selective revocation require
+additional grants and must be included in metadata accounting.
+
+For $N$ live allocations, descriptor bytes are $64N$. This is not total
+storage: the reference hash table has $S$ slots, where $S$ is the smallest
+power of two at least $\max(4,4N/3)$, and occupies $64S$ encoded bytes.
+CEU caches, protected host handles, membership, replay, allocator and
+control-channel state are additional costs. Descriptor-only overhead is
+$64/\bar A$ relative to average allocation payload $\bar A$:
+
+\begin{center}
+\begin{tabular}{rr}
+\toprule
+Average allocation & Descriptor/payload \\
+\midrule
+4 KiB & 1.5625\% \\
+64 KiB & 0.097656\% \\
+2 MiB & 0.003052\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+These are layout calculations. They do not change the current FPGA's
+31.029296875 GiB payload or validate a new capacity/performance claim.
+
+The manager obtains opaque keys by applying AES-256 to distinct 128-bit
+allocation serials under a protected domain secret~\cite{aes}; zero output
+is skipped. This avoids retaining all retired keys within one nonwrapping
+secret/counter lifetime. Counter exhaustion closes the domain, including
+warm host caches. Persistent anti-rollback and reset re-enrollment remain
+implementation requirements. This token-generation use does not authenticate
+messages; control exchanges use TLS separately.
+
+\section{Explicit Object-Key Exchange}
+An object key $K_o$ is distinct from the TLS traffic keys on each context's
+control channel. Before allocation, the enrollment authority must verify
+fresh hardware evidence binding the protected context, measured key-handling
+code and transport endpoint to its public key. The manager pins that identity
+and establishes a mutually authenticated channel. The reference uses a lab
+CA and pinned certificates in place of actual hardware attestation.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=0.67cm,font=\scriptsize,
+  message/.style={-{Latex[length=1.5mm]},semithick},
+  life/.style={gray,dashed}]
+\node[align=center] at (0,0) {Protected A\\Host 0};
+\node[align=center] at (3.55,0) {Trusted\\device manager};
+\node[align=center] at (7.1,0) {Protected B\\Host 1};
+\foreach \x in {0,3.55,7.1} \draw[life] (\x,-0.55)--(\x,-6.9);
+\draw[message] (0,-1)--node[above]{1. ALLOC(size, rights)}(3.55,-1);
+\draw[message] (3.55,-1.8)--node[above]{OFFER($K_o$, descriptor)}(0,-1.8);
+\draw[message] (0,-2.8)--node[above]{2. SHARE($K_o$, B)}(3.55,-2.8);
+\draw[message] (3.55,-3.6)--node[above]{OFFER(B, same $K_o$, epoch)}(7.1,-3.6);
+\draw[message] (7.1,-4.6)--node[above]{3. IMPORT($K_o$, epoch)}(3.55,-4.6);
+\draw[message] (3.55,-5.4)--node[above]{Recheck; IMPORT\_OK}(7.1,-5.4);
+\node[align=center] at (3.55,-6.45) {Every arrow uses the corresponding authenticated TLS channel.\\
+Untrusted OSes relay ciphertext; keys remain in protected contexts.};
+\end{tikzpicture}
+\caption{Sharing one object between two hosts. The recipient installs a
+protected handle only after IMPORT; the directory retains one record.}
+\label{fig:exchange}
+\end{figure}
+
+\textbf{Allocation.} A requests size and rights. The device reserves its own
+pool region, creates $K_o$, installs one descriptor and delivers an offer to
+A's protected context. Allocation/import never exposes the plaintext key to
+the OS. An arbitrary host request cannot select another object's backing.
+
+\textbf{Sharing.} A sends SHARE$(K_o,B)$. The manager checks the live key,
+running domain and B's enrolled protected channel, then sends B the same
+key, canonical base, extent, rights, domain and epoch. This creates no new
+object record and installs no mapping. Possession permits transitive sharing
+in this bearer profile; stealing a valid key also transfers authority.
+
+\textbf{Import.} B validates delivery identity and requests IMPORT. The
+device rechecks current authoritative metadata and epoch before returning
+IMPORT\_OK. B installs a protected handle. A revoke between SHARE and IMPORT
+rejects the offer. In this conservative protocol an unrelated epoch change
+also requires a fresh offer. The reference uses actual TLS 1.3 memory-BIO
+exchanges for these messages~\cite{pythonssl}; it is not an attestation service.
+
+\textbf{Access.} Hardware issues the full key and canonical PA atomically.
+A reaches CEU 0 and B CEU 1. Each checks key equality, epoch, complete bounds
+and operation, including on permission-cache hits. Response routing and
+replay use trusted channel identity; object authorization does not add a
+host-ID predicate. Different virtual layouts can name the same canonical
+object bytes without creating independent coherence aliases.
+
+\section{Multiple Hosts and Revocation}
+For $H$ hosts, repeat enrollment and SHARE/IMPORT for each recipient.
+No pairwise object-key renegotiation or $H$-fold descriptor replication is
+required. The four-host test routes ingress identities $[0,1,2,3]$ to CEUs
+$[0,1,0,1]$; this is a model topology, not four physical CXL ports.
+
+To avoid a per-object sharer list, revocation fences \emph{all enrolled
+hardware participants}. Each stops admission, drains operations and dirty
+lines, invalidates cached data/authority, and authenticates its acknowledgment
+independently of the OS. Both CEUs drain outstanding metadata fills and
+responses. The manager then invalidates both CEU caches, removes the key,
+advances the epoch and resumes. A missing fourth acknowledgment blocks a
+four-host revoke even if the other three are idle. Timeout is not success.
+This constant per-object metadata choice trades against global fence cost.
+
+\section{Evidence and Remaining Work}
+The model passes 36 tests and detects 12 semantic mutations. Tests exercise
+two/four-host sharing, TLS tampering/replay/redirection, recipient substitution,
+late import, full-key cache collisions, malicious translation, pending fills,
+dirty drain and missing acknowledgments. Independent randomized oracles cover
+2,000 bounds cases, 1,000 coherent accesses and 500 directory operations.
+The repository entry point is \texttt{tools/check\_capcxl\_dual\_ceu.py}.
+
+Protected execution, hardware attestation, authenticated CXL data transport,
+DDR-resident directory management and the two-CEU RTL integration remain
+unimplemented for this profile. The existing keyed RTL's two host ports feed
+one endpoint CEU; the native board's two CEUs protect DDR stripes. Neither
+establishes the revised multi-host threat model. These limits prevent treating
+the model or the earlier SOF timing result as native untrusted-OS validation.
+
+\begin{thebibliography}{3}
+\bibitem{intel} Intel, ``Architecture Instruction Set Extensions and Future
+Features Programming Reference,'' 319433-052, sec. 6.5, Mar. 2024.
+\bibitem{aes} NIST, ``Advanced Encryption Standard (AES),'' FIPS 197, May 2023 update.
+\bibitem{pythonssl} Python Software Foundation, ``ssl---TLS/SSL wrapper for
+socket objects,'' \url{https://docs.python.org/3/library/ssl.html}.
+\end{thebibliography}
+\end{document}

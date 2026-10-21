@@ -1,6 +1,10 @@
 CapCXL ABI 4: native address windows with a trusted Linux kernel
 ================================================================
 
+2026-10-21: this profile remains a trusted-OS baseline. The revised research
+target excludes host OSes from trust and specifies explicit multi-host sharing;
+see CAPCXL_MULTIHOST_SHARING.txt. ABI-4 acceptance cannot validate that target.
+
 Implementation boundary
 -----------------------
 This is the kernel-plus-card implementation requested after the CPU-extension
@@ -42,7 +46,8 @@ not a completed physical CPU-to-card demonstration.
 On 2026-10-20, 6787p booted 6.18.0-rc5-capcxl-lam-20261017 on bare metal.
 Anonymous-DRAM LAM tests passed all 64 tags, 4096 cross-tag aliases, three
 read/write passes and 64 atomic operations. The disabled-LAM negative case
-faulted as expected. Evidence is results/native-lam-20261020. The FPGA is
+faulted as expected. Evidence is results/native-lam-20261020. Before the S21
+deployment, the FPGA was
 on its verified factory image at 0000:15:00.0, unbound and disabled, with no
 DAX or CXL memory devices. This validates CPU LAM, not the ABI-4 CXL path.
 The bare-metal kernel model also passed 4,425 checks in both normal delayed
@@ -59,6 +64,16 @@ dependency: this cxl_core build requires einj to be loaded first. The activation
 tool validates and loads that dependency without performing error injection.
 Logs and the refreshed stage manifest are in production-load; this test is
 not native CXL memory acceptance.
+
+S21 was assembled and flashed on October 20, with flash readback SHA-256
+c11425abe52f28d808f5cd8d47c8b054e282f093d12310b291358e228674825e.
+The server then completed a graceful coldboot and returned on 6.18-rc5.
+The turn was interrupted before image re-attestation and native activation.
+On October 21, a read-only check found a different boot on 7.0.0-38-generic,
+unbound native PCI functions and no DAX devices. No ABI-4 native acceptance
+was run, and the current image has not been re-attested. Deployment records
+are in results/native-windows-20261020/s21. No further reboot or driver load
+was performed after the research target excluded the host OS from trust.
 
 The completed S15b board build still fails setup at -0.302 ns. The worst
 path runs from a read-response last bit through arbitration to the write
@@ -88,7 +103,8 @@ against five required. Complete results are in board-checkpoints/s20.
 This remains a failed candidate. Its old build runner used effective seed 18
 despite the preparation manifest requesting 20; timing and packaging report
 that distinction explicitly. S21 uses the new runner with verified seed 21;
-S22 is a seed-22 comparison with exactly the same source snapshot as S21.
+S22 was a seed-22 comparison with exactly the same source snapshot as S21;
+it was stopped after S21 passed the required physical checks.
 
 S21 additionally separates window CSR descriptor selection from response
 selection, registers the router boundary before CSR arbitration, and gives
@@ -99,7 +115,14 @@ completion or a slot write. Reset discards either pending response stage.
 The CSR timeout test also exposed a pending write that could execute after
 the target recovered. Sticky quarantine now cancels router/CEU/SAT target
 pipeline strobes. The corresponding injected defect is detected in both
-simulators. Full-board timing and CDC must validate these changes.
+simulators. S21's completed 450 MHz full-board result has zero actual
+setup/hold/recovery/removal violations across five corners. Worst setup is
++0.006 ns, hold is nonnegative, recovery is +0.463 ns and removal is +0.097 ns.
+All four custom physical CSR/key/FIFO/BAR audits pass. Retiming requires ten
+extra core reset cycles against sixteen provided. Both 256-entry SAT slices,
+the object directory, mapping windows and both bounds checkers are retained.
+The final pins exactly match the earlier accepted capacity S11 image.
+See board-checkpoints/s21 for the reports and explicit lab review.
 
 S16 was
 superseded after a standalone physical timing diagnostic found a -1.241 ns
@@ -109,8 +132,9 @@ commit stages reduced that diagnostic to -0.298 ns, now on the selected
 Its completed S18b standalone fit has +0.250 ns setup and +0.092 ns hold
 margin across five corners at 450 MHz. S18b uses one synthesis/Fitter worker
 after a four-worker synthesis attempt stalled in Quartus's bundled allocator.
-The S18 full-board build retains the 450 MHz constraint. No ABI-4 SOF is yet
-accepted; consult the iteration manifests and final timing/CDC reports.
+The S18 full-board build retains the 450 MHz constraint. S21 is accepted for
+controlled native hardware testing and has been assembled into SOF/RBF;
+native acceptance is recorded separately from this physical review.
 Standalone diagnostics exclude external I/O paths and are not board signoff.
 The earlier S20 standalone recheck reproduces +0.250 ns setup and
 +0.092 ns hold across all five corners; source hashes and reports are under
@@ -133,6 +157,11 @@ these results do not establish a board-level benefit. The immutable sources,
 four simulations and four formal experiments (including two negative controls)
 are in timing-diagnostics/ceu-predecode-study, with a local check.py.
 The installed Quartus 25.1 device model remains a vendor signoff limitation.
+S21 also retains 342 vendor NoClock registers and unresolved native Design
+Assistant high findings. The CDC-50001 and CDC-50012 visible tables stop at
+500 rows despite larger summary totals. Reviewing those visible rows is not
+full vendor CDC closure. The +6 ps setup margin is small; this remains a
+controlled laboratory candidate, not a production signoff claim.
 
 Data and control paths
 -----------------------

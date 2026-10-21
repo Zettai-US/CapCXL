@@ -1,8 +1,12 @@
 LATEXMK ?= latexmk
 PYTHON ?= python3
 CAPCXL_REPO ?= ../..
+.DEFAULT_GOAL := all
 
-.PHONY: all evidence audit clean
+.PHONY: all evidence audit clean dual-ceu-note
+dual-ceu-note:
+	$(LATEXMK) -pdf -interaction=nonstopmode -halt-on-error -outdir=build dual-ceu-note.tex
+
 all:
 	$(LATEXMK) -pdf -interaction=nonstopmode -halt-on-error -outdir=build main.tex
 	$(LATEXMK) -pdf -interaction=nonstopmode -halt-on-error -outdir=build shared-note.tex

@@ -2,6 +2,13 @@ CapCXL keyed loads: host-extension contract v1
 ============================================
 2026-10-17. Status: executable architectural model, not a deployed interface.
 
+2026-10-21 revision: CAPCXL_MULTIHOST_SHARING.txt specifies one 64-byte record
+per allocation, two independently cached CEUs and explicit protected-context
+ALLOC/SHARE/OFFER/IMPORT. Its model exercises two and four hosts plus TLS 1.3
+control exchanges. Hardware attestation and protected host execution remain
+premises. The host OS is outside trust; native LAM/kernel windows do not meet
+that boundary. This revision is separate from the historical evidence below.
+
 Implementation update, 2026-10-19: an uncached READ/full-line-WRITE subset now
 has synthesizable host-extension/endpoint RTL and VCS/Verilator integration
 with mc_top. See CAPCXL_KEYED_TRANSPORT_RTL.txt. The CPU/MMU remains a fixture;

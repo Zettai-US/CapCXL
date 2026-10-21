@@ -1,0 +1,165 @@
+CapCXL: fixed allocation metadata and explicit multi-host object sharing
+=======================================================================
+2026-10-21. Research target: host operating systems are untrusted.
+Evidence: architectural model and in-memory TLS control exchanges, not a
+two-host FPGA demonstration or a completed protected CPU implementation.
+
+Security boundary
+-----------------
+Each application runs in a hardware-protected context that keeps capability
+keys, TLS private/session keys, plaintext and saved execution state inaccessible
+to its OS. Trusted hardware authorizes before every cache hit/data release,
+retains the full key across translation and carries it to the device over an
+authenticated data path. Every privilege level and DMA path must obey this
+boundary. The OS may propose mappings or relay/drop ciphertext; it cannot
+disable a CEU, rewrite metadata, issue an unrestricted MINT, or forge a fence ACK.
+
+Trust includes the device allocator/directory, both CEUs, protected execution
+and cache/coherence logic, and the enrollment/attestation authority. A generic
+TEE name does not establish support for this keyed CXL path. Hardware identity
+and measurement verification, protected key delivery and the CPU/root-complex
+interface must actually be integrated before claiming security against an OS.
+Denial of service and erasure of previously copied plaintext are not guaranteed.
+
+An OS that can read a valid bearer key can use or share it. TLS in an ordinary
+OS-controlled process does not fix that problem. The Python processes, lab CA,
+temporary private-key files and hardware methods below are trusted fixtures;
+they do not isolate anything from a real root user. No hardware attestation is
+performed. LAM masks address metadata and supplies neither this secrecy nor
+the missing full-key CPU-to-CXL transport (Intel section 6.5 [1]).
+
+One record per allocation
+-------------------------
+The proposed descriptor is exactly 64 serialized bytes:
+
+  offset   bytes   field
+       0      16   full object bearer key K_o
+      16       8   canonical base
+      24       8   extent
+      32      16   allocation serial
+      48       4   read/write rights
+      52       4   live/version-format flags (currently exactly 1)
+      56       8   reserved, zero
+
+One K_o identifies one allocation's shared bounds, rights and revocation
+lifetime. All importing hosts use the SAME key and canonical backing bytes.
+The record does not contain a list of host IDs and is not replicated per host.
+Independent rights or independent revocation require extra grants/records;
+those costs cannot be hidden under the one-record claim.
+
+The model uses one protected open-addressed directory and two independent CEU
+permission caches. Empty hash slots count toward directory capacity. Its
+power-of-two growth maintains occupancy at most 75%; it does not claim an exact
+64*N total footprint. Memory use is 64*N live-record bytes plus unused directory
+slots, two CEU caches, host key/permission state, global membership/replay state,
+transport/session state and allocator state. Host handles grow with sharing;
+that storage has not disappeared merely because device descriptors are shared.
+
+Record-only overhead relative to payload is 64 / average_allocation_bytes:
+4 KiB -> 1.5625%; 64 KiB -> 0.09765625%; 2 MiB -> 0.00305176%.
+These are layout calculations, not measured total overhead or new usable DDR
+capacity. The S21 board still reserves its ABI-3 per-1-KiB backing metadata;
+its 31.029296875 GiB payload has NOT been changed by this model.
+
+The manager generates K_o with AES-256 applied to a nonwrapping 128-bit serial,
+using a secret unique to the protected domain lifetime; zero output is skipped.
+This single-block permutation avoids a growing retired-key history within that
+lifetime. It is not message encryption or link authentication. The serial and
+secret must never roll back under the same domain. Exhaustion closes the domain
+including warm host caches. Persistence, anti-rollback and reset re-enrollment
+remain unimplemented. AES is supplied by the cryptography library, not custom
+cryptographic code [3]; the test suite includes an AES-256 known-answer vector.
+
+Explicit exchange: two hosts
+----------------------------
+Let A and B denote protected application contexts on different hosts, D the
+trusted device manager, and C_A / C_B the mutually authenticated control
+channels. Host OSes carry ciphertext only. Two different kinds of key exist:
+TLS traffic keys secure each control channel; K_o authorizes object accesses.
+Sharing K_o does not share either context's TLS private or session key.
+
+0. ENROLL, before allocation:
+   Verify fresh hardware evidence binding each protected context, measured key
+   handling code and transport endpoint to its public key. Pin that identity at
+   D; establish mutually authenticated TLS 1.3 channels C_A and C_B. Enroll the
+   hardware fence participants. Re-enrollment during a fence is prohibited.
+   The reference uses a test CA and certificate pinning in place of attestation.
+
+1. ALLOC:
+   A -> D over C_A: ALLOC(domain, sequence, size, rights).
+   D reserves from its own pool, mints K_o and installs ONE record.
+   D -> A over C_A: OFFER(A, domain, epoch, K_o, base, extent, rights).
+   A imports it into protected state. The OS receives no plaintext key.
+
+2. SHARE:
+   A -> D over C_A: SHARE(domain, sequence, K_o, recipient=B).
+   D checks that K_o is live, the domain is running, and B has the enrolled
+   protected channel. Possession permits delegation in this bearer profile.
+   D -> B over C_B: OFFER(B, domain, epoch, SAME K_o, base, extent, rights).
+   This does not install a mapping and creates no additional object record.
+   Recipient identity controls secure DELIVERY, not CEU object authorization.
+
+3. IMPORT:
+   B validates the recipient/channel and requests IMPORT(K_o, offered_epoch)
+   over C_B. D re-reads authoritative metadata and checks the current epoch,
+   bounds and rights against the offer, then returns IMPORT_OK. B installs a
+   protected handle. If revocation occurred after SHARE, IMPORT fails. An
+   unrelated epoch change also requires a fresh offer in this conservative model.
+
+4. ACCESS:
+   A's protected LSU -> CEU 0: (domain, epoch, transaction, K_o, PA, operation).
+   B's protected LSU -> CEU 1: (domain, epoch, transaction, K_o, PA, operation).
+   Each CEU checks the full key, epoch, entire access bounds and operation,
+   filling its own permission cache from the SAME directory on a miss.
+   Requester identity routes responses and replay state; it is not a second
+   object authorization predicate. VA layouts may differ; canonical PA does not.
+
+N hosts and revocation
+----------------------
+For additional hosts, repeat ENROLL and SHARE/IMPORT to each protected context.
+No all-to-all exchange or per-recipient object key is required. A valid holder
+may share transitively. The model tests four contexts routed [0,1,0,1] to the
+two CEUs. This does not imply four independent physical CXL ports exist today.
+
+The global domain fence snapshots ALL enrolled hardware participants, including
+hosts that have no known object copy. This deliberately avoids a per-object
+sharer list at the cost of broader revocation disruption. Hosts stop admission,
+drain operations/dirty lines, invalidate data and permissions and acknowledge
+through trusted hardware. Both CEUs drain metadata fills and responses.
+Only then can the manager invalidate BOTH CEU caches, remove K_o, advance the
+epoch and resume. A missing host ACK cannot be replaced by an OS promise or a
+timeout success. Delayed offers, fills and old keys cannot restore authority.
+
+Implementation and evidence
+---------------------------
+sw/model/capcxl_dual_ceu.py implements the serialized directory, key lifecycle,
+two caches, shared backing/coherence, multi-host enrollment and fence interlock.
+sw/model/capcxl_sharing.py implements ALLOC/SHARE/OFFER/IMPORT over actual TLS
+1.3 SSL memory BIOs with mutual certificates and pinned recipient identities [2].
+No sockets, FPGA MMIO, host reboot, driver installation or SOF update are used.
+
+Reproduce with Python 3.11+ and cryptography (tested version in report.json):
+  python3 tools/check_capcxl_dual_ceu.py --output build/dual-ceu-fresh
+
+Current evidence is results/dual-ceu-20261021/accepted: 36 positive tests and
+12 semantic mutations detected. Cases include ciphertext tampering, TLS-record
+replay and redirection, recipient substitution, revoke-between-SHARE-and-IMPORT,
+four-host transitive sharing, late fills, dirty drain, and a missing fourth ACK.
+Randomized tests add 2,000 bounds cases, 1,000 coherent operations and 500
+directory lifecycle operations. These are correctness tests, not throughput,
+cryptographic proof, hardware-isolation, physical timing or area measurements.
+
+The existing CKT1 RTL has two host ports feeding ONE keyed endpoint CEU, whereas
+the native board has two DDR-stripe CEUs. Neither is this two-ingress-CEU design.
+The native ABI-4 kernel-authorized window prototype remains a separate trusted-OS
+baseline. Its timing/flash evidence cannot establish this new threat model.
+
+Sources
+-------
+[1] Intel 319433-052, section 6.5 (March 2024):
+https://cdrdv2-public.intel.com/819680/architecture-instruction-set-extensions-programming-reference.pdf
+[2] Python ssl, SSLObject/MemoryBIO and TLS client/server certificate checks:
+https://docs.python.org/3/library/ssl.html
+[3] NIST FIPS 197 (2023 update) and cryptography's AES cipher API:
+https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf
+https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
