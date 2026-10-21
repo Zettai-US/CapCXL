@@ -10,7 +10,14 @@ Both channels enforce HDM range, SAT permissions and a hardware context CEU.
 Start with the [hardware usage guide (中文)](docs/CAPCXL_HARDWARE_GUIDE.txt)
 for host setup, driver/CEU checks, DAX tests, application benchmarks and recovery.
 
-The current research target is [explicit multi-host object sharing with an
+The latest RTL revision implements [two context IDs, explicit grants and two
+CEUs sharing one fixed-record directory](docs/CAPCXL_CONTEXT_GRANTS.txt).
+P1 needs P0's grant even when it has the same object key; read-only sharing and
+fenced withdrawal are checked in RTL. IDs must come from protected ingress
+binding, not caller-supplied Linux PIDs. This is a context-bound grant profile;
+native protected host/key-transport integration remains pending.
+
+The earlier bearer-profile research target is [explicit multi-host object sharing with an
 untrusted host OS](docs/CAPCXL_MULTIHOST_SHARING.txt): one 64-byte authoritative
 record per allocation, two host-facing CEUs, and protected-context
 `ALLOC → SHARE → OFFER → IMPORT`. The [two-page architecture note](paper/challenges-20261013/dual-ceu-note.pdf)

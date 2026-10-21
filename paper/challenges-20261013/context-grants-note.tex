@@ -1,0 +1,141 @@
+\documentclass[conference,letterpaper,10pt]{IEEEtran}
+\usepackage{amsmath,booktabs,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdfauthor={},pdftitle={Context-Bound Grants for Shared CXL Objects}}
+\begin{document}
+\title{Context-Bound Grants for Shared CXL Objects}
+\author{Architecture revision --- October 21, 2026\\
+RTL prototype; native protected-host integration pending}
+\maketitle
+\begin{abstract}
+We implement a two-context grant profile for CapCXL. Two independent
+capability enforcement units (CEUs) consult one authoritative allocation
+directory. An owner explicitly grants another context access to the same
+object key and backing bytes, with independently checked read and write
+permissions. A fixed 64-byte descriptor contains both contexts' grants.
+This changes the earlier pure-bearer contract: a copied key alone is
+insufficient outside a granted context. RTL simulations validate the device
+checks and revocation interlock; they do not establish an authenticated
+CPU-to-CXL key channel or isolation from a hostile host OS.
+\end{abstract}
+
+\section{Challenge: Identity Must Survive an Untrusted OS}
+Using two processes with different identifiers makes explicit sharing easy
+to express, but an identifier is not evidence of authority. If an OS can
+choose either identifier, steal a key, or bypass the CEU using an unkeyed
+alias, a correct device grant check cannot protect the application.
+Our target therefore binds each ingress to a hardware-protected context
+for the entire domain lifetime. The request does not select its source ID.
+The trusted provisioner enrolls two distinct, nonzero 64-bit IDs; only a
+whole-domain reset can replace them. An ordinary Linux PID or an
+OS-controlled mapping is insufficient for this threat model.
+
+The RTL implements two trusted ingress interfaces, not the protected host
+that produces them. Required host integration includes protected keys and
+plaintext, authenticated transport and control, cache-hit authorization,
+coherent backing memory, and hardware drain acknowledgments. The running
+FPGA profile and Linux driver have not been switched to these interfaces.
+Denial of service and erasure of data previously copied by an authorized
+process are outside the guarantee.
+
+\section{One Allocation, Explicit Grants}
+Let $K$ name an allocation and $P_0$ its owner. The provisioner installs the
+key, canonical bounds, owner and initial permissions. Both CEUs compare
+the full 128-bit key, domain and epoch, validate the entire 64-byte access,
+and consult the R/W mask for their bound ingress. Thus $P_1$ is denied
+before a grant even when it presents the correct $K$.
+
+The owner sends $\operatorname{GRANT}(K,P_1,R)$ on its bound control port.
+The device checks ownership and requires requested rights to be a subset
+of the owner's rights, then adds the recipient's read permission. A
+protected exchange delivers the same $K$ and bounds to $P_1$; it does not
+create another allocation or copy object data. The grantee cannot upgrade
+or delegate. Granting RW later adds write permission. Rights reduction
+uses a fenced withdrawal instead of overloading the additive grant command.
+The RTL does not implement encrypted key delivery or attestation; the
+earlier TLS sharing fixture is a separate bearer-profile model.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=0.64cm,font=\footnotesize,
+ msg/.style={-{Latex[length=1.4mm]},semithick}]
+\node at (0,0) {$P_0$/CEU 0};
+\node at (3.4,0) {Directory};
+\node at (6.8,0) {$P_1$/CEU 1};
+\foreach \x in {0,3.4,6.8} \draw[dashed,gray] (\x,-0.5)--(\x,-6.5);
+\draw[msg] (6.8,-1)--node[above]{READ($K$): denied}(3.4,-1);
+\draw[msg] (0,-2)--node[above]{GRANT($K,P_1,R$)}(3.4,-2);
+\draw[msg] (3.4,-2.7)--node[above]{commit / ACK}(0,-2.7);
+\draw[msg] (0,-3.7)--node[above]{protected delivery of same $K$}(6.8,-3.7);
+\draw[msg] (6.8,-4.7)--node[above]{READ($K$): allowed}(3.4,-4.7);
+\draw[msg] (6.8,-5.7)--node[above]{WRITE($K$): denied}(3.4,-5.7);
+\end{tikzpicture}
+\caption{Explicit read-only sharing. Device grant checks are implemented
+in RTL; the protected host and key-delivery channel remain integration
+requirements. Both CEUs address the same canonical object.}
+\label{fig:grant}
+\end{figure}
+
+\section{Bounded Membership Keeps Metadata Fixed}
+Each serialized descriptor contains a 16-byte key, 8-byte base, 8-byte
+extent, 16-byte allocation serial, two 2-byte R/W masks, 4-byte flags and
+8-byte owner ID. Only mask bits 0 and 1 are implemented. Explicit grants
+to these two contexts therefore fit in the existing 64-byte record; the
+unused mask bits are reserved, not support for arbitrary host counts.
+Unbounded independent grants require additional storage or a different
+bounded membership contract.
+
+The prototype is a bounded CAM directory with 16 default slots, including
+empty slots and retired-key tombstones: 1024 logical descriptor bytes.
+Sharing does not increase this footprint. Slots are not reused within a
+domain, so the implementation does not claim storage proportional only to
+currently live allocations. Directory refill from DDR, an allocator, key
+generation and persistent anti-rollback are not implemented. CEU pipelines,
+ingress IDs, replay state, host handles and transport are additional costs.
+This revision does not alter the native board's existing capacity layout.
+
+\section{Revocation Is a Distributed Ordering Operation}
+An owner may withdraw the recipient's grants or destroy the whole object.
+The controller first freezes both protected contexts with a fresh
+64-bit fence number, domain and epoch. Each context drains operations and
+dirty writes, invalidates cached permissions and data, and acknowledges
+the exact challenge. Until its ACK arrives, the corresponding CEU still
+accepts drain traffic, even when a withdrawal is already queued. Blocking
+that path would deadlock dirty writeback.
+
+After both exact ACKs and both CEU request/response paths drain, the device
+atomically clears the selected grant or live bit and advances the epoch.
+This is the revocation linearization point. An ACKed ingress remains
+blocked throughout the freeze, including after the epoch changes. A
+missing ACK, repeated old fence number, or held response cannot establish
+completion. Subsequent requests need the new epoch and surviving grant.
+Counter exhaustion fails closed. Backend timeouts also close both CEUs;
+an already offered write retains its valid signal and payload until it
+is accepted, so timeout is never interpreted as successful cancellation.
+
+\section{Implementation and Evidence Boundary}
+The RTL contains two independent check pipelines and one shared directory,
+with per-context data and control replay state and round-robin control
+arbitration. All permission mutations serialize after both pipelines drain.
+The functional backend is a shared RAM fixture. The testbench represents
+two protected ingress contexts, not two isolated Linux processes.
+
+The archived regression compares VCS and Verilator using the same eight
+seeds. It covers explicit sharing, read-only grants, owner checks, full-key
+and full-ID comparison, full-width epochs, concurrent requests, held
+responses, dirty drain, stale ACKs, selective withdrawal, destruction,
+replay, exhaustion, error-data suppression and failure closure. Each seed
+adds 600 randomized interval/permission cases. Semantic negative controls
+weaken the RTL and must trigger the corresponding assertion; compilation
+failure alone is not accepted as detection.
+
+Quartus synthesis and structural checks are separate from board acceptance.
+This standalone top uses virtual pins and still requires board Reset
+Release integration, physical CDC and timing closure. No native performance,
+application slowdown, protected CPU implementation or completed hostile-OS
+hardware enforcement is claimed by these results. Reproduction commands,
+source hashes and exact reports are in
+\texttt{docs/CAPCXL\_CONTEXT\_GRANTS.txt} and the
+\texttt{results/context-grants-20261021} archive.
+\end{document}

@@ -3,7 +3,10 @@ PYTHON ?= python3
 CAPCXL_REPO ?= ../..
 .DEFAULT_GOAL := all
 
-.PHONY: all evidence audit clean dual-ceu-note
+.PHONY: all evidence audit clean dual-ceu-note context-grants-note
+context-grants-note:
+	$(LATEXMK) -pdf -interaction=nonstopmode -halt-on-error -outdir=build context-grants-note.tex
+
 dual-ceu-note:
 	$(LATEXMK) -pdf -interaction=nonstopmode -halt-on-error -outdir=build dual-ceu-note.tex
 

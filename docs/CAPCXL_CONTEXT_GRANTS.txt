@@ -1,0 +1,182 @@
+CapCXL: two process contexts, two CEUs, explicit object grants
+============================================================
+2026-10-21. Synthesizable RTL profile; native host integration pending.
+
+Contract chosen for this revision
+--------------------------------
+The two processes use different protected context IDs, P0 and P1. The trusted
+ingress binds port 0 to P0 and port 1 to P1 for the entire domain lifetime.
+Neither a memory request nor a grant command contains a caller-selected source
+ID. IDs are 64 bits, compared in full, nonzero, distinct and immutable after
+initialization. They identify protected execution contexts, not Linux PIDs.
+
+This is a change from the earlier pure-bearer model: possession of K alone no
+longer authorizes every context. Access requires the full 128-bit key AND that
+ingress context's grant, in addition to domain, epoch, operation and bounds.
+An authorized context still must protect K and returned plaintext from its OS.
+Ordinary PIDs, user-selected IDs, OS-assigned PASIDs, separate device files or
+kernel-managed page tables alone do not establish the untrusted-OS boundary.
+
+Protocol example (notation, not an installed userspace API)
+---------------------------------------------------------
+  Trusted provisioner: enroll(P0 -> ingress 0, P1 -> ingress 1).
+  Trusted provisioner: allocate(K, base, extent, owner=P0, rights=RW).
+  P0 -> CEU0: WRITE(K, base, value)                  => OK.
+  P1 -> CEU1: READ(K, base)                         => DENIED.
+  P0 -> control port 0: GRANT(K, target=P1, rights=R) => OK.
+  Protected key exchange: deliver SAME K and bounds to P1.
+  P1 -> CEU1: READ(K, base)                         => value.
+  P1 -> CEU1: WRITE(K, base, other)                 => DENIED.
+  P0 -> control port 0: GRANT(K, target=P1, rights=RW)=> OK.
+  P1 -> CEU1: WRITE(K, base, other)                 => OK.
+  P0 -> CEU0: READ(K, base)                         => other.
+
+GRANT adds rights; it never implicitly removes existing rights. Only the
+allocation owner can grant, withdraw, or destroy. A grantee cannot self-upgrade
+or delegate. The requested R/W bits must be a subset of the owner's rights.
+Keys/regions are provisioned by a trusted allocator, not by arbitrary requests.
+This RTL does not generate entropy, allocate physical extents, or encrypt key
+delivery. The existing TLS sharing model is a separate bearer-profile fixture;
+it is not wired to these RTL control ports or an attested host channel.
+
+WITHDRAW(K, P1) removes both R/W bits for P1; P0's rights and object bytes remain.
+DESTROY(K) retires the whole allocation. Neither erases private copies of data
+previously returned to an authorized process. WITHDRAW cannot target the owner.
+Regranting P1 later restores only the explicitly requested rights, using the
+same live key. DESTROY cannot be reversed by reusing a retired key in this domain.
+
+Hardware structure
+------------------
+  trusted context P0 -> capcxl_context_ceu[0] --+--> canonical shared memory
+                         |                    |
+                         +-- one protected ---+
+                         |   record directory |
+  trusted context P1 -> capcxl_context_ceu[1] --+--> same backing bytes
+
+rtl/capcxl_context_grants.sv owns one directory and both control ports. It
+instantiates TWO capcxl_context_ceu.sv pipelines, each with its own complete
+64-byte access check, replay counter, captured request/response and timeout.
+Each pipeline instantiates the existing capcxl_cheri_check bounds/rights logic.
+The old capcxl_keyed_transport.sv remains a distinct two-host/one-CEU bearer
+baseline. This profile does not silently change its semantics or evidence.
+
+Data uses existing CKT1 logical headers: full key, canonical address, domain,
+epoch, transaction and operation. Reserved header bits stay zero. Putting P0's
+ID in a P1 request does not reroute it or grant authority. The CKT1 header is
+not a standard native CXL.mem flit. Both ordered backend lanes must be connected
+to the same coherent memory with response ownership preserved. The regression
+uses a shared behavioral RAM; production AXI arbitration/coherence is pending.
+
+Control ports carry command, key, target context ID, R/W bits, domain, epoch and
+transaction. Source identity is implicit in the port. Responses echo that
+port's transaction and report status plus completion epoch. Each context has a
+strictly increasing 64-bit control sequence, separate from its data sequence.
+Both sequences survive grants/revokes within a domain. Simultaneous controls
+use round-robin arbitration. A held control response blocks further mutations.
+
+Fixed per-allocation metadata
+----------------------------
+One record is exactly 512 logical bits (64 serialized bytes):
+
+  Offset  Bytes  Field
+       0     16  Full object key
+      16      8  Canonical base
+      24      8  Extent
+      32     16  Allocation serial
+      48      2  Read grant mask (only bits 0/1 implemented)
+      50      2  Write grant mask (only bits 0/1 implemented)
+      52      4  Flags: bit 0 used, bit 1 live, others zero
+      56      8  Owner's full context ID
+
+P1 shares the same record and backing bytes; GRANT does not allocate a record.
+The unused mask bits are reserved, not evidence of a 16-context implementation.
+The current module implements exactly two ingress contexts. More processes
+require protected multiplexing and extended membership/replay/fence logic;
+unbounded host counts cannot have unbounded independent grants at zero cost.
+
+The default directory has 16 slots (1024 logical descriptor bytes), including
+empty slots and retired-key tombstones. Tests use four slots to force exhaustion.
+Slots are not reused until domain reset/re-establishment. Thus this bounded
+prototype is NOT the dynamic DDR refill implementation and is not 64*N_live
+total storage. Two CEU state machines, replay counters, IDs, control state,
+transport, host handles and allocator state are additional costs. Synthesis
+may remove constant/reserved bits; the serialized record size is not an area
+measurement. The existing 32-GiB board capacity/metadata layout is unchanged.
+
+Ordering, revoke and reset
+-------------------------
+All directory mutations wait for both CEUs and their responses to drain.
+GRANT only adds rights and runs outside a freeze. For WITHDRAW and DESTROY:
+
+1. The trusted controller asserts freeze and sends the exported, fresh 64-bit
+   fence_sequence along with domain/epoch to BOTH protected host contexts.
+2. Host hardware stops admitting new application accesses, completes dirty
+   writes, invalidates cached domain data/permissions and speculative fills,
+   then returns a hardware-authenticated ACK(domain, epoch, fence_sequence).
+3. The endpoint continues accepting drain requests from a context until its
+   exact ACK. A pending control/config request cannot block this dirty drain.
+   An ACKed context remains blocked while frozen, including after epoch change.
+4. Only after both exact ACKs AND both CEUs, memory requests and responses are
+   locally idle can the manager clear the mask/live bit and advance the epoch.
+   That atomic update is the revocation linearization point.
+5. The trusted controller synchronizes the new epoch and resumes contexts.
+   Surviving permissions reauthorize using current-epoch requests. The removed
+   grant fails even with the correct key and current epoch.
+
+A repeated freeze has a new fence number even if no revocation changed epoch.
+One missing ACK, old fence number, different high epoch bits, or held response
+cannot complete a revoke. No timeout is treated as a successful fence.
+Epoch, fence and allocation-serial exhaustion fail closed instead of wrapping.
+
+Either CEU timeout or a backend fault closes both admissions and management.
+A stalled write retains VALID, address and data until the backend accepts it:
+timeout cannot undo an already offered write, and never establishes quiescence.
+Late replies are drained without reopening the domain. A whole-domain reset
+clears grants and requires trusted reenrollment with a fresh domain identity;
+persistent freshness, authenticated reset, key generation and anti-rollback
+are responsibilities of the not-yet-integrated trusted management system.
+
+Evidence and reproduction
+-------------------------
+  python3 tools/check_capcxl_context_grants.py \
+    --simulator verilator --build-dir build/context-grants-fresh
+  python3 tools/check_capcxl_context_grants.py \
+    --simulator vcs --build-dir build/context-grants-vcs-fresh
+  python3 tools/check_capcxl_context_grants.py \
+    --simulator vcs --build-dir build/context-grants-negative-fresh \
+    --mutation ignore-context
+
+The testbench drives two hardware ingress contexts, not two real Linux
+processes. It tests sharing actual RAM bytes, no-grant denial with the SAME key,
+read-only grants, owner/source/target checks, all 128 key-bit substitutions,
+bounds, data/control replay, full-width epoch checks, simultaneous data and
+control requests, held responses, dirty drain during withdrawal, missing/stale
+ACKs, grant removal, tombstone exhaustion, error-data suppression, timeout
+ownership, late replies, reset and all three counter exhaustion cases.
+Each seed adds 600 randomized independent interval/permission oracle cases.
+Mutation tests deliberately weaken the RTL and require the named semantic
+assertion to fail; compiler errors alone do not pass a negative control.
+
+Archived evidence: results/context-grants-20261021. VCS and Verilator agree on
+8 seeds, 6048 data requests and 4800 randomized cases PER simulator (the two
+simulators repeat the same cases). All 13 VCS semantic mutations are detected.
+Quartus 25.1 synthesis succeeds: 11189 estimated ALMs, 9527 registers, both CEUs
+retained. sv2v/Yosys structural checks report zero problems. These are synthesis
+estimates, not fitted area or throughput. The standalone virtual-pin top still
+has RES-10204 and RES-30134 Reset Release findings; no board timing is claimed.
+
+  python3 tools/audit_capcxl_context_grants.py
+
+The audit verifies source and archive hashes, semantic-failure oracles,
+cross-simulator counters and synthesis evidence. The design/paper supplement is
+paper/challenges-20261013/context-grants-note.tex/pdf (two pages).
+
+Native acceptance remains pending
+--------------------------------
+RTL functionality is necessary but does not establish hostile-OS security on
+6787p. Required integration includes protected process/key state, unforgeable
+ingress binding, authenticated key/control/data transport, CPU cache-hit
+authorization and real drain ACKs, coherent backend integration, exclusion of
+all unkeyed CXL/DMA/MMIO aliases, board reset/CDC/timing and adversarial hardware
+tests. SGX device presence or LAM enablement alone does not implement this path.
+The running FPGA top and driver have not been switched to this new profile.

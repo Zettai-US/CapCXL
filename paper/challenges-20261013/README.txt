@@ -1,6 +1,13 @@
 CapCXL manuscript: hardware follow-up revision, 2026-10-15
 ==========================================================
 
+Subsequent 2026-10-21 revision: context-grants-note.tex/pdf implements the
+user's two-process/context-ID requirement as explicit owner-authorized grants.
+Its two CEUs require key AND ingress-bound grant, sharing one 64-byte record.
+Build with make context-grants-note. This changes the earlier pure-bearer
+contract below; the original model and historical native measurements are not
+evidence of the new profile. Native protected ingress/key transport is pending.
+
 2026-10-21 architecture revision: dual-ceu-note.tex/pdf specifies fixed
 64-byte allocation descriptors, two host-facing CEUs and explicit multi-host
 ALLOC/SHARE/OFFER/IMPORT under an untrusted-OS threat model. Build it with
