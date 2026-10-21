@@ -1,0 +1,176 @@
+CapCXL small shared objects and LAM handles through the malloc ABI
+=================================================================
+
+Selected contract, 2026-10-21
+-----------------------------
+Keep ordinary CPU loads/stores. Full object keys travel only through the
+export/grant/import control path. LAM is a process-local handle, not a secret
+sent with each CXL.mem request. The implementation follows this contract and
+retains the trusted-kernel PID/TGID profile in CAPCXL_PID_WINDOWS.txt.
+
+sw/runtime/capcxl_shared_malloc.c implements a separate malloc ABI backend:
+malloc, calloc, realloc, free, aligned_alloc, posix_memalign, memalign, valloc,
+pvalloc and malloc_usable_size. It exports the ordinary symbols, so C/C++
+callers can link it or use LD_PRELOAD. An explicit thread-local allocation
+scope selects CapCXL; other allocations stay with libc. Applications must add
+initialization, the scope and sharing calls. Preloading alone does not migrate
+an unmodified application or implicitly share its heap. Do not combine this
+library with the older libcapcxl_malloc.so/libcapcxl_runtime.so backends.
+
+Native validation now accepts requests from 1 byte through 8 KiB, instead of
+only the previous 64 KiB test object. Independent grants isolate separate
+backing PAGES. The existing S21 RTL requires 4 KiB-aligned base and extent, so
+physical allocation and hardware authorization still round up to 4 KiB. A
+37-byte object consumes 4096 backing bytes and leaves 4059 bytes of padding.
+Another independently shared object never occupies that padding. Padding is
+zeroed before an allocation is returned; it is accessible within that page.
+This does not claim byte-granular hardware bounds or reduced padding overhead.
+
+Build and API
+-------------
+  make -C sw/runtime shared-malloc
+
+Outputs in build/capcxl-runtime:
+  libcapcxl_shared_malloc.so
+  test_capcxl_shared_malloc
+
+Initialize before creating threads. The privileged allocator opens and holds
+the exclusive /run/lock/capcxl-0000:3b:00.0.lock policy lock for the entire
+session, then calls:
+
+  capcxl_shared_open("/dev/capcxl-windows", lock_fd,
+                    backing_offset, arena_bytes, CAPCXL_LAM_REQUIRED);
+
+The reservation must be exclusively owned and fit the accepted CXL payload.
+The current allocator manages up to 64 MiB per session. MINT still requires
+CAP_SYS_ADMIN; this is not an unprivileged allocation broker. The API duplicates
+the lock fd, and forked clients inherit the same lock description/control fd.
+All management tools must obey that lock. Use the guarded runner below for
+the supplied test, which overwrites the initial 128 KiB reservation as needed.
+
+The allocation and sharing sequence is:
+
+  capcxl_shared_scope(1);
+  char *p = malloc(37);                 // NULL on exhaustion, no DRAM fallback
+  capcxl_shared_scope(0);
+  memset(p, 0x5a, 37);                 // ordinary CPU memory accesses
+  capcxl_shared_export(p, &ticket);     // full logical key, size, alignment
+  capcxl_shared_grant(p, child_pid, CAPCXL_SHARED_READ);
+  // Send ticket to child through application IPC.
+  // Child: q = capcxl_shared_import(&ticket); then ordinary reads from q.
+  capcxl_shared_withdraw(p, child_pid);
+  // Child's old q now faults; another grant requires a new import.
+  free(p);                            // owner destroys all remaining grants
+
+Declarations are in sw/runtime/capcxl_shared_malloc.h. Check all return values.
+The owner and recipient may map the same backing at different virtual addresses
+and receive different LAM handles. Copy tickets, not raw pointers, between
+processes. The explicit grant remains necessary even with the same valid key.
+Sharing does not copy object data. An imported fd cannot delegate authority.
+
+Freeing an imported pointer closes only that local mapping/fd. The owner must
+WITHDRAW to remove the device grant. Freeing an owner pointer DESTROYs the
+object and revokes all recipients. Realloc always allocates/copies/destroys;
+it changes the key and invalidates old shares. Failure to allocate preserves
+the old object. realloc(p,0) frees and returns NULL. malloc(0) returns a unique
+freeable allocation. Invalid posix alignment and calloc overflow are rejected.
+
+Forked children discard inherited runtime allocation records and grant fds,
+and become import-only. VM_DONTCOPY prevents inherited populated CXL PTEs.
+Threads in one TGID share the driver's authority. Independently allocated
+objects require independent address spaces for PID isolation; CLONE_VM across
+different TGIDs is outside this prototype's contract.
+
+Local LAM handles and device key transport
+-----------------------------------------
+CAPCXL_LAM_REQUIRED uses ARCH_ENABLE_TAGGED_ADDR(6) and checks the exact mask
+returned by ARCH_GET_UNTAG_MASK. Failure returns ENOTSUP; it never silently
+reports LAM enabled. CAPCXL_LAM_OFF intentionally returns untagged pointers.
+
+Each live local record binds (untagged VA, six-bit LAM handle) to the full
+128-bit logical object key, requested size and driver window. Allocator and
+sharing APIs check BOTH VA and handle before resolving that key. A substituted
+tag is rejected by export/grant/free/usable-size lookup. The tag is local to
+the process, can be reused at a different VA, and is not cryptographic authority.
+
+The full logical key crosses process IPC and the kernel ioctl boundary.
+GRANT creates a recipient-specific FPGA descriptor using a private full-width
+device key; the driver sends that descriptor/key through privileged MMIO.
+IMPORT checks the logical key AND the calling TGID and returns its window fd.
+After mmap, loads/stores carry only the translated physical window selector.
+The FPGA continues checking window validity, bounds and permissions alongside
+the existing SAT/context CEU and backing-object policy. No new RTL is deployed.
+
+Changing ONLY a LAM tag on a mapped pointer still accesses the SAME bytes
+through an ordinary CPU load. The CPU removes that tag before paging. The test
+deliberately verifies all 64 tags for each of 16 object sizes: 1024 alias checks.
+This is the chosen interface boundary, not a security failure hidden by a shim.
+There is no per-access software RPC, automatic key reattachment, protected
+host extension, hostile-OS isolation or intra-process pointer provenance.
+
+The runtime reserves 8 GiB of virtual address space (not physical memory) per
+process. Freed ranges become PROT_NONE tombstones and are never reused within
+that session, even when LAM handles cycle. Live allocation records are local,
+outside CXL data. Thus old pointers cannot become new allocations through the
+runtime's own VA reuse. The process may deliberately alter its own mappings;
+this is not an adversarial intra-process security boundary. A session cannot
+reopen after close because its VA tombstones remain reserved until exit.
+
+There are 16 physical window slots in total. One owner and one recipient use
+two slots per object. Slot exhaustion returns an error; do not infer capacity
+for arbitrary numbers of simultaneous tiny objects from the 32 GiB aperture.
+Local allocation records, page bookkeeping, PTEs, private window descriptors
+and the existing backing directory are additional metadata costs. The separate
+fixed-64-byte context-grants RTL is not implemented by this allocator.
+
+Acceptance and reproduction
+---------------------------
+results/shared-malloc-20261021 preserves one source-consistent accepted cohort:
+
+  native7: three two-process CXL runs, kernel 7.0.0-38-generic, LAM OFF.
+  kvm-lam: Linux 6.18-rc5, real CPU LAM under KVM, modeled MMIO/guest RAM.
+  mutant-*: three separately built KVM mutants: ignored local handle,
+            omitted destroy and omitted zeroing. Each fails its named oracle.
+
+Each positive run covers 16 sizes (1, 7, 16, 37, 63, 64, 65, 127, 256, 512,
+1023, 2048, 4095, 4096, 4097, 8192), RO/RW sharing with a recipient running as
+uid/gid 65534, same-key-before-grant and independent-neighbor denial, 32 grants,
+16 withdrawals, stale mappings, key destruction, alignment, calloc/realloc,
+and 80 tiny-object lifetimes across handle reuse. The final run has 115 owner
+allocations and no leaked grants or window users. Hardware AER counters do not
+change and no new matching hardware/kernel errors occur.
+
+RO/revoked access faults are enforced by CPU PTEs; the test does not bypass
+those protections to issue intentionally denied CXL requests. These are
+correctness tests, not throughput, full-payload or hardware-byte-bounds results.
+
+Ready on 6787p (root, exclusive use of the test backing reservation):
+  python3 /root/capcxl-shared-malloc-20261021/repo/tools/check_capcxl_shared_malloc.py \
+    --mode native --activation /root/capcxl-pid-20261021/native --lam off \
+    --repeats 3 --output /root/capcxl-shared-malloc-20261021/recheck-NEW
+
+KVM replay on a LAM-capable host:
+  python3 tools/check_capcxl_shared_malloc.py --mode kvm \
+    --kernel /boot/vmlinuz-6.18.0-rc5-capcxl-lam-20261017 \
+    --kernel-build /lib/modules/6.18.0-rc5-capcxl-lam-20261017/build \
+    --output /tmp/shared-lam-NEW
+
+Append --mutation ignore-local-tag, omit-destroy or omit-zero for a semantic
+negative control. The tool forbids mutations in native mode. Each fresh output
+directory contains source, binary/module hashes, commands and raw logs.
+
+Combined bare-metal LAM + CXL status
+------------------------------------
+The current 7.0 kernel lacks CONFIG_ADDRESS_MASKING. The two successful cohorts
+above must not be combined into a claim of native LAM+CXL execution. The exact
+6.18 kernel, matching PID driver and activation tools have been prepared in
+6787p:/root/capcxl-shared-malloc-20261021/lam-deployment. Preparation did not
+flash, load modules or change boot state. There are active GPU jobs on 6787p;
+switching kernels requires coordinating their interruption before reboot.
+Keep the running S21 card and existing driver available while that is pending.
+
+After an approved kernel switch, re-attest the image against the NEW boot,
+run the staged activate.py with its stage/profile/image evidence, and invoke
+the native runner with that NEW activation directory and --lam required.
+Never reuse a previous boot's image/activation evidence or enable raw DAX.
+Full vendor signoff remains separate from this controlled-laboratory test.

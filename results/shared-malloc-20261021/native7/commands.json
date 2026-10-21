@@ -1,0 +1,64 @@
+[
+  {
+    "label": "build-library",
+    "argv": [
+      "cc",
+      "-O2",
+      "-g",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fPIC",
+      "-shared",
+      "/root/capcxl-shared-malloc-20261021/accepted/native7/source/sw/runtime/capcxl_shared_malloc.c",
+      "-o",
+      "/root/capcxl-shared-malloc-20261021/accepted/native7/libcapcxl_shared_malloc.so",
+      "-pthread"
+    ]
+  },
+  {
+    "label": "build-test",
+    "argv": [
+      "cc",
+      "-O2",
+      "-g",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-builtin",
+      "/root/capcxl-shared-malloc-20261021/accepted/native7/source/sw/runtime/test_capcxl_shared_malloc.c",
+      "-L/root/capcxl-shared-malloc-20261021/accepted/native7",
+      "-lcapcxl_shared_malloc",
+      "-Wl,-rpath,$ORIGIN",
+      "-o",
+      "/root/capcxl-shared-malloc-20261021/accepted/native7/test-capcxl-shared-malloc",
+      "-pthread"
+    ]
+  },
+  {
+    "label": "native-00",
+    "argv": [
+      "/root/capcxl-shared-malloc-20261021/accepted/native7/test-capcxl-shared-malloc",
+      "/dev/capcxl-windows",
+      "off"
+    ]
+  },
+  {
+    "label": "native-01",
+    "argv": [
+      "/root/capcxl-shared-malloc-20261021/accepted/native7/test-capcxl-shared-malloc",
+      "/dev/capcxl-windows",
+      "off"
+    ]
+  },
+  {
+    "label": "native-02",
+    "argv": [
+      "/root/capcxl-shared-malloc-20261021/accepted/native7/test-capcxl-shared-malloc",
+      "/dev/capcxl-windows",
+      "off"
+    ]
+  }
+]

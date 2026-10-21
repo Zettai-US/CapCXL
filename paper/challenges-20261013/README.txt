@@ -10,6 +10,13 @@ not a native LAM key channel, hostile-OS enforcement, 64-byte total metadata
 claim or performance sample. See docs/CAPCXL_PID_WINDOWS.txt and the matching
 results/pid-windows-20261021 archive at the repository root.
 
+The same supplement records the small-object malloc-ABI follow-up: three
+native CXL runs at 16 requested sizes from 1 B to 8 KiB, plus a separate
+6.18 KVM/RAM LAM run and three allocator mutants. Hardware allocation remains
+4 KiB per independently shared object. Keys use the control path and LAM is
+a local handle; combined bare-metal LAM+CXL is pending. See
+docs/CAPCXL_SHARED_MALLOC.txt and results/shared-malloc-20261021.
+
 Subsequent 2026-10-21 revision: context-grants-note.tex/pdf implements the
 user's two-process/context-ID requirement as explicit owner-authorized grants.
 Its two CEUs require key AND ingress-bound grant, sharing one 64-byte record.

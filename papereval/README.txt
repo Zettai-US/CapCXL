@@ -12,7 +12,7 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 59 experiment/status entries. Six manuscript evaluation
+The catalog covers 60 experiment/status entries. Six manuscript evaluation
 figures show protected memory kernels, every primary application configuration,
 allocator borrowing, Qwen bounded weight reuse, permission caching and separate
 RTL admission, fairness and read-window experiments. Three new system diagrams
@@ -31,6 +31,12 @@ S21 image, not protected-ingress RTL deployment, native LAM key transport or
 new performance samples. See ../docs/CAPCXL_PID_WINDOWS.txt and
 ../results/pid-windows-20261021/audit.json. Historical performance denominators
 and figures are unchanged.
+
+The subsequent malloc-ABI cohort validates requested sizes from 1 B to 8 KiB
+with independent 4 KiB backing pages: three native CXL runs without LAM and
+one separate 6.18 KVM/RAM LAM run, plus three semantic allocator mutants.
+It adds lifecycle coverage, not performance samples, hardware byte bounds
+or combined bare-metal LAM+CXL evidence. See ../docs/CAPCXL_SHARED_MALLOC.txt.
 
 The October 17 keyed-pointer diagnostic records an unavailable LAM kernel API
 (EINVAL) despite the CPU feature flag. It performs no CXL/DAX access and makes

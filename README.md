@@ -47,6 +47,13 @@ The later October 21 PID run re-attested S21 on the current 7.0 boot and loaded
 the native stack without reboot or reflash. Raw DAX stays unbound to preserve
 the window permission contract; see the PID guide for the ready-to-run test.
 
+The [shared malloc ABI](docs/CAPCXL_SHARED_MALLOC.txt) adds individually granted
+objects from 1 B to 8 KiB in the tested range. Three native CXL runs pass on
+kernel 7.0 without LAM; a separate 6.18 KVM test passes with actual CPU LAM and
+modeled memory. Keys use grant/import control operations and LAM is a local
+handle. Hardware isolation still uses dedicated 4 KiB pages. Combined bare-metal
+LAM+CXL acceptance awaits a coordinated kernel switch.
+
 The earlier [Ubuntu 7.0 driver port](docs/CAPCXL_KERNEL7.txt) was validated on
 `6787p` under `7.0.0-38-generic`, with SAT/CEU enabled and 4 GiB device-DAX.
 Full-capacity data checks, paired memory benchmarks and the allocator suites

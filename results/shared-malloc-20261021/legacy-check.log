@@ -1,0 +1,25 @@
+make: Entering directory '/root/CapCXL/sw/runtime'
+ar rcs /root/CapCXL/build/capcxl-runtime/libcapcxl_runtime.a /root/CapCXL/build/capcxl-runtime/capcxl_runtime.o /root/CapCXL/build/capcxl-runtime/capcxl_malloc.o
+cc -O2 -g -std=c11 -Wall -Wextra -fPIC -I/root/CapCXL/sw/runtime test_capcxl_malloc.c /root/CapCXL/build/capcxl-runtime/libcapcxl_runtime.a -o /root/CapCXL/build/capcxl-runtime/test_capcxl_malloc  -pthread
+test_capcxl_malloc.c: In function ‘test_double_free_detected’:
+test_capcxl_malloc.c:153:9: warning: pointer ‘p’ used after ‘free’ [-Wuse-after-free]
+  153 |         free(p); /* must not crash and must not corrupt the free list */
+      |         ^~~~~~~
+test_capcxl_malloc.c:152:9: note: call to ‘free’ here
+  152 |         free(p);
+      |         ^~~~~~~
+In function ‘test_calloc_overflow’,
+    inlined from ‘main’ at test_capcxl_malloc.c:297:2:
+test_capcxl_malloc.c:106:19: warning: product ‘9223372036854775807 * 4’ of arguments 1 and 2 exceeds ‘SIZE_MAX’ [-Walloc-size-larger-than=]
+  106 |         void *p = calloc(SIZE_MAX / 2, 4);
+      |                   ^~~~~~~~~~~~~~~~~~~~~~~
+In file included from test_capcxl_malloc.c:16:
+/usr/include/stdlib.h: In function ‘main’:
+/usr/include/stdlib.h:679:14: note: in a call to allocation function ‘calloc’ declared here
+  679 | extern void *calloc (size_t __nmemb, size_t __size)
+      |              ^~~~~~
+/root/CapCXL/build/capcxl-runtime/test_capcxl_malloc
+[capcxl] mapped CEU MMIO at /tmp/capcxl-test-bar-2875508
+[capcxl] CEU key provisioned with 6-bit bootstrap key 0x20
+PASS: capcxl_malloc (484 checks)
+make: Leaving directory '/root/CapCXL/sw/runtime'

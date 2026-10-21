@@ -153,4 +153,9 @@ provide hostile-OS isolation, or establish a 64-byte total metadata cost.
 It is a lifecycle test, not a capacity or performance measurement; see
 \texttt{docs/CAPCXL\_PID\_WINDOWS.txt} and
 \texttt{results/pid-windows-20261021}.
+The malloc-ABI follow-up passes three native runs with 16 requested sizes
+from 1 byte to 8\,KiB, still using dedicated 4\,KiB hardware pages. A separate
+6.18 KVM/RAM test validates local LAM handles and 1024 cross-tag aliases;
+three allocator mutations are detected. These separate cohorts do not
+establish combined bare-metal LAM+CXL execution or hardware byte bounds.
 \end{document}

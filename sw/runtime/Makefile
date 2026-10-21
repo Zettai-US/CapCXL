@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 
 ROOT := $(abspath ../..)
+.DEFAULT_GOAL := all
 BUILD_DIR ?= $(ROOT)/build/capcxl-runtime
 
 CC ?= clang
@@ -14,10 +15,19 @@ RUNTIME_OBJS := $(BUILD_DIR)/capcxl_runtime.o $(BUILD_DIR)/capcxl_malloc.o
 RUNTIME_A := $(BUILD_DIR)/libcapcxl_runtime.a
 RUNTIME_SO := $(BUILD_DIR)/libcapcxl_runtime.so
 MALLOC_SO := $(BUILD_DIR)/libcapcxl_malloc.so
+SHARED_MALLOC_SO := $(BUILD_DIR)/libcapcxl_shared_malloc.so
 KEYCTL := $(BUILD_DIR)/capcxl_keyctl
 TEST := $(BUILD_DIR)/test_capcxl_malloc
 
-.PHONY: all check clean
+.PHONY: all check clean shared-malloc
+
+shared-malloc: $(SHARED_MALLOC_SO) $(BUILD_DIR)/test_capcxl_shared_malloc
+
+$(SHARED_MALLOC_SO): capcxl_shared_malloc.c capcxl_shared_malloc.h ../driver/capcxl_pid_windows_uapi.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -Werror -shared $< -o $@ $(LDFLAGS) $(LDLIBS)
+
+$(BUILD_DIR)/test_capcxl_shared_malloc: test_capcxl_shared_malloc.c capcxl_shared_malloc.h $(SHARED_MALLOC_SO)
+	$(CC) $(CFLAGS) -Werror -fno-builtin $< -L$(BUILD_DIR) -lcapcxl_shared_malloc -Wl,-rpath,'$$ORIGIN' -o $@ $(LDLIBS)
 
 all: $(RUNTIME_A) $(RUNTIME_SO) $(MALLOC_SO) $(KEYCTL)
 
