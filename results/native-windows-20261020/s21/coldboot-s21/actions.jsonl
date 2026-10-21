@@ -1,0 +1,30 @@
+{"utc": "2026-10-20T05:00:07.206851+00:00", "state": "INTENT", "label": "card", "argv": ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "shu", "sudo -S -p '' docker exec capcxl-capacity-usb026 bw_card_list --json -v -i USB"]}
+{"utc": "2026-10-20T05:00:08.430241+00:00", "state": "RETURNED", "label": "card", "exit_code": 0}
+{"utc": "2026-10-20T05:00:08.516646+00:00", "state": "INTENT", "label": "current", "argv": ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "shu", "sudo -S -p '' docker exec capcxl-capacity-usb026 bw_bmc_fpga_load --json -i USB current"]}
+{"utc": "2026-10-20T05:00:09.516713+00:00", "state": "RETURNED", "label": "current", "exit_code": 0}
+{"utc": "2026-10-20T05:00:09.603446+00:00", "state": "INTENT", "label": "factory-hash", "argv": ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "shu", "sudo -S -p '' docker exec capcxl-capacity-usb026 bw_bmc_fpga_load -i USB hash ia780i_cardtest01_bbrev1_pwr_v1.0.rbf"]}
+{"utc": "2026-10-20T05:00:11.280456+00:00", "state": "RETURNED", "label": "factory-hash", "exit_code": 0}
+{"utc": "2026-10-20T05:00:11.366153+00:00", "state": "INTENT", "label": "native-hash", "argv": ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "shu", "sudo -S -p '' docker exec capcxl-capacity-usb026 bw_bmc_fpga_load -i USB hash capcxl_windows_20261020_s21_agib023_450mhz.rbf"]}
+{"utc": "2026-10-20T05:00:12.756699+00:00", "state": "RETURNED", "label": "native-hash", "exit_code": 0}
+{"utc": "2026-10-20T05:00:12.842746+00:00", "state": "INTENT", "label": "table", "argv": ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "shu", "sudo -S -p '' docker exec capcxl-capacity-usb026 bw_bmc_fpga_load --json -i USB table"]}
+{"utc": "2026-10-20T05:00:13.848256+00:00", "state": "RETURNED", "label": "table", "exit_code": 0}
+{"utc": "2026-10-20T05:00:13.934629+00:00", "state": "INTENT", "label": "server-fru", "argv": ["ipmitool", "-I", "lanplus", "-H", "128.114.53.113", "-U", "ADMIN", "-E", "fru", "print"]}
+{"utc": "2026-10-20T05:00:14.649132+00:00", "state": "RETURNED", "label": "server-fru", "exit_code": 0}
+{"utc": "2026-10-20T05:00:14.650436+00:00", "state": "INTENT", "label": "power-before", "argv": ["ipmitool", "-I", "lanplus", "-H", "128.114.53.113", "-U", "ADMIN", "-E", "chassis", "power", "status"]}
+{"utc": "2026-10-20T05:00:14.842488+00:00", "state": "RETURNED", "label": "power-before", "exit_code": 0}
+{"utc": "2026-10-20T05:00:14.929043+00:00", "state": "SHUTDOWN_INTENT", "old_boot": "5cda0cad-b699-426c-9b4d-097e2347ec34", "target_image": "capcxl_windows_20261020_s21_agib023_450mhz.rbf"}
+{"utc": "2026-10-20T05:00:14.929923+00:00", "state": "INTENT", "label": "graceful-poweroff", "argv": ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "6787p", "python3 -"]}
+{"utc": "2026-10-20T05:00:15.764806+00:00", "state": "RETURNED", "label": "graceful-poweroff", "exit_code": 0}
+{"utc": "2026-10-20T05:00:20.852267+00:00", "state": "INTENT", "label": "power-poll-0", "argv": ["ipmitool", "-I", "lanplus", "-H", "128.114.53.113", "-U", "ADMIN", "-E", "chassis", "power", "status"]}
+{"utc": "2026-10-20T05:00:21.137126+00:00", "state": "RETURNED", "label": "power-poll-0", "exit_code": 0}
+{"utc": "2026-10-20T05:00:26.223090+00:00", "state": "INTENT", "label": "power-poll-1", "argv": ["ipmitool", "-I", "lanplus", "-H", "128.114.53.113", "-U", "ADMIN", "-E", "chassis", "power", "status"]}
+{"utc": "2026-10-20T05:00:26.465009+00:00", "state": "RETURNED", "label": "power-poll-1", "exit_code": 0}
+{"utc": "2026-10-20T05:00:31.470779+00:00", "state": "INTENT", "label": "power-poll-2", "argv": ["ipmitool", "-I", "lanplus", "-H", "128.114.53.113", "-U", "ADMIN", "-E", "chassis", "power", "status"]}
+{"utc": "2026-10-20T05:00:31.675054+00:00", "state": "RETURNED", "label": "power-poll-2", "exit_code": 0}
+{"utc": "2026-10-20T05:00:36.760956+00:00", "state": "INTENT", "label": "power-poll-3", "argv": ["ipmitool", "-I", "lanplus", "-H", "128.114.53.113", "-U", "ADMIN", "-E", "chassis", "power", "status"]}
+{"utc": "2026-10-20T05:00:36.972626+00:00", "state": "RETURNED", "label": "power-poll-3", "exit_code": 0}
+{"utc": "2026-10-20T05:00:44.973415+00:00", "state": "INTENT", "label": "power-off-confirmed", "argv": ["ipmitool", "-I", "lanplus", "-H", "128.114.53.113", "-U", "ADMIN", "-E", "chassis", "power", "status"]}
+{"utc": "2026-10-20T05:00:45.259747+00:00", "state": "RETURNED", "label": "power-off-confirmed", "exit_code": 0}
+{"utc": "2026-10-20T05:00:45.265390+00:00", "state": "INTENT", "label": "power-on", "argv": ["ipmitool", "-I", "lanplus", "-H", "128.114.53.113", "-U", "ADMIN", "-E", "chassis", "power", "on"]}
+{"utc": "2026-10-20T05:00:45.525881+00:00", "state": "RETURNED", "label": "power-on", "exit_code": 0}
+{"utc": "2026-10-20T05:00:45.612191+00:00", "state": "COMPLETE", "coldboot_issued": true, "old_boot_id": "5cda0cad-b699-426c-9b4d-097e2347ec34", "target_image": "capcxl_windows_20261020_s21_agib023_450mhz.rbf", "target_sha256": "c11425abe52f28d808f5cd8d47c8b054e282f093d12310b291358e228674825e", "graceful_poweroff_confirmed": true, "flash_priorities_mutated": false, "image_after_boot_verified": false, "sol_session_touched": false}

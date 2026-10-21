@@ -1,0 +1,29 @@
+{
+  "scope": "Current-source ABI-4 S21 controlled laboratory board acceptance, before native hardware test",
+  "effective_seed": 21,
+  "requested_seed": 21,
+  "board_timing_accepted": true,
+  "custom_cdc_passed": true,
+  "full_vendor_signoff": false,
+  "native_hardware_tested": false,
+  "worst_slack_ns": {
+    "setup": 0.006,
+    "hold": 0.0,
+    "recovery": 0.463,
+    "removal": 0.097
+  },
+  "required_core_reset_extension_cycles": 10,
+  "provided_core_reset_extension_cycles": 16,
+  "source_iteration": "S21: router registration, window CSR snapshots, timeout cancellation, independent object reset plus SAT/context pipelines",
+  "functional_cohort": "results/windows-pipeline-20261020/v21",
+  "vendor_limitations": [
+    "Quartus 25.1 identifies AGIB023R18A1E2VR0 timing as non-final. Worst setup is +0.006 ns and hold is nonnegative with zero actual violations; this small margin supports a controlled laboratory acceptance attempt, not production qualification.",
+    "342 NoClock registers remain inside vendor hierarchy: 286 Rtile, 55 EMIF and 1 SLD. No custom node is present in the reviewed list. Coverage and native Design Closure Summary remain false.",
+    "Native Design Assistant high summary totals are CDC-50001=1243, CDC-50012=677, RES-50001=130, RES-50002=30 and CDC-50011=3. The first two visible tables truncate at 500 rows. No explicitly named custom endpoint occurs in the visible high rows, but this is not full review or closure of all vendor findings.",
+    "Three I/O warnings and the complete Ignored Assignments table are unchanged from previously accepted capacity S11. Final pin file is byte-identical. These comparisons do not waive vendor warnings.",
+    "Core retiming needs ten extra reset cycles; sixteen are provided. Scoped CSR/key/FIFO/BAR checks and DVSEC bit-2 fanout pass. This does not qualify all internal vendor reset and CDC behavior.",
+    "Physical SPD geometry and timing checks match the retained two 16 GiB Samsung DIMM captures, with Read DBI disabled and normal-temperature refresh assuming DRAM case at most 85 C. Hardware PHY calibration, signal integrity and memory data validation remain pending.",
+    "ABI 4 uses full 128-bit keys over privileged MMIO and trusted-kernel UC physical mapping windows for ordinary CPU CXL.mem accesses. Native LAM masks pointer tags; those tags are not transported as CXL keys. This contract requires trusted kernel, allocator and DMA isolation; it is not protection against a hostile kernel or arbitrary pointer substitution within an authorized process.",
+    "A successful controlled lifecycle and sparse address test will not establish a complete 31.03 GiB sweep, application performance, or production vendor signoff."
+  ]
+}

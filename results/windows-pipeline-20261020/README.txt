@@ -23,7 +23,8 @@ uses the same synthesizable RTL as the full-board S18 candidate. The full-board
 timing/CDC/reset gates remain mandatory.
 
 The 6787p driver stage and unchanged-driver KVM evidence are recorded in
-results/windows-20261020. No ABI-4 native SOF has been accepted or programmed.
+results/windows-20261020. Native hardware acceptance is tracked separately
+under results/native-windows-20261020/s21.
 
 The driver-async/ cohort exercises delayed MMIO completion in real Linux
 6.18-rc5 + LAM KVM guests: three positive CPU-count variants, one completion
@@ -35,8 +36,14 @@ setup/recovery/removal fail at -0.342/-0.168/-0.008 ns, while all four custom
 CDC checks pass. S20's subsequent STA has five setup pairs ending at the CSR
 arbiter fault register, worst -0.030 ns. Recovery/removal are +0.216/+0.082 ns
 and hold is nonnegative. All four custom CDC audits pass; the final reports
-are under board-checkpoints/s20. S21 adds a registered router boundary on that path;
-S21 and its identical-source seed-22 comparison are still in progress.
+are under board-checkpoints/s20. S21 adds a registered router boundary on that path.
+Its final board STA has zero actual violations: setup +0.006 ns, hold
+nonnegative, recovery +0.463 ns and removal +0.097 ns. All four custom CDC
+checks pass; reset provides 16 cycles against 10 required. S22's identical-source
+seed comparison was stopped once these S21 checks passed. The complete S21
+record is in board-checkpoints/s21. This is controlled laboratory acceptance;
+the non-final device model, vendor NoClock and native Design Assistant findings
+still prevent full vendor signoff. Small positive slack is not robust margin.
 The standalone diagnostics do not replace those gates. S20's old runner used
 actual seed 18, despite requesting 20. S21's parameterized runner uses verified
 seed 21. Iteration labels alone must not be read as Fitter seeds.
