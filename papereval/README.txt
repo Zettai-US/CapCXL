@@ -12,7 +12,7 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 58 experiment/status entries. Six manuscript evaluation
+The catalog covers 59 experiment/status entries. Six manuscript evaluation
 figures show protected memory kernels, every primary application configuration,
 allocator borrowing, Qwen bounded weight reuse, permission caching and separate
 RTL admission, fairness and read-window experiments. Three new system diagrams
@@ -22,6 +22,15 @@ as companion artifacts. Dense per-configuration labels and
 intervals are in the companion PDFs rather than unreadable manuscript panels.
 The companions are research artifacts, not extra body pages claimed exempt
 from a conference submission limit.
+
+The October 21 temporary PID baseline adds four native two-process runs over
+64 KiB of shared CXL DDR, with explicit grants, selective withdrawal and stale
+mapping tests. Seven semantic driver mutations are detected separately using
+RAM/MMIO models. This is trusted-kernel lifecycle acceptance on the existing
+S21 image, not protected-ingress RTL deployment, native LAM key transport or
+new performance samples. See ../docs/CAPCXL_PID_WINDOWS.txt and
+../results/pid-windows-20261021/audit.json. Historical performance denominators
+and figures are unchanged.
 
 The October 17 keyed-pointer diagnostic records an unavailable LAM kernel API
 (EINVAL) despite the CPU feature flag. It performs no CXL/DAX access and makes

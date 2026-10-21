@@ -5,6 +5,13 @@ CapCXL ABI 4: native address windows with a trusted Linux kernel
 target excludes host OSes from trust and specifies explicit multi-host sharing;
 see CAPCXL_MULTIHOST_SHARING.txt. ABI-4 acceptance cannot validate that target.
 
+Later October 21 update: the separate PID-grant driver now passes four native
+two-process acceptance runs on S21/kernel 7.0.0-38-generic, without reboot or
+reflash. See CAPCXL_PID_WINDOWS.txt and results/pid-windows-20261021. That
+trusted-kernel profile uses explicit per-TGID grants and private per-window
+keys; the original bearer IMPORT contract below is unchanged. This new result
+does not complete a combined native LAM+CXL test or protected-host integration.
+
 Implementation boundary
 -----------------------
 This is the kernel-plus-card implementation requested after the CPU-extension
@@ -69,11 +76,12 @@ S21 was assembled and flashed on October 20, with flash readback SHA-256
 c11425abe52f28d808f5cd8d47c8b054e282f093d12310b291358e228674825e.
 The server then completed a graceful coldboot and returned on 6.18-rc5.
 The turn was interrupted before image re-attestation and native activation.
-On October 21, a read-only check found a different boot on 7.0.0-38-generic,
+Early on October 21, a read-only check found a different boot on 7.0.0-38-generic,
 unbound native PCI functions and no DAX devices. No ABI-4 native acceptance
-was run, and the current image has not been re-attested. Deployment records
+had yet run, and the current image had not been re-attested. Deployment records
 are in results/native-windows-20261020/s21. No further reboot or driver load
-was performed after the research target excluded the host OS from trust.
+was performed in that earlier investigation. The later user-requested temporary
+PID profile was separately re-attested and accepted as summarized above.
 
 The completed S15b board build still fails setup at -0.302 ns. The worst
 path runs from a read-response last bit through arbitration to the write

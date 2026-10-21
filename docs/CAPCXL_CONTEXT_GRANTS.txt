@@ -180,3 +180,15 @@ authorization and real drain ACKs, coherent backend integration, exclusion of
 all unkeyed CXL/DMA/MMIO aliases, board reset/CDC/timing and adversarial hardware
 tests. SGX device presence or LAM enablement alone does not implement this path.
 The running FPGA top and driver have not been switched to this new profile.
+
+Temporary native PID profile, accepted later October 21
+------------------------------------------------------
+At the user's request to use PIDs temporarily, capcxl_pid_windows now runs two
+real Linux processes over the existing S21 native windows. Four native runs
+pass same-key-before-grant denial, RO/RW sharing and selective withdrawal.
+Identity checks use referenced TGIDs in the trusted kernel. Physical windows
+carry distinct private device keys and point to the same CXL DDR backing.
+This does not implement protected ingress IDs or deploy this document's new
+two-CEU RTL. Its per-recipient window metadata also differs from the fixed
+64-byte allocation record here. See CAPCXL_PID_WINDOWS.txt for exact scope,
+commands and the 64 KiB hardware acceptance evidence.

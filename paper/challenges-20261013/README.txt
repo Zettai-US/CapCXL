@@ -1,6 +1,15 @@
 CapCXL manuscript: hardware follow-up revision, 2026-10-15
 ==========================================================
 
+Later October 21 native update: context-grants-note.tex/pdf also records the
+separate temporary PID baseline. Four real two-process CXL runs on kernel 7.0
+pass explicit sharing/withdrawal over 64 KiB; seven Linux driver mutants are
+detected using RAM/MMIO models. The native driver trusts the kernel and uses
+the existing S21 windows, not the new protected-ingress RTL. This result is
+not a native LAM key channel, hostile-OS enforcement, 64-byte total metadata
+claim or performance sample. See docs/CAPCXL_PID_WINDOWS.txt and the matching
+results/pid-windows-20261021 archive at the repository root.
+
 Subsequent 2026-10-21 revision: context-grants-note.tex/pdf implements the
 user's two-process/context-ID requirement as explicit owner-authorized grants.
 Its two CEUs require key AND ingress-bound grant, sharing one 64-byte record.

@@ -10,6 +10,13 @@ Both channels enforce HDM range, SAT permissions and a hardware context CEU.
 Start with the [hardware usage guide (中文)](docs/CAPCXL_HARDWARE_GUIDE.txt)
 for host setup, driver/CEU checks, DAX tests, application benchmarks and recovery.
 
+The [two-process PID-grant prototype](docs/CAPCXL_PID_WINDOWS.txt) passed native
+CXL acceptance on `6787p` under `7.0.0-38-generic` on October 21. Four runs check
+same-key denial before grant, read-only/RW sharing, selective withdrawal and
+stale mappings over a 64 KiB shared object. The driver remains loaded. PID
+authorization trusts Linux; separate FPGA window descriptors protect the shared
+backing. This does not deploy the protected-ingress RTL described below.
+
 The latest RTL revision implements [two context IDs, explicit grants and two
 CEUs sharing one fixed-record directory](docs/CAPCXL_CONTEXT_GRANTS.txt).
 P1 needs P0's grant even when it has the same object key; read-only sharing and
@@ -28,14 +35,17 @@ The earlier [ABI 4 native address-window profile](docs/CAPCXL_NATIVE_WINDOWS.txt
 is a trusted-kernel baseline. Full keys cross privileged MMIO; Linux authorizes
 UC mappings and the card checks physical window selectors. LAM tags are masked
 by the CPU. Its S21 build passes actual board timing and scoped custom CDC
-checks, and was flashed on October 20; native window acceptance remains pending.
+checks, and was flashed on October 20. The PID profile above now validates
+native window access on kernel 7.0; its original bearer driver and combined
+LAM+CXL test remain separate, uncompleted acceptance targets.
 The non-final timing model and vendor findings still prevent full signoff. On
 2026-10-20, `6787p` booted the requested 6.18-rc5 kernel and passed
 [native CPU LAM tests on DRAM](results/native-lam-20261020/result.json).
 The bare-metal [kernel mapping model](results/native-lam-20261020/kernel-model/result.json)
 also passes delayed-command and timeout tests; it does not access CXL memory.
-The October 21 read-only check found a later 7.0 kernel boot and unbound native
-PCI functions; the current image has not been re-attested after that boot.
+The later October 21 PID run re-attested S21 on the current 7.0 boot and loaded
+the native stack without reboot or reflash. Raw DAX stays unbound to preserve
+the window permission contract; see the PID guide for the ready-to-run test.
 
 The earlier [Ubuntu 7.0 driver port](docs/CAPCXL_KERNEL7.txt) was validated on
 `6787p` under `7.0.0-38-generic`, with SAT/CEU enabled and 4 GiB device-DAX.

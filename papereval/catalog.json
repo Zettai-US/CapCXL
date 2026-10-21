@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-10-19",
+  "as_of": "2026-10-21",
   "scope": "CapCXL evidence catalog: historical cohorts, October 14 source/simulation candidates, and separately accepted October 15 native hardware. Each entry identifies its own boot/source and limits; no cohort is silently relabeled.",
   "experiments": [
     {
@@ -673,6 +673,20 @@
         "docs/CAPCXL_KEYED_STRESS_VALIDATION.txt"
       ],
       "paper": "Functional verification evidence only; excluded from performance denominators"
+    },
+    {
+      "id": "native-pid-grants-20261021",
+      "layer": "native CXL DDR, two Linux TGIDs, trusted-kernel authorization over existing S21 windows",
+      "status": "PASS: four native runs; seven semantic driver mutations detected in a separate RAM/MMIO model",
+      "coverage": "64 KiB shared backing under the same logical key, RO/RW grants, nine withdrawals and ten grants per run, stale fd/VMA rejection, both DDR stripes, unchanged AER. No reboot/reflash. Not new protected-ingress RTL deployment, native LAM transport, hostile-OS isolation, full-capacity sweep or performance samples.",
+      "sources": [
+        "results/pid-windows-20261021/native/result.json",
+        "results/pid-windows-20261021/repeats/result.json",
+        "results/pid-windows-20261021/model-mutations/result.json",
+        "results/pid-windows-20261021/audit.json",
+        "docs/CAPCXL_PID_WINDOWS.txt"
+      ],
+      "paper": "Context-grants architecture supplement; excluded from performance denominators"
     }
   ],
   "not_measured": [

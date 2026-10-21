@@ -138,4 +138,19 @@ hardware enforcement is claimed by these results. Reproduction commands,
 source hashes and exact reports are in
 \texttt{docs/CAPCXL\_CONTEXT\_GRANTS.txt} and the
 \texttt{results/context-grants-20261021} archive.
+
+\paragraph{Separate native PID baseline.}
+An October 21 prototype implements explicit TGID grants in a trusted Linux
+7.0 kernel over the existing S21 FPGA windows. Four runs with two actual
+processes share 64\,KiB of CXL DDR under one logical object key. Each run
+passes pre-grant denial, RO/RW sharing, nine withdrawals, stale-map rejection
+after regrant, and destruction; AER counters remain unchanged. Seven driver
+mutations are detected separately using RAM/MMIO models. The native RO and
+revocation faults are CPU/PTE denials, not deliberately rejected CXL requests.
+Each recipient consumes a private hardware window descriptor. This baseline
+does not deploy the new two-ingress RTL, transport PIDs or LAM keys over CXL,
+provide hostile-OS isolation, or establish a 64-byte total metadata cost.
+It is a lifecycle test, not a capacity or performance measurement; see
+\texttt{docs/CAPCXL\_PID\_WINDOWS.txt} and
+\texttt{results/pid-windows-20261021}.
 \end{document}

@@ -1,0 +1,47 @@
+[
+  {
+    "label": "build",
+    "argv": [
+      "make",
+      "-C",
+      "/lib/modules/7.0.0-38-generic/build",
+      "M=/root/capcxl-pid-20261021/model-mutations/revoked-refault",
+      "-j4",
+      "modules"
+    ]
+  },
+  {
+    "label": "test-build",
+    "argv": [
+      "cc",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "/root/capcxl-pid-20261021/model-mutations/revoked-refault/test_capcxl_pid_windows.c",
+      "-o",
+      "/root/capcxl-pid-20261021/model-mutations/revoked-refault/test"
+    ]
+  },
+  {
+    "label": "load",
+    "argv": [
+      "insmod",
+      "/root/capcxl-pid-20261021/model-mutations/revoked-refault/capcxl_pid_windows_test.ko"
+    ]
+  },
+  {
+    "label": "test",
+    "argv": [
+      "/root/capcxl-pid-20261021/model-mutations/revoked-refault/test",
+      "/dev/capcxl-windows-test"
+    ]
+  },
+  {
+    "label": "unload",
+    "argv": [
+      "rmmod",
+      "capcxl_pid_windows_test"
+    ]
+  }
+]
