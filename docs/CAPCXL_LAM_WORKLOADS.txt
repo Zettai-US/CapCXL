@@ -26,6 +26,16 @@ Raw evidence: results/lam-workloads-20261022
 Figures and CSV: papereval/lam-workloads
 Offline independent check: python3 tools/audit_capcxl_lam_workloads.py
 
+For the direct CXL+LAM versus CXL comparison, use papereval/lam-cxl-only.
+Both modes use the same UC CXL path, SAT/CEU, grants and application checks;
+the baseline is LAM off. This view reuses the 400 native jobs (200 pairs),
+with no DRAM denominator and no additional hardware runs. comparison.pdf
+shows every configuration on a shared ratio axis with CXL fixed at 1.
+configurations.csv provides both modes' absolute median timed spans and
+combined throughput; pairs.csv retains all five pairs per configuration.
+The median of paired ratios can differ from the ratio of separate medians.
+Reproduce: python3 papereval/export_lam_cxl_only.py
+
 Contract and implementation
 ---------------------------
 This suite uses the accepted PID-window driver and malloc ABI on kernel

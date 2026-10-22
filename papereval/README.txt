@@ -64,6 +64,14 @@ inference. Reproduce this cohort alone, without hardware access, with:
 The complete methodology is ../docs/CAPCXL_LAM_WORKLOADS.txt. Historical
 performance denominators and manuscript figures remain unchanged.
 
+For a direct CXL+LAM/CXL comparison, see lam-cxl-only/README.txt and
+lam-cxl-only/comparison.pdf. This view selects the same 400 native jobs,
+normalizes LAM-on to LAM-off within each configuration/repetition, and excludes
+DRAM from the denominator. All 40 configurations, absolute times/throughputs,
+and 200 pairs are in configurations.csv and pairs.csv in that directory.
+It adds no new measurements. Reproduce from this directory with:
+  python3 export_lam_cxl_only.py
+
 The October 17 keyed-pointer diagnostic records an unavailable LAM kernel API
 (EINVAL) despite the CPU feature flag. It performs no CXL/DAX access and makes
 no transport or performance claim. The bearer/transparent-load design review

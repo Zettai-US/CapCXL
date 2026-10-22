@@ -753,7 +753,8 @@ def main():
         jobs=lam['accepted_jobs'], configurations=lam['configurations'],
         repetitions=lam['repetitions'], cxl_jobs=lam['cxl_jobs'],
         audit='results/lam-workloads-20261022/audit.json',
-        report='papereval/lam-workloads/report.json', scope=lam['scope'])
+        report='papereval/lam-workloads/report.json',
+        cxl_only_report='papereval/lam-cxl-only/report.json', scope=lam['scope'])
     summary['source_sha256'] = USED
     write_json('audit.json', summary)
     print(f'Recomputed {len(records)+len(k7)} cohort/configurations; wrote {len(list(FIG.glob("*.pdf")))} PDFs. No hardware accessed.')

@@ -1,0 +1,78 @@
+{
+  "passed": true,
+  "source_cohort": "lam-workloads-20261022",
+  "new_hardware_runs": 0,
+  "cxl_jobs": 400,
+  "paired_comparisons": 200,
+  "configurations": 40,
+  "repetitions": 5,
+  "baseline": "Native UC CXL, LAM off; same SAT/CEU, grants and application checks as LAM on.",
+  "metric": "Per repetition T(CXL+LAM)/T(CXL); summarize five paired ratios by median. Values above 1 are slower.",
+  "timing": "Two-process timed-span makespan. Setup, grant/import/withdraw and final validation excluded. Fresh recipient mappings may incur initial page faults. PGAS/Memcached/Tigon inline checks and arVM logging remain timed.",
+  "scope": "CXL UC PID windows versus cached DRAM; arena-level grants, harness synchronization in DRAM. Application metadata placement is family-specific. LAM local handles; no per-load key transport, hardware-CEU ablation, full distributed Tigon, memcached network service or arVM LLM inference.",
+  "uncertainty": "Observed min/max and all five samples, not confidence intervals. Negative deltas do not establish speedups.",
+  "families": {
+    "libpgas": {
+      "configurations": 6,
+      "time_ratio_config_median_range": [
+        0.9938230332929628,
+        1.012287286481177
+      ],
+      "overhead_config_median_range_pct": [
+        -0.6176966707037157,
+        1.228728648117694
+      ]
+    },
+    "gapbs": {
+      "configurations": 10,
+      "time_ratio_config_median_range": [
+        0.9640005063998969,
+        1.0421111836860335
+      ],
+      "overhead_config_median_range_pct": [
+        -3.5999493600103127,
+        4.21111836860335
+      ]
+    },
+    "memcached-pgas": {
+      "configurations": 8,
+      "time_ratio_config_median_range": [
+        0.9799766708737658,
+        1.0005092401740936
+      ],
+      "overhead_config_median_range_pct": [
+        -2.002332912623417,
+        0.05092401740935948
+      ]
+    },
+    "arvm": {
+      "configurations": 8,
+      "time_ratio_config_median_range": [
+        0.9902987200067614,
+        1.0079764817605668
+      ],
+      "overhead_config_median_range_pct": [
+        -0.9701279993238554,
+        0.7976481760566756
+      ]
+    },
+    "tigon": {
+      "configurations": 8,
+      "time_ratio_config_median_range": [
+        0.9973229342447372,
+        1.0043647828109186
+      ],
+      "overhead_config_median_range_pct": [
+        -0.2677065755262831,
+        0.4364782810918566
+      ]
+    }
+  },
+  "source_sha256": {
+    "matrix/results.json": "4019110f023380810202f4fffbc23fb3f9265424356dbe9f8b0be2500851d123",
+    "matrix/result.json": "9efe9988c9e1d44d0b8f459419d458340b01912090c4f15ca5d31d921cc5dccc",
+    "analysis/report.json": "db2bcf469816912a76272db2872009d7413b4b02b272297033b87a21fe0c6850",
+    "analysis/paired-ratios.csv": "7ed98361d2f9dcdeb8d2cd4b26e952f3f9fdf91635412344fe083944e6e53632"
+  },
+  "exporter_sha256": "c1204bcbcb7d513f1ec978470686327c043e008f2cc57aa345e6c3561d56a2f3"
+}

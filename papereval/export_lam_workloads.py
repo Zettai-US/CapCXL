@@ -13,4 +13,5 @@ def main():
                  '--evidence',str(evidence/'matrix'),'--output',str(ROOT/'papereval/lam-workloads')],check=True)
  exported=json.loads((ROOT/'papereval/lam-workloads/report.json').read_text())
  assert exported==json.loads((evidence/'analysis/report.json').read_text())
+ subprocess.run([sys.executable,str(ROOT/'papereval/export_lam_cxl_only.py')],check=True)
 if __name__=='__main__':main()
