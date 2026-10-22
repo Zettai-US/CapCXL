@@ -36,8 +36,9 @@ is a trusted-kernel baseline. Full keys cross privileged MMIO; Linux authorizes
 UC mappings and the card checks physical window selectors. LAM tags are masked
 by the CPU. Its S21 build passes actual board timing and scoped custom CDC
 checks, and was flashed on October 20. The PID profile above now validates
-native window access on kernel 7.0; its original bearer driver and combined
-LAM+CXL test remain separate, uncompleted acceptance targets.
+native window access on kernel 7.0. The October 22 malloc follow-up below
+also accepts combined native LAM+CXL under the trusted-kernel PID contract;
+the original bearer-driver acceptance remains separate.
 The non-final timing model and vendor findings still prevent full signoff. On
 2026-10-20, `6787p` booted the requested 6.18-rc5 kernel and passed
 [native CPU LAM tests on DRAM](results/native-lam-20261020/result.json).
@@ -48,11 +49,13 @@ the native stack without reboot or reflash. Raw DAX stays unbound to preserve
 the window permission contract; see the PID guide for the ready-to-run test.
 
 The [shared malloc ABI](docs/CAPCXL_SHARED_MALLOC.txt) adds individually granted
-objects from 1 B to 8 KiB in the tested range. Three native CXL runs pass on
-kernel 7.0 without LAM; a separate 6.18 KVM test passes with actual CPU LAM and
-modeled memory. Keys use grant/import control operations and LAM is a local
-handle. Hardware isolation still uses dedicated 4 KiB pages. Combined bare-metal
-LAM+CXL acceptance awaits a coordinated kernel switch.
+objects from 1 B to 8 KiB in the tested range. After the authorized October 22
+reboot, three [combined bare-metal LAM+CXL runs](results/shared-lam-native-20261022/audit.json)
+pass on `6787p` under `6.18.0-rc5-capcxl-lam-20261017`; its driver is ready.
+Each run checks two processes, 32 grants, 16 withdrawals and 1024 cross-tag
+aliases. Keys use grant/import control operations and LAM is a local handle.
+Hardware isolation still uses dedicated 4 KiB pages. The earlier kernel-7
+and KVM cohorts remain separately archived.
 
 The earlier [Ubuntu 7.0 driver port](docs/CAPCXL_KERNEL7.txt) was validated on
 `6787p` under `7.0.0-38-generic`, with SAT/CEU enabled and 4 GiB device-DAX.

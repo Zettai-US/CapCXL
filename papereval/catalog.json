@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-10-21",
+  "as_of": "2026-10-22",
   "scope": "CapCXL evidence catalog: historical cohorts, October 14 source/simulation candidates, and separately accepted October 15 native hardware. Each entry identifies its own boot/source and limits; no cohort is silently relabeled.",
   "experiments": [
     {
@@ -697,6 +697,19 @@
         "results/shared-malloc-20261021/audit.json",
         "results/shared-malloc-20261021/native7/result.json",
         "results/shared-malloc-20261021/kvm-lam/result.json",
+        "docs/CAPCXL_SHARED_MALLOC.txt"
+      ],
+      "paper": "Context-grants architecture supplement; excluded from performance denominators"
+    },
+    {
+      "id": "native-shared-lam-20261022",
+      "layer": "combined bare-metal CPU LAM and native CXL DDR, two Linux TGIDs, trusted kernel",
+      "status": "PASS: authorized reboot, matching 6.18 driver activation and three LAM-required native malloc runs",
+      "coverage": "Same-boot S21 image attestation and module/source hashes; 16 sizes from 1 B to 8 KiB, 115 allocations, 32 grants, 16 withdrawals and 1024 cross-tag aliases per run. Unchanged AER and no leaked grants. Keys use grant/import; LAM is a local handle. 4 KiB hardware granule. No per-load key transport, hostile-OS protection or performance samples.",
+      "sources": [
+        "results/shared-lam-native-20261022/audit.json",
+        "results/shared-lam-native-20261022/activation/result.json",
+        "results/shared-lam-native-20261022/native/result.json",
         "docs/CAPCXL_SHARED_MALLOC.txt"
       ],
       "paper": "Context-grants architecture supplement; excluded from performance denominators"

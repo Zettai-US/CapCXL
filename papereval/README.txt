@@ -12,7 +12,7 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 60 experiment/status entries. Six manuscript evaluation
+The catalog covers 61 experiment/status entries. Six manuscript evaluation
 figures show protected memory kernels, every primary application configuration,
 allocator borrowing, Qwen bounded weight reuse, permission caching and separate
 RTL admission, fairness and read-window experiments. Three new system diagrams
@@ -37,6 +37,15 @@ with independent 4 KiB backing pages: three native CXL runs without LAM and
 one separate 6.18 KVM/RAM LAM run, plus three semantic allocator mutants.
 It adds lifecycle coverage, not performance samples, hardware byte bounds
 or combined bare-metal LAM+CXL evidence. See ../docs/CAPCXL_SHARED_MALLOC.txt.
+
+The October 22 reboot and matching-driver activation add a separate combined
+bare-metal LAM+CXL cohort: three two-process malloc runs under 6.18-rc5,
+each with 16 sizes, 32 grants, 16 withdrawals and 1024 cross-tag aliases.
+The source and S21 image are unchanged; current-boot attestation, module hashes,
+AER/log checks and zero remaining window references are archived in
+../results/shared-lam-native-20261022. LAM remains a local handle and keys use
+grant/import control operations. This adds no performance samples, per-load
+key transport, hostile-OS isolation or hardware byte bounds.
 
 The October 17 keyed-pointer diagnostic records an unavailable LAM kernel API
 (EINVAL) despite the CPU feature flag. It performs no CXL/DAX access and makes

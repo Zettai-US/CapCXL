@@ -132,6 +132,13 @@ results/shared-malloc-20261021 preserves one source-consistent accepted cohort:
   mutant-*: three separately built KVM mutants: ignored local handle,
             omitted destroy and omitted zeroing. Each fails its named oracle.
 
+results/shared-lam-native-20261022 adds three combined bare-metal LAM+CXL runs
+after the user-authorized reboot into 6.18.0-rc5-capcxl-lam-20261017. The same
+production allocator/driver sources pass with --lam required and real CXL DDR.
+The S21 image was attested against the new boot before loading matching modules.
+Each run passes all 1024 tag aliases alongside the lifecycle checks below.
+Offline audit: python3 tools/audit_capcxl_native_shared_lam.py
+
 Each positive run covers 16 sizes (1, 7, 16, 37, 63, 64, 65, 127, 256, 512,
 1023, 2048, 4095, 4096, 4097, 8192), RO/RW sharing with a recipient running as
 uid/gid 65534, same-key-before-grant and independent-neighbor denial, 32 grants,
@@ -146,8 +153,8 @@ correctness tests, not throughput, full-payload or hardware-byte-bounds results.
 
 Ready on 6787p (root, exclusive use of the test backing reservation):
   python3 /root/capcxl-shared-malloc-20261021/repo/tools/check_capcxl_shared_malloc.py \
-    --mode native --activation /root/capcxl-pid-20261021/native --lam off \
-    --repeats 3 --output /root/capcxl-shared-malloc-20261021/recheck-NEW
+    --mode native --activation /root/capcxl-shared-lam-native-20261022/activation \
+    --lam required --repeats 3 --output /root/capcxl-shared-lam-native-20261022/recheck-NEW
 
 KVM replay on a LAM-capable host:
   python3 tools/check_capcxl_shared_malloc.py --mode kvm \
@@ -161,16 +168,25 @@ directory contains source, binary/module hashes, commands and raw logs.
 
 Combined bare-metal LAM + CXL status
 ------------------------------------
-The current 7.0 kernel lacks CONFIG_ADDRESS_MASKING. The two successful cohorts
-above must not be combined into a claim of native LAM+CXL execution. The exact
-6.18 kernel, matching PID driver and activation tools have been prepared in
-6787p:/root/capcxl-shared-malloc-20261021/lam-deployment. Preparation did not
-flash, load modules or change boot state. There are active GPU jobs on 6787p;
-switching kernels requires coordinating their interruption before reboot.
-Keep the running S21 card and existing driver available while that is pending.
+Accepted on 6787p on 2026-10-22:
+  Kernel: 6.18.0-rc5-capcxl-lam-20261017, CONFIG_ADDRESS_MASKING=y.
+  Boot: cb124592-663a-4aac-a5e0-4d979e83f1db.
+  Image: unchanged capcxl_windows_20261020_s21_agib023_450mhz.rbf.
+  Activation: /root/capcxl-shared-lam-native-20261022/activation.
+  Native LAM tests: /root/capcxl-shared-lam-native-20261022/native.
 
-After an approved kernel switch, re-attest the image against the NEW boot,
-run the staged activate.py with its stage/profile/image evidence, and invoke
-the native runner with that NEW activation directory and --lam required.
-Never reuse a previous boot's image/activation evidence or enable raw DAX.
-Full vendor signoff remains separate from this controlled-laboratory test.
+The matching 6.18 stack and original two-PID test passed before the three
+malloc tests. CEU is ready, SAT remains live, AER counters are unchanged,
+and no grants/mappings remain pinned. The driver stays loaded for use.
+The active 32 GiB aperture has 33,317,453,824 backing payload bytes; these
+small-object tests do not constitute another full-capacity memory sweep.
+
+This is actual LAM-enabled loads/stores to CXL under the selected trusted
+kernel contract. Keys still travel through grant/import, and tags remain
+local handles. It does not establish per-load key transport or hostile-OS
+isolation. The October 21 native7 and KVM results retain their original scope.
+
+Activation is manual, not a persistent boot service. Following any subsequent
+reboot, re-attest the image against that NEW boot and rerun the matching staged
+activation before tests. Never reuse old activation evidence or enable raw
+DAX. Full vendor signoff remains separate from this laboratory acceptance.

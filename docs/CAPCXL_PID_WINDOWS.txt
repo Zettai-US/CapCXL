@@ -4,6 +4,11 @@ CapCXL: two Linux processes with explicit PID grants
 The malloc ABI follow-up in CAPCXL_SHARED_MALLOC.txt supports small requested
 sizes, explicit object export/import and local LAM handles. It reuses this
 unchanged driver; hardware page granularity and trust boundaries remain here.
+On October 22, the authorized reboot into 6.18.0-rc5-capcxl-lam-20261017
+passed matching-driver activation, this two-PID test and three combined native
+LAM+CXL malloc runs. Current activation is
+/root/capcxl-shared-lam-native-20261022/activation, boot
+cb124592-663a-4aac-a5e0-4d979e83f1db. The original cohort below is historical.
 
 Native acceptance completed on 6787p, 2026-10-21, without reboot or reflash.
 Kernel: 7.0.0-38-generic. PCI: 0000:3b:00.0, ABI 4, revision 03.
@@ -30,8 +35,8 @@ autoprobe is disabled. This setup is manual, not a persistent boot service.
 On 6787p, as root, run the guarded acceptance wrapper:
 
   python3 /root/capcxl-pid-20261021/accept_capcxl_pid_windows.py \
-    --activation /root/capcxl-pid-20261021/native \
-    --output /root/capcxl-pid-20261021/recheck-$(date -u +%Y%m%dT%H%M%SZ) \
+    --activation /root/capcxl-shared-lam-native-20261022/activation \
+    --output /root/capcxl-shared-lam-native-20261022/pid-recheck-$(date -u +%Y%m%dT%H%M%SZ) \
     --repeats 3
 
 Use an exclusively owned card: this test overwrites backing bytes 0..65535.
@@ -39,8 +44,9 @@ The wrapper checks boot, module versions/hashes, executable hash, CEU policy,
 raw-DAX exclusion, AER counters and the kernel-log boundary. It refuses a
 different boot or changed policy; do not replace its manifest to bypass this.
 Expected: NATIVE_PID_REPEAT_PASS for each round and passed=true in result.json.
-The underlying executable is stage/driver/test-capcxl-pid-windows under the
-same task directory. It takes /dev/capcxl-windows and requires a root allocator.
+The current executable is under
+/root/capcxl-shared-malloc-20261021/lam-deployment/stage/driver.
+It takes /dev/capcxl-windows and requires a root allocator.
 
 API and sharing contract
 ------------------------
