@@ -45,6 +45,6 @@ inspect fault state and re-establish configuration after recovery.
 \subsection{Memory Integration and Software Ordering}
 Idle combines both stripes and lookups; media-ready combines both DDR
 channels. The driver verifies ABI, readiness and committed HPA before
-CXL registration. An exclusively owned devdax region separates test
-payload from System RAM; advisory locks coordinate cooperative tools
-without excluding arbitrary clients.
+CXL registration. Historical tests use exclusively owned devdax regions. The native
+sharing profile instead excludes raw DAX and binds UC VMAs to grants
+(Section~\ref{sec:sharing}); an advisory test lock alone is not isolation.

@@ -33,8 +33,15 @@ configs=json.loads((root/'data/configurations.json').read_text())
 full=pymupdf.open(root/'figures/all-configurations.pdf')
 full_text='\n'.join(p.get_text() for p in full)
 coverage=all(full_text.count(r['id'])==1 for r in configs)
-report={'passed':all(all(r['checks'].values()) for r in records) and coverage,
-        'configuration_ids_exactly_once':coverage,'configuration_count':len(configs),
+latest = json.loads((root.parent/'paper/challenges-20261013/latest-evidence.json').read_text())
+latest_figure = root/'figures/eval-lam-sharing.pdf'
+latest_ok = (latest['passed'] and latest['configurations'] == 40 and latest['pairs'] == 200
+             and latest['figure_sha256'] == hashlib.sha256(latest_figure.read_bytes()).hexdigest())
+report={'passed':all(all(r['checks'].values()) for r in records) and coverage and latest_ok,
+        'configuration_ids_exactly_once':coverage,
+        'latest_lam':{'passed':latest_ok, 'configurations':40, 'paired_comparisons':200,
+                      'source':'paper/challenges-20261013/latest-evidence.json',
+                      'scope':'Separate latest cohort; historical 101-ID coverage below is unchanged.'},'configuration_count':len(configs),
         'all_configuration_pages':len(full),'figures':records,
         'scope':'Mechanical PDF/font/coverage audit; final-context color and grayscale inspection recorded separately in revision-audit.txt.'}
 (root/'figure-audit.json').write_text(json.dumps(report,indent=2)+'\n')

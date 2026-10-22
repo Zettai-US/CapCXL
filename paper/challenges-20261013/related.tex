@@ -4,10 +4,11 @@ Stark et al. discuss capability-based CXL protection~\cite{stark2023}.
 COSM enforces FPGA host/region permissions~\cite{cosm2025}; Space-Control
 proposes hardware-rooted process identity~\cite{spacecontrol2026}.
 SADRA's preprint validates process-bound authority at compute and resource
-SmartNICs using authenticated network requests~\cite{sadra2026}. Our
-proposed bearer contract transfers authority with valid copies. Our measured
-trusted-context baseline provides neither host-independent process isolation
-nor native pointer enforcement; comparisons require aligned threat models.
+SmartNICs using authenticated network requests~\cite{sadra2026}. Our latest contract also requires an explicit context grant, but its native
+implementation trusts Linux and uses ordinary CXL loads after import. It
+does not reproduce SADRA's protected request transport or Space-Control's
+hardware-rooted identity. Matching threat models and cache semantics is
+necessary before comparing performance.
 
 \paragraph{Applications and metadata caching}
 SHMemora combines MPK, capabilities and batched metadata on real

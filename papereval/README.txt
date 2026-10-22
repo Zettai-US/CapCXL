@@ -12,16 +12,24 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 62 experiment/status entries. Six manuscript evaluation
-figures show protected memory kernels, every primary application configuration,
-allocator borrowing, Qwen bounded weight reuse, permission caching and separate
-RTL admission, fairness and read-window experiments. Three new system diagrams
-show architecture, enforcement data flow and policy-update ordering. A fourth
-permission-cache mechanism diagram and unsuccessful cache cohorts are retained
-as companion artifacts. Dense per-configuration labels and
-intervals are in the companion PDFs rather than unreadable manuscript panels.
+The catalog covers 62 experiment/status entries. The October 22 manuscript
+revision makes explicit object grants, native LAM+CXL sharing and the separate
+two-context RTL design its main narrative. Five evaluation figures show the
+latest 40-configuration CXL-only LAM comparison and historical memory,
+application-check, permission-cache and RTL measurements. Three system diagrams
+show native sharing, read ownership and policy-update ordering. The full
+allocator and Qwen plots remain companion artifacts, with their findings in
+the text. All configurations, raw pairs and failed controls remain available.
 The companions are research artifacts, not extra body pages claimed exempt
 from a conference submission limit.
+
+The paper's latest-evidence.json and revision-audit.txt map claims to sources,
+trust boundaries and remaining submission-quality gaps. Its 12-page IEEE
+working layout is not certified ISCA 2027 or OSDI formatting. Reproduce the
+compact latest main-paper plot and macros without hardware access with:
+  python3 ../paper/challenges-20261013/export_latest.py
+See figures/eval-lam-sharing.pdf and system-figures/native-sharing.tex.
+The new view reuses existing measurements; it does not add a catalog entry.
 
 The October 21 temporary PID baseline adds four native two-process runs over
 64 KiB of shared CXL DDR, with explicit grants, selective withdrawal and stale
@@ -62,7 +70,8 @@ inference. Reproduce this cohort alone, without hardware access, with:
   python3 ../tools/audit_capcxl_lam_workloads.py
   python3 export_lam_workloads.py
 The complete methodology is ../docs/CAPCXL_LAM_WORKLOADS.txt. Historical
-performance denominators and manuscript figures remain unchanged.
+performance denominators and historical plot files remain unchanged. The
+latest manuscript integrates a separate compact LAM view.
 
 For a direct CXL+LAM/CXL comparison, see lam-cxl-only/README.txt and
 lam-cxl-only/comparison.pdf. This view selects the same 400 native jobs,

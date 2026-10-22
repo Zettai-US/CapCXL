@@ -1,26 +1,17 @@
 \section{Transaction and Reconfiguration Contract}\label{sec:contract}
-Three events delimit ownership: frontend admission, backend acceptance,
-and frontend response retirement. Admission transfers the request to the
-interceptor; backend acceptance transfers the authorized operation to the
-memory path; retirement releases the response obligation. Drain must
-account for work between these events, including denied requests. The
-following argument guides directed tests; it is not a proof of the
-complete native implementation.
+Admission transfers ownership to the interceptor, backend acceptance
+transfers an authorized operation to memory, and response retirement
+releases its completion obligation. Drain includes denied requests. This
+contract guides tests; it is not a proof of the complete implementation.
 
 \subsection{Policy Stability and Progress}
-A request admitted under policy $P_k$ retains its address, operation,
-identity and decision until retirement. SAT and CEU results must refer
-to that same request. Holding policy stable until drain prevents a
-lookup from combining $P_k$ with its replacement $P_{k+1}$.
-The deployed profile has one shared slot per stripe; the read-window
-candidate retains multiple read owners under one stable policy, without
-concurrent policy-version tags.
-
-Once pause is effective, accepted requests can only retire. A write
-waiting for data and a read waiting for response acceptance remain busy.
-Without requester, backend and receiver progress there is no finite
-drain bound. Trusted software must coordinate clients before pausing;
-a timeout indicates incomplete drain, not permission to replace policy.
+A request admitted under $P_k$ retains address, operation, identity and
+decision through retirement. Stable policy prevents mixing SAT/CEU
+versions. The read-window candidate also uses one stable policy, without
+per-request policy-version tags. Pause stops admission, not outstanding
+ownership. Missing write data or response acceptance keeps the stripe
+busy. Without requester/backend/receiver progress, drain has no finite
+bound; a timeout never permits replacement of live policy.
 
 \subsection{Grant Composition and Granularity}
 One SAT entry must cover the whole request and grant its rights. With
@@ -36,11 +27,10 @@ confer host read permission. Sub-line protection requires a different
 backend contract.
 
 \subsection{The Update Boundary}
-Figure~\ref{fig:update-order} orders a policy update after an outstanding
-write. Appearance of a backend command is insufficient: acceptance and
-frontend response retirement must occur before either stripe reports
-idle. Busy updates are rejected. Once both stripes drain, multiple
-registers can change while payload admission remains paused.
+Backend acceptance and frontend retirement precede idle. Both stripes
+must drain before protected registers change, and admission remains paused
+through verification. Figure~\ref{fig:update-order} illustrates a stalled
+write; seeing a backend command alone is insufficient.
 
 \begin{figure}[t]
 \centering
@@ -54,17 +44,12 @@ not a cycle-count or persistence guarantee.}
 \label{fig:update-order}
 \end{figure}
 
-No old transaction remains owned when protected register changes begin;
-no new transaction enters until resume. This endpoint boundary depends
-on correct completion and idle signals. It is not global linearizability
-of CPU accesses: caches, host ordering and vendor buffering require
-separate contracts.
+This endpoint boundary is not global linearizability of CPU accesses:
+host caches, ordering and vendor buffering require separate contracts.
 
 \subsection{Ownership at an Overlap Edge}
-Immediately before a retirement/admission edge, the response still belongs
-to the old request. The edge accepts that response and captures the new
-request, which requires its own authorization. Without receiver ready,
-retirement cannot occur. For reads, intermediate beats cannot release
-ownership; final-beat acceptance is required. This reasoning covers all
-four direction transitions and allowed/denied predecessors and successors.
-A fast local denial must preserve ownership even though it never reaches DDR.
+At a retirement/admission edge, the response belongs to the old request;
+the edge accepts it and captures a new request needing its own check.
+No receiver-ready means no retirement; reads require the final beat.
+This applies to all four read/write direction transitions, including fast
+denials that never reach DDR.

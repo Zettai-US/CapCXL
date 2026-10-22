@@ -1,29 +1,31 @@
 \section{Evaluation}\label{sec:evaluation}
-Six questions cover correctness, memory, application costs and optimization.
+Seven questions separate sharing correctness, LAM cost, memory performance,
+application checks, optimization and physical integration.
 The artifact retains failed controls and incomplete comparisons.
 
 \subsection{Platform, Baselines, and Evidence}
-The host is a 64-core Xeon 6710E with 96\,MiB LLC and one NUMA node.
-The performance cohorts use an Agilex~7 AGIB023R18A1E2VR0 endpoint with
-4\,GiB device DAX and 2\,MiB alignment. Both stripes, SAT and CEU are active;
-pointer tags are not enforced. Affinity and DRAM NUMA placement are fixed,
-but CPU frequency is not: the shared host uses the powersave governor.
-The 98-configuration application matrix runs on Linux 6.18.0-rc5;
-Linux 7.0.0-38 provides a separate memory/allocator acceptance, three
-PUT reruns, cold-read scaling and inference diagnostics. We do not pool
-these cohorts or infer a kernel-version effect from them.
-The subsequent 32\,GiB capacity cohort is reported separately in the companion.
-Its initial dense patterns pass, but a later 31.0293\,GiB randomized ring
-fails at a repeatable address/bit. A quarantine and demand-directory revision
-remains unaccepted; no successful full-payload latency is claimed for that run.
+The host is a 64-core Xeon 6710E with 96\,MiB LLC and one NUMA node;
+the endpoint is an Agilex~7 AGIB023R18A1E2VR0. Latest sharing tests use
+Linux 6.18.0-rc5 with LAM, the S21 image and UC process windows.
+The older 98-configuration matrix uses cacheable 4\,GiB DAX on Linux
+6.18; Linux 7.0 supplies separate memory, allocator, PUT, caching and
+inference cohorts. All retain SAT/CEU. We do not pool these kernels,
+images, cache attributes or timing definitions. Affinity is fixed but
+frequency varies on a shared host using the powersave governor.
 
-Hardware jobs record image, boot, driver and payload oracles; all 195 audited
-PCIe error files remain unchanged, with no new logged hardware errors.
-RTL and physical results retain separate source hashes. Verilator 5.032 and
-VCS W-2024.09-SP1 tests use functional FIFO/Avalon models and 4/6\,ns clocks,
-not a DDR PHY or achieved board timing. The read window has Verilator evidence only.
+The capacity revision exposes 32\,GiB HDM, with 31.0293\,GiB payload
+and 0.9697\,GiB backing metadata. Initial dense patterns pass; a later
+full-payload random ring fails at a repeatable address/bit. S21 adds a
+quarantine and demand directory and passes the scoped lifecycle tests
+below. These use at most a 4.125\,MiB arena in the first 64\,MiB backing
+region, not a new full-capacity sweep that resolves that failure.
 
-For paired application runs, let $t_{b,m,r}$ be the measured time for
+Jobs retain image/boot identity, payload oracles and unchanged PCIe error
+counters. RTL results use Verilator 5.032 and VCS W-2024.09-SP1 with
+functional FIFO/Avalon models and 4/6\,ns clocks, not a physical DDR PHY
+or achieved board timing. The read-window candidate has Verilator only.
+
+For historical paired application-check runs, let $t_{b,m,r}$ be the measured time for
 backend $b$, check mode $m$ and repetition $r$. We report
 \begin{equation}
  \begin{aligned}
@@ -64,14 +66,80 @@ entries. These digital tests do not prove metastability safety.
 
 On hardware, four patterns over 2\,MiB, 256\,MiB, 1\,GiB and the full
 exposed 4\,GiB pass with subword/neighbour preservation checks. The
-Linux 7.0 acceptance also verifies repeated activation and rejection of
-stale-boot evidence. Twelve allocator API tests pass on DAX and POSIX
-DRAM; the ``multihost'' test uses local fork. Separate application controls
-pass 20 arVM tests, Tigon permission/bounds/freed-object denials, graph
-result oracles and invalid/revoked handles. A dropped-PUT mutation fails
-its oracle. The older 484-check host/MMIO-model suite remains a software
-compatibility result. None establishes arbitrary-process isolation or
-recoverable faults from invalid host CPU accesses.
+Linux 7.0 acceptance also verifies activation and stale-boot rejection.
+Allocator API tests, 20 arVM tests, Tigon permission/bounds/freed-object
+checks, graph oracles and a dropped-PUT mutation validate their respective
+software contracts. These historical suites do not establish arbitrary
+process isolation.
+
+\paragraph{Native sharing and withdrawal}
+Four initial PID-window runs pass over a 64\,KiB object; a later
+combined LAM+CXL cohort passes three malloc lifecycle runs across 16
+requested sizes from 1\,B to 8\,KiB. Each latter run exercises 32 grants,
+16 withdrawals and 1024 cross-tag aliases. Tags do not create a different
+physical authority. The workload cohort below adds 400 native CXL jobs:
+all reject import before grant, share at distinct VAs, fault on revoked
+mappings and leave zero window references. PCIe counters remain unchanged
+and no new matching kernel errors appear. Both workers run as root under
+the trusted-kernel fixture; these are CPU/PTE fault tests, not hostile-OS
+or deliberately rejected CXL-request tests. Sixty preflight jobs and five
+detected DRAM-only semantic mutations are excluded from timing.
+
+\paragraph{Two-context RTL}
+Both simulators pass eight seeds, each totaling 6048 requests including
+4800 randomized cases; thirteen semantic mutations are detected.
+These are repeated tests of the same design, not independent hardware
+samples. Synthesis retains two CEUs with estimated 11,189 ALMs and 9527
+registers. Host hardware producing protected ingress and cache-drain ACKs remains
+unimplemented; board timing is not accepted.
+
+\subsection{RQ2: What Does LAM Add to Shared CXL?}\label{sec:lam-eval}
+The latest suite runs 40 configurations in four modes (DRAM/CXL, LAM
+off/on), five repetitions each: 800 jobs and 1600 worker instances.
+Two processes use CPUs 8 and 10 on NUMA node zero. Within each matched
+CXL pair, grants, SAT/CEU and application checks stay enabled. We report
+$L=100[\operatorname{median}_r(t_{\mathrm{CXL,LAM},r}/
+t_{\mathrm{CXL,off},r})-1]$, using the two-worker timed-span makespan.
+Setup, grant/import/withdraw and final validation are excluded; initial
+recipient page faults, inline checks and arVM logging may be timed.
+Five samples give descriptive medians and observed ranges, not confidence
+intervals or an isolated hardware CEU cost.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/eval-lam-sharing.pdf}
+\caption{Native CXL with versus without LAM: all 40 configuration medians
+from 200 matched pairs. Vertical offsets separate configurations; parentheses
+give their count. Zero is equal time. Both arms use UC grants and SAT/CEU.
+All five samples, observed ranges and absolute rates are in the artifact.}
+\label{fig:lam-sharing}
+\end{figure}
+
+\paragraph{Workloads and placement}
+Six libpgas configurations execute GET/PUT on 64/512/4096-byte objects.
+Ten Splash GAPBS configurations run BFS, PR, CC, unit-weight SSSP and TC
+on 4K/16K-vertex graphs. Eight Memcached PGAS configurations run storage
+engine GET/INCR on 64/512 keys, with 0/50/95/100\% reads. Eight arVM
+configurations execute Store/DSec read/search/append/mixed traces at
+4/64\,KiB capacity. Eight Tigon configurations exercise its shared index,
+1010-byte YCSB records and TwoPL helper at 64/512 keys and the same read
+mixes. Independent payload/graph/update-replay oracles validate results.
+These are actual library paths, not the Memcached network server, arVM
+inference or full distributed Tigon. Grants protect arenas. A 2.63\,MiB
+DRAM control fixture and family-specific locks, indices or property
+vectors remain outside CXL; this does not demonstrate a 50\% DRAM cap.
+
+\paragraph{Small tag cost does not remove memory-tier cost}
+Figure~\ref{fig:lam-sharing} spans \LamOverheadMin{}\% to
++\LamOverheadMax{}\% across configuration medians. Family ranges are
+$[-0.62,1.23]$\% for libpgas, $[-3.60,4.21]$\% for GAPBS,
+$[-2.00,0.05]$\% for Memcached, $[-0.97,0.80]$\% for arVM and
+$[-0.27,0.44]$\% for Tigon. Individual pairs vary more; negative estimates
+do not establish speedups. Under LAM-on controls, UC-CXL/DRAM median time
+ratios are 4.91--6.01 for Memcached and 43.23--69.63 for Tigon;
+4\,KiB libpgas GET reaches 3778.06. Cache attributes, placement, access
+kernels and the endpoint all differ across tiers. These observations
+motivate path optimization; they cannot attribute the gap to LAM or CEU.
 
 \begin{figure*}[t]
 \centering
@@ -85,7 +153,7 @@ not link peaks; the two read kernels are distinct.}
 \label{fig:memory}
 \end{figure*}
 
-\subsection{RQ2: Deployed Memory Performance}\label{sec:host-diagnosis}
+\subsection{RQ3: Deployed Memory Performance}\label{sec:host-diagnosis}
 Figure~\ref{fig:memory} separates bandwidth from dependent latency.
 For the 1\,GiB scalar kernels, CapCXL/DRAM median useful read rates are
 1.045/7.309\,GB/s and stores plus writeback are 0.418/1.022\,GB/s.
@@ -114,7 +182,7 @@ all paired samples and exploratory intervals appear in the companion
 \label{fig:applications}
 \end{figure*}
 
-\subsection{RQ3: Application Checks and Memory Placement}
+\subsection{RQ4: Application Checks and Memory Placement}
 The primary matrix plus changing-PUT supplement contains 612 accepted
 jobs and 2,744 samples. Figure~\ref{fig:applications} includes every
 configuration, with ranges in Table~\ref{tab:app-ranges}. We retain
@@ -130,32 +198,21 @@ intervals or pooled averages. Tier ratios use application checks on.}
 \input{evaluation-ranges}
 \end{table}
 
-\paragraph{Workloads and enforcement scope}
-\emph{libpgas}: 10 get/put/atomic configurations check handle bounds,
-rights and liveness; fixed and changing PUT harnesses remain separate.
-\emph{Splash GAPBS}: 24 BFS/PR/TC/CC/unit-weight-SSSP configurations
-place CSR in PGAS and property vectors in DRAM. CC/SSSP use one worker;
-independent result oracles do not establish full weighted-GAPBS compliance.
-\emph{Splash memcached}: 12 single-worker in-process PGAS GET/SET
-configurations; payload verification is outside each timed API call.
-No TCP/BPF service is measured.
-\emph{Damer arVM}: 36 Store/DSec/SpinLock read/search/append/mixed traces,
-one/two/four agents; summed worker API latency excludes LLM inference.
-DAX holds records/locks; DRAM uses tmpfs and page-cache control arenas.
-\emph{Tigon}: 16 single-process TwoPLPasha YCSB RMW configurations,
-4,096/65,536 keys, one/four workers, 0/50/95/100\% reads, full premigration
-and NoOP coherence. Its metric is inverse commit rate, not transaction
-latency. The first two of seven nominal seconds are warmup; measured
-window drift is at most 0.043\%. Content/schema checks do not prove
-serializability, TPC-C or physical multi-host operation. The artifact
-retains exact dimensions and all 101 cohort/configuration records.
+\paragraph{Historical workload scope}
+The matrix contains 10 libpgas get/put/atomic, 24 Splash GAPBS,
+12 in-process Memcached GET/SET, 36 arVM Store/DSec/SpinLock and 16
+single-process TwoPLPasha YCSB configurations. These differ from the new
+two-process suite. Tigon uses NoOP coherence and reports inverse commit
+rate after two warmup seconds of seven, with measured-window drift at
+most 0.043\%; arVM sums worker API latency. The artifact retains all
+dimensions, enforcement paths and 101 cohort/configuration records.
+Neither cohort measures a network Memcached service or physical
+multi-host execution.
 
 \paragraph{Costs follow the check being performed}
-For the previously selected illustrative configurations, DAX overhead is
-+0.87\% for 4\,KiB GET, +8.36\% for 64\,B atomic, +1.26\% for
-65,536-vertex/four-thread BFS and +3.49\% for PageRank at the same size.
-The corresponding exploratory intervals are
-$[-4.69,1.01]$, $[6.78,9.70]$, $[-1.38,2.72]$ and $[0.32,4.23]$\%.
+Illustrative DAX check overheads are +0.87\% for 4\,KiB GET,
++8.36\% for 64\,B atomic, +1.26\% for 65,536-vertex/four-thread BFS
+and +3.49\% for PageRank at that size.
 By contrast, four-agent/64\,KiB mixed arVM costs +18.35\%
 $[7.25,24.20]$, and four-worker/65,536-key/95\%-read Tigon costs
 +53.17\% $[47.01,55.45]$. arVM checks the full DSec access lifecycle;
@@ -165,24 +222,14 @@ lookup or a checked adjacency borrow. Hardware caching and application
 caching remain enabled; a DAX allocation does not imply every logical
 access reaches the FPGA.
 
-The separate Linux 7.0 PUT supplement adds 84 samples. DAX overhead is +0.50\%, $-0.99$\% and $-0.01$\% for
-64\,B, 4\,KiB and 32\,KiB changing writes, with checks-on tier ratios
-2.60, 4.17 and 4.29. It does not repeat the other 95 configurations.
-All 404 overhead/tier estimates are independently recomputed.
+The Linux 7.0 changing-PUT supplement adds 84 samples; its DAX check
+overheads are +0.50\%, $-0.99$\% and $-0.01$\% at 64\,B, 4\,KiB and
+32\,KiB. It does not repeat the other 95 configurations. All 404 historical
+overhead/tier estimates are independently recomputed.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/eval-allocator.pdf}
-\caption{Linux 7.0 allocator: seven runs and medians, including borrow
-setup. Offset and Cap. validate each access; Borrow validates a phase
-under a shared mutation lock. Scales differ between the hot loop and
-scan. CPU caches and hardware SAT/CEU remain enabled.}
-\label{fig:allocator}
-\end{figure}
-
-\subsection{RQ4: Software Optimizations}
+\subsection{RQ5: Software Optimizations}
 \paragraph{Amortizing application checks}
-Figure~\ref{fig:allocator} compares the allocator's offset check,
+The allocator artifact compares its offset check,
 capability dereference and phase borrow. The hot test performs 2,097,152
 object reads over 1\,MiB; the scan reads one eight-byte word per 64-byte
 line over 256\,MiB. On DAX, borrowing reduces median hot runtime from
@@ -224,21 +271,10 @@ reuse, distinct from the payload cache below.
 Timing uses the frozen implementation before an additional fork-prepare
 hardening; these timed workloads never fork.
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/eval-qwen.pdf}
-\caption{Qwen3-0.6B, Linux 7.0, four CPU threads: three observations and
-medians per arm. (a) Earlier FP32/BF16 storage controls and the new hybrid
-832\,MiB cache configuration; FP32 arithmetic throughout. (b,c) New
-cache-budget sweep with paired DRAM controls. Cold weight-cache fills
-are timed in the first token. KV cache and scratch stay in DRAM.
-The 4$\times$ target uses original FP32 decode, not total request time.}
-\label{fig:qwen}
-\end{figure*}
-
 \paragraph{Representation and bounded caching}
 Qwen3-0.6B~\cite{qwen3model} uses PyTorch 2.9.1 and Transformers 5.5.4,
-eager FP32 CPU computation, batch one, 128 input and 32 output tokens.
+eager FP32 CPU computation, four threads, batch one, 128 input and 32
+output tokens. The artifact retains all observations and a cache-sweep plot.
 Three repetitions pair DRAM and DAX, alternating placement order.
 All 310 unique master tensors reside in DAX in the device arm.
 Original BF16 storage halves their 2.384\,GB FP32 footprint; each linear
@@ -246,26 +282,25 @@ matrix is promoted to FP32 inside the timed forward pass. Three functional
 prompts match tokens and full first-token logits exactly; benchmark tokens
 and pre/post weights also match.
 
-Figure~\ref{fig:qwen}(a) shows representation alone improving decode from
+Representation alone improves decode from
 \QwenBeforeRate{} to \QwenAfterRate{} tokens/s
 (\QwenSpeedup{}$\times$). The new runner additionally sweeps
 0/384/640/768/832\,MiB of explicit DRAM weight-cache budget. It selects the
 largest linear matrices first, clears the cache before each generation
-and counts cold loads, hits and resident bytes. At a 832\,MiB budget,
+and counts cold loads, hits and resident bytes. The first token includes
+cold weight-cache fills; KV/scratch remain in DRAM. At a 832\,MiB budget,
 \QwenCacheResident{}\,MiB is resident: decode reaches
 \QwenCachedRate{} tokens/s (\QwenCachedSpeedup{}$\times$ original FP32),
 while first-token time is \QwenCachedTTFT{}\,s. The complete loop takes
 \QwenCachedLoop{}\,s (\QwenCachedLoopSpeedup{}$\times$), so decode's
 speedup does not describe end-to-end latency.
 
-This hybrid configuration serves cache hits from DRAM; it is not an
-increase in endpoint bandwidth or isolated CEU performance. Hardware
-SAT/CEU stays enabled for device accesses. Cache-zero reruns separate harness changes from caching. The 768\,MiB
-pilot exceeded 4$\times$, but its three-repeat follow-up did not; the
-832\,MiB configuration is a subsequent iteration. Budgets ran consecutively on the shared
-host with variable frequency; three samples provide diagnostic evidence,
-not a confidence interval. The full DRAM reference remains allocated for
-validation, precluding a total host-memory-saving claim.
+This is DRAM payload reuse, not higher endpoint bandwidth or isolated
+CEU performance. Cache-zero controls separate harness changes; the
+768\,MiB pilot's 4$\times$ result did not persist in its three-repeat
+follow-up. Budgets ran consecutively at variable frequency; three samples
+are diagnostic, not a confidence interval. Keeping the full DRAM reference
+for validation precludes a total host-memory-saving claim.
 
 \begin{figure*}[t]
 \centering
@@ -279,7 +314,7 @@ clock, no receiver stalls. (b) Preserved fairness study: credit 64,
 \label{fig:rtl}
 \end{figure*}
 
-\subsection{RQ5: Admission, Fairness, and Read Concurrency}
+\subsection{RQ6: Admission, Fairness, and Read Concurrency}
 Figure~\ref{fig:rtl}(a) holds predecessor traffic and responder constant.
 Retirement/admission overlap changes the zero-delay interval from seven
 to six cycles: modeled mixed throughput rises from \BeforeMixed{} to
@@ -333,17 +368,17 @@ seven-run sets are below 1.2. Uniform medians are
 metadata/scratch, excluding runtime/OS RSS. Placement is static on one
 host; the companion retains all observations.
 
-\subsection{RQ6: Physical Integration and Open Comparisons}
-The 4\,GiB SPD image's full-board fit uses 235,130 ALMs, 689,436
-registers and 9,056,328 memory bits, including vendor logic. These totals
-are not incremental CEU cost. Both SATs and payload paths are retained.
-At 450\,MHz, five modeled corners have no timing violations and worst
-setup slack +0.005\,ns; scoped CSR/key/FIFO/BAR CDC checks pass.
-Full signoff remains open because of Quartus 25.1's non-final device model
-and vendor coverage findings. A separate unprogrammed CEU-ablation build
-has +0.008\,ns setup and passing scoped CDC, but 342 NoClock items and
-high-severity Design Assistant findings. Neither report certifies the new
-cache or read window; historical checker-shell fits retain their own scope.
+\subsection{RQ7: Physical Integration and Open Comparisons}
+The historical 4\,GiB SPD image uses 235,130 ALMs, 689,436 registers
+and 9,056,328 memory bits including vendor logic, with +0.005\,ns worst
+setup slack. The later deployed S21 windows image has +0.006\,ns setup,
++0.463\,ns recovery and +0.097\,ns removal slack at 450\,MHz; five modeled
+corners have no actual timing violations and four scoped custom CDC
+checks pass. These are not full signoff: Quartus 25.1 has a non-final
+device model, 342 vendor NoClock items and vendor CDC findings remain.
+A separate unprogrammed CEU-ablation fit is not a paired measurement.
+The two-context extension still has standalone vendor reset findings and
+no accepted board fit; it is not the deployed two-stripe image.
 
 For the current SAT cache, matched 450\,MHz registered-shell fits retain
 all 256 SAT entries. Worst setup slack across five modeled corners is
@@ -354,6 +389,6 @@ hit-dependent snapshot enables closes timing without new exceptions.
 These single-seed isolated fits do not establish full-board timing or CDC.
 
 Hardware CEU on/off, update pauses, physical multi-host scaling, area/power
-attribution and hostile-process enforcement are unmeasured. The
+attribution and hostile-OS enforcement are unmeasured. The
 \texttt{papereval} catalog records sources and exclusions. Published data
 reproduce analysis offline; some builds require local source archives.

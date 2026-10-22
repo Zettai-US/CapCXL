@@ -15,7 +15,7 @@ def main():
     pdf = root / 'build/main.pdf'
     document = pymupdf.open(pdf)
     source_files = ['main.tex', 'intro.tex', 'background.tex', 'challenge.tex', 'design.tex',
-                    'contract.tex', 'implementation.tex', 'case_study.tex',
+                    'sharing.tex', 'latest-results.tex', 'contract.tex', 'implementation.tex', 'case_study.tex',
                     'verification.tex', 'eval.tex', 'discussion.tex', 'related.tex',
                     'conclusion.tex', 'results.tex', 'cycle-table.tex', 'optimization-results.tex',
                     'evaluation-ranges.tex', 'cache-results.tex', 'permission-results.tex',
@@ -88,7 +88,10 @@ def main():
               'submission_ready': False,
               'open_items': ['ISCA 2027 CFP checked; detailed formatting rules still announced separately', 'Submission ID and author declarations',
                              'Read-window board timing/CDC and hardware measurements; matched CEU ablation', 'Actual external review comments, if any',
-                             'Stronger novelty and matched comparative evaluation'],
+                             'Stronger novelty and matched comparative evaluation',
+                             'Protected host/key transport and cache acknowledgments are not deployed',
+                             'Full-capacity resweep after quarantine; UC and cacheable alias comparison',
+                             'Allocation churn, application revocation pause and process-exit cleanup'],
               'scope': 'Mechanical draft checks under provisional 2026 layout; not peer review or scientific validation'}
     (root / 'build/paper-audit.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps({k: report[k] for k in ['mechanical_checks_passed', 'checks', 'pdf_pages',

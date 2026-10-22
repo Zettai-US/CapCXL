@@ -1,0 +1,61 @@
+\section{Explicit Object Sharing}\label{sec:sharing}
+\subsection{Native Grant/Import and Ordinary Loads}
+Figure~\ref{fig:architecture} shows the deployed sharing boundary.
+A trusted allocator reserves nonoverlapping backing and creates logical
+key $K$. The owner exports $K$ through application IPC and explicitly
+\texttt{GRANT}s rights to the recipient's referenced TGID. Possession of
+$K$ before this grant is insufficient: \texttt{IMPORT} fails. Afterwards,
+import creates a recipient-bound descriptor and UC mapping, potentially
+at a different VA, to the same DDR bytes. A grantee cannot self-upgrade
+or delegate. Native rights changes require withdrawal and regrant.
+
+Each recipient has a private FPGA window key installed by privileged
+MMIO. The logical key is shared unchanged, but neither it nor the local
+LAM tag accompanies each CXL.mem request. A load carries the translated
+physical window selector. The card checks its installed bounds/rights,
+SAT/context policy and backing policy before memory access. All aliases
+are UC; raw DAX remains unbound. Within an authorized process, retagging
+or copying a mapped address is not a new authority check.
+
+An independently shared allocation uses dedicated 4\,KiB-aligned backing;
+requests from 1\,B to 8\,KiB are exercised through the malloc ABI. There
+are 16 hardware window slots, at most 2\,GiB each. An owner and recipient
+consume two slots without duplicating payload. The workload suite instead
+suballocates many application records inside one shared arena. It measures
+arena-level sharing, not independent hardware isolation of every record.
+
+\subsection{Withdrawal Across Mappings and Endpoint State}
+The manager first zaps every live grant's mappings, completes TLB shootdowns and
+CPU fences, and performs UC reads on both stripes. It then pauses/drains
+the endpoint, commits the window change and verifies completion before
+resuming. Surviving grants may refault; revoked VMAs retain stale identity
+and fault even after a physical slot is reused. These CPU/PTE faults are
+recoverable without deliberately issuing rejected CXL transactions.
+The prototype requires explicit owner cleanup and has no automatic
+process-exit reaper. API timings do not measure a full application pause.
+
+\subsection{Two-CEU Architectural Extension}
+The separate RTL prototype binds two immutable protected context IDs to
+two ingress ports. Each CEU checks the full key, canonical bounds, rights,
+domain and epoch against one shared directory. An owner's explicit grant
+adds a recipient mask without copying the object or descriptor. A copied
+key alone fails in an ungranted context. These ports model a protected
+host interface; they are not two authenticated Linux processes on the
+current board.
+
+One serialized 64-byte record contains a 16-byte key, 8-byte base,
+8-byte extent, 16-byte allocation serial, two 2-byte R/W masks, 4-byte
+flags and 8-byte owner ID. Only two mask bits are implemented. The default
+16-slot CAM includes empty slots and retired-key tombstones; slots are
+not reused within a domain. Thus 1024 descriptor bytes are a bounded
+prototype footprint, not $64N_{\rm live}$ total memory or a DDR-refill result.
+CEU pipelines, replay state, host handles and transport add costs.
+
+Withdrawal freezes both protected contexts. Each drains dirty writes and
+pending fills, invalidates cached state and returns an authenticated
+\emph{domain/epoch/fence-number} acknowledgment. Drain traffic remains
+admissible until that context acknowledges. After both exact ACKs and
+both CEUs drain, clearing the grant and advancing the epoch is the
+linearization point. Missing/stale ACKs cannot complete withdrawal;
+timeouts fail closed and never cancel an already offered write. Native
+CPU/cache integration and authenticated key delivery remain unimplemented.

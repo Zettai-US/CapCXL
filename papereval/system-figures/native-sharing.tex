@@ -1,0 +1,28 @@
+\documentclass[tikz,border=0pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\path[use as bounding box] (0,-1) rectangle (184.15,64);
+\draw[guide] (0.5,3) rectangle (135,63);
+\draw[guide] (139,3) rectangle (183.65,63);
+\node[anchor=west,font=\bfseries\fontsize{8.5}{9.5}\selectfont] at (2,60) {Trusted Linux host};
+\node[anchor=west,font=\bfseries\fontsize{8.5}{9.5}\selectfont] at (141,60) {FPGA endpoint};
+\node[box,minimum width=29mm,minimum height=13mm] (owner) at (18,43) {Owner process\\malloc / export $K$};
+\node[box,minimum width=31mm,minimum height=13mm] (peer) at (67,43) {Recipient process\\import $K$};
+\node[box,minimum width=29mm,minimum height=13mm] (cpu) at (117,43) {LAM masks tag\\MMU: VA $\to$ HPA};
+\node[box,minimum width=40mm,minimum height=13mm] (sat) at (161.5,43) {Both stripes: SAT / CEU\\HDM $\to$ window DPA};
+\node[box,minimum width=78mm,minimum height=14mm] (kernel) at (66,14) {Grant table: referenced TGID + logical key\\UC mappings; private window keys via MMIO};
+\node[box,minimum width=40mm,minimum height=10mm] (window) at (161.5,25) {Window bounds / rights\\Translate to backing DPA};
+\node[box,minimum width=40mm,minimum height=10mm] (ddr) at (161.5,9) {Backing-object CEU\\Shared DDR, two stripes};
+\draw[payload] (owner)--node[above]{IPC: $K$}(peer);
+\draw[payload] (peer)--node[above]{load/store}(cpu);
+\draw[payload] (cpu)--(sat);
+\draw[payload] (sat)--(window);
+\draw[payload] (window)--(ddr);
+\draw[control] (owner.south)--(18,27)-|node[pos=.25,above]{GRANT}(kernel.north west);
+\draw[control] (peer.south)--node[right]{IMPORT}(kernel.north);
+\draw[control] (kernel.east)--(124,14)--(124,25)--(window.west);
+\node[anchor=south] at (130,25) {MMIO};
+\node[anchor=west] at (3,1) {Solid: data / IPC\qquad Dashed: trusted control\qquad Full key $K$ is not carried by loads/stores.};
+\end{tikzpicture}
+\end{document}

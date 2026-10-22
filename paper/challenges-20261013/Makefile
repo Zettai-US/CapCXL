@@ -3,7 +3,10 @@ PYTHON ?= python3
 CAPCXL_REPO ?= ../..
 .DEFAULT_GOAL := all
 
-.PHONY: all evidence audit clean dual-ceu-note context-grants-note
+.PHONY: all evidence audit clean dual-ceu-note context-grants-note latest-evidence
+latest-evidence:
+	$(PYTHON) export_latest.py
+
 context-grants-note:
 	$(LATEXMK) -pdf -interaction=nonstopmode -halt-on-error -outdir=build context-grants-note.tex
 
@@ -18,6 +21,7 @@ evidence:
 	$(PYTHON) export_optimization.py --repo $(CAPCXL_REPO)
 	$(PYTHON) $(CAPCXL_REPO)/papereval/system-figures/build.py
 	$(PYTHON) $(CAPCXL_REPO)/papereval/export.py
+	$(PYTHON) export_latest.py
 
 audit: all
 	$(PYTHON) audit_paper.py

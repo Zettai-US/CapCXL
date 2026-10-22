@@ -8,7 +8,7 @@ here = Path(__file__).resolve().parent
 root = here.parents[1]
 out = root/'build/system-figures-20261013'
 out.mkdir(parents=True, exist_ok=True)
-for name in ('architecture', 'datapath', 'update-timing', 'permission-cache', 'shared-objects', 'dynamic-directory'):
+for name in ('architecture', 'native-sharing', 'datapath', 'update-timing', 'permission-cache', 'shared-objects', 'dynamic-directory'):
     result = subprocess.run(['pdflatex','-interaction=nonstopmode','-halt-on-error',
         '-output-directory',str(out), name+'.tex'], cwd=here, capture_output=True, text=True)
     if result.returncode:

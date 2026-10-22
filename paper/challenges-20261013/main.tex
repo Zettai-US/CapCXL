@@ -10,7 +10,7 @@
 \usepackage[hyphens]{url}
 \usepackage[hidelinks]{hyperref}
 \hypersetup{pdfauthor={},pdfsubject={Anonymous research working draft},
-pdftitle={CapCXL: Transaction-Safe Authorization for CXL Device Memory}}
+pdftitle={CapCXL: Explicit Object Sharing and Transaction-Safe CXL Authorization}}
 \newcommand{\sys}{\textsc{CapCXL}\xspace}
 \newcommand{\submissionnumber}{Pending}
 \input{results}
@@ -18,48 +18,44 @@ pdftitle={CapCXL: Transaction-Safe Authorization for CXL Device Memory}}
 \input{cache-results}
 \input{permission-results}
 \input{shared-hardware-results}
+\input{latest-results}
 \begin{document}
 \bstctlcite{bst-control}
 \pdfpagewidth=8.5in
 \pdfpageheight=11in
 \pagenumbering{arabic}
-\title{\sys: Transaction-Safe Authorization for CXL Device Memory}
+\title{\sys: Explicit Object Sharing and Transaction-Safe CXL Authorization}
 \author{\normalsize ISCA 2027 Submission \#\submissionnumber{} --- Confidential Draft\\
 \normalsize Working draft: hardware evaluation incomplete}
 \maketitle
 \thispagestyle{plain}
 \pagestyle{plain}
 \begin{abstract}
-Endpoint authorization exposes a mismatch between pointer-level security
-and CXL-visible transactions: pointer metadata need not reach the device,
-host cache hits remain invisible, and policy updates can race with writes.
-\sys implements an authorization contract for a trusted single host.
-Each of two stripes combines a 256-entry segment authorization table and
-bounded-context checker before translation and DDR access. Pause and drain
-prevent grant changes until accepted requests complete; write completion
-is tied to backend acceptance. PCI configuration and memory-mapped control
-share one policy fabric.
-Cross-simulator tests cover \AllowedTransactions{} allowed and
-\DeniedTransactions{} denied transactions, including \PartialWrites{}
-partial writes and stalled-write updates. A predecessor study removes
-one admission cycle, improving modeled mixed throughput by 16.65\%.
-Initial 32\,GiB hardware patterns pass, but a later randomized test exposes
-repeatable corruption. Across 98 application
-configurations, software-check overhead varies with enforcement scope;
-hardware SAT/CEU remains enabled. Lossless BF16 storage with FP32 CPU
-computation improves Qwen3-0.6B decode by \QwenSpeedup{}$\times$;
-a per-generation 832\,MiB DRAM weight-cache budget reaches
-\QwenCachedSpeedup{}$\times$ original FP32 decode in three repetitions.
-Optional permission caches reuse metadata under explicit invalidation;
-a read-window candidate overlaps authorized reads with backend service.
-Their evidence is scoped separately from deployed hardware. The design
-assumes trusted management and cooperative caches; it does not provide
-native CHERI pointer provenance or transparent heap temporal safety.
+CXL exposes remote memory through loads and stores, but an address does not
+identify the allocation or process that authorized an access. Sharing and
+revocation must also preserve mappings, cached authority and outstanding
+transaction ownership. \sys separates allocation keys, explicit context
+grants and endpoint completion. Its native prototype combines a malloc ABI,
+Intel LAM local handles, trusted-kernel process grants and FPGA access
+windows. Full keys cross grant/import control operations; LAM tags are
+masked before paging and are not a per-load key channel. A separate
+two-CEU RTL prototype shares fixed 64-byte allocation records with bounded
+membership and fenced withdrawal; protected host integration remains open.
+Three malloc lifecycle runs pass on real CXL DDR. Another 800 two-process
+workload jobs, including 400 on CXL, pass their correctness checks. Across 40 configurations, 200 paired
+CXL-only comparisons yield LAM time-overhead medians from
+\LamOverheadMin{}\% to +\LamOverheadMax{}\%, with SAT/CEU enabled throughout.
+UC CXL remains substantially slower than cached DRAM. Earlier permission
+caching, packing and shared placement measurements motivate reuse but
+retain distinct controls. The work establishes explicit sharing and
+transaction-safe reconfiguration under stated trust boundaries, not native
+CHERI provenance, hostile-OS enforcement or isolated CEU performance.
 \end{abstract}
 \input{intro}
 \input{background}
 \input{challenge}
 \input{design}
+\input{sharing}
 \input{contract}
 \input{implementation}
 \input{verification}

@@ -1,71 +1,57 @@
 \section{System Model and Security Boundary}\label{sec:background}
-\subsection{Addresses and Transactions}
-A host physical address (HPA) is not a process virtual address. The
-endpoint HDM decoder determines which HPA range belongs to its memory and
-maps it to a device physical address (DPA)~\cite{linuxcxl}. In this
-implementation, two internal interfaces carry alternating 64-byte lines:
-HPA bit~6 selects the stripe. They are not independent PCI functions.
-The decoder base is 256\,MiB aligned, so subtracting it preserves that
-stripe bit. The backend removes the cache-line and stripe bits when
-forming each channel's local DDR address.
+\subsection{Addresses, Objects and Contexts}
+The host/device decoder maps host physical addresses (HPAs) to device
+physical addresses (DPAs)~\cite{linuxcxl}. Two internal interfaces carry
+alternating 64-byte lines: HPA bit~6 selects a DDR stripe. These are memory
+channels, not separate hosts. Each stripe contains SAT/CEU checks. A
+separate experimental design has two \emph{context-facing} CEUs sharing
+one directory; these roles must not be conflated.
 
-The protected interface is a 52-bit-address, 512-bit-data AXI interface.
-The deployed board adapter accepts one cache line per request and
-serializes transactions within each stripe; the optional read window
-studied in Section~\ref{sec:challenges} retains this footprint. An unsupported burst is rejected with
-the required protocol completion rather than forwarded under an
-incomplete authorization decision. Byte strobes can describe partial
-writes; the backend merges them while preserving unaffected bytes.
+An allocation has a key, bounds and an owner. A grant associates that
+allocation with a recipient and R/W rights; a mapping realizes that grant
+in an address space. Our latest profile is context-bound: possession of
+the same key alone does not authorize an ungranted recipient. The earlier
+pure-bearer model instead transfers authority with every valid key copy,
+including a stolen copy. Its results remain a separate architectural study.
 
-\subsection{Trusted Components and Adversarial Inputs}
-The trusted computing base comprises the host's privileged management
-software, context binding, FPGA configuration, and checked datapath.
-The manager exclusively controls policy registers and serializes updates.
-Unprivileged clients must not map the control BAR or modify grants.
-The board binds its physical host to SAT host ID~1. This is a deployment
-assumption, not authentication of a process or an arbitrary
-requester-supplied ID.
+\subsection{Native Trust Boundary}
+The native prototype trusts the kernel, allocator, page tables, DMA
+isolation, FPGA configuration and checked datapath. Linux binds grants to
+referenced thread-group identities, not reusable PID integers. The card
+receives physical window selectors, not PIDs. Applications must lack raw
+DAX, BAR, physical-memory and DMA aliases that bypass the grant manager.
+The workload fixture uses two root processes to exercise this contract;
+it does not test containment of a hostile privileged process.
 
-Within that boundary, the checker must reject transactions outside the
-active HDM range or current permissions, including malformed footprints,
-arithmetic overflow, and disallowed access types. Inputs may arrive with
-independent read/write timing and arbitrary response backpressure.
-Management may request a policy change while an admitted transaction
-remains active. Verification exercises these transaction and update
-conditions; it does not establish resistance to physical attacks,
-malicious privileged software, or vulnerabilities inside vendor hard IP.
+Within this boundary, malformed footprints, overflow, missing grants,
+insufficient rights and stale mappings must fail. Verification also
+varies response backpressure and policy changes during active traffic.
+The stronger target excludes host OSes from trust and therefore requires
+protected key/plaintext state, unforgeable ingress, authenticated control
+and cache-hit authorization. These are host-integration requirements,
+not guarantees obtained by enabling LAM or assigning distinct PIDs.
 
-\subsection{Capability Fields Are Not Capability Provenance}
-CHERI associates protected validity tags and permissions with
-capabilities and constrains their use and derivation~\cite{woodruff2014cheri}.
-Our CEU checks a decoded descriptor containing bounds, permissions,
-validity, sealing state, and two epochs. Its validity bit comes from
-privileged management state. The design does not transport a native
-CHERI tag, implement compressed capability decoding, or prove monotonic
-derivation. A capability-shaped context does not provide pointer-level
-unforgeability.
+\subsection{LAM Handles and Capability Provenance}
+LAM57 permits six software tag bits and masks them before translation;
+it does not append a key to the physical address~\cite{intellam}.
+Our malloc ABI uses these bits as local handles. A full 128-bit logical
+key is exported and imported through control operations. Changing the
+local tag does not change a mapping's authority. Ordinary loads/stores
+remain usable after import, but do not perform a per-access key lookup.
 
-Epoch equality rejects a stale \emph{descriptor}; it cannot distinguish
-a stale integer pointer from a fresh pointer when both address the same
-re-granted region. A global context updated for all requests does not
-preserve an allocation's identity in each request. These distinctions
-preclude transparent heap use-after-free protection.
+CHERI instead protects capability validity, bounds and
+permissions~\cite{woodruff2014cheri}. The native CEU checks trusted
+management descriptors, not CHERI pointer provenance. An epoch rejects a
+stale descriptor; it cannot distinguish two integer pointers to the same
+re-granted address. Dedicated mappings enforce page-level sharing, not
+subobject bounds or general heap temporal safety.
 
 \subsection{Cache and Revocation Scope}
-Requests satisfied by a host cache do not invoke the endpoint checker.
-A device policy update therefore has two prerequisites outside the
-device: stop clients that can issue accesses and complete the required
-host cache writeback/invalidation and ordering operations. Device drain
-then orders transactions already accepted at the endpoint. The manager
-must retain exclusive ownership until it publishes the new grant and
-resumes clients. This protocol supports cooperative reconfiguration;
-it does not instantly revoke a malicious running host.
-Heap temporal safety on CHERI likewise requires a separate revocation
-mechanism, such as allocator quarantine and capability
-revocation~\cite{cheribsdtemporal}.
-
-\subsection{Software Compatibility Is a Separate Obligation}
-The libc interposer's alignment, overflow, resize and foreign-pointer
-conformance tests can use host RAM and fake MMIO. They do not establish
-a protected native heap. Native validation instead uses an exclusively
-owned devdax region and privileged range provisioning.
+Cache hits are invisible to an endpoint. Historical write-back DAX tests
+therefore require cooperative client quiescence and cache maintenance.
+The current sharing prototype uses UC aliases and kernel-controlled
+mapping invalidation. The stronger RTL contract additionally requires
+host hardware to drain dirty data and speculative fills. None erases
+private copies already obtained by an authorized reader. Even native
+capability systems need a distinct heap revocation mechanism, such as
+CheriBSD's quarantine and revocation~\cite{cheribsdtemporal}.

@@ -1,36 +1,47 @@
 \section{Introduction}\label{sec:introduction}
-CXL maps device memory into a host physical address space~\cite{linuxcxl}.
-The endpoint can check transactions reaching it, but an address identifies
-a location, not the pointer, process or allocation authorizing access.
+CXL makes device memory accessible through CPU loads and stores, but a
+physical address identifies a location, not the allocation or process
+that authorized the access~\cite{linuxcxl,stark2023}. Sharing creates a
+second mismatch: copying an object reference need not install authority
+in the recipient, and withdrawing that authority must account for mappings,
+cached permissions and transactions already accepted by the device.
 
-Existing work has argued for more flexible CXL protection~\cite{stark2023}
-and proposed authenticated process identity for shared
-memory~\cite{spacecontrol2026}. We study preserving authorization across
-interface adaptation, transaction retirement and policy changes. Bounds
-checks are insufficient if responses release ownership early, a stripe
-bypasses enforcement or grants change while writes remain outstanding.
+We study \emph{explicit object sharing with transaction-safe authorization}.
+An owner grants another context rights to the same object key and backing
+bytes. The recipient imports the grant before accessing memory. A policy
+change becomes effective only after the affected access paths quiesce.
+The central design choice is to separate the allocation's identity, the
+recipient's authority and the lifetime of an admitted transaction. Packing
+metadata or caching a decision must preserve all three.
 
-\sys addresses these issues with a bounded, implementable contract.
-Privileged software binds one host to a context, installs policy and controls
-quiescence. Hardware
-combines a segment authorization table (SAT), a capability-field checker
-(CEU), and the active host-managed device-memory (HDM) range. Both internal
-DDR stripes enforce this conjunction. Configuration changes require a
-paused and drained device; accepted requests retain their authorization
-and response ownership until completion. The prototype provides region
-authorization for this trusted context, rather than per-process or
-per-pointer authentication.
+\sys implements this contract at two clearly separated boundaries.
+The native prototype trusts Linux: referenced process identities authorize
+uncached (UC) mappings, while FPGA windows and both DDR stripes enforce
+installed permissions. Intel linear address masking (LAM) supports local
+tagged handles, but masks tags before paging~\cite{intellam}; full keys
+travel through grant/import control operations, not each memory request.
+A separate two-context RTL design consults one fixed-size allocation record
+from two CEUs. It requires protected ingress and authenticated host drain
+acknowledgments that the native Xeon prototype does not implement.
+This separation makes the deployable result testable without claiming
+host-independent capability enforcement.
 
 Our contributions are:
 \begin{enumerate}
-\item An endpoint contract separating trusted-context range authorization
-from pointer provenance, with explicit identity and revocation assumptions.
-\item A dual-stripe SAT/CEU datapath with fail-closed initialization and
-policy updates ordered after backend acceptance and retirement.
-\item Permission reuse and read-admission mechanisms, including cache
-invalidation, an optional read window and scoped serial-controller proofs.
-\item Source-specific evidence spanning RTL, physical design and deployed
-memory: 98 application configurations, permission caching, allocator
-borrowing and lossless weight reuse. Cache/window hardware performance
-remains unmeasured.
+\item An explicit sharing and withdrawal contract that distinguishes object
+keys, context grants, physical mappings and transaction ownership.
+\item A native malloc/grant/import prototype combining actual CPU LAM and
+CXL DDR across two Linux processes, with stale-mapping rejection.
+\item Separately tested two-CEU directory, permission-reuse and
+authorization-batching prototypes, with bounded membership and explicit
+invalidation/completion requirements.
+\item Matched evidence: 800 two-process workload jobs, including 200 native
+LAM-on/off pairs across 40 configurations; functional mutation controls;
+and separately scoped earlier application, placement and RTL studies.
 \end{enumerate}
+
+The native LAM comparison has configuration-median time overheads from
+\LamOverheadMin{}\% to +\LamOverheadMax{}\%. This isolates LAM within one
+UC memory path, not hardware CEU cost. UC-versus-cached-DRAM slowdowns remain
+large. These results motivate work on mapping and authorization reuse,
+while preserving the different guarantees of each experimental profile.

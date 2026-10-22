@@ -1,3 +1,74 @@
+CapCXL manuscript: explicit sharing and native LAM revision, 2026-10-22
+====================================================================
+
+Read capcxl.pdf: 12 total pages, 11 body pages plus references, under the
+unchanged official ISCA 2026 IEEE class and 10 pt body. The research standard
+is OSDI/ISCA: a specific systems problem, explicit trust/ordering contracts,
+matched controls, independent correctness oracles and traceable limitations.
+This is a working draft, not a claim of acceptance or completed venue signoff.
+
+Current title:
+  CapCXL: Explicit Object Sharing and Transaction-Safe CXL Authorization
+
+The main manuscript now integrates the newest work rather than leaving it
+only in architecture notes:
+- Context-bound object sharing: one logical key, explicit owner grant, import,
+  ordinary loads/stores, referenced TGID identities and stale-VMA withdrawal.
+- Native malloc ABI with actual CPU LAM + real CXL DDR. The tag is a local
+  handle; full 128-bit keys travel through grant/import control operations.
+  A kernel-managed physical window is the device-visible access selector.
+- Fixed 64-byte records and two ingress-bound CEUs in a SEPARATE RTL prototype.
+  Two context masks are bounded; empty slots/tombstones, transport and host
+  state prevent interpreting 64 B as total metadata per live native object.
+- Caches and authorization batches motivated by permission lifetime and host
+  cache filtering, with prior Mondrian/DeACT mechanisms acknowledged.
+- The latest 800-job two-process matrix: 40 configurations x 4 modes x 5 repeats,
+  including 400 CXL jobs and 200 CXL LAM-on/off pairs. All five library families
+  have explicitly scoped paths, checks and DRAM placement. LAM medians range
+  from -3.60% to +4.21%; this is not isolated CEU overhead. UC CXL tier costs
+  remain visible. Negative estimates are not established speedups.
+
+Three evidence boundaries remain explicit throughout: trusted-kernel native
+sharing; separately tested two-context RTL; protected CPU/cache/transport
+machinery that is still a requirement. The native S21 image's two DDR stripes
+are not two physical hosts or the new two-context ingress design. New scoped
+native tests do not establish that the earlier full-capacity random-ring
+failure has been repaired. No reboot, flash or new hardware run was performed
+for this paper revision.
+
+Eight main-paper vector figures cover native architecture, read ownership,
+update ordering, latest LAM pairs, historical memory, application checks,
+permission caching and RTL studies. The allocator and Qwen plots remain in
+figures/ and papereval, with their key results in the main text. Full labeled
+40-configuration CXL-only plots, every pair and absolute rates are retained in
+../../papereval/lam-cxl-only. The current catalog has 62 entries; derived paper
+views are not counted as additional experiments.
+
+Reproduction from this directory (repository Python environment shown):
+  ../../build/paper-venv/bin/python export_latest.py
+  ../../build/paper-venv/bin/python ../../papereval/system-figures/build.py
+  latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=build main.tex
+  ../../build/paper-venv/bin/python audit_paper.py
+  ../../build/paper-venv/bin/python ../../papereval/audit_figures.py
+
+export_latest.py checks the frozen manifest and 400 raw native CXL logs through
+an independent exporter, recomputes 200 ratios, compares the published tables,
+and creates latest-results.tex, latest-evidence.json and the compact plot.
+It does not execute hardware jobs. latest-evidence.json records all input
+hashes. paper-audit.json and papereval/figure-audit.json record mechanical
+checks; revision-audit.txt records the internal scientific/visual review.
+
+ISCA 2027's CFP and OSDI 2027's CFP were checked on October 22. Detailed final
+ISCA 2027 formatting remains separately announced. OSDI uses a different
+format and allows 12 body pages plus references: this IEEE PDF is not labeled
+OSDI-formatted. Submission ID, author review/declarations, stronger novelty
+and matched comparisons remain open. submission_ready=false is deliberate.
+
+Historical revision notes follow; their counts and pending states are dated.
+The combined-native-LAM pending state below was resolved by the October 22
+native lifecycle and workload archives described above.
+--------------------------------------------------------------------------
+
 CapCXL manuscript: hardware follow-up revision, 2026-10-15
 ==========================================================
 

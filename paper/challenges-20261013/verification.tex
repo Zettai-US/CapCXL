@@ -29,25 +29,16 @@ Response ownership & Predecessor tests change IDs/directions at retirement to ex
 \end{tabular}
 \end{table}
 
-\subsection{Discriminating Negative Controls}
-Denials isolate one policy layer; allowed neighbours reject an always-denying
-implementation. Tests cover both stripes/directions and invalidate overlapping
-grants before expecting denial. Location-dependent patterns are initialized
-before readback and indexed by complete channel addresses. Partial writes
-preserve neighbours. A high-bit truncation must fail despite protocol success.
+\subsection{Controls and Evidence Boundaries}
+Denied tests isolate one layer, and allowed neighbours reject an always-deny
+implementation. Complete-address patterns and partial writes check both
+stripes/directions. Deliberate high-bit truncation must fail despite
+protocol success. Native sharing additionally checks pre-grant denial,
+post-grant visibility and stale-mapping faults against payload oracles.
 
-\subsection{Separating Reproducibility from Independence}
-The earlier native regression matches source hashes and records across
-Verilator and VCS. This checks simulator-sensitive behavior, not shared
-model correctness: neither model includes a physical PHY, analog CDC or
-host coherence. The new read-window tests currently use Verilator only.
-
-Control proofs abstract SAT outputs as unconstrained decisions. They
-check controller ownership under that abstraction, not removed policy
-semantics or a changed composition. The depth-one regression additionally
-passes induction, reachability and three mutation controls; it is not a
-proof of the read window. Each result retains its source snapshot.
-
-Instance and memory-bit retention checks guard against synthesis removing
-an unused payload path. They remain separate from post-route timing,
-CDC review and host experiments.
+Matching records/source hashes across VCS and Verilator expose
+simulator-sensitive behavior, not shared-model errors or analog CDC.
+Control proofs abstract SAT decisions; depth-one induction/reachability
+and three mutation controls do not prove the read window or a changed
+composition. Synthesis retention, timing/CDC and host measurements remain
+separate acceptance steps with their own source snapshots.

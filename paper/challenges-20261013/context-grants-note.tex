@@ -161,4 +161,17 @@ unchanged AER. Full keys use grant/import control operations; LAM tags
 are local handles stripped before paging. This establishes the trusted-kernel
 malloc lifecycle, not per-load key transport or hardware byte bounds.
 Three allocator mutations remain separately detected in KVM/RAM tests.
+
+\paragraph{Separate two-process workload evidence.}
+The October 22 suite adds 800 jobs (40 configurations, four DRAM/CXL and
+LAM-off/on modes, five repeats). Its 400 CXL jobs pass pre-grant denial,
+shared-data oracles and revoked-mapping faults. Across 200 CXL-only pairs,
+configuration-median LAM time overhead ranges from $-3.60\%$ to $+4.21\%$.
+Both arms retain SAT/CEU and application checks. Timed spans exclude
+setup/grant/import/withdraw; UC CXL versus cached DRAM remains substantially
+slower. Arena grants, root workers and DRAM synchronization delimit the
+result: it is not fine-grained per-record isolation or hostile-OS enforcement.
+The main manuscript and \texttt{papereval/lam-cxl-only} retain workload
+scopes, all pairs and absolute rates; no native performance of the
+protected-ingress RTL is inferred.
 \end{document}

@@ -1,3 +1,134 @@
+Internal manuscript/evidence review — 2026-10-22
+================================================
+Scope: OSDI/ISCA research-quality revision, not external peer review, a venue
+compliance certificate, or completed hardware signoff. Earlier dated reviews
+are preserved below. No new native run, reboot or flash accompanies this edit.
+
+Claim -> source -> permitted interpretation
+------------------------------------------
+1. Native explicit PID/TGID grants and recoverable stale mappings:
+   results/pid-windows-20261021/audit.json; four native 64 KiB lifecycle runs,
+   seven separate RAM/MMIO driver mutations. A referenced struct pid prevents
+   numeric PID reuse from transferring authority. Logical K alone cannot import
+   before grant; private physical-window keys stay in privileged MMIO control.
+   Trusted kernel/PTEs and UC aliases are premises; PIDs are not CXL fields.
+2. Combined real LAM and CXL malloc lifecycle:
+   results/shared-lam-native-20261022/{audit.json,native/result.json}; three runs,
+   sixteen sizes 1 B..8 KiB, 32 grants / 16 withdrawals / 1024 tag-alias checks
+   per run. Independent objects still consume 4 KiB hardware granules. LAM57
+   has six local tag bits, not a per-load 128-bit key channel.
+3. Latest five-family performance:
+   results/lam-workloads-20261022/{audit.json,SHA256SUMS,matrix/,analysis/};
+   800 jobs = 40 configurations x four modes x five repeats. 400 native CXL
+   jobs, 200 native CXL pairs, 1600 process instances. 60 preflights and five
+   DRAM-only semantic mutations are excluded. Both workers are root in this
+   trusted-kernel fixture. All 400 CXL jobs pass pre-grant denial, distinct-VA
+   sharing, revoked mapping fault, zero final references and unchanged AER.
+   Maximum arena 4.125 MiB in first 64 MiB backing; not full-capacity coverage.
+4. Matched LAM estimate:
+   papereval/lam-cxl-only/{configurations.csv,pairs.csv,report.json};
+   export_latest.py independently replays the raw native logs using
+   papereval/export_lam_cxl_only.py, checks manifest digests and recomputes every
+   pair. Main-figure dots are all 40 medians of five matched time ratios.
+   Range -3.5999493600%..+4.2111183686% is across configuration medians, not
+   single-run extrema, confidence bounds or isolated device CEU cost. Both
+   arms retain grants, SAT/CEU and application checks. Makespan excludes setup,
+   grant/import/withdraw and final validation; first faults/inline checks/logging
+   may remain timed. Variable frequency/shared-host noise is not eliminated.
+5. Scope and negative performance:
+   libpgas GET/PUT; Splash GAPBS graph paths; Memcached PGAS GET/INCR engine;
+   arVM Store/DSec; Tigon CCHashTable/YCSB/TwoPL helper. The latter is not the
+   older full single-process TwoPLPasha cohort. Not network Memcached, arVM LLM
+   inference or distributed Tigon. Shared arena grants, 2,752,728 B DRAM fixture
+   plus family-specific metadata do not establish per-record hardware isolation
+   or the <=50% DRAM target. UC-CXL versus cached-DRAM paired medians remain
+   4.91..6.01x for Memcached, 43.23..69.63x for Tigon, and 3778.06x for 4 KiB
+   PGAS GET. No causal attribution to CEU or LAM is claimed.
+6. Fixed-record/two-CEU extension:
+   results/context-grants-20261021/summary.json; eight seeds per simulator,
+   6048 requests (4800 randomized) per tool, 13 detected semantic mutations,
+   two retained CEUs, synthesis estimate 11,189 ALMs / 9527 registers.
+   Sixteen 64-byte descriptor slots include empties and tombstones and are not
+   recycled in-domain. Only two mask bits are implemented. Pipelines, replay,
+   transport and host metadata add state; no dynamic DDR refill is implemented
+   in this separate directory. Protected ingress and exact domain/epoch/fence
+   ACKs are modeled interfaces; native protected host producers remain absent.
+7. Native physical/capacity state:
+   results/native-windows-20261020/s21/acceptance-review.json and subsequent
+   native archives; S21 has +0.006 ns setup, +0.463 ns recovery, +0.097 ns
+   removal, five modeled corners without actual timing violations and four
+   passing scoped custom CDC checks. Non-final Quartus model, 342 vendor
+   NoClock items and vendor CDC findings prevent full signoff. New context RTL
+   has separate vendor reset findings and no accepted board fit. The old
+   full-payload randomized-ring failure remains evidence; scoped S21 sharing
+   tests are not a complete post-quarantine capacity revalidation.
+
+Corrections incorporated into the manuscript
+--------------------------------------------
+- Replaced the stale pure-bearer main narrative with explicit context grants;
+  kept the older bearer architecture as historical, not a contradictory guarantee.
+- Removed implications that enabling LAM attaches the tag to physical CXL
+  requests; the actual native chain is CPU tag masking -> paging -> HPA SAT/CEU
+  -> HDM subtraction -> physical window -> backing-object CEU -> DDR.
+- Replaced combined-native-LAM "pending" statements in current main narrative
+  with the accepted October 22 scope. Kept protected-host integration pending.
+- Distinguished native withdrawal/regrant rights changes from additive grants
+  in the separate two-context RTL. Withdrawal zaps all live grant mappings,
+  then fences, reads both stripes, drains/commits and lets surviving grants refault.
+- Replaced a misleading 64 B total-metadata interpretation with a serialized,
+  bounded descriptor budget. Native dense backing metadata is still reserved.
+- Separated two DDR stripes from two protected ingress contexts and two physical
+  hosts. Two root processes are not a hostile-OS containment experiment.
+- Kept historical application-check, LAM, CEU, representation-cache and placement
+  denominators separate. No favorable cross-cohort baseline was substituted.
+- Condensed repeated endpoint details. Qwen and allocator full plots remain in
+  the artifact; main text retains their findings and limits. Failed controls,
+  negative outcomes and source snapshots are unchanged.
+
+Presentation review
+-------------------
+The final main PDF is 12 pages (11 body + one references page). The official
+class and margins are unchanged; body text remains 10 pt. All eight figures
+are vector, use embedded non-Type-3 fonts, and have >=8 pt labels. The new
+native-sharing diagram follows RTL stage order. The compact LAM figure shows
+all configuration medians with a common axis and explicit denominator, while
+the full plot retains every pair and observed range. The first plotting pass
+clipped a long y-axis label; margin/labels were corrected before acceptance.
+The initial 13-page draft was reduced by editing content, not typography.
+Final-context review covers every page, both new figures and grayscale;
+mechanical checks cover citations, bounds, fonts, anonymity and page counts.
+
+Submission-quality gaps retained as open, not silently "fixed"
+------------------------------------------------------------
+- Native hostile-OS enforcement still requires protected CPU/cache/transport,
+  authenticated key delivery and hardware-produced drain acknowledgments.
+- Matched hardware CEU on/off, cacheable-alias policy, allocation churn, owner
+  crashes/exit cleanup, concurrent withdrawal and application-visible pause.
+- Full post-quarantine payload sweep and physical multi-host scaling.
+- Stronger novelty and matched prior-art evaluation against comparable threat
+  models; this revision does not claim that permission caching itself is novel.
+- Author review of claims, references and AI assistance; submission ID and venue
+  declarations. This is an internal audit, not invented external reviewer feedback.
+
+Venue references checked 2026-10-22
+----------------------------------
+ISCA 2027: https://iscaconf.org/isca2027/submit/callforpapers.php
+The CFP announces strict format/readability/anonymity checks; detailed final
+formatting is to be published separately. We retain the earlier official class
+as a provisional working layout, not certified ISCA 2027 compliance.
+OSDI 2027: https://www.usenix.org/conference/osdi27/call-for-papers
+Research framing follows significance, correctness, clarity and practical
+benefit with relevant prior-work comparisons. OSDI's own format is 12 body
+pages plus references, 10 pt/12 pt leading in its prescribed text block;
+this IEEE draft has not been relabeled as an OSDI-formatted submission.
+Primary technical sources are the manuscript's Intel LAM, Mondrian, DeACT,
+SADRA, Space-Control and CHERI citations. Native LAM behavior is grounded in:
+https://cdrdv2-public.intel.com/819680/architecture-instruction-set-extensions-programming-reference.pdf
+All venue-readiness fields remain false where appropriate.
+
+Historical reviews follow (counts and acceptance states are dated).
+-----------------------------------------------------------------
+
 Internal evidence and figure audit — 2026-10-13
 ================================================
 Assessment: Share with caveats. This is an internal audit, not external peer

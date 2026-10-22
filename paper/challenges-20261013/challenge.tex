@@ -1,87 +1,56 @@
-\section{Challenges and Design Insights}
-\label{sec:challenges}
-Authorization, response ownership, and transferred bytes impose distinct
-constraints on a protected memory path. Our measurements motivate three
-optimizations with different resource and correctness requirements.
+\section{Challenges and Design Insights}\label{sec:challenges}
+\subsection{Make Authority Explicit Before Optimizing Its Lookup}
+A tagged pointer, an object key and a process grant serve different roles.
+Treating LAM bits as a transported key would claim an enforcement signal
+the endpoint never receives. Treating a copied key as an explicit grant
+would contradict context-bound sharing. We therefore resolve authority
+at grant/import on the native host and state the protected-host extension
+needed for stronger enforcement. The unit of reuse must have the same
+bounds, rights and revocation lifetime as the authority being reused.
 
-\subsection{Reusing Authorization State Without Losing Ownership}
-The deployed adapter admits one transaction per stripe and retains its
-slot until the final response is consumed. This makes policy drain and
-response routing simple, but couples the next authorization to the entire
-DDR round trip. In a 512\,MiB cold-read experiment, increasing CPU threads
-from one to eight changes aggregate device throughput from
-\ReadOneCXL{} to \ReadEightCXL{}\,GB/s; the DRAM control rises from
-\ReadOneDRAM{} to \ReadEightDRAM{}\,GB/s. Additional host concurrency
-does not remove the device's admission constraint.
+\subsection{One Allocation Record, Bounded Sharing State}
+A table entry per physical slot can consume substantial capacity even
+when few objects are live. One shared key and descriptor per allocation
+instead amortizes bounds and lifetime state across recipients. The
+space saving depends on membership: two fixed grant masks fit in one
+64-byte record; arbitrary independent recipients cannot have unbounded
+state at constant cost. Packing small records into one arena reduces
+mapping and directory costs but also makes that arena the authorization
+unit. Native page granularity and the fixed-record RTL are distinct
+implementations, not interchangeable metadata measurements.
 
-For a saturated stripe of successful reads, let $q$ denote bytes per request, $M$ the maximum
-admitted occupancy, $L$ mean admission-to-retirement time, $I$ the minimum
-authorization initiation interval in cycles, and $f$ the clock frequency.
-With backend payload bandwidth $B_{\mathrm{backend}}$, a throughput bound is
+\subsection{Cache Permissions Without Caching Stale Authority}
+CXL loads lack a mandatory RPC boundary at which a remote service can
+amortize checks. An object spans many lines; CPU caches filter the stream
+seen by an endpoint. Consequently, application object locality and device
+request locality differ. Mondrian's PLB/sidecars and DeACT's separated
+translation/access-control caches motivate permission reuse, not a claim
+that caching is unique to CXL~\cite{mondrian2002,deact2021}.
+Our application cache reuses descriptors but still checks complete bounds,
+rights and mutation version under synchronization. Free, reuse and
+withdrawal invalidate permissions; an older refill cannot reinstall them.
+The RTL SAT cache retains CEU/HDM checks. A low-hit cache can cost more
+than the lookup it replaces, as our larger-key experiments demonstrate.
+
+\subsection{Amortize Requests While Retaining Completion Ownership}
+For request bytes $q$, admitted occupancy $M$, mean retirement latency
+$L$, authorization interval $I$, frequency $f$ and backend bandwidth $B_d$,
 \begin{equation}
-B \le \min\!\left\{\frac{Mq}{L},\frac{fq}{I},B_{\mathrm{backend}}\right\}.
-\label{eq:concurrency-bound}
+B\le\min\{Mq/L,\;fq/I,\;B_d\}.\label{eq:concurrency-bound}
 \end{equation}
-Removing one admission bubble leaves $M=1$ and cannot hide a long backend
-wait. Increasing $M$, however, requires more than releasing the lookup
-state early: an older response still owns its ID, and an idle lookup must
-not allow management to replace policy while authorized traffic remains.
+Removing an admission bubble does not hide a backend wait when $M=1$.
+A read window must retain each response owner after reusing lookup state.
+Adjacent requests may share authorization only under identical context,
+rights and lifetime, with individual fallback after aggregate denial.
+This is authorization batching; it does not establish coalesced CXL wire
+transactions or merged completion semantics.
 
-The requirement is to \emph{separate authorization-state reuse from
-transaction retirement}. Our optional read window starts another lookup
-after an approved read enters the backend, retaining owner IDs and
-credits until completion. Denials wait behind older reads; writes and
-policy replacement require drain. Authorization remains serialized.
-The window has functional simulation evidence, not a deployed speedup.
-
-\subsection{Reducing Transfer Volume Without Changing Model Values}
-Our initial inference path expands the BF16 checkpoint to FP32 in device
-memory, doubling weight bytes. Storage and arithmetic need not use the
-same format: we retain BF16 master weights and promote each linear matrix
-to temporary FP32 host storage immediately before use. Conversion remains
-timed and must recover the reference exactly; reduced traffic must offset
-its cost. This changes representation without additional quantization.
-A bounded BF16 DRAM cache further reuses matrices within one generation,
-including cold fills in prefill. Master weights remain in DAX, but hits
-execute from DRAM. Avoided transfers cost explicit host capacity; the
-cache clears between requests and before cooperative policy replacement.
-This hybrid-placement mechanism is distinct from permission reuse.
-
-\subsection{Reusing Permission Metadata Without Reusing Stale Authority}
-Our Tigon adapter acquires a shared lock, searches an object map and
-validates a capability on each instrumented access. arVM also checks
-its access lifecycle. Measured overhead is consistent with repeated
-metadata work but does not isolate lookup from synchronization. A
-descriptor cache can avoid rediscovery while still checking bounds,
-rights and validity on every access.
-
-CXL's relevant distinction is placement of this work. Memory-semantic
-accesses lack a mandatory RPC boundary at which a service can amortize
-authorization. An object can span many cache lines or share a page with
-objects having different rights. Host-cached payload may still incur
-software checks, while an endpoint sees only transactions that reach it.
-Thus object locality and permission stability, rather than CXL placement
-alone, determine cache value. These properties also occur in other shared
-memory systems; they do not make permission caching uniquely a CXL idea.
-
-Mondrian's PLB and sidecars cache fine-grained permissions; DeACT separates
-host translation caching from trusted fabric-side access-control
-caching~\cite{mondrian2002,deact2021}. Our application cache similarly
-reuses positive descriptors under a synchronized mutation version. Free,
-reuse and revocation invalidate stale entries before later checks; a raw
-address remains insufficient to distinguish pointer lifetimes. The RTL
-cache reuses exact SAT decisions and retains CEU/HDM checks. Both must
-preserve denial and update ordering. Capacity and bounded lookup cost
-matter: a low-hit cache can cost more than the searches it avoids.
-
-
-\subsection{Aligning Object, Request, and Placement Granularity}
-Packing a Tigon key's metadata and payload removes an allocation record,
-but must retain subrange bounds and retirement. Adjacent requests may
-share authorization under identical context/rights, with individual
-fallback after aggregate denial. Private copies also multiply across
-clients; shared hot placement retains one authoritative DRAM record.
-Reserving cold-tier space for those same hot records wastes capacity;
-compact placement removes that reservation without merging object rights.
-We test a target below 1.2$\times$ DRAM runtime, spending at most
-50\% of logical payload bytes on aggregate DRAM copies, indexes and control.
+\subsection{Separate Permission Reuse from Payload Placement}
+A permission hit avoids metadata work; a DRAM payload hit avoids CXL
+traffic. Private copies multiply with process count, whereas a shared
+hot tier retains one authoritative record. Compact placement also avoids
+reserving CXL space for those hot records. We evaluate a target below
+1.2$\times$ DRAM runtime with at most 50\% explicit DRAM capacity, including
+indexes/control. It is workload-dependent: skewed placement can meet the
+target while uniform access fails. Qwen's bounded weight reuse is a
+separate payload-cache case, not evidence of faster authorization.
