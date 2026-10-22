@@ -52,7 +52,7 @@
   "interval_method": "Exact empirical bootstrap percentiles for median of seven paired ratios; independently reproduced seeded 10000-draw tier median-ratio intervals.",
   "source_sha256": {
     "papereval/chart-contracts.json": "2c3660287613082f57929ab631ef9fe2490c643c8fa8f416d801961826c8ffcf",
-    "papereval/catalog.json": "798c65b7107ce42da6c93dca2cf7898f7dfcb01f9320daedad2e685eaa9e0e3b",
+    "papereval/catalog.json": "4ddc3da01563ec94f0a22113a17e3cf2e963c46fe18cbfae670a914409701c0a",
     "results/keyed-transport-20261017/report.json": "070bdb301141aac089be3ec61e0a8cb6d032e28862da05094836d2c24ef1add7",
     "sw/model/capcxl_transport.py": "0492a2f4644cddf575e3fba5dfc52523ae55e1ea442b687ba69755e83c87f490",
     "sw/model/test_capcxl_transport.py": "3a5e219e70e1ad0703e0da63141bf5627741e006d615ad47690a1a736091bc46",
@@ -1306,7 +1306,8 @@
     "results/optimization-20261012/rtl/depth16/backend.json": "10b4de94af670c87b389d258b3ad0b23946e38f9af1d96cb6b563ff4d9343eac",
     "results/optimization-20261012/rtl/depth32/backend.json": "d89d0c1cb0992563e33eec129180b425739497c8715ea8188b20035bf7836360",
     "results/workloads-20261012/provenance/report-plan.json": "76842d022468a1f8c39ceec997f5ac8a087a6113bb4b602b70d895aa3d35757e",
-    "results/hardware-20261015/workload-audit.json": "cad4124741846986a567441d9d9a45a4d6f342208fac3f2241a88950619d06ee"
+    "results/hardware-20261015/workload-audit.json": "cad4124741846986a567441d9d9a45a4d6f342208fac3f2241a88950619d06ee",
+    "results/lam-workloads-20261022/audit.json": "11da072c0bb5e29613e59d40c0f11f366bb4a1e50627fbd49292c7af3bafe08e"
   },
   "layout_checks": [
     {
@@ -1450,5 +1451,24 @@
     "all_other_analysis_input_hashes_unchanged": true,
     "added_functional_audit": "results/shared-lam-native-20261022/audit.json",
     "scope": "Catalog path/source audit only; historical performance data, calculations and figures unchanged."
+  },
+  "lam_workloads_20261022": {
+    "jobs": 800,
+    "configurations": 40,
+    "repetitions": 5,
+    "cxl_jobs": 400,
+    "audit": "results/lam-workloads-20261022/audit.json",
+    "report": "papereval/lam-workloads/report.json",
+    "scope": "CXL UC PID windows versus cached DRAM; arena-level grants, harness synchronization in DRAM. Application metadata placement is family-specific. LAM local handles; no per-load key transport, hardware-CEU ablation, full distributed Tigon, memcached network service or arVM LLM inference."
+  },
+  "catalog_validation_20261022_workloads": {
+    "passed": true,
+    "entries": 62,
+    "prior_entries_unchanged": true,
+    "all_source_paths_exist": true,
+    "all_other_analysis_input_hashes_unchanged": true,
+    "added_performance_audit": "results/lam-workloads-20261022/audit.json",
+    "derived_artifacts_byte_equal_to_archive": true,
+    "scope": "Catalog/source audit plus separately recomputed 800-job cohort; historical performance calculations and figures unchanged."
   }
 }

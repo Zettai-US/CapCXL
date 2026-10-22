@@ -727,6 +727,9 @@ def main():
     export_shared_hardware()
     from export_capacity import main as export_capacity
     export_capacity()
+    # Same-boot LAM + CXL sharing is a separate UC-window performance cohort.
+    from export_lam_workloads import main as export_lam_workloads
+    export_lam_workloads()
     hardware = read('results/hardware-20261015/workload-audit.json')
     assert hardware['passed'] and hardware['hardware_measured']
     summary = json.loads((OUT/'audit.json').read_text())
@@ -744,6 +747,14 @@ def main():
         tests=transport['tests'], negative_controls=len(transport['negative_controls']),
         report='results/keyed-transport-20261017/report.json', native_hardware_measured=False,
         scope=transport['scope'])
+    lam = read('results/lam-workloads-20261022/audit.json')
+    assert lam['passed'] and lam['accepted_jobs'] == 800
+    summary['lam_workloads_20261022'] = dict(
+        jobs=lam['accepted_jobs'], configurations=lam['configurations'],
+        repetitions=lam['repetitions'], cxl_jobs=lam['cxl_jobs'],
+        audit='results/lam-workloads-20261022/audit.json',
+        report='papereval/lam-workloads/report.json', scope=lam['scope'])
+    summary['source_sha256'] = USED
     write_json('audit.json', summary)
     print(f'Recomputed {len(records)+len(k7)} cohort/configurations; wrote {len(list(FIG.glob("*.pdf")))} PDFs. No hardware accessed.')
 

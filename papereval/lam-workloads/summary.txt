@@ -1,0 +1,18 @@
+Native LAM/CXL two-process workload measurements
+================================================
+800 accepted jobs; 40 configurations; four modes; five paired repetitions.
+
+Two-process timed-span makespan. Setup, grant/import/withdraw and final validation excluded. Fresh recipient mappings may incur initial page faults. PGAS/Memcached/Tigon inline checks and arVM logging remain timed.
+CXL UC PID windows versus cached DRAM; arena-level grants, harness synchronization in DRAM. Application metadata placement is family-specific. LAM local handles; no per-load key transport, hardware-CEU ablation, full distributed Tigon, memcached network service or arVM LLM inference.
+
+Family                 Configs   CXL LAM overhead: range of config medians   CXL-LAM/DRAM-LAM slowdown
+arvm                         8   -0.97% .. +0.80%                 1.40x .. 23.80x
+gapbs                       10   -3.60% .. +4.21%                 27.42x .. 140.52x
+libpgas                      6   -0.62% .. +1.23%                 18.74x .. 3778.06x
+memcached-pgas               8   -2.00% .. +0.05%                 4.91x .. 6.01x
+tigon                        8   -0.27% .. +0.44%                 43.23x .. 69.63x
+
+Ranges above span configuration medians; they are not confidence bounds.
+See paired-ratios.csv for every pair and measurements.csv for every run.
+Shared host and unfixed CPU frequency limit small-overhead conclusions.
+A negative measured overhead does not establish a LAM speedup.

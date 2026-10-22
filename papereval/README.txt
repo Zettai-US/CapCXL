@@ -12,7 +12,7 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 61 experiment/status entries. Six manuscript evaluation
+The catalog covers 62 experiment/status entries. Six manuscript evaluation
 figures show protected memory kernels, every primary application configuration,
 allocator borrowing, Qwen bounded weight reuse, permission caching and separate
 RTL admission, fairness and read-window experiments. Three new system diagrams
@@ -46,6 +46,23 @@ AER/log checks and zero remaining window references are archived in
 ../results/shared-lam-native-20261022. LAM remains a local handle and keys use
 grant/import control operations. This adds no performance samples, per-load
 key transport, hostile-OS isolation or hardware byte bounds.
+
+The separate October 22 workload cohort adds 800 accepted two-process jobs:
+40 configurations, four DRAM/CXL x LAM-off/on modes, five paired repetitions.
+It covers libpgas, Splash GAPBS, the Memcached PGAS GET/INCR engine, Damer
+Store/DSec and the Tigon CCHashTable/TwoPL path. All 400 native CXL jobs check
+same-key import denial before grant and stale-mapping faults after withdrawal.
+Five DRAM-only semantic mutations confirm the workload correctness oracles.
+See lam-workloads/summary.txt, lam-workloads/comparisons.pdf and the five-page
+lam-workloads/absolute-throughput.pdf. Every pair is retained in CSV. Observed
+min/max bars are not confidence intervals. UC CXL versus cached DRAM explains
+the comparison scope; memory-tier slowdown is not isolated LAM/CEU overhead.
+This is not full distributed Tigon, a Memcached network service or arVM LLM
+inference. Reproduce this cohort alone, without hardware access, with:
+  python3 ../tools/audit_capcxl_lam_workloads.py
+  python3 export_lam_workloads.py
+The complete methodology is ../docs/CAPCXL_LAM_WORKLOADS.txt. Historical
+performance denominators and manuscript figures remain unchanged.
 
 The October 17 keyed-pointer diagnostic records an unavailable LAM kernel API
 (EINVAL) despite the CPU feature flag. It performs no CXL/DAX access and makes

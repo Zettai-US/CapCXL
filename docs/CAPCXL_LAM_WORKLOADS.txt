@@ -1,0 +1,206 @@
+CapCXL LAM + native CXL: two-process workload suite
+=================================================
+
+Accepted run: 2026-10-22
+------------------------
+All 800 formal jobs passed: 40 configurations, four modes, five repetitions.
+All 400 native CXL jobs passed their grant/revoke checks; no new AER counts,
+kernel errors or remaining window references. Another 60 positive preflight
+jobs and five detected semantic mutations are excluded from these timings.
+
+Ranges below span per-configuration paired medians, not confidence intervals:
+Family             CXL LAM overhead (%)    CXL-LAM/DRAM-LAM time ratio
+libpgas            -0.62 to +1.23          18.74x to 3778.06x
+gapbs              -3.60 to +4.21          27.42x to 140.52x
+memcached-pgas     -2.00 to +0.05          4.91x to 6.01x
+arvm               -0.97 to +0.80          1.40x to 23.80x
+tigon              -0.27 to +0.44          43.23x to 69.63x
+
+The CXL/DRAM gap is large for several workloads, especially 4 KiB PGAS copies.
+These measurements compare UC CXL windows with cached DRAM; they do not
+isolate a causal bottleneck or hardware CEU cost. Negative LAM deltas do not
+establish speedups. All five pairs and the observed variability remain visible.
+The suite is accepted for this scoped baseline, not for the earlier <1.2x goal.
+
+Raw evidence: results/lam-workloads-20261022
+Figures and CSV: papereval/lam-workloads
+Offline independent check: python3 tools/audit_capcxl_lam_workloads.py
+
+Contract and implementation
+---------------------------
+This suite uses the accepted PID-window driver and malloc ABI on kernel
+6.18.0-rc5-capcxl-lam-20261017. One privileged owner allocates one arena,
+exports its full 128-bit logical key through a pipe, explicitly grants the
+recipient TGID, and imports the arena at a different VA in that process.
+LAM-enabled modes use nonzero local tags in BOTH processes. Ordinary loads
+and stores access those tagged pointers. The key travels only in grant/import
+control operations, not in each CPU/CXL request.
+
+Each native job tests import denial under the SAME key before grant, successful
+sharing after grant, and a CPU fault on the recipient's old mapping after
+withdrawal. Both processes finish before the arena is destroyed. The guarded
+runner requires zero remaining window references, unchanged CEU policy/AER,
+and no new matching kernel/hardware errors before accepting a measurement.
+It holds the board policy lock throughout the matrix. No raw DAX, reboot,
+FPGA reflash, hardware error injection or alternative driver is involved.
+
+Both processes run as root in this controlled fixture. Identity checks use
+referenced Linux TGIDs and trust Linux. This is not hostile-OS enforcement,
+a protected CPU key channel, or physical multi-host validation. Read-only
+and revoked mappings use CPU page protections as well as programmed windows;
+the test never bypasses PTE protections to force denied CXL transactions.
+
+The arena is the independently granted object and uses two hardware windows.
+Suballocations within it do not receive independent device keys. Current S21
+hardware alignment is 4 KiB, with 16 global slots. Application checks and
+local metadata remain additional mechanisms. This suite does not establish
+per-item device isolation, fixed total metadata bytes per malloc, or the
+previous hybrid <=50%-DRAM capacity goal.
+
+Harness synchronization uses shared DRAM; application payloads use the selected
+arena. Metadata placement differs by family as described below: Memcached
+item headers and the Tigon index also occupy the arena, while arVM DSec state
+and Tigon row-lock metadata use DRAM. The fixture reserves about 2.63 MiB of DRAM control
+space, including lock headroom and scratch, and reports its exact size. Local
+process heaps, graph property vectors and library bookkeeping are additional.
+The first 64 MiB backing reservation is exclusively owned by this test.
+Any existing data there may be overwritten. The workload arena is smaller
+and its allocated/used bytes are recorded in every result.
+
+Workloads
+---------
+libpgas: actual Splash pgas_get/pgas_put with its application capability checks
+on in all four modes. 1,024 objects, 64/512/4096-byte values, GET or PUT,
+16,384 operations per process. Concurrent PUT writers own disjoint halves;
+each process then verifies all bytes, including its peer's writes, against an
+independent replay. GETs read the same initialized object collection. The
+setup-only allocator is a bounded arena bump allocator; there is no network
+PGAS node, remote RPC or UC-memory atomic instruction in this experiment.
+
+GAPBS: actual Splash PGAS BFS, PageRank, CC, unit-weight SSSP and triangle
+counting. Two processes run the algorithms on the same read-only graph,
+using 4,096/16,384 vertices and degree parameter 8. Each uses one worker.
+Graph CSR arrays are in the arena; algorithm property vectors and reference
+results stay in local DRAM. Results are checked against independent graph
+references. This is shared graph execution, not a distributed graph algorithm
+or weighted-SSSP suite compliance. Graph ranges are flushed before timing.
+
+Memcached: actual Splash mc_handle_request PGAS storage engine, with 64/512
+keys and GET percentages 100/95/50/0; writes are INCR. Each process runs
+4,096 operations. Numeric values are initially 20 bytes to fit any uint64
+result. Per-key shared DRAM locks serialize the non-thread-safe engine;
+the local hash index is inherited, while metadata/value bytes are shared.
+Final values include both processes' independently replayed increments.
+This is a storage-engine workload, not a Memcached TCP/BPF service or SET
+replacement benchmark. An upstream scratch-buffer overflow on decimal growth
+(e.g. 9 -> 10) was exposed during DRAM preflight. This isolated source copy
+reserves 20-digit scratch space and checks both PGAS writes. Original baseline
+sources and the old experimental cohort are unchanged.
+
+arVM: actual pinned Damer Store, DSec/SandboxStore and upstream native SpinLock.
+Two deterministic agents perform read/search/append/mixed sharing traces with
+4 KiB/64 KiB Store capacity and 100 steps each. Payloads are in the tagged
+arena; DSec records and lock words are in shared DRAM. Expected unique ledger
+entries and zero outstanding DSec pins are checked after timing. DSec is
+always enabled. This measures the sharing API, not LLM inference. Trace
+logging, parsing and application synchronization remain in the timed path.
+
+Tigon: actual Tigon CCHashTable, YCSB 10-field/1,010-byte values and TwoPLHelper
+read/write locking. Two processes execute 4,096 fixed-count operations each,
+with 64/512 keys and read percentages 100/95/50/0. The offset-pointer hash
+index and values are in the shared arena; index latches and TwoPL metadata
+are in shared DRAM. Both processes check all final row fields and replayed
+update totals. Index latches use DRAM lock indices in the isolated copy, and
+TwoPL latches are initialized PROCESS_SHARED before fork. This is a shared
+index/CC data-path benchmark, not the full distributed TwoPLPasha transaction
+engine, migration/cache protocol or network deployment. It is a separate
+cohort from the historical full single-process Tigon benchmark.
+
+Measurement definitions
+-----------------------
+Four modes: cached shared DRAM with LAM off/on, and UC native CXL windows
+with LAM off/on. The same executable, input, operation count, synchronization
+and application checks are used within each configuration. SAT/CEU stay on
+for all CXL modes; there is no hardware CEU-ablation comparison.
+
+The main metric is the wall span of the two timed workers: earliest start to
+latest finish. Throughput is the sum of their fixed operation counts divided
+by that span. GAPBS reports graph runs/s, not edges/s. Allocation, arena
+zeroing, grant, import, withdrawal and final verification are outside that
+span. Create/grant/import/withdraw API times are recorded separately; these
+do not include fork or pipe-handshake latency. Controller job duration also
+includes validation and hardware guards and is not an API latency. Each run
+uses fresh mappings; first recipient page faults may remain in the timed
+path. This is not a claim of uniformly warmed mappings/caches. PGAS copies,
+Memcached checks, Tigon inline row checks and arVM API logging retain their
+specified timed costs identically across modes.
+
+For each same-configuration/same-repetition pair:
+  LAM overhead (%) = 100 * (CXL_on_time / CXL_off_time - 1).
+  DRAM LAM control (%) = 100 * (DRAM_on_time / DRAM_off_time - 1).
+  Memory-tier slowdown = CXL_on_time / DRAM_on_time.
+
+The third ratio includes UC versus cached memory behavior and the native
+mapping path. It is not isolated CEU overhead or directly comparable with the
+old write-back DAX application suite. LAM costs cannot explain all CXL versus
+DRAM differences. A negative measured overhead is not proof of a speedup.
+
+There are 40 configurations, four modes and five repetitions (800 jobs).
+Configuration groups are shuffled with seed 9917 per repetition, and mode
+order rotates. CPU affinity is fixed to cores 8/10, with DRAM placement bound
+to NUMA node 0. CPU frequency is not fixed and the host is shared. Five samples
+support descriptive paired medians and observed ranges, not strong claims
+about tiny overheads. Plots retain all pairs; min/max bars are NOT confidence
+intervals. Configuration-median ranges in the summary are also not intervals.
+
+Reproduction and evidence
+-------------------------
+The current accepted hardware activation is:
+  /root/capcxl-shared-lam-native-20261022/activation
+The installed workload sources, binaries and build logs are:
+  6787p:/root/capcxl-lam-workloads-20261022
+
+On the same accepted boot, exclusively owning the test backing reservation:
+  python3 /root/capcxl-lam-workloads-20261022/harness/run.py \
+    --suite /root/capcxl-lam-workloads-20261022 \
+    --activation /root/capcxl-shared-lam-native-20261022/activation \
+    --reps 5 --output /root/capcxl-lam-workloads-20261022/recheck-NEW
+
+A subsequent reboot needs fresh image/driver acceptance; old evidence must
+not be reused. The runner refuses a different boot, image activation, modules,
+source/binary hashes, existing windows, raw DAX or changed CEU policy.
+
+The source entry points are sw/workloads/lam_shared. build.py copies and checks
+the pinned prepared Splash/Damer suite, applies narrowly scoped adapters and
+builds all workloads. Reconstructing those upstream inputs requires the exact
+local bundle documented in sw/workloads/baseline-provenance.json; current
+public upstream HEADs are not substitutes. Tigon is vendored in this repo.
+
+  python3 sw/workloads/lam_shared/build.py \
+    --prepared build/workload-suite-reproduce-v2-20261012 \
+    --output build/lam-workloads-NEW
+
+Use --compile-only to rebuild a previously prepared copy on the target host.
+The pinned lock builder verifies its upstream commit and clean checkout.
+Source hashes, artifact hashes and compiler commands are saved separately.
+
+negative.py builds five deliberately corrupted workload variants: dropped PUT,
+zero INCR delta, dropped YCSB update, truncated graph and omitted ledger
+append. Each must fail its independent oracle in DRAM-only runs; compilation
+failure or timeout does not count. These variants never use CXL hardware.
+
+Accepted measurements, preflight/negative evidence, source pins and offline
+analysis are stored in results/lam-workloads-20261022. Recompute from raw logs:
+  python3 sw/workloads/lam_shared/analyze.py \
+    --evidence results/lam-workloads-20261022/matrix \
+    --output results/lam-workloads-20261022/analysis
+
+The archived figures use Matplotlib 3.10.7 and Liberation Serif. For another
+plotting environment, use a fresh --output directory when replaying analysis;
+CSV/report values can be compared without replacing the hash-pinned archive.
+The dedicated paper export checks exact report equality against that archive.
+
+Historical paper performance denominators remain unchanged. The new cohort
+is indexed separately in papereval/catalog.json and contributes correctness
+and configuration-specific measurements only. Vendor FPGA signoff limitations
+remain those of the existing S21 laboratory image.

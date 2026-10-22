@@ -85,6 +85,12 @@ remain necessary for object-level authorization. See the
 
 ## Workloads and measurements
 
+- [LAM + native CXL two-process workloads](docs/CAPCXL_LAM_WORKLOADS.txt):
+  800 accepted jobs over libpgas, GAPBS, Memcached PGAS, arVM Store/DSec and
+  Tigon shared-index/TwoPL paths, with four memory/tag controls and five paired
+  repeats. [All results and plots](papereval/lam-workloads/summary.txt) keep
+  LAM overhead separate from UC CXL versus cached DRAM slowdown. Keys use
+  explicit grant/import; LAM remains a local handle.
 - [Native memory benchmark](docs/CAPCXL_MEMORY_BENCHMARK.txt): scalar reads,
   stores with writeback, and dependent loads, with full content checks.
 - [Allocator comparison](docs/CAPCXL_ALLOCATOR.txt): actual DAX/POSIX execution
