@@ -1,17 +1,34 @@
 #!/usr/bin/env python3
 """Audit native small-object and separate KVM LAM evidence without merging claims."""
+import ast
 import hashlib
 import json
 from pathlib import Path
 import re
 from capcxl_kernel_log import kernel_log_delta
-from check_capcxl_shared_malloc import MUTATIONS,SOURCES
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'results/shared-malloc-20261021'
 
 
 def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def archived_constants(path):
+    """Read literal test definitions without importing/executing archived code.
+
+    The caller verifies the archive checksum first. Historical evidence must
+    be checked against the implementation actually tested, not today's tree.
+    """
+    result={}
+    for node in ast.parse(path.read_text()).body:
+        if isinstance(node,ast.Assign):
+            for target in node.targets:
+                if isinstance(target,ast.Name) and target.id in ('SOURCES','MUTATIONS'):
+                    assert target.id not in result
+                    result[target.id]=ast.literal_eval(node.value)
+    assert set(result)=={'SOURCES','MUTATIONS'}
+    return result
 
 
 def main():
@@ -25,7 +42,9 @@ def main():
     assert set(listed)==actual
     sources=load('source-used/source-sha256.json')
     for name,digest in sources.items():
-        assert sha(ROOT/name)==sha(OUT/'source-used'/Path(name).name)==digest,name
+        assert sha(OUT/'source-used'/Path(name).name)==digest,name
+    definitions=archived_constants(OUT/'source-used/check_capcxl_shared_malloc.py')
+    SOURCES,MUTATIONS=definitions['SOURCES'],definitions['MUTATIONS']
 
     def row(text,model,lam):
         rows=[json.loads(x[len('SHARED_MALLOC_RESULT '):]) for x in text.splitlines()
@@ -47,7 +66,7 @@ def main():
         mutation=cohort.removeprefix('mutant-') if cohort.startswith('mutant-') else None
         for name in SOURCES:
             assert manifest['baseline'][name]==sources[name]
-            text=(ROOT/name).read_text()
+            text=(OUT/'source-used'/Path(name).name).read_text()
             if mutation and name==SOURCES[0]:
                 old,new,_=MUTATIONS[mutation];assert text.count(old)==1;text=text.replace(old,new)
             assert hashlib.sha256(text.encode()).hexdigest()==manifest['tested'][name]

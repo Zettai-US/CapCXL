@@ -123,6 +123,24 @@ Local allocation records, page bookkeeping, PTEs, private window descriptors
 and the existing backing directory are additional metadata costs. The separate
 fixed-64-byte context-grants RTL is not implemented by this allocator.
 
+Compact local records (2026-10-24)
+---------------------------------
+The current runtime uses a 32-byte private allocation record, reduced from
+104 bytes. Full 128-bit keys and grant fds are retained. Relative page indices,
+alignment, ownership and the local handle fit in a packed 64-bit field;
+requested length is uint32 and mapped length is rounded up to 4 KiB. Import
+rejects a ticket whose rounded length does not match the actual grant extent.
+This reduces the 16-record array from 1664 to 512 bytes. It does not remove the
+16 KiB page map, change hardware window capacity, or reduce DDR metadata and
+page padding. capcxl_shared_record_bytes() reports only that local record.
+
+The separate October 24 cohort adds six native runs (three LAM off, three on),
+a KVM positive and three KVM semantic mutants. Each positive has 140 owner
+allocations, including full-slot exhaustion/reuse and a 1 GiB alignment case.
+See CAPCXL_ALLOCATOR_GAPBS_OPTIMIZATION.txt for matched GAPBS experiments.
+The historical cohorts below retain their original 104-byte implementation
+and 115-allocation test. Their archived source hashes remain unchanged.
+
 Acceptance and reproduction
 ---------------------------
 results/shared-malloc-20261021 preserves one source-consistent accepted cohort:

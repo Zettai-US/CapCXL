@@ -733,6 +733,9 @@ def main():
     hardware = read('results/hardware-20261015/workload-audit.json')
     assert hardware['passed'] and hardware['hardware_measured']
     summary = json.loads((OUT/'audit.json').read_text())
+    # Preserve dated catalog audits as history, rather than silently dropping
+    # them whenever this generated aggregate is rebuilt.
+    summary.update(read('papereval/catalog-history.json'))
     summary['source_sha256'] = USED
     summary['shared_hardware_20261015'] = dict(tigon_jobs=hardware['tigon']['cases'],
         hybrid_jobs=hardware['hybrid']['cases'], allocator_samples=hardware['allocator']['performance_samples'],
@@ -755,6 +758,17 @@ def main():
         audit='results/lam-workloads-20261022/audit.json',
         report='papereval/lam-workloads/report.json',
         cxl_only_report='papereval/lam-cxl-only/report.json', scope=lam['scope'])
+    # Compact runtime and immutable CSR cache use new, matched controls.
+    # Their 800 jobs do not replace or pool with the October 22 samples.
+    compact = read('papereval/allocator-gapbs/report.json')
+    assert compact['passed'] and compact['jobs'] == 800 and compact['native_cxl_jobs'] == 400
+    from export_allocator_gapbs import main as export_allocator_gapbs
+    export_allocator_gapbs()
+    summary['allocator_gapbs_20261024'] = dict(
+        jobs=compact['jobs'], cxl_jobs=compact['native_cxl_jobs'],
+        graph_configurations=compact['graph_configurations'], repetitions=compact['repetitions'],
+        variants=compact['variants'], native_allocator_runs=compact['native_allocator_runs'],
+        report='papereval/allocator-gapbs/report.json', scope=compact['scope'])
     summary['source_sha256'] = USED
     write_json('audit.json', summary)
     print(f'Recomputed {len(records)+len(k7)} cohort/configurations; wrote {len(list(FIG.glob("*.pdf")))} PDFs. No hardware accessed.')

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #define _GNU_SOURCE
 #include "capcxl_shared_malloc.h"
+#include "capcxl_shared_record.h"
 #include "../driver/capcxl_pid_windows_uapi.h"
 #include <asm/prctl.h>
 #include <dlfcn.h>
@@ -34,13 +35,9 @@ extern void *__libc_realloc(void *, size_t);
 extern void __libc_free(void *);
 extern void *__libc_memalign(size_t, size_t);
 
-struct allocation {
-    struct capcxl_pid_window window;
-    uintptr_t raw;
-    size_t bytes, mapped, alignment;
-    unsigned tag;
-    int owner;
-};
+_Static_assert(VA_BYTES/PAGE_BYTES == RECORD_VA_MASK+1, "VA page field width");
+_Static_assert(MAX_BACKING/PAGE_BYTES == RECORD_BACKING_MASK+1, "backing page field width");
+_Static_assert(MAX_BACKING <= UINT32_MAX, "requested size field width");
 static struct {
     pthread_mutex_t mutex;
     int control, lock_fd, opened, fork_registered, import_only;
@@ -68,16 +65,41 @@ static int in_arena(const void *p)
     uintptr_t n = raw_pointer(p);
     return g.arena && n >= g.arena && n-g.arena < VA_BYTES;
 }
+static uintptr_t allocation_raw(const struct allocation *a)
+{
+    return record_va_page(a) ? g.arena+(uintptr_t)record_va_page(a)*PAGE_BYTES:0;
+}
+static size_t allocation_mapped(const struct allocation *a)
+{
+    return ((size_t)a->bytes+PAGE_BYTES-1)&~(PAGE_BYTES-1);
+}
+static size_t allocation_alignment(const struct allocation *a)
+{
+    return (size_t)1 << record_alignment_log2(a);
+}
+static uint64_t allocation_meta(size_t backing_page,size_t alignment,int owner)
+{
+    unsigned shift=0;
+    while(((size_t)1 << shift)!=alignment) shift++;
+    return ((uint64_t)backing_page << RECORD_BACKING_SHIFT) |
+           ((uint64_t)shift << RECORD_ALIGN_SHIFT) | (owner ? RECORD_OWNER:0);
+}
+static struct capcxl_pid_window allocation_request(const struct allocation *a)
+{
+    /* Only key identifies an existing object. The kernel retains its full
+     * generation, rights and referenced TGID; the fd pins that exact grant. */
+    return (struct capcxl_pid_window){.key={a->key[0],a->key[1]},.fd=a->fd};
+}
 static void *pointer(const struct allocation *a)
 {
-    return (void *)(a->raw | ((uint64_t)a->tag << 57));
+    return (void *)(allocation_raw(a) | ((uint64_t)record_tag(a) << 57));
 }
 static struct allocation *lookup(const void *p)
 {
     g.stats.tag_checks++;
     for (unsigned i=0; i<LOCAL_SLOTS; i++) {
         struct allocation *a=&g.slots[i];
-        if (a->raw && a->raw==raw_pointer(p)) {
+        if (record_va_page(a) && allocation_raw(a)==raw_pointer(p)) {
             if (pointer(a)==p) return a;
             g.stats.rejected_tags++; errno=EKEYREJECTED; return NULL;
         }
@@ -101,7 +123,7 @@ static void prepare_fork(void) { pthread_mutex_lock(&g.mutex); }
 static void parent_fork(void) { pthread_mutex_unlock(&g.mutex); }
 static void child_fork(void)
 {
-    for(unsigned i=0;i<LOCAL_SLOTS;i++) if(g.slots[i].raw) close(g.slots[i].window.fd);
+    for(unsigned i=0;i<LOCAL_SLOTS;i++) if(record_va_page(&g.slots[i])) close(g.slots[i].fd);
     memset(g.slots,0,sizeof(g.slots));memset(g.pages,0,sizeof(g.pages));
     int lam=g.stats.lam_enabled;memset(&g.stats,0,sizeof(g.stats));
     g.stats.lam_enabled=lam;g.stats.tag_mask=lam ? TAG_MASK:0;
@@ -163,7 +185,7 @@ int capcxl_shared_scope(int enabled)
 }
 static struct allocation *empty_slot(void)
 {
-    for(unsigned i=0;i<LOCAL_SLOTS;i++) if(!g.slots[i].raw) return &g.slots[i];
+    for(unsigned i=0;i<LOCAL_SLOTS;i++) if(!record_va_page(&g.slots[i])) return &g.slots[i];
     errno=ENOSPC;return NULL;
 }
 static size_t backing_find(size_t pages)
@@ -177,22 +199,24 @@ static size_t backing_find(size_t pages)
 }
 static void backing_mark(const struct allocation *a,int used)
 {
-    size_t first=(a->window.backing-g.backing)/PAGE_BYTES;
-    memset(g.pages+first,used,a->mapped/PAGE_BYTES);
+    size_t first=record_backing_page(a);
+    memset(g.pages+first,used,allocation_mapped(a)/PAGE_BYTES);
 }
-static int mapping_create(struct allocation *a)
+static int mapping_create(struct allocation *a,unsigned rights)
 {
-    size_t align=a->alignment>PAGE_BYTES ? a->alignment:PAGE_BYTES;
+    size_t alignment=allocation_alignment(a);
+    size_t align=alignment>PAGE_BYTES ? alignment:PAGE_BYTES;
     uintptr_t base=(g.arena+g.cursor+align-1)&~(uintptr_t)(align-1);
     if(base<g.arena || base-g.arena>VA_BYTES ||
-       a->mapped+PAGE_BYTES>VA_BYTES-(base-g.arena)) { errno=ENOMEM;return -1; }
-    int prot=PROT_READ | ((a->window.rights&CAPCXL_WIN_WRITE) ? PROT_WRITE:0);
-    void *p=mmap((void *)base,a->mapped,prot,MAP_SHARED|MAP_FIXED,a->window.fd,0);
+       allocation_mapped(a)+PAGE_BYTES>VA_BYTES-(base-g.arena)) { errno=ENOMEM;return -1; }
+    int prot=PROT_READ | ((rights&CAPCXL_WIN_WRITE) ? PROT_WRITE:0);
+    void *p=mmap((void *)base,allocation_mapped(a),prot,MAP_SHARED|MAP_FIXED,a->fd,0);
     if(p==MAP_FAILED) return -1;
-    a->raw=base;a->tag=g.stats.lam_enabled ? g.next_tag++:0;
+    unsigned tag=g.stats.lam_enabled ? g.next_tag++:0;
+    a->meta |= ((base-g.arena)/PAGE_BYTES) | ((uint64_t)tag << RECORD_TAG_SHIFT);
     if(g.next_tag>63) g.next_tag=1;
-    g.cursor=base-g.arena+a->mapped+PAGE_BYTES;
-    g.stats.live_objects++;g.stats.requested_bytes+=a->bytes;g.stats.backing_bytes+=a->mapped;
+    g.cursor=base-g.arena+allocation_mapped(a)+PAGE_BYTES;
+    g.stats.live_objects++;g.stats.requested_bytes+=a->bytes;g.stats.backing_bytes+=allocation_mapped(a);
     return 0;
 }
 static void *allocate(size_t bytes,size_t alignment)
@@ -208,36 +232,38 @@ static void *allocate(size_t bytes,size_t alignment)
     struct allocation *slot=empty_slot();
     if(!slot) goto out;
     if(first==SIZE_MAX) { errno=ENOMEM;goto out; }
-    struct allocation a={.bytes=bytes,.mapped=mapped,.alignment=alignment,.owner=1};
-    a.window=(struct capcxl_pid_window){.backing=g.backing+first*PAGE_BYTES,.bytes=mapped,
-                                      .rights=3,.fd=-1};
-    if(ioctl(g.control,CAPCXL_PID_MINT,&a.window)) goto out;
-    if(mapping_create(&a)) {
+    struct capcxl_pid_window u={.backing=g.backing+first*PAGE_BYTES,.bytes=mapped,
+                                .rights=3,.fd=-1};
+    if(ioctl(g.control,CAPCXL_PID_MINT,&u)) goto out;
+    struct allocation a={.key={u.key[0],u.key[1]},.bytes=(uint32_t)bytes,.fd=u.fd,
+                         .meta=allocation_meta(first,alignment,1)};
+    if(mapping_create(&a,u.rights)) {
         int error=errno;
-        (void)ioctl(g.control,CAPCXL_PID_DESTROY,&a.window);close(a.window.fd);
+        (void)ioctl(g.control,CAPCXL_PID_DESTROY,&u);close(a.fd);
         errno=error;goto out;
     }
     /* Zero the entire page, including padding; headers live in local DRAM. */
-    memset((void *)a.raw,0,a.mapped);__asm__ volatile("mfence" ::: "memory");
+    memset((void *)allocation_raw(&a),0,allocation_mapped(&a));__asm__ volatile("mfence" ::: "memory");
     backing_mark(&a,1);*slot=a;g.stats.allocations++;result=pointer(slot);
 out: pthread_mutex_unlock(&g.mutex);return result;
 }
 static int release_locked(struct allocation *a)
 {
-    if(a->owner && ioctl(g.control,CAPCXL_PID_DESTROY,&a->window)) return -1;
-    if(a->owner) { backing_mark(a,0);g.stats.destroys++; }
+    struct capcxl_pid_window u=allocation_request(a);
+    if(record_owner(a) && ioctl(g.control,CAPCXL_PID_DESTROY,&u)) return -1;
+    if(record_owner(a)) { backing_mark(a,0);g.stats.destroys++; }
     /* Replace with a permanent inaccessible VA tombstone; never MAP_FIXED a
      * later object at this address. The device grant was already retired. */
-    if(mmap((void *)a->raw,a->mapped,PROT_NONE,MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED,-1,0)==MAP_FAILED)
+    if(mmap((void *)allocation_raw(a),allocation_mapped(a),PROT_NONE,MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED,-1,0)==MAP_FAILED)
         _exit(125); /* Cannot continue with an untracked stale mapping. */
-    close(a->window.fd);g.stats.live_objects--;g.stats.requested_bytes-=a->bytes;
-    g.stats.backing_bytes-=a->mapped;memset(a,0,sizeof(*a));return 0;
+    close(a->fd);g.stats.live_objects--;g.stats.requested_bytes-=a->bytes;
+    g.stats.backing_bytes-=allocation_mapped(a);memset(a,0,sizeof(*a));return 0;
 }
 __attribute__((destructor)) static void shared_cleanup(void)
 {
     shared_scope=0;pthread_mutex_lock(&g.mutex);
     if(g.opened) {
-        for(unsigned i=0;i<LOCAL_SLOTS;i++) if(g.slots[i].raw)
+        for(unsigned i=0;i<LOCAL_SLOTS;i++) if(record_va_page(&g.slots[i]))
             (void)release_locked(&g.slots[i]);
         close(g.control);close(g.lock_fd);g.opened=0;
     }
@@ -247,17 +273,17 @@ int capcxl_shared_export(const void *p,struct capcxl_shared_ticket *ticket)
 {
     int rc=-1;if(!ticket) { errno=EINVAL;return -1; }
     pthread_mutex_lock(&g.mutex);struct allocation *a=lookup(p);
-    if(a) { *ticket=(struct capcxl_shared_ticket){.key={a->window.key[0],a->window.key[1]},
-               .bytes=a->bytes,.alignment=a->alignment};rc=0; }
+    if(a) { *ticket=(struct capcxl_shared_ticket){.key={a->key[0],a->key[1]},
+               .bytes=a->bytes,.alignment=allocation_alignment(a)};rc=0; }
     pthread_mutex_unlock(&g.mutex);return rc;
 }
 static int change_grant(const void *p,pid_t recipient,unsigned rights,int withdraw)
 {
     int rc=-1;pthread_mutex_lock(&g.mutex);struct allocation *a=lookup(p);
     if(a) {
-        if(!a->owner) errno=EPERM;
+        if(!record_owner(a)) errno=EPERM;
         else {
-            struct capcxl_pid_window u=a->window;u.target_pid=recipient;u.rights=rights;
+            struct capcxl_pid_window u=allocation_request(a);u.target_pid=recipient;u.rights=rights;
             rc=ioctl(g.control,withdraw ? CAPCXL_PID_WITHDRAW:CAPCXL_PID_GRANT,&u);
             if(!rc) { if(withdraw) g.stats.withdrawals++;else g.stats.grants++; }
         }
@@ -274,12 +300,16 @@ void *capcxl_shared_import(const struct capcxl_shared_ticket *ticket)
     pthread_mutex_lock(&g.mutex);
     if(!g.opened) { errno=ENODEV;goto out; }
     struct allocation *slot=empty_slot();if(!slot) goto out;
-    struct allocation a={.bytes=ticket->bytes,.alignment=ticket->alignment,
-        .window={.key={ticket->key[0],ticket->key[1]},.fd=-1}};
-    if(ioctl(g.control,CAPCXL_PID_IMPORT,&a.window)) goto out;
-    a.mapped=a.window.bytes;
-    if(a.bytes>a.mapped || a.mapped>MAX_BACKING) { close(a.window.fd);errno=EINVAL;goto out; }
-    if(mapping_create(&a)) { int error=errno;close(a.window.fd);errno=error;goto out; }
+    struct capcxl_pid_window u={.key={ticket->key[0],ticket->key[1]},.fd=-1};
+    if(ioctl(g.control,CAPCXL_PID_IMPORT,&u)) goto out;
+    struct allocation a={.key={u.key[0],u.key[1]},.bytes=(uint32_t)ticket->bytes,.fd=u.fd,
+                         .meta=allocation_meta(0,ticket->alignment,0)};
+    /* A compact record derives the exact mapped length. Do not silently
+     * accept an export ticket that describes a different hardware extent. */
+    if(allocation_mapped(&a)!=u.bytes || u.bytes>MAX_BACKING) {
+        close(a.fd);errno=EINVAL;goto out;
+    }
+    if(mapping_create(&a,u.rights)) { int error=errno;close(a.fd);errno=error;goto out; }
     *slot=a;g.stats.imports++;result=pointer(slot);
 out: pthread_mutex_unlock(&g.mutex);return result;
 }
@@ -288,6 +318,7 @@ int capcxl_shared_get_stats(struct capcxl_shared_stats *stats)
     if(!stats) { errno=EINVAL;return -1; }
     pthread_mutex_lock(&g.mutex);*stats=g.stats;pthread_mutex_unlock(&g.mutex);return 0;
 }
+size_t capcxl_shared_record_bytes(void) { return sizeof(struct allocation); }
 
 void *malloc(size_t n) { return shared_scope ? allocate(n,16):__libc_malloc(n); }
 void *calloc(size_t n,size_t bytes)
@@ -308,7 +339,7 @@ void *realloc(void *p,size_t bytes)
     if(!p) return malloc(bytes);
     if(!in_arena(p)) return __libc_realloc(p,bytes);
     pthread_mutex_lock(&g.mutex);struct allocation *a=lookup(p);
-    if(!a || !a->owner) { if(a) errno=EPERM;pthread_mutex_unlock(&g.mutex);return NULL; }
+    if(!a || !record_owner(a)) { if(a) errno=EPERM;pthread_mutex_unlock(&g.mutex);return NULL; }
     size_t old=a->bytes;pthread_mutex_unlock(&g.mutex);
     if(!bytes) { free(p);return NULL; }
     void *q=allocate(bytes,16);if(!q) return NULL;

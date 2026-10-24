@@ -17,14 +17,14 @@ from capcxl_kernel_log import kernel_log_delta
 ROOT=Path(__file__).resolve().parents[1]
 MUTATIONS={
     'ignore-local-tag':('if (pointer(a)==p) return a;','return a;','local handle substitution denied'),
-    'omit-destroy':('if(a->owner && ioctl(g.control,CAPCXL_PID_DESTROY,&a->window)) return -1;',
-                    'if(0) return -1;','expected mapping fault'),
-    'omit-zero':('memset((void *)a.raw,0,a.mapped);','/* deliberately omit initialization */','calloc zero'),
+    'omit-destroy':('if(record_owner(a) && ioctl(g.control,CAPCXL_PID_DESTROY,&u)) return -1;',
+                    '(void)u; if(0) return -1;','expected mapping fault'),
+    'omit-zero':('memset((void *)allocation_raw(&a),0,allocation_mapped(&a));','/* deliberately omit initialization */','calloc zero'),
 }
 SOURCES=['sw/runtime/capcxl_shared_malloc.c','sw/runtime/capcxl_shared_malloc.h',
          'sw/runtime/test_capcxl_shared_malloc.c','sw/driver/capcxl_pid_windows.c',
          'sw/driver/capcxl_pid_windows_test.c','sw/driver/capcxl_pid_windows_uapi.h',
-         'sw/driver/capcxl_policy.h']
+         'sw/driver/capcxl_policy.h','sw/runtime/capcxl_shared_record.h']
 
 
 def require(ok,message):

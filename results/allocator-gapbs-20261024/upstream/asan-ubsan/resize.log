@@ -1,0 +1,27 @@
+=== test_resize ===
+
+[test_shrink]
+  PASS: shm_resize shrink returns 0
+  PASS: used_size updated to 256 after shrink
+  PASS: content preserved after shrink
+  PASS: used_bytes decreased after shrink
+  PASS: can allocate from reclaimed tail space
+
+[test_grow_in_place]
+  PASS: shm_resize grow in-place returns 0
+  PASS: payload offset unchanged after in-place grow
+  PASS: used_size is 512 after grow
+  PASS: original content intact after in-place grow
+
+[test_grow_with_relocation]
+  PASS: shm_resize grow-with-relocation returns 0
+  PASS: payload offset changed after relocation grow
+  PASS: used_size is 512 after grow
+  PASS: A content copied to new location
+  PASS: B content unaffected by A's relocation
+
+[test_resize_permission_check]
+  PASS: stranger cannot resize without ADMIN
+  PASS: owner can resize
+
+All tests PASSED.

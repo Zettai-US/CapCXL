@@ -23,7 +23,7 @@ TEST := $(BUILD_DIR)/test_capcxl_malloc
 
 shared-malloc: $(SHARED_MALLOC_SO) $(BUILD_DIR)/test_capcxl_shared_malloc
 
-$(SHARED_MALLOC_SO): capcxl_shared_malloc.c capcxl_shared_malloc.h ../driver/capcxl_pid_windows_uapi.h | $(BUILD_DIR)
+$(SHARED_MALLOC_SO): capcxl_shared_malloc.c capcxl_shared_malloc.h capcxl_shared_record.h ../driver/capcxl_pid_windows_uapi.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -Werror -shared $< -o $@ $(LDFLAGS) $(LDLIBS)
 
 $(BUILD_DIR)/test_capcxl_shared_malloc: test_capcxl_shared_malloc.c capcxl_shared_malloc.h $(SHARED_MALLOC_SO)

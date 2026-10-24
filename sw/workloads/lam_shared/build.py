@@ -22,8 +22,10 @@ if not a.compile_only:
     dest=out/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(src,dest)
  shutil.copytree(ROOT/'sw/workloads/tigon',out/'sources/tigon')
  shutil.copytree(HERE,out/'harness',ignore=shutil.ignore_patterns('__pycache__'))
+ from graph_optimization import patch_graph
+ patch_graph(out/'sources/splash/src/gapbs-cxl-pgas/include/pgas_graph.h')
  (out/'runtime').mkdir()
- for n in ['capcxl_shared_malloc.c','capcxl_shared_malloc.h']:shutil.copy2(ROOT/'sw/runtime'/n,out/'runtime'/n)
+ for n in ['capcxl_shared_malloc.c','capcxl_shared_malloc.h','capcxl_shared_record.h']:shutil.copy2(ROOT/'sw/runtime'/n,out/'runtime'/n)
  (out/'driver').mkdir();shutil.copy2(ROOT/'sw/driver/capcxl_pid_windows_uapi.h',out/'driver/capcxl_pid_windows_uapi.h')
  s=out/'sources/splash/src/libpgas/src/pgas.c'
  # No network peers exist in this single-node, process-sharing fixture.

@@ -1,0 +1,64 @@
+[
+  {
+    "label": "build-library",
+    "argv": [
+      "cc",
+      "-O2",
+      "-g",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fPIC",
+      "-shared",
+      "/root/capcxl-allocator-gapbs-20261024/native-required/source/sw/runtime/capcxl_shared_malloc.c",
+      "-o",
+      "/root/capcxl-allocator-gapbs-20261024/native-required/libcapcxl_shared_malloc.so",
+      "-pthread"
+    ]
+  },
+  {
+    "label": "build-test",
+    "argv": [
+      "cc",
+      "-O2",
+      "-g",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-builtin",
+      "/root/capcxl-allocator-gapbs-20261024/native-required/source/sw/runtime/test_capcxl_shared_malloc.c",
+      "-L/root/capcxl-allocator-gapbs-20261024/native-required",
+      "-lcapcxl_shared_malloc",
+      "-Wl,-rpath,$ORIGIN",
+      "-o",
+      "/root/capcxl-allocator-gapbs-20261024/native-required/test-capcxl-shared-malloc",
+      "-pthread"
+    ]
+  },
+  {
+    "label": "native-00",
+    "argv": [
+      "/root/capcxl-allocator-gapbs-20261024/native-required/test-capcxl-shared-malloc",
+      "/dev/capcxl-windows",
+      "required"
+    ]
+  },
+  {
+    "label": "native-01",
+    "argv": [
+      "/root/capcxl-allocator-gapbs-20261024/native-required/test-capcxl-shared-malloc",
+      "/dev/capcxl-windows",
+      "required"
+    ]
+  },
+  {
+    "label": "native-02",
+    "argv": [
+      "/root/capcxl-allocator-gapbs-20261024/native-required/test-capcxl-shared-malloc",
+      "/dev/capcxl-windows",
+      "required"
+    ]
+  }
+]

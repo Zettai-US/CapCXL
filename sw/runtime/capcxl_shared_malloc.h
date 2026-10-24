@@ -39,6 +39,8 @@ int capcxl_shared_grant(const void *ptr, pid_t recipient, unsigned rights);
 int capcxl_shared_withdraw(const void *ptr, pid_t recipient);
 void *capcxl_shared_import(const struct capcxl_shared_ticket *ticket);
 int capcxl_shared_get_stats(struct capcxl_shared_stats *stats);
+/* Local process record only; excludes driver, FPGA, page-map and payload state. */
+size_t capcxl_shared_record_bytes(void);
 /* Only allocator/sharing API calls validate the local handle. Ordinary CPU
  * loads intentionally ignore LAM tag differences; authority is the installed
  * PID/window mapping, not the tag. Keys cross the ioctl/MMIO control path.

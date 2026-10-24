@@ -1,0 +1,82 @@
+[
+  {
+    "mode": "release",
+    "build_exit": 0,
+    "commands": [
+      [
+        "make",
+        "-j4",
+        "BUILD=/root/CapCXL/build/allocator-gapbs-20261024/allocator/build-release",
+        "CFLAGS=-std=c11 -Wall -Wextra -g -D_POSIX_C_SOURCE=200809L -Iinclude -Isrc -O2",
+        "LDFLAGS=-pthread -lrt",
+        "all"
+      ]
+    ],
+    "tests": [
+      {
+        "name": "basic",
+        "returncode": 0
+      },
+      {
+        "name": "resize",
+        "returncode": 0
+      },
+      {
+        "name": "multihost",
+        "returncode": 0
+      },
+      {
+        "name": "cap",
+        "returncode": 0
+      },
+      {
+        "name": "hwcap",
+        "returncode": 0
+      },
+      {
+        "name": "cap_side",
+        "returncode": 0
+      }
+    ]
+  },
+  {
+    "mode": "asan-ubsan",
+    "build_exit": 0,
+    "commands": [
+      [
+        "make",
+        "-j4",
+        "BUILD=/root/CapCXL/build/allocator-gapbs-20261024/allocator/build-asan-ubsan",
+        "CFLAGS=-std=c11 -Wall -Wextra -g -D_POSIX_C_SOURCE=200809L -Iinclude -Isrc -O1 -fsanitize=address,undefined -fno-omit-frame-pointer",
+        "LDFLAGS=-pthread -lrt -fsanitize=address,undefined",
+        "all"
+      ]
+    ],
+    "tests": [
+      {
+        "name": "basic",
+        "returncode": 0
+      },
+      {
+        "name": "resize",
+        "returncode": 0
+      },
+      {
+        "name": "multihost",
+        "returncode": 0
+      },
+      {
+        "name": "cap",
+        "returncode": 0
+      },
+      {
+        "name": "hwcap",
+        "returncode": 0
+      },
+      {
+        "name": "cap_side",
+        "returncode": 0
+      }
+    ]
+  }
+]

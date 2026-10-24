@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-10-22",
+  "as_of": "2026-10-24",
   "scope": "CapCXL evidence catalog: historical cohorts, October 14 source/simulation candidates, and separately accepted October 15 native hardware. Each entry identifies its own boot/source and limits; no cohort is silently relabeled.",
   "experiments": [
     {
@@ -727,6 +727,19 @@
         "docs/CAPCXL_LAM_WORKLOADS.txt"
       ],
       "paper": "Separate two-process workload companion; historical performance denominators unchanged"
+    },
+    {
+      "id": "allocator-gapbs-20261024",
+      "layer": "bare-metal two-process UC CXL, compact native runtime and immutable graph index cache",
+      "status": "PASS: 800 formal jobs, 80 excluded smoke jobs, six native allocator runs, three KVM allocator mutants and nine DRAM graph permission controls",
+      "coverage": "104 to 32 B local records with full keys/fds; unchanged 16 hardware windows. BFS/PR/CC/unit SSSP/TC at 4096 and 16384 vertices, four variants, DRAM/CXL and LAM off/on, five repetitions. Timed cache fill and retained PGAS checks. Separate upstream release/sanitizer tests and clean five-family compilation. No per-load key transport, hostile-OS enforcement, CEU ablation or mutable distributed cache claim.",
+      "sources": [
+        "papereval/allocator-gapbs/report.json",
+        "results/allocator-gapbs-20261024/formal/result.json",
+        "results/allocator-gapbs-20261024/final-state.json",
+        "docs/CAPCXL_ALLOCATOR_GAPBS_OPTIMIZATION.txt"
+      ],
+      "paper": "Separate optimization companion; historical denominators and current manuscript are retained"
     }
   ],
   "not_measured": [

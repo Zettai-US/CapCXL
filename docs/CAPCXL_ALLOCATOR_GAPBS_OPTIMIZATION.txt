@@ -1,0 +1,121 @@
+Compact allocator records and checked GAPBS reads (2026-10-24)
+=============================================================
+
+Implementation
+--------------
+The native libcapcxl_shared_malloc allocation record is now 32 bytes instead
+of 104. It retains the complete 128-bit logical key and the actual grant fd.
+A 64-bit field encodes the VA page relative to the reserved 8 GiB arena, the
+backing page within the 64 MiB reservation, alignment log2, local LAM handle,
+and owner flag; uint32 holds the requested length. Mapped length is derived
+by rounding up to 4 KiB. Temporary ioctl messages reconstruct the management
+request; the kernel remains authoritative for generation, rights and TGID.
+The diagnostic capcxl_shared_record_bytes() reports this private record size.
+
+The 16-record array shrinks from 1664 to 512 bytes (69.23%, 1152 bytes saved).
+This is NOT total allocation metadata: the 16 KiB backing-page byte map,
+kernel records, fds, PTEs, application PGAS table and FPGA backing directory
+remain. It does not reduce the current dense DDR metadata reservation or
+page padding. Native grants still have a 4 KiB granule and 16 global hardware
+windows; one owner plus one recipient consume two windows per shared object.
+The seventeenth simultaneous owner allocation still fails with ENOSPC.
+
+GAPBS uses one arena-level object and two windows for two processes. Its CSR
+index/adjacency are PGAS allocations inside that arena; vertices and memory
+requests do not each consume a malloc record. The 16-window limit therefore
+does not explain the measured graph traversal slowdown in this fixture.
+Increasing LOCAL_SLOTS alone cannot expand independent hardware grants.
+The runtime's linear record lookup runs in allocator/sharing APIs, not on each
+ordinary graph load. PGAS permission checks during traversal are a separate
+mechanism. A smaller runtime record therefore need not speed up traversal.
+
+The graph has three explicit read modes, selected by CAPCXL_GRAPH_MODE:
+  baseline:    original checked CSR reads.
+  snapshot:    read begin/end offsets once before checking adjacency access.
+  index-cache: copy the CSR index into private DRAM once per timed traversal;
+               keep the adjacency payload in the original memory tier.
+The native allocator improvement applies independently of this selection.
+The default remains baseline to preserve existing caller behavior.
+
+All modes retain original PGAS allocation, bounds, permission and revocation
+checks for the original index and adjacency footprints. Cache fill adds one
+full-index check. The graph and allocations must remain immutable throughout
+the read phase; EndReadPhase releases the copy. This is not a coherent cache
+for concurrent graph mutation, a CEU permission cache or CXL request coalescer.
+Sequential revoke/rights controls after cache fill still abort as required.
+It does not add atomic access-versus-revoke guarantees beyond the old fixture.
+
+Reproduce on the accepted host
+-----------------------------
+Use the exclusive board lock, current-boot activation and raw-DAX exclusions
+already enforced by the tools. No reboot, driver reload or FPGA change is
+needed for these application/runtime changes. Output directories must be new.
+
+  python3 tools/build_capcxl_gapbs_optimization.py \
+    --baseline-suite /root/capcxl-lam-workloads-20261022 \
+    --output /root/capcxl-allocator-gapbs-NEW/suite
+  python3 tools/check_capcxl_gapbs_optimization.py \
+    --suite /root/capcxl-allocator-gapbs-NEW/suite \
+    --output /root/capcxl-allocator-gapbs-NEW/negative
+  python3 tools/run_capcxl_gapbs_optimization.py \
+    --suite /root/capcxl-allocator-gapbs-NEW/suite \
+    --activation /root/capcxl-shared-lam-native-20261022/activation \
+    --smoke --output /root/capcxl-allocator-gapbs-NEW/smoke
+  python3 tools/run_capcxl_gapbs_optimization.py \
+    --suite /root/capcxl-allocator-gapbs-NEW/suite \
+    --activation /root/capcxl-shared-lam-native-20261022/activation \
+    --reps 5 --output /root/capcxl-allocator-gapbs-NEW/formal
+
+The example activation is valid only for its accepted boot. The runner refuses
+a changed boot, modules, CEU state, nonzero window users or raw DAX mappings.
+The matched builder needs the frozen October 22 suite, not an already patched
+suite. The full baseline is archived in results/allocator-gapbs-20261024/
+baseline-suite.tar.gz. It verifies that suite's source/binary manifests before
+copying it.
+The same graph binary loads either the old 104-byte or new 32-byte runtime;
+the old runtime gains only a sizeof diagnostic. All variants are rebuilt with
+the same compiler options. The original suite remains untouched.
+
+Four variants: baseline104, compact32, snapshot32, index-cache32.
+Ten graph configurations: BFS, PageRank (20 iterations), connected components,
+unit-weight SSSP and triangle counting; 4096 or 16384 vertices. Graph seed and
+edge generation, one worker thread per process, CPU pair 8/10 and NUMA node 0
+are fixed. Every traversal is checked against an independent reference.
+Each combination runs with DRAM/CXL and LAM off/on, for five repetitions.
+Mode and variant order rotate across repetitions and configurations.
+
+The timing interval includes index-cache allocation, fill and validation.
+Graph generation, allocation/zeroing, grant/import, reference construction,
+output verification, cache destruction and withdrawal are outside traversal
+timing; lifecycle measurements are retained separately. The private cache is
+32776 or 131080 bytes of element storage per process, doubled for the pair;
+std::vector's control object and libc allocation bookkeeping are additional.
+Adjacency stays in CXL in CXL variants. Original property/reference vectors and synchronization
+already use DRAM; these costs must not be omitted from hybrid-capacity claims.
+
+Interpretation and evidence
+---------------------------
+results/allocator-gapbs-20261024 is a separate cohort. Historical October 21/22
+sources and performance denominators are not replaced. Historical auditors
+now verify frozen source copies rather than requiring today's code to match.
+  python3 tools/audit_capcxl_allocator_gapbs.py
+  python3 papereval/export_allocator_gapbs.py
+The resulting papereval/allocator-gapbs/report.json and paired.csv give every
+sample, paired median and observed range; gapbs-{cxl,dram}.pdf show all graph
+sizes and LAM modes. Whiskers are min/max of five samples, not confidence
+intervals. The shared host uses powersave/variable CPU frequency; sub-percent
+changes are not evidence of statistical significance.
+
+CXL windows are UC while DRAM is cached. The ratio between tiers includes
+cache policy, device/memory path and software checks; this is not an isolated
+hardware-CEU overhead measurement. Keys still travel through grant/import and
+LAM is a local handle. The trusted-kernel profile and hardware policy are
+unchanged; neither fat-pointer authority nor untrusted-host enforcement is
+claimed by the 32-byte process record.
+
+The separate upstream disagg-shmem-allocator:capcxl-v2 d5ac77c was rebuilt and
+passed six suites in release and ASan+UBSan configurations using isolated POSIX
+shared memory. Those tests validate that software/mock implementation, not its
+native FPGA enforcement. Its 32-byte side-capability structure is not the same
+metadata category as a native runtime allocation record. The native changes
+here retain full keys instead of replacing them with that branch's small keys.

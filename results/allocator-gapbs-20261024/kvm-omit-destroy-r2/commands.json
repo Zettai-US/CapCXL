@@ -1,0 +1,51 @@
+[
+  {
+    "label": "build-library",
+    "argv": [
+      "cc",
+      "-O2",
+      "-g",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fPIC",
+      "-shared",
+      "/root/capcxl-allocator-gapbs-20261024/kvm-omit-destroy-r2/source/sw/runtime/capcxl_shared_malloc.c",
+      "-o",
+      "/root/capcxl-allocator-gapbs-20261024/kvm-omit-destroy-r2/libcapcxl_shared_malloc.so",
+      "-pthread"
+    ]
+  },
+  {
+    "label": "build-test",
+    "argv": [
+      "cc",
+      "-O2",
+      "-g",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-builtin",
+      "/root/capcxl-allocator-gapbs-20261024/kvm-omit-destroy-r2/source/sw/runtime/test_capcxl_shared_malloc.c",
+      "-L/root/capcxl-allocator-gapbs-20261024/kvm-omit-destroy-r2",
+      "-lcapcxl_shared_malloc",
+      "-Wl,-rpath,$ORIGIN",
+      "-o",
+      "/root/capcxl-allocator-gapbs-20261024/kvm-omit-destroy-r2/test-capcxl-shared-malloc",
+      "-pthread"
+    ]
+  },
+  {
+    "label": "build-modules",
+    "argv": [
+      "make",
+      "-C",
+      "/usr/src/linux-headers-6.18.0-rc5-capcxl-lam-20261017",
+      "M=/root/capcxl-allocator-gapbs-20261024/kvm-omit-destroy-r2/source/sw/driver",
+      "-j4",
+      "modules"
+    ]
+  }
+]

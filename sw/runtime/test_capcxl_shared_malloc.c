@@ -123,6 +123,7 @@ static void child(int fd,void *inherited)
 }
 static void abi_tests(void)
 {
+    need(capcxl_shared_record_bytes()==32,"compact local allocation record");
     capcxl_shared_scope(1);
     void *zero=malloc(0),*zero2=malloc(0);need(zero && zero2 && zero!=zero2,"malloc zero unique");free(zero);free(zero2);
     unsigned char *p=calloc(37,3);need(p!=NULL,"calloc");
@@ -139,6 +140,26 @@ static void abi_tests(void)
     p=NULL;need(posix_memalign((void **)&p,3,37)==EINVAL && p==NULL,"invalid posix alignment");
     p=valloc(37);need(p && !((uintptr_t)p&4095),"valloc");free(p);
     p=pvalloc(37);need(p && malloc_usable_size(p)==4096,"pvalloc");free(p);
+    /* Exercise both address and alignment fields beyond small page offsets. */
+    p=NULL;size_t big_align=(size_t)1<<30;
+    need(!posix_memalign((void **)&p,big_align,37) &&
+         !(((uintptr_t)p & ~TAG_MASK) & (big_align-1)),"large aligned object");
+    struct capcxl_shared_ticket aligned;
+    need(!capcxl_shared_export(p,&aligned) && aligned.alignment==big_align && aligned.bytes==37,
+         "large alignment export");
+    fill(p,37,43);verify(p,37,43);free(p);
+    /* Full occupancy must fail closed; freeing holes must not alias live data
+     * or revive the old VA even when a hardware/backing slot is reused. */
+    void *live[16],*retired[8];
+    for(unsigned i=0;i<16;i++) { live[i]=malloc(37+i);need(live[i]!=NULL,"fill local slots");fill(live[i],37+i,i+1); }
+    errno=0;need(!malloc(1) && errno==ENOSPC,"full local slots reject allocation");
+    for(unsigned i=0;i<16;i+=2) { retired[i/2]=live[i];free(live[i]);live[i]=NULL; }
+    for(unsigned i=1;i<16;i+=2) verify(live[i],37+i,i+1);
+    for(unsigned i=0;i<16;i+=2) {
+        live[i]=malloc(37+i);need(live[i] && live[i]!=retired[i/2],"slot reuse fresh VA");
+        fault(retired[i/2],0,SIGSEGV);fill(live[i],37+i,i+1);
+    }
+    for(unsigned i=0;i<16;i++) { verify(live[i],37+i,i+1);free(live[i]); }
     /* More than 63 lifetimes: handles may cycle, VA identities never do. */
     old=NULL;
     for(unsigned i=0;i<80;i++) {
@@ -201,7 +222,7 @@ static int run_test(int argc,char **argv)
     need(!stats.live_objects && !stats.requested_bytes && !stats.backing_bytes,"no live allocations");
     need(stats.lam_enabled==lam && stats.grants==32 && stats.withdrawals==16,"transport counters");
     need(!capcxl_shared_close(),"close shared allocator");close(lock);
-    dprintf(1,"SHARED_MALLOC_RESULT {\"passed\":true,\"model\":%s,\"native_cxl_hardware\":%s,\"lam_enabled\":%s,\"owner_pid\":%d,\"recipient_pid\":%d,\"size_cases\":%u,\"minimum_requested_bytes\":1,\"maximum_requested_bytes\":8192,\"hardware_granule_bytes\":4096,\"grants\":32,\"withdrawals\":16,\"checks\":%u,\"cross_tag_alias_checks\":%u,\"allocations\":%" PRIu64 ",\"key_transport\":\"grant_import_control_path\",\"per_load_tag_transport\":false,\"untrusted_os_enforcement\":false}\n",
+    dprintf(1,"SHARED_MALLOC_RESULT {\"passed\":true,\"model\":%s,\"native_cxl_hardware\":%s,\"lam_enabled\":%s,\"owner_pid\":%d,\"recipient_pid\":%d,\"size_cases\":%u,\"minimum_requested_bytes\":1,\"maximum_requested_bytes\":8192,\"hardware_granule_bytes\":4096,\"local_record_bytes\":32,\"slot_limit_tested\":16,\"grants\":32,\"withdrawals\":16,\"checks\":%u,\"cross_tag_alias_checks\":%u,\"allocations\":%" PRIu64 ",\"key_transport\":\"grant_import_control_path\",\"per_load_tag_transport\":false,\"untrusted_os_enforcement\":false}\n",
         model?"true":"false",model?"false":"true",lam?"true":"false",getpid(),worker,case_count,checks,alias_checks,stats.allocations);
     return 0;
 }

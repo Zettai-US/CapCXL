@@ -12,7 +12,7 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 62 experiment/status entries. The October 22 manuscript
+The catalog covers 63 experiment/status entries. The October 22 manuscript
 revision makes explicit object grants, native LAM+CXL sharing and the separate
 two-context RTL design its main narrative. Five evaluation figures show the
 latest 40-configuration CXL-only LAM comparison and historical memory,
@@ -321,3 +321,13 @@ export.py). Audit links: results/capacity-20261015/hardware/audit.json and
 capacity-audit.json. New vector figure: figures/capacity-accounting.pdf/svg.
 Raw chart tables: data/capacity-{hardware,memory,correctness,metadata}.csv.
 The same-boot 30 memory-kernel samples remain separate from earlier cohorts.
+
+The October 24 allocator/GAPBS companion adds a separate 800-job matched
+experiment (400 native CXL), six native allocator lifecycle runs, three KVM
+allocator mutants and nine warmed graph permission controls. Native records
+shrink from 104 to 32 bytes; the graph modes isolate single-read offsets and
+a timed private CSR-index cache. See allocator-gapbs/report.json, paired.csv,
+tier-pairs.csv and figures/gapbs-optimization-{cxl,dram}.pdf. The 16-window
+limit, dense FPGA metadata and trusted-kernel scope remain unchanged.
+Recompute with tools/audit_capcxl_allocator_gapbs.py from the repository root,
+then papereval/export_allocator_gapbs.py. The 12-page manuscript is unchanged.

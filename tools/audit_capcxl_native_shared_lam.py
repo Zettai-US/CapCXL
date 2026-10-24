@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 from capcxl_kernel_log import kernel_log_delta
-from check_capcxl_shared_malloc import SOURCES
+from audit_capcxl_shared_malloc import archived_constants
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'results/shared-lam-native-20261022'
@@ -33,7 +33,8 @@ def main():
     deployment = ROOT / 'results/shared-malloc-20261021/deployment'
     prepared = json.loads((deployment / 'prepared.json').read_text())
     for name, digest in load('source-used/sha256.json').items():
-        assert sha(ROOT / 'tools' / name) == sha(OUT / 'source-used' / name) == digest
+        assert sha(OUT / 'source-used' / name) == digest
+    SOURCES=archived_constants(OUT/'source-used/check_capcxl_shared_malloc.py')['SOURCES']
     pre, post = load('pre-reboot.json'), load('final-state.json')
     activation, native = load('activation/result.json'), load('native/result.json')
     boot, identity = load('activation/boot.json'), load('native/native-identity.json')
@@ -67,7 +68,7 @@ def main():
     assert set(sources['baseline']) == set(SOURCES)
     assert sources['baseline'] == sources['tested']
     for name in SOURCES:
-        assert sha(ROOT / name) == sha(OUT / 'native/source' / name) == sources['tested'][name]
+        assert sha(OUT / 'native/source' / name) == sources['tested'][name]
     assert native['passed'] and native['lam_enabled'] and native['native_cxl_hardware']
     assert len(native['runs']) == 3
     for i, result in enumerate(native['runs']):
