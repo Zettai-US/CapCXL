@@ -1,0 +1,136 @@
+CapCXL: matched four-family access-path optimization, 2026-10-24
+================================================================
+
+This candidate preserves the deployed S21 FPGA image and the compact 32 B
+malloc runtime. It changes library access paths; it does not implement a new
+CEU, per-load key transport, or hostile-OS isolation. LAM remains on in every
+formal arm. The native benchmark uses two processes, explicit grant/import,
+UC CXL windows, CPU 8/10 and NUMA node 0, with cached DRAM controls.
+
+Implementation
+--------------
+CAPCXL_WORKLOAD_OPT=baseline remains the default. Alternatives:
+
+copy64: bounds-exact device-side volatile 64-bit loads/stores with byte heads
+and tails; local copies use memcpy. This is an experiment, NOT a global libc
+replacement. A wider software operation does not establish CXL transaction
+coalescing. Existing permission checks, flushes and locks remain.
+
+locality selects a family-specific implementation:
+- Tigon: retain libc copying, cache the immutable key->row offset directory
+  (8 B/key/process), and include its fill in timing. Mutable YCSB rows still
+  use the original TwoPL locks and full ten-field validation. This fixture
+  has no concurrent inserts/deletes. A dynamic index needs lifetime/version
+  invalidation before adopting this cache.
+- Memcached PGAS: retain libc copying, reuse the fetched GET buffer as the
+  response, avoiding a second local allocation/copy/free. Metadata, key,
+  payload and PGAS permissions remain checked. INCR still updates shared
+  storage. Both baseline and optimized arms include the common correctness
+  repair that checks PGAS return codes before consuming denied data.
+- arVM: make a full-capacity snapshot under the existing exclusive object
+  lock; verify its digest and consume its data. Every operation retains a
+  fresh DSec pin/unpin. Writes verify actual postwrite bytes, not an expected
+  digest of the intended write. No snapshot/authority persists across calls.
+  Extra temporary element storage is conservatively bounded by 3*capacity
+  per process (2*capacity for copy64), excluding Python headers and existing
+  metadata/logs. This is not measured RSS or a 50% DRAM-cap result.
+- libpgas: GET/PUT copy64 only; locality would duplicate that mode.
+
+Workload boundaries
+-------------------
+Actual libpgas GET/PUT; Memcached PGAS GET/INCR storage engine, not a network
+server; Tigon CCHashTable/YCSB/TwoPLHelper, not full distributed Tigon; arVM
+Store/DSec, not an LLM inference run. Metadata/control placement is unchanged.
+The fixture retains 2.63 MiB of shared DRAM control state. Tigon locks and
+other family-specific state remain as recorded in the frozen sources.
+
+Reproduction
+------------
+Use the accepted compact allocator/GAPBS suite as --baseline-suite. Build
+requires its original dependencies and complete frozen sources. The builder
+verifies both source and binary manifests, strictly patches copies, and
+rebuilds the affected libraries/binaries. It never edits the baseline suite.
+
+  python3 tools/build_capcxl_workload_optimization.py \
+    --baseline-suite /path/to/accepted/compact-suite --output /path/to/new-suite
+  python3 tools/check_capcxl_workload_optimization.py \
+    --suite /path/to/new-suite --output /path/to/new-controls
+  python3 tools/run_capcxl_workload_optimization.py \
+    --suite /path/to/new-suite --activation /path/to/accepted/activation \
+    --output /path/to/new-smoke --smoke
+  python3 tools/run_capcxl_workload_optimization.py \
+    --suite /path/to/new-suite --activation /path/to/accepted/activation \
+    --output /path/to/new-formal --reps 5
+
+The native runner requires the exact accepted kernel/boot/module identity,
+ready CEU, no raw DAX binding, zero leaked windows and exclusive card lock.
+It does not reload drivers, reboot, program the FPGA or provoke denied CXL
+transactions. Tests of denied permissions and corrupted payload use DRAM.
+
+Independent offline replay from committed evidence:
+  python3 tools/audit_capcxl_workload_optimization.py
+  python3 tools/test_capcxl_workload_audit.py
+  python3 papereval/export_workload_optimization.py
+
+The report retains all paired ratios, absolute makespans, footprint accounting
+and CXL/DRAM ratios. Ranges in the paper summarize configuration medians;
+plot whiskers show five-pair observed ranges, not confidence intervals.
+No geometric mean across unrelated families or isolated CEU-cost claim.
+Source/binary archives, raw logs and final host state are under
+results/workload-opt-20261024. The suite archive includes an older, unused
+Memcached control source from build time; the executed repaired control is
+separately pinned under source-used and controls-r3b.
+
+Controls and exclusions
+-----------------------
+21 accepted software control executions: 3 modes x (guard-page boundary test,
+4 PGAS denials, 4 Memcached denials, and 4 arVM integrity/lifecycle scenarios).
+Each boundary execution covers 2560 size/alignment cases in both directions.
+Ten legacy dropped-update/graph mutants and three new wrong-directory,
+omitted-tail, overrun mutants must fail their intended oracle.
+
+The r2 pilot and 22-job r3 preflight are not formal performance samples.
+The first r3 Memcached control attempted to widen an already narrowed test
+permission and failed setup; controls-r3b repairs the test using distinct
+objects. Preserve the excluded attempt rather than count it as a semantic
+failure. GAPBS in the legacy mutation suite is not new GAPBS performance.
+
+Measured results (five-pair configuration medians)
+---------------------------------------------------
+CXL+LAM, each optimization compared with its fresh same-cohort baseline:
+- libpgas 4 KiB GET/PUT: 7.913x / 7.941x with bounded 64-bit copying.
+  Median absolute spans: GET 35.112 -> 4.436 s; PUT 39.063 -> 4.923 s.
+  Both workers execute 16,384 operations. At 64/512 B, this same path
+  regresses to 0.502-0.536x: do not enable it unconditionally.
+- Tigon immutable key-directory cache + original libc copies: 1.047-1.106x
+  across all eight key/read-mix configurations; fill included. Copy64 alone
+  regresses to 0.545-0.564x.
+- arVM per-operation snapshots: search 6.874-10.651x; 4 KiB read 6.598x and
+  mixed 5.137x. Append regresses to 0.522-0.726x; 64 KiB read/mixed stay near
+  one. copy64 without a full snapshot is preferable for those latter traces
+  in this cohort. These are Store/DSec results, not inference speedups.
+- Memcached response-buffer reuse: 0.999-1.004x; no consistent improvement.
+  Copy64 regresses to 0.396-0.681x. Preserve this negative result.
+
+These ranges summarize configuration medians, not every observed sample.
+Every pair and min/max is retained. Lower ratios mean slower execution.
+The optimized UC-CXL/DRAM ratios remain large: 43.70-936.00x for libpgas
+copy64, 93.07-134.90x for Tigon locality, 2.26-39.44x for arVM locality.
+This cohort neither reaches the earlier 1.2x target nor isolates a cause
+for the tier gap. The explicit copy path is opt-in; baseline stays default.
+
+Suggested next experiments
+--------------------------
+1. Select copy kernels by size AND read/write direction using matched runs;
+   keep small-record libc paths when 64-bit copying regresses.
+2. Reuse immutable directories within an allocation epoch; measure rebuild
+   and invalidation under churn before extending to mutable graphs/indexes.
+3. Scope mutable payload snapshots to existing locks/epochs; measure temporary
+   memory and contention under larger objects and more processes. Do not
+   silently drop integrity scans, DSec checks or synchronization.
+4. Isolate cache attributes/endpoint concurrency separately. These application
+   optimizations do not determine whether SAT/CEU, DDR or host UC behavior
+   limits the remaining CXL/DRAM gap.
+
+These suggestions are derived from the scoped implementation and matched
+experiments, not claims of deployed multi-host behavior or full-service gains.

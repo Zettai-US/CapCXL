@@ -1,6 +1,6 @@
 {
   "as_of": "2026-10-24",
-  "scope": "CapCXL evidence catalog: historical cohorts, October 14 source/simulation candidates, and separately accepted October 15 native hardware. Each entry identifies its own boot/source and limits; no cohort is silently relabeled.",
+  "scope": "CapCXL evidence catalog: separately pinned historical, native hardware, source/simulation, LAM-sharing and optimization cohorts. Each entry preserves its boot/source, controls and limits; no cohort is pooled or relabeled.",
   "experiments": [
     {
       "id": "native-rtl",
@@ -739,7 +739,21 @@
         "results/allocator-gapbs-20261024/final-state.json",
         "docs/CAPCXL_ALLOCATOR_GAPBS_OPTIMIZATION.txt"
       ],
-      "paper": "Separate optimization companion; historical denominators and current manuscript are retained"
+      "paper": "Main RQ5 metadata/index comparison; full paired companion remains separate"
+    },
+    {
+      "id": "workload-optimization-20261024",
+      "layer": "Bare-metal two-process UC CXL+LAM, compact allocator; matched copy/index/payload locality variants",
+      "status": "PASS: 840 formal jobs, 420 native CXL, 21 software control executions, 13 detected mutations; 22 accepted preflight jobs excluded",
+      "coverage": "30 configurations across libpgas GET/PUT, Memcached PGAS GET/INCR, Tigon CCHashTable/YCSB/TwoPLHelper, arVM Store/DSec; five paired repeats with DRAM controls. Fresh common baseline includes Memcached denied-transfer fix. Permissions/locks/integrity retained. Copy-width and snapshot regressions preserved. Unchanged image/boot/module state, AER and idle windows. No CEU ablation, full-service, hostile-OS, multi-host or wire-coalescing claim.",
+      "sources": [
+        "papereval/workload-optimization/report.json",
+        "papereval/workload-optimization/audit-tests.json",
+        "results/workload-opt-20261024/formal/result.json",
+        "results/workload-opt-20261024/final-state.json",
+        "docs/CAPCXL_WORKLOAD_OPTIMIZATION.txt"
+      ],
+      "paper": "Main Challenges/RQ5/Discussion; full paired figures and all raw observations in separate companion"
     }
   ],
   "not_measured": [

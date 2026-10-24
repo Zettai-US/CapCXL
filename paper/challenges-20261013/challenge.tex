@@ -1,11 +1,9 @@
 \section{Challenges and Design Insights}\label{sec:challenges}
 \subsection{Make Authority Explicit Before Optimizing Its Lookup}
-A tagged pointer, an object key and a process grant serve different roles.
-Treating LAM bits as a transported key would claim an enforcement signal
-the endpoint never receives. Treating a copied key as an explicit grant
-would contradict context-bound sharing. We therefore resolve authority
-at grant/import on the native host and state the protected-host extension
-needed for stronger enforcement. The unit of reuse must have the same
+LAM tags, object keys and process grants serve different roles. The
+endpoint never receives LAM bits; a key copy does not imply a context grant.
+Native authority therefore resolves at grant/import; stronger enforcement
+requires the protected-host extension. The unit of reuse must have the same
 bounds, rights and revocation lifetime as the authority being reused.
 
 \subsection{One Allocation Record, Bounded Sharing State}
@@ -31,6 +29,10 @@ rights and mutation version under synchronization. Free, reuse and
 withdrawal invalidate permissions; an older refill cannot reinstall them.
 The RTL SAT cache retains CEU/HDM checks. A low-hit cache can cost more
 than the lookup it replaces, as our larger-key experiments demonstrate.
+The native follow-up caches immutable graph offsets and key-to-row
+mappings separately from mutable payload. A snapshot remains valid only
+within the lock or epoch that stabilizes its bytes; this lifetime is part
+of the optimization contract.
 
 \subsection{Amortize Requests While Retaining Completion Ownership}
 For request bytes $q$, admitted occupancy $M$, mean retirement latency

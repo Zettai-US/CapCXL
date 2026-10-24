@@ -1,27 +1,24 @@
 \section{Implications and Remaining Questions}\label{sec:discussion}
 \paragraph{Three costs need three controls}
-Application permission lookup, LAM tagging and device authorization are
-separate costs. Earlier checks-on/off experiments measure the first;
-the new CXL-only pairs measure the second. SAT/CEU remains active in both.
-Neither experiment estimates isolated hardware CEU overhead. UC CXL versus
-cached DRAM additionally changes memory behavior; a large tier ratio is
-not evidence that tag processing is the bottleneck. Matched mapping,
-permission-cache and CEU-ablation experiments are needed for attribution.
+Application lookup, LAM tagging and device authorization need separate
+controls. Checks-on/off and native LAM pairs measure the first two;
+SAT/CEU remains active. UC-CXL versus cached-DRAM changes memory behavior,
+so its ratio cannot identify the remaining bottleneck.
 
-\paragraph{Fixed records do not eliminate capacity overhead}
-A 64-byte descriptor amortized over a 64\,KiB object is 0.098\% of payload,
-before unused slots, tombstones, indexes, grants and host state. Small
-independently protected objects amplify this ratio; shared arenas trade
-finer isolation for amortization. The native dense backing directory
-remains separate from the fixed-record two-CEU prototype. Generalizing
-beyond two protected contexts requires an explicit membership budget.
+\paragraph{Optimization should follow the observed hot path}
+Compaction saves capacity with negligible traversal benefit; index caching
+removes repeated UC reads. Copy and staging regressions motivate three
+recommendations: select copy kernels by direction and size under the
+deployed mapping; invalidate immutable directories with object lifetime;
+and confine mutable snapshots to an existing lock or validated epoch.
+arVM retains integrity and pin checks, but append regressions reject
+unconditional full snapshots. Memcached buffer reuse leaves remote
+accesses unchanged and shows no consistent gain. These scoped observations
+do not establish full-service or arbitrary-update performance.
 
 \paragraph{End-to-end revocation determines the next boundary}
-The total interruption includes host quiescence, mapping/cache work,
-endpoint drain, programming and resume. Measured individual API calls do
-not provide that application-visible latency. Cached physical aliases,
-allocation churn, owner crashes and concurrent revocation are decisive
-next experiments. Protected ingress, cache-hit authorization and
-hardware-authenticated drain ACKs are required before making a hostile-OS
-or physical multi-host claim. The current prototype establishes ordinary
-LAM-tagged access after explicit trusted-kernel admission.
+Revocation includes host quiescence, mapping/cache work, endpoint drain
+and programming. Individual API times do not measure application-visible
+pause. Churn, cached aliases, crashes and concurrent withdrawal remain
+open. Protected ingress, cache-hit authorization and authenticated drain
+ACKs are required before hostile-OS or physical multi-host claims.

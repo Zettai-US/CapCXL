@@ -1,4 +1,4 @@
-CapCXL manuscript: explicit sharing and native LAM revision, 2026-10-22
+CapCXL manuscript: sharing and access-path optimization revision, 2026-10-24
 ====================================================================
 
 Read capcxl.pdf: 12 total pages, 11 body pages plus references, under the
@@ -22,7 +22,7 @@ only in architecture notes:
   state prevent interpreting 64 B as total metadata per live native object.
 - Caches and authorization batches motivated by permission lifetime and host
   cache filtering, with prior Mondrian/DeACT mechanisms acknowledged.
-- The latest 800-job two-process matrix: 40 configurations x 4 modes x 5 repeats,
+- The October 22 800-job two-process matrix: 40 configurations x 4 modes x 5 repeats,
   including 400 CXL jobs and 200 CXL LAM-on/off pairs. All five library families
   have explicitly scoped paths, checks and DRAM placement. LAM medians range
   from -3.60% to +4.21%; this is not isolated CEU overhead. UC CXL tier costs
@@ -33,19 +33,21 @@ sharing; separately tested two-context RTL; protected CPU/cache/transport
 machinery that is still a requirement. The native S21 image's two DDR stripes
 are not two physical hosts or the new two-context ingress design. New scoped
 native tests do not establish that the earlier full-capacity random-ring
-failure has been repaired. No reboot, flash or new hardware run was performed
-for this paper revision.
+failure has been repaired. This revision retains the same accepted boot/image and adds matched
+optimization runs without rebooting or programming the FPGA.
 
-Eight main-paper vector figures cover native architecture, read ownership,
+Nine main-paper vector figures cover native architecture, read ownership,
 update ordering, latest LAM pairs, historical memory, application checks,
-permission caching and RTL studies. The allocator and Qwen plots remain in
+permission caching, new access-path optimization and RTL studies. The allocator and Qwen plots remain in
 figures/ and papereval, with their key results in the main text. Full labeled
 40-configuration CXL-only plots, every pair and absolute rates are retained in
-../../papereval/lam-cxl-only. The current catalog has 62 entries; derived paper
+../../papereval/lam-cxl-only. The current catalog has 64 entries; derived paper
 views are not counted as additional experiments.
 
 Reproduction from this directory (repository Python environment shown):
   ../../build/paper-venv/bin/python export_latest.py
+  python3 ../../tools/audit_capcxl_workload_optimization.py
+  python3 ../../papereval/export_workload_optimization.py
   ../../build/paper-venv/bin/python ../../papereval/system-figures/build.py
   latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=build main.tex
   ../../build/paper-venv/bin/python audit_paper.py
@@ -262,3 +264,24 @@ mechanical checks. The main abstract and evaluation also disclose the later
 randomized full-payload failure; earlier dense-pattern passes are historical
 evidence, not a blanket reliability claim. See the design review under docs/
 and results/keyed-pointer-20261017/ for the CPU-only probe's EINVAL result.
+
+October 24 optimization evidence
+--------------------------------
+RQ5 now separates local allocation-record packing from hot-path reuse. The
+prior 800-job allocator/GAPBS cohort remains distinct from the new 840-job
+four-family cohort (420 native CXL, 30 configurations, five repeats, LAM on).
+The new baseline retains the 32 B allocator and shares a Memcached denied-
+transfer correctness fix with every arm. No historical binary is relabeled.
+
+libpgas bounded copies, Tigon immutable directory caching, arVM locked
+operation snapshots and Memcached response-buffer reuse retain checks and
+locking. All configurations, regressions, paired samples, temporary-space
+bounds and DRAM controls remain in papereval/workload-optimization. Challenge
+and Discussion distinguish observed behavior from recommended future work.
+In particular, 64-bit copies and full snapshots are not universal defaults.
+
+21 software control executions and 13 detected semantic/boundary mutants
+support the candidate. Negative permissions/corruption are tested on DRAM;
+native jobs test trusted-kernel grants and revoked mappings. This does not
+add hostile-OS enforcement, a hardware CEU ablation, physical multi-host
+results, total-memory-cap compliance or wire-transaction coalescing.

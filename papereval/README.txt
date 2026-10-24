@@ -12,7 +12,7 @@ Local build and diagnostic report inventory: diagnostic-index.json.
 Recomputed values: data/*.csv and data/configurations.json.
 Analysis audit: audit.json. Figure QA: figure-audit.json.
 
-The catalog covers 63 experiment/status entries. The October 22 manuscript
+The catalog covers 64 experiment/status entries. The October 22 manuscript
 revision makes explicit object grants, native LAM+CXL sharing and the separate
 two-context RTL design its main narrative. Five evaluation figures show the
 latest 40-configuration CXL-only LAM comparison and historical memory,
@@ -330,4 +330,22 @@ a timed private CSR-index cache. See allocator-gapbs/report.json, paired.csv,
 tier-pairs.csv and figures/gapbs-optimization-{cxl,dram}.pdf. The 16-window
 limit, dense FPGA metadata and trusted-kernel scope remain unchanged.
 Recompute with tools/audit_capcxl_allocator_gapbs.py from the repository root,
-then papereval/export_allocator_gapbs.py. The 12-page manuscript is unchanged.
+then papereval/export_allocator_gapbs.py. RQ5 now summarizes these findings;
+the full paired companion remains separate from the new four-family cohort.
+
+Four-family workload optimization (October 24)
+----------------------------------------------
+workload-optimization/report.json and paired.csv retain the new 840-job
+cohort, including 420 native CXL jobs. LAM stays on; baseline/copy64/locality
+are matched within each configuration and repetition. Figures show all 30
+configurations and five-pair min/max, not confidence intervals. Small-copy
+and append regressions remain visible. The common Memcached denied-transfer
+fix applies to every arm. No hardware, kernel, allocator or check-off change
+is attributed to these access-path variants.
+
+Replay tools/audit_capcxl_workload_optimization.py, then
+papereval/export_workload_optimization.py. The latter writes the main-paper
+figure and workload-results.tex; export.py includes the same export without
+changing historical denominators. Sources, binaries, controls, excluded
+preflights and final native state are in results/workload-opt-20261024.
+See docs/CAPCXL_WORKLOAD_OPTIMIZATION.txt for scope and reproduction.

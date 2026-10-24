@@ -769,6 +769,16 @@ def main():
         graph_configurations=compact['graph_configurations'], repetitions=compact['repetitions'],
         variants=compact['variants'], native_allocator_runs=compact['native_allocator_runs'],
         report='papereval/allocator-gapbs/report.json', scope=compact['scope'])
+    workload = read('papereval/workload-optimization/report.json')
+    assert workload['passed'] and workload['jobs'] == 840 and workload['native_cxl_jobs'] == 420
+    from export_workload_optimization import main as export_workload_optimization
+    export_workload_optimization()
+    summary['workload_optimization_20261024'] = dict(
+        jobs=workload['jobs'], cxl_jobs=workload['native_cxl_jobs'],
+        configurations=workload['configurations'], repetitions=workload['repetitions'],
+        controls=workload['controls'], semantic_mutations=workload['semantic_mutations'],
+        extra_mutations=workload['extra_mutations'], report='papereval/workload-optimization/report.json',
+        scope=workload['scope'])
     summary['source_sha256'] = USED
     write_json('audit.json', summary)
     print(f'Recomputed {len(records)+len(k7)} cohort/configurations; wrote {len(list(FIG.glob("*.pdf")))} PDFs. No hardware accessed.')

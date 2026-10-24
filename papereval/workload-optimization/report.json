@@ -1,0 +1,7193 @@
+{
+  "passed": true,
+  "jobs": 840,
+  "native_cxl_jobs": 420,
+  "configurations": 30,
+  "repetitions": 5,
+  "modes": [
+    "dram-on",
+    "cxl-on"
+  ],
+  "variants": [
+    "baseline",
+    "copy64",
+    "locality"
+  ],
+  "controls": 21,
+  "semantic_mutations": 10,
+  "extra_mutations": 3,
+  "accepted_preflight_jobs_excluded": 22,
+  "boot_id": "cb124592-663a-4aac-a5e0-4d979e83f1db",
+  "cxl_speedup_ranges": {
+    "libpgas": {
+      "copy64": {
+        "configurations": 6,
+        "minimum": 0.5015205930195006,
+        "maximum": 7.940663499692697
+      }
+    },
+    "memcached-pgas": {
+      "copy64": {
+        "configurations": 8,
+        "minimum": 0.39606148224069043,
+        "maximum": 0.6810115677399861
+      },
+      "locality": {
+        "configurations": 8,
+        "minimum": 0.9986664782286514,
+        "maximum": 1.004378513526796
+      }
+    },
+    "tigon": {
+      "copy64": {
+        "configurations": 8,
+        "minimum": 0.5454816861408657,
+        "maximum": 0.5637184188705048
+      },
+      "locality": {
+        "configurations": 8,
+        "minimum": 1.046705359097414,
+        "maximum": 1.1064451761529068
+      }
+    },
+    "arvm": {
+      "copy64": {
+        "configurations": 8,
+        "minimum": 0.9865681117418382,
+        "maximum": 5.474219377565415
+      },
+      "locality": {
+        "configurations": 8,
+        "minimum": 0.5222661025179522,
+        "maximum": 10.650612581571158
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "family": "libpgas",
+      "configuration": "get64",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "operation": "get",
+        "objects": 1024,
+        "object_bytes": 64,
+        "ops_per_process": 16384
+      },
+      "speedup": {
+        "samples": [
+          0.8846515865986129,
+          0.8888812650553695,
+          0.876046197762933,
+          0.8787265312478709,
+          0.8967798106636582
+        ],
+        "median": 0.8846515865986129,
+        "minimum": 0.876046197762933,
+        "maximum": 0.8967798106636582
+      },
+      "baseline_ms": {
+        "samples": [
+          0.382526,
+          0.362732,
+          0.360903,
+          0.361132,
+          0.365653
+        ],
+        "median": 0.362732,
+        "minimum": 0.360903,
+        "maximum": 0.382526
+      },
+      "optimized_ms": {
+        "samples": [
+          0.432403,
+          0.408077,
+          0.411968,
+          0.410972,
+          0.40774
+        ],
+        "median": 0.410972,
+        "minimum": 0.40774,
+        "maximum": 0.432403
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 69632,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "libpgas",
+      "configuration": "get64",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "operation": "get",
+        "objects": 1024,
+        "object_bytes": 64,
+        "ops_per_process": 16384
+      },
+      "speedup": {
+        "samples": [
+          0.4850595392488846,
+          0.5015205930195006,
+          0.5016641940183373,
+          0.501661962274878,
+          0.5012521905756108
+        ],
+        "median": 0.5015205930195006,
+        "minimum": 0.4850595392488846,
+        "maximum": 0.5016641940183373
+      },
+      "baseline_ms": {
+        "samples": [
+          33.438613,
+          34.493469,
+          34.515537,
+          34.511625,
+          34.474057
+        ],
+        "median": 34.493469,
+        "minimum": 33.438613,
+        "maximum": 34.515537
+      },
+      "optimized_ms": {
+        "samples": [
+          68.937131,
+          68.777772,
+          68.802074,
+          68.794582,
+          68.775873
+        ],
+        "median": 68.794582,
+        "minimum": 68.775873,
+        "maximum": 68.937131
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 69632,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "libpgas",
+      "configuration": "put64",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "operation": "put",
+        "objects": 1024,
+        "object_bytes": 64,
+        "ops_per_process": 16384
+      },
+      "speedup": {
+        "samples": [
+          0.9362447278287324,
+          0.9321460417575952,
+          0.9735415219030441,
+          0.9529952539375366,
+          0.9707368419746022
+        ],
+        "median": 0.9529952539375366,
+        "minimum": 0.9321460417575952,
+        "maximum": 0.9735415219030441
+      },
+      "baseline_ms": {
+        "samples": [
+          1.663059,
+          1.638091,
+          1.580385,
+          1.664005,
+          1.564091
+        ],
+        "median": 1.638091,
+        "minimum": 1.564091,
+        "maximum": 1.664005
+      },
+      "optimized_ms": {
+        "samples": [
+          1.776308,
+          1.757333,
+          1.623336,
+          1.746079,
+          1.611241
+        ],
+        "median": 1.746079,
+        "minimum": 1.611241,
+        "maximum": 1.776308
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 69632,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "libpgas",
+      "configuration": "put64",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "operation": "put",
+        "objects": 1024,
+        "object_bytes": 64,
+        "ops_per_process": 16384
+      },
+      "speedup": {
+        "samples": [
+          0.5043957970159719,
+          0.5045757062499422,
+          0.5050279872897948,
+          0.5045685058742594,
+          0.5048672856929082
+        ],
+        "median": 0.5045757062499422,
+        "minimum": 0.5043957970159719,
+        "maximum": 0.5050279872897948
+      },
+      "baseline_ms": {
+        "samples": [
+          38.464652,
+          38.507685,
+          38.574774,
+          38.503989,
+          38.572781
+        ],
+        "median": 38.507685,
+        "minimum": 38.464652,
+        "maximum": 38.574774
+      },
+      "optimized_ms": {
+        "samples": [
+          76.258867,
+          76.316962,
+          76.381458,
+          76.310726,
+          76.401823
+        ],
+        "median": 76.316962,
+        "minimum": 76.258867,
+        "maximum": 76.401823
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 69632,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "libpgas",
+      "configuration": "get512",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "operation": "get",
+        "objects": 1024,
+        "object_bytes": 512,
+        "ops_per_process": 16384
+      },
+      "speedup": {
+        "samples": [
+          0.8350781943107386,
+          0.8216201575818,
+          0.8004293482162085,
+          0.8331257783312578,
+          0.8344111727263789
+        ],
+        "median": 0.8331257783312578,
+        "minimum": 0.8004293482162085,
+        "maximum": 0.8350781943107386
+      },
+      "baseline_ms": {
+        "samples": [
+          0.707839,
+          0.703776,
+          0.71365,
+          0.703119,
+          0.704349
+        ],
+        "median": 0.704349,
+        "minimum": 0.703119,
+        "maximum": 0.71365
+      },
+      "optimized_ms": {
+        "samples": [
+          0.847632,
+          0.856571,
+          0.891584,
+          0.843953,
+          0.844127
+        ],
+        "median": 0.847632,
+        "minimum": 0.843953,
+        "maximum": 0.891584
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 528384,
+      "arena_bytes": 655360,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "libpgas",
+      "configuration": "get512",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "operation": "get",
+        "objects": 1024,
+        "object_bytes": 512,
+        "ops_per_process": 16384
+      },
+      "speedup": {
+        "samples": [
+          0.5332932170541301,
+          0.5333784347091082,
+          0.5332743437489341,
+          0.5333216253825166,
+          0.533245441277012
+        ],
+        "median": 0.5332932170541301,
+        "minimum": 0.533245441277012,
+        "maximum": 0.5333784347091082
+      },
+      "baseline_ms": {
+        "samples": [
+          298.85624,
+          298.876762,
+          298.815334,
+          298.824745,
+          298.659806
+        ],
+        "median": 298.824745,
+        "minimum": 298.659806,
+        "maximum": 298.876762
+      },
+      "optimized_ms": {
+        "samples": [
+          560.397602,
+          560.346543,
+          560.340728,
+          560.308697,
+          560.079436
+        ],
+        "median": 560.340728,
+        "minimum": 560.079436,
+        "maximum": 560.397602
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 528384,
+      "arena_bytes": 655360,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "libpgas",
+      "configuration": "put512",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "operation": "put",
+        "objects": 1024,
+        "object_bytes": 512,
+        "ops_per_process": 16384
+      },
+      "speedup": {
+        "samples": [
+          1.007693140915582,
+          0.9907258963997164,
+          1.0025099456401483,
+          0.9910773115446282,
+          0.9916956054325553
+        ],
+        "median": 0.9916956054325553,
+        "minimum": 0.9907258963997164,
+        "maximum": 1.007693140915582
+      },
+      "baseline_ms": {
+        "samples": [
+          3.237448,
+          3.18441,
+          3.221282,
+          3.227917,
+          3.229545
+        ],
+        "median": 3.227917,
+        "minimum": 3.18441,
+        "maximum": 3.237448
+      },
+      "optimized_ms": {
+        "samples": [
+          3.212732,
+          3.214219,
+          3.213217,
+          3.256978,
+          3.256589
+        ],
+        "median": 3.214219,
+        "minimum": 3.212732,
+        "maximum": 3.256978
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 528384,
+      "arena_bytes": 655360,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "libpgas",
+      "configuration": "put512",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "operation": "put",
+        "objects": 1024,
+        "object_bytes": 512,
+        "ops_per_process": 16384
+      },
+      "speedup": {
+        "samples": [
+          0.5370863589224308,
+          0.5359414075233871,
+          0.5364183962813589,
+          0.5364729614202908,
+          0.536230667757718
+        ],
+        "median": 0.5364183962813589,
+        "minimum": 0.5359414075233871,
+        "maximum": 0.5370863589224308
+      },
+      "baseline_ms": {
+        "samples": [
+          334.230555,
+          333.906343,
+          334.149107,
+          333.879551,
+          333.655761
+        ],
+        "median": 333.906343,
+        "minimum": 333.655761,
+        "maximum": 334.230555
+      },
+      "optimized_ms": {
+        "samples": [
+          622.303191,
+          623.027701,
+          622.926263,
+          622.360445,
+          622.224317
+        ],
+        "median": 622.360445,
+        "minimum": 622.224317,
+        "maximum": 623.027701
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 528384,
+      "arena_bytes": 655360,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "libpgas",
+      "configuration": "get4096",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "operation": "get",
+        "objects": 1024,
+        "object_bytes": 4096,
+        "ops_per_process": 16384
+      },
+      "speedup": {
+        "samples": [
+          0.6557352017042493,
+          0.6685738851068505,
+          0.6691589587741975,
+          0.6437618326685796,
+          0.6431459416277894
+        ],
+        "median": 0.6557352017042493,
+        "minimum": 0.6431459416277894,
+        "maximum": 0.6691589587741975
+      },
+      "baseline_ms": {
+        "samples": [
+          3.087661,
+          3.171068,
+          3.209904,
+          3.106212,
+          3.012612
+        ],
+        "median": 3.106212,
+        "minimum": 3.012612,
+        "maximum": 3.209904
+      },
+      "optimized_ms": {
+        "samples": [
+          4.708701,
+          4.743033,
+          4.796923,
+          4.825095,
+          4.684181
+        ],
+        "median": 4.743033,
+        "minimum": 4.684181,
+        "maximum": 4.825095
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 4198400,
+      "arena_bytes": 4325376,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "libpgas",
+      "configuration": "get4096",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "operation": "get",
+        "objects": 1024,
+        "object_bytes": 4096,
+        "ops_per_process": 16384
+      },
+      "speedup": {
+        "samples": [
+          7.87569281734183,
+          7.913248859811323,
+          7.9224361908310685,
+          7.8978280087987915,
+          7.917045765101701
+        ],
+        "median": 7.913248859811323,
+        "minimum": 7.87569281734183,
+        "maximum": 7.9224361908310685
+      },
+      "baseline_ms": {
+        "samples": [
+          34933.258498,
+          35130.79453,
+          35120.965623,
+          35112.073284,
+          35105.640129
+        ],
+        "median": 35112.073284,
+        "minimum": 34933.258498,
+        "maximum": 35130.79453
+      },
+      "optimized_ms": {
+        "samples": [
+          4435.579105,
+          4439.490676,
+          4433.101735,
+          4445.788544,
+          4434.184312
+        ],
+        "median": 4435.579105,
+        "minimum": 4433.101735,
+        "maximum": 4445.788544
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 4198400,
+      "arena_bytes": 4325376,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "libpgas",
+      "configuration": "put4096",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "operation": "put",
+        "objects": 1024,
+        "object_bytes": 4096,
+        "ops_per_process": 16384
+      },
+      "speedup": {
+        "samples": [
+          0.9950294462337487,
+          0.9932202312429519,
+          0.999326384586416,
+          1.0013915014272816,
+          1.004273109033834
+        ],
+        "median": 0.999326384586416,
+        "minimum": 0.9932202312429519,
+        "maximum": 1.004273109033834
+      },
+      "baseline_ms": {
+        "samples": [
+          18.882634,
+          19.624826,
+          19.742772,
+          19.241234,
+          19.925605
+        ],
+        "median": 19.624826,
+        "minimum": 18.882634,
+        "maximum": 19.925605
+      },
+      "optimized_ms": {
+        "samples": [
+          18.97696,
+          19.758786,
+          19.75608,
+          19.214497,
+          19.840823
+        ],
+        "median": 19.75608,
+        "minimum": 18.97696,
+        "maximum": 19.840823
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 4198400,
+      "arena_bytes": 4325376,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "libpgas",
+      "configuration": "put4096",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "operation": "put",
+        "objects": 1024,
+        "object_bytes": 4096,
+        "ops_per_process": 16384
+      },
+      "speedup": {
+        "samples": [
+          7.940663499692697,
+          7.960395830216455,
+          7.928043132406426,
+          7.893671006729629,
+          7.943041081070663
+        ],
+        "median": 7.940663499692697,
+        "minimum": 7.893671006729629,
+        "maximum": 7.960395830216455
+      },
+      "baseline_ms": {
+        "samples": [
+          38950.248278,
+          39215.270722,
+          39062.852496,
+          38770.54922,
+          39105.233585
+        ],
+        "median": 39062.852496,
+        "minimum": 38770.54922,
+        "maximum": 39215.270722
+      },
+      "optimized_ms": {
+        "samples": [
+          4905.162935,
+          4926.296576,
+          4927.174568,
+          4911.599329,
+          4923.206765
+        ],
+        "median": 4923.206765,
+        "minimum": 4905.162935,
+        "maximum": 4927.174568
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 4198400,
+      "arena_bytes": 4325376,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r100",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.9849288278207617,
+          1.011316373136427,
+          1.0057199162548163,
+          0.9603302531692707,
+          1.0058176500794542
+        ],
+        "median": 1.0057199162548163,
+        "minimum": 0.9603302531692707,
+        "maximum": 1.011316373136427
+      },
+      "baseline_ms": {
+        "samples": [
+          1.092356,
+          1.11486,
+          1.104374,
+          1.08312,
+          1.11843
+        ],
+        "median": 1.104374,
+        "minimum": 1.08312,
+        "maximum": 1.11843
+      },
+      "optimized_ms": {
+        "samples": [
+          1.109071,
+          1.102385,
+          1.098093,
+          1.127862,
+          1.111961
+        ],
+        "median": 1.109071,
+        "minimum": 1.098093,
+        "maximum": 1.127862
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r100",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.9922435836296831,
+          1.0392484404654927,
+          0.9872752563900848,
+          1.020709724599112,
+          1.0192108435875915
+        ],
+        "median": 1.0192108435875915,
+        "minimum": 0.9872752563900848,
+        "maximum": 1.0392484404654927
+      },
+      "baseline_ms": {
+        "samples": [
+          1.092356,
+          1.11486,
+          1.104374,
+          1.08312,
+          1.11843
+        ],
+        "median": 1.104374,
+        "minimum": 1.08312,
+        "maximum": 1.11843
+      },
+      "optimized_ms": {
+        "samples": [
+          1.100895,
+          1.072756,
+          1.118608,
+          1.061144,
+          1.097349
+        ],
+        "median": 1.097349,
+        "minimum": 1.061144,
+        "maximum": 1.118608
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r100",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.6810115677399861,
+          0.6805708869150632,
+          0.683103773792301,
+          0.6796494655258126,
+          0.6845663762366627
+        ],
+        "median": 0.6810115677399861,
+        "minimum": 0.6796494655258126,
+        "maximum": 0.6845663762366627
+      },
+      "baseline_ms": {
+        "samples": [
+          18.6228,
+          18.607132,
+          18.768033,
+          18.62037,
+          18.815695
+        ],
+        "median": 18.6228,
+        "minimum": 18.607132,
+        "maximum": 18.815695
+      },
+      "optimized_ms": {
+        "samples": [
+          27.345791,
+          27.340476,
+          27.474644,
+          27.39702,
+          27.485567
+        ],
+        "median": 27.39702,
+        "minimum": 27.340476,
+        "maximum": 27.485567
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r100",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.8958572447237636,
+          0.9982866631682799,
+          0.9986664782286514,
+          1.00002298610812,
+          1.004041096127981
+        ],
+        "median": 0.9986664782286514,
+        "minimum": 0.8958572447237636,
+        "maximum": 1.004041096127981
+      },
+      "baseline_ms": {
+        "samples": [
+          18.6228,
+          18.607132,
+          18.768033,
+          18.62037,
+          18.815695
+        ],
+        "median": 18.6228,
+        "minimum": 18.607132,
+        "maximum": 18.815695
+      },
+      "optimized_ms": {
+        "samples": [
+          20.787687,
+          18.639067,
+          18.793094,
+          18.619942,
+          18.739965
+        ],
+        "median": 18.739965,
+        "minimum": 18.619942,
+        "maximum": 20.787687
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r95",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.0117919646258455,
+          0.9796478891181941,
+          1.010652341918891,
+          1.0001348606968332,
+          1.002785620955592
+        ],
+        "median": 1.002785620955592,
+        "minimum": 0.9796478891181941,
+        "maximum": 1.0117919646258455
+      },
+      "baseline_ms": {
+        "samples": [
+          1.163324,
+          1.153506,
+          1.196577,
+          1.134657,
+          1.163476
+        ],
+        "median": 1.163324,
+        "minimum": 1.134657,
+        "maximum": 1.196577
+      },
+      "optimized_ms": {
+        "samples": [
+          1.149766,
+          1.17747,
+          1.183965,
+          1.134504,
+          1.160244
+        ],
+        "median": 1.160244,
+        "minimum": 1.134504,
+        "maximum": 1.183965
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r95",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.003094672489836,
+          1.0498271684938814,
+          1.056440206595153,
+          0.9872214062978534,
+          0.9823809487623095
+        ],
+        "median": 1.003094672489836,
+        "minimum": 0.9823809487623095,
+        "maximum": 1.056440206595153
+      },
+      "baseline_ms": {
+        "samples": [
+          1.163324,
+          1.153506,
+          1.196577,
+          1.134657,
+          1.163476
+        ],
+        "median": 1.163324,
+        "minimum": 1.134657,
+        "maximum": 1.196577
+      },
+      "optimized_ms": {
+        "samples": [
+          1.159735,
+          1.098758,
+          1.13265,
+          1.149344,
+          1.184343
+        ],
+        "median": 1.149344,
+        "minimum": 1.098758,
+        "maximum": 1.184343
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r95",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.45822353962107804,
+          0.45682753406022836,
+          0.4611452589398493,
+          0.4587189240113942,
+          0.4592042443230395
+        ],
+        "median": 0.4587189240113942,
+        "minimum": 0.45682753406022836,
+        "maximum": 0.4611452589398493
+      },
+      "baseline_ms": {
+        "samples": [
+          15.797723,
+          15.645534,
+          15.881151,
+          15.723687,
+          15.727046
+        ],
+        "median": 15.727046,
+        "minimum": 15.645534,
+        "maximum": 15.881151
+      },
+      "optimized_ms": {
+        "samples": [
+          34.476018,
+          34.248229,
+          34.4385,
+          34.277389,
+          34.248477
+        ],
+        "median": 34.277389,
+        "minimum": 34.248229,
+        "maximum": 34.476018
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r95",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.004378513526796,
+          0.9962320853084311,
+          1.0107673930723153,
+          1.0047384803583903,
+          1.0013190224144675
+        ],
+        "median": 1.004378513526796,
+        "minimum": 0.9962320853084311,
+        "maximum": 1.0107673930723153
+      },
+      "baseline_ms": {
+        "samples": [
+          15.797723,
+          15.645534,
+          15.881151,
+          15.723687,
+          15.727046
+        ],
+        "median": 15.727046,
+        "minimum": 15.645534,
+        "maximum": 15.881151
+      },
+      "optimized_ms": {
+        "samples": [
+          15.728854,
+          15.704708,
+          15.711974,
+          15.649532,
+          15.706329
+        ],
+        "median": 15.706329,
+        "minimum": 15.649532,
+        "maximum": 15.728854
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r50",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.0944967260219831,
+          1.0763689614740646,
+          1.028276898729845,
+          1.1089057939274272,
+          1.1011301072153
+        ],
+        "median": 1.0944967260219831,
+        "minimum": 1.028276898729845,
+        "maximum": 1.1089057939274272
+      },
+      "baseline_ms": {
+        "samples": [
+          2.04927,
+          1.943396,
+          1.877793,
+          2.093684,
+          2.0482
+        ],
+        "median": 2.0482,
+        "minimum": 1.877793,
+        "maximum": 2.093684
+      },
+      "optimized_ms": {
+        "samples": [
+          1.87234,
+          1.805511,
+          1.826155,
+          1.888063,
+          1.860089
+        ],
+        "median": 1.860089,
+        "minimum": 1.805511,
+        "maximum": 1.888063
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r50",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.0022203420500506,
+          0.9961428474038672,
+          0.9591597079910182,
+          0.9890423642341559,
+          0.9795922271590295
+        ],
+        "median": 0.9890423642341559,
+        "minimum": 0.9591597079910182,
+        "maximum": 1.0022203420500506
+      },
+      "baseline_ms": {
+        "samples": [
+          2.04927,
+          1.943396,
+          1.877793,
+          2.093684,
+          2.0482
+        ],
+        "median": 2.0482,
+        "minimum": 1.877793,
+        "maximum": 2.093684
+      },
+      "optimized_ms": {
+        "samples": [
+          2.04473,
+          1.950921,
+          1.957748,
+          2.11688,
+          2.09087
+        ],
+        "median": 2.04473,
+        "minimum": 1.950921,
+        "maximum": 2.11688
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r50",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.41651531661264113,
+          0.4152231030072383,
+          0.41704379472318226,
+          0.4144032820970362,
+          0.4147181147619002
+        ],
+        "median": 0.4152231030072383,
+        "minimum": 0.4144032820970362,
+        "maximum": 0.41704379472318226
+      },
+      "baseline_ms": {
+        "samples": [
+          21.649065,
+          21.669366,
+          21.798068,
+          21.59601,
+          21.532736
+        ],
+        "median": 21.649065,
+        "minimum": 21.532736,
+        "maximum": 21.798068
+      },
+      "optimized_ms": {
+        "samples": [
+          51.976636,
+          52.187284,
+          52.268055,
+          52.113511,
+          51.921378
+        ],
+        "median": 52.113511,
+        "minimum": 51.921378,
+        "maximum": 52.268055
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r50",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.0045778711402706,
+          0.9989480543338534,
+          1.0039834963646128,
+          1.0024411165915161,
+          0.9999392125353133
+        ],
+        "median": 1.0024411165915161,
+        "minimum": 0.9989480543338534,
+        "maximum": 1.0045778711402706
+      },
+      "baseline_ms": {
+        "samples": [
+          21.649065,
+          21.669366,
+          21.798068,
+          21.59601,
+          21.532736
+        ],
+        "median": 21.649065,
+        "minimum": 21.532736,
+        "maximum": 21.798068
+      },
+      "optimized_ms": {
+        "samples": [
+          21.55041,
+          21.692185,
+          21.71158,
+          21.54342,
+          21.534045
+        ],
+        "median": 21.55041,
+        "minimum": 21.534045,
+        "maximum": 21.71158
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r0",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.1535303210778278,
+          1.249492990361286,
+          1.14476255248107,
+          1.1493673778590923,
+          1.1637321720979072
+        ],
+        "median": 1.1535303210778278,
+        "minimum": 1.14476255248107,
+        "maximum": 1.249492990361286
+      },
+      "baseline_ms": {
+        "samples": [
+          3.096065,
+          3.04974,
+          3.049984,
+          3.048097,
+          3.106398
+        ],
+        "median": 3.049984,
+        "minimum": 3.048097,
+        "maximum": 3.106398
+      },
+      "optimized_ms": {
+        "samples": [
+          2.683991,
+          2.440782,
+          2.664294,
+          2.651978,
+          2.669341
+        ],
+        "median": 2.664294,
+        "minimum": 2.440782,
+        "maximum": 2.683991
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r0",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.006323518417999,
+          1.0564449501956321,
+          1.0105562263180705,
+          1.0128041887822878,
+          1.0263129985743809
+        ],
+        "median": 1.0128041887822878,
+        "minimum": 1.006323518417999,
+        "maximum": 1.0564449501956321
+      },
+      "baseline_ms": {
+        "samples": [
+          3.096065,
+          3.04974,
+          3.049984,
+          3.048097,
+          3.106398
+        ],
+        "median": 3.049984,
+        "minimum": 3.048097,
+        "maximum": 3.106398
+      },
+      "optimized_ms": {
+        "samples": [
+          3.07661,
+          2.886795,
+          3.018124,
+          3.009562,
+          3.026755
+        ],
+        "median": 3.018124,
+        "minimum": 2.886795,
+        "maximum": 3.07661
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r0",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.42639928402056043,
+          0.40004247572378626,
+          0.3982080239712411,
+          0.3996150412992571,
+          0.4003527528542349
+        ],
+        "median": 0.40004247572378626,
+        "minimum": 0.3982080239712411,
+        "maximum": 0.42639928402056043
+      },
+      "baseline_ms": {
+        "samples": [
+          30.759279,
+          28.891098,
+          28.77767,
+          28.856547,
+          28.879869
+        ],
+        "median": 28.879869,
+        "minimum": 28.77767,
+        "maximum": 30.759279
+      },
+      "optimized_ms": {
+        "samples": [
+          72.137267,
+          72.220076,
+          72.267931,
+          72.210863,
+          72.136057
+        ],
+        "median": 72.210863,
+        "minimum": 72.136057,
+        "maximum": 72.267931
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r0",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.062739957778936,
+          1.0039508429582753,
+          0.997751687205385,
+          0.9991981220029775,
+          1.0036144532257245
+        ],
+        "median": 1.0036144532257245,
+        "minimum": 0.997751687205385,
+        "maximum": 1.062739957778936
+      },
+      "baseline_ms": {
+        "samples": [
+          30.759279,
+          28.891098,
+          28.77767,
+          28.856547,
+          28.879869
+        ],
+        "median": 28.879869,
+        "minimum": 28.77767,
+        "maximum": 30.759279
+      },
+      "optimized_ms": {
+        "samples": [
+          28.943373,
+          28.777403,
+          28.842517,
+          28.879705,
+          28.77586
+        ],
+        "median": 28.842517,
+        "minimum": 28.77586,
+        "maximum": 28.943373
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 14304,
+      "arena_bytes": 98304,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r100",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.0080030450225517,
+          1.0445609755640612,
+          1.0295503741366825,
+          0.9923862495261301,
+          1.051950881929562
+        ],
+        "median": 1.0295503741366825,
+        "minimum": 0.9923862495261301,
+        "maximum": 1.051950881929562
+      },
+      "baseline_ms": {
+        "samples": [
+          1.02223,
+          1.115096,
+          1.057793,
+          1.028784,
+          1.139287
+        ],
+        "median": 1.057793,
+        "minimum": 1.02223,
+        "maximum": 1.139287
+      },
+      "optimized_ms": {
+        "samples": [
+          1.014114,
+          1.067526,
+          1.027432,
+          1.036677,
+          1.083023
+        ],
+        "median": 1.036677,
+        "minimum": 1.014114,
+        "maximum": 1.083023
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r100",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.0052552596849598,
+          1.0204446559384308,
+          0.9977786120428469,
+          1.0015537564691177,
+          1.028977522640383
+        ],
+        "median": 1.0052552596849598,
+        "minimum": 0.9977786120428469,
+        "maximum": 1.028977522640383
+      },
+      "baseline_ms": {
+        "samples": [
+          1.02223,
+          1.115096,
+          1.057793,
+          1.028784,
+          1.139287
+        ],
+        "median": 1.057793,
+        "minimum": 1.02223,
+        "maximum": 1.139287
+      },
+      "optimized_ms": {
+        "samples": [
+          1.016886,
+          1.092755,
+          1.060148,
+          1.027188,
+          1.107203
+        ],
+        "median": 1.060148,
+        "minimum": 1.016886,
+        "maximum": 1.107203
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r100",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.6855724110748568,
+          0.6835086674313988,
+          0.6793888318169403,
+          0.677478264296705,
+          0.6807606270669629
+        ],
+        "median": 0.6807606270669629,
+        "minimum": 0.677478264296705,
+        "maximum": 0.6855724110748568
+      },
+      "baseline_ms": {
+        "samples": [
+          18.451428,
+          18.71831,
+          18.301856,
+          18.272542,
+          18.673908
+        ],
+        "median": 18.451428,
+        "minimum": 18.272542,
+        "maximum": 18.71831
+      },
+      "optimized_ms": {
+        "samples": [
+          26.913901,
+          27.385622,
+          26.938706,
+          26.971407,
+          27.430946
+        ],
+        "median": 26.971407,
+        "minimum": 26.913901,
+        "maximum": 27.430946
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r100",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.0100121405558775,
+          1.0017974575488802,
+          1.0041818561203808,
+          1.0004887312567237,
+          1.0019262252664676
+        ],
+        "median": 1.0019262252664676,
+        "minimum": 1.0004887312567237,
+        "maximum": 1.0100121405558775
+      },
+      "baseline_ms": {
+        "samples": [
+          18.451428,
+          18.71831,
+          18.301856,
+          18.272542,
+          18.673908
+        ],
+        "median": 18.451428,
+        "minimum": 18.272542,
+        "maximum": 18.71831
+      },
+      "optimized_ms": {
+        "samples": [
+          18.268521,
+          18.684725,
+          18.225639,
+          18.263616,
+          18.638007
+        ],
+        "median": 18.268521,
+        "minimum": 18.225639,
+        "maximum": 18.684725
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r95",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.0331653279537885,
+          1.0376071594691099,
+          1.0129555007500077,
+          1.0507394289420788,
+          1.0259401086168796
+        ],
+        "median": 1.0331653279537885,
+        "minimum": 1.0129555007500077,
+        "maximum": 1.0507394289420788
+      },
+      "baseline_ms": {
+        "samples": [
+          1.14362,
+          1.206844,
+          1.119642,
+          1.146901,
+          1.146683
+        ],
+        "median": 1.146683,
+        "minimum": 1.119642,
+        "maximum": 1.206844
+      },
+      "optimized_ms": {
+        "samples": [
+          1.106909,
+          1.163103,
+          1.105322,
+          1.091518,
+          1.11769
+        ],
+        "median": 1.106909,
+        "minimum": 1.091518,
+        "maximum": 1.163103
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r95",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.031682453766351,
+          1.0050893912301901,
+          0.9904365771951598,
+          1.0090745363091431,
+          0.9932807248536086
+        ],
+        "median": 1.0050893912301901,
+        "minimum": 0.9904365771951598,
+        "maximum": 1.031682453766351
+      },
+      "baseline_ms": {
+        "samples": [
+          1.14362,
+          1.206844,
+          1.119642,
+          1.146901,
+          1.146683
+        ],
+        "median": 1.146683,
+        "minimum": 1.119642,
+        "maximum": 1.206844
+      },
+      "optimized_ms": {
+        "samples": [
+          1.1085,
+          1.200733,
+          1.130453,
+          1.136587,
+          1.15444
+        ],
+        "median": 1.136587,
+        "minimum": 1.1085,
+        "maximum": 1.200733
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r95",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.5673911466738838,
+          0.5709603512754692,
+          0.5664644971227253,
+          0.5662958600448597,
+          0.5666461053967183
+        ],
+        "median": 0.5666461053967183,
+        "minimum": 0.5662958600448597,
+        "maximum": 0.5709603512754692
+      },
+      "baseline_ms": {
+        "samples": [
+          17.710924,
+          18.167722,
+          17.727051,
+          17.72621,
+          17.734156
+        ],
+        "median": 17.727051,
+        "minimum": 17.710924,
+        "maximum": 18.167722
+      },
+      "optimized_ms": {
+        "samples": [
+          31.214664,
+          31.819586,
+          31.294196,
+          31.30203,
+          31.296705
+        ],
+        "median": 31.296705,
+        "minimum": 31.214664,
+        "maximum": 31.819586
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r95",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.9994107113745796,
+          1.0062264816299655,
+          1.0006900434308503,
+          0.9980697606800533,
+          1.0003020508831928
+        ],
+        "median": 1.0003020508831928,
+        "minimum": 0.9980697606800533,
+        "maximum": 1.0062264816299655
+      },
+      "baseline_ms": {
+        "samples": [
+          17.710924,
+          18.167722,
+          17.727051,
+          17.72621,
+          17.734156
+        ],
+        "median": 17.727051,
+        "minimum": 17.710924,
+        "maximum": 18.167722
+      },
+      "optimized_ms": {
+        "samples": [
+          17.721367,
+          18.055301,
+          17.714827,
+          17.760492,
+          17.728801
+        ],
+        "median": 17.728801,
+        "minimum": 17.714827,
+        "maximum": 18.055301
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r50",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.0499195096371055,
+          1.1617632317273403,
+          1.0748943305484553,
+          1.0324466235025118,
+          1.0605990466187671
+        ],
+        "median": 1.0605990466187671,
+        "minimum": 1.0324466235025118,
+        "maximum": 1.1617632317273403
+      },
+      "baseline_ms": {
+        "samples": [
+          1.762902,
+          2.016577,
+          1.760305,
+          1.727595,
+          1.76414
+        ],
+        "median": 1.762902,
+        "minimum": 1.727595,
+        "maximum": 2.016577
+      },
+      "optimized_ms": {
+        "samples": [
+          1.679083,
+          1.73579,
+          1.637654,
+          1.673302,
+          1.663343
+        ],
+        "median": 1.673302,
+        "minimum": 1.637654,
+        "maximum": 1.73579
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r50",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.9863967045916158,
+          1.0003695744486645,
+          0.9986809483555823,
+          0.9801279003666129,
+          0.9904105105430488
+        ],
+        "median": 0.9904105105430488,
+        "minimum": 0.9801279003666129,
+        "maximum": 1.0003695744486645
+      },
+      "baseline_ms": {
+        "samples": [
+          1.762902,
+          2.016577,
+          1.760305,
+          1.727595,
+          1.76414
+        ],
+        "median": 1.762902,
+        "minimum": 1.727595,
+        "maximum": 2.016577
+      },
+      "optimized_ms": {
+        "samples": [
+          1.787214,
+          2.015832,
+          1.76263,
+          1.762622,
+          1.781221
+        ],
+        "median": 1.781221,
+        "minimum": 1.762622,
+        "maximum": 2.015832
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r50",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.409966702753084,
+          0.41479502271402463,
+          0.41158765340335984,
+          0.4105666422235364,
+          0.4109910925366309
+        ],
+        "median": 0.4109910925366309,
+        "minimum": 0.409966702753084,
+        "maximum": 0.41479502271402463
+      },
+      "baseline_ms": {
+        "samples": [
+          21.732248,
+          22.190067,
+          21.75558,
+          21.695881,
+          21.741945
+        ],
+        "median": 21.741945,
+        "minimum": 21.695881,
+        "maximum": 22.190067
+      },
+      "optimized_ms": {
+        "samples": [
+          53.009788,
+          53.496464,
+          52.857708,
+          52.84375,
+          52.901256
+        ],
+        "median": 52.901256,
+        "minimum": 52.84375,
+        "maximum": 53.496464
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r50",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.9999353997202127,
+          0.9998306736220548,
+          0.9990984243919186,
+          0.9978513607251535,
+          0.9979811280015246
+        ],
+        "median": 0.9990984243919186,
+        "minimum": 0.9978513607251535,
+        "maximum": 0.9999353997202127
+      },
+      "baseline_ms": {
+        "samples": [
+          21.732248,
+          22.190067,
+          21.75558,
+          21.695881,
+          21.741945
+        ],
+        "median": 21.741945,
+        "minimum": 21.695881,
+        "maximum": 22.190067
+      },
+      "optimized_ms": {
+        "samples": [
+          21.733652,
+          22.193825,
+          21.775212,
+          21.742598,
+          21.785928
+        ],
+        "median": 21.775212,
+        "minimum": 21.733652,
+        "maximum": 22.193825
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r0",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.0726129774654989,
+          1.1464624064347886,
+          1.152864581575697,
+          1.1900897974985751,
+          1.080652251224404
+        ],
+        "median": 1.1464624064347886,
+        "minimum": 1.0726129774654989,
+        "maximum": 1.1900897974985751
+      },
+      "baseline_ms": {
+        "samples": [
+          2.374128,
+          2.597807,
+          2.73299,
+          2.766572,
+          2.394479
+        ],
+        "median": 2.597807,
+        "minimum": 2.374128,
+        "maximum": 2.766572
+      },
+      "optimized_ms": {
+        "samples": [
+          2.213406,
+          2.265933,
+          2.370608,
+          2.324675,
+          2.215772
+        ],
+        "median": 2.265933,
+        "minimum": 2.213406,
+        "maximum": 2.370608
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r0",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.9739053385512811,
+          0.9981353691992039,
+          0.9817469124072357,
+          0.9959023814280649,
+          0.9811701370904823
+        ],
+        "median": 0.9817469124072357,
+        "minimum": 0.9739053385512811,
+        "maximum": 0.9981353691992039
+      },
+      "baseline_ms": {
+        "samples": [
+          2.374128,
+          2.597807,
+          2.73299,
+          2.766572,
+          2.394479
+        ],
+        "median": 2.597807,
+        "minimum": 2.374128,
+        "maximum": 2.766572
+      },
+      "optimized_ms": {
+        "samples": [
+          2.43774,
+          2.60266,
+          2.783803,
+          2.777955,
+          2.440432
+        ],
+        "median": 2.60266,
+        "minimum": 2.43774,
+        "maximum": 2.783803
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r0",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          0.394757117962599,
+          0.39661137228589777,
+          0.3993665479820483,
+          0.3957777894447804,
+          0.39606148224069043
+        ],
+        "median": 0.39606148224069043,
+        "minimum": 0.394757117962599,
+        "maximum": 0.3993665479820483
+      },
+      "baseline_ms": {
+        "samples": [
+          28.63783,
+          28.704288,
+          29.241772,
+          28.63841,
+          28.713076
+        ],
+        "median": 28.704288,
+        "minimum": 28.63783,
+        "maximum": 29.241772
+      },
+      "optimized_ms": {
+        "samples": [
+          72.545443,
+          72.37384,
+          73.220384,
+          72.359821,
+          72.496512
+        ],
+        "median": 72.496512,
+        "minimum": 72.359821,
+        "maximum": 73.220384
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r0",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "write_operation": "INCR",
+        "initial_value_bytes": 20
+      },
+      "speedup": {
+        "samples": [
+          1.0002964790458684,
+          1.0008791776191936,
+          1.0004597935845332,
+          0.9988679449421602,
+          1.0012321402860846
+        ],
+        "median": 1.0004597935845332,
+        "minimum": 0.9988679449421602,
+        "maximum": 1.0012321402860846
+      },
+      "baseline_ms": {
+        "samples": [
+          28.63783,
+          28.704288,
+          29.241772,
+          28.63841,
+          28.713076
+        ],
+        "median": 28.704288,
+        "minimum": 28.63783,
+        "maximum": 29.241772
+      },
+      "optimized_ms": {
+        "samples": [
+          28.629342,
+          28.679074,
+          29.228333,
+          28.670867,
+          28.677741
+        ],
+        "median": 28.677741,
+        "minimum": 28.629342,
+        "maximum": 29.228333
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 85984,
+      "arena_bytes": 327680,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r100",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.9551148327330212,
+          0.9605726809923975,
+          0.9344139609167914,
+          0.9056147599685932,
+          0.9408471744917617
+        ],
+        "median": 0.9408471744917617,
+        "minimum": 0.9056147599685932,
+        "maximum": 0.9605726809923975
+      },
+      "baseline_ms": {
+        "samples": [
+          1.761801,
+          1.765352,
+          1.78796,
+          1.732403,
+          1.742019
+        ],
+        "median": 1.761801,
+        "minimum": 1.732403,
+        "maximum": 1.78796
+      },
+      "optimized_ms": {
+        "samples": [
+          1.844596,
+          1.837812,
+          1.913456,
+          1.912958,
+          1.851543
+        ],
+        "median": 1.851543,
+        "minimum": 1.837812,
+        "maximum": 1.913456
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r100",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.8488205987029211,
+          1.090697678729087,
+          1.0850535984774925,
+          1.0710903785040373,
+          1.08063951822117
+        ],
+        "median": 1.08063951822117,
+        "minimum": 0.8488205987029211,
+        "maximum": 1.090697678729087
+      },
+      "baseline_ms": {
+        "samples": [
+          1.761801,
+          1.765352,
+          1.78796,
+          1.732403,
+          1.742019
+        ],
+        "median": 1.761801,
+        "minimum": 1.732403,
+        "maximum": 1.78796
+      },
+      "optimized_ms": {
+        "samples": [
+          2.075587,
+          1.618553,
+          1.647808,
+          1.61742,
+          1.612026
+        ],
+        "median": 1.618553,
+        "minimum": 1.612026,
+        "maximum": 2.075587
+      },
+      "private_element_bytes_per_process": 512,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r100",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.5626049674469772,
+          0.5607143386957,
+          0.5603592378171296,
+          0.559241673603922,
+          0.5609797107610508
+        ],
+        "median": 0.5607143386957,
+        "minimum": 0.559241673603922,
+        "maximum": 0.5626049674469772
+      },
+      "baseline_ms": {
+        "samples": [
+          167.070123,
+          166.91261,
+          166.599913,
+          166.561816,
+          166.988192
+        ],
+        "median": 166.91261,
+        "minimum": 166.561816,
+        "maximum": 167.070123
+      },
+      "optimized_ms": {
+        "samples": [
+          296.958137,
+          297.678512,
+          297.309122,
+          297.835129,
+          297.672427
+        ],
+        "median": 297.672427,
+        "minimum": 296.958137,
+        "maximum": 297.835129
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r100",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.1077408277973297,
+          1.1072914836592211,
+          1.1048275298335422,
+          1.1064451761529068,
+          1.1063529402941317
+        ],
+        "median": 1.1064451761529068,
+        "minimum": 1.1048275298335422,
+        "maximum": 1.1077408277973297
+      },
+      "baseline_ms": {
+        "samples": [
+          167.070123,
+          166.91261,
+          166.599913,
+          166.561816,
+          166.988192
+        ],
+        "median": 166.91261,
+        "minimum": 166.561816,
+        "maximum": 167.070123
+      },
+      "optimized_ms": {
+        "samples": [
+          150.820588,
+          150.739541,
+          150.792688,
+          150.537794,
+          150.935733
+        ],
+        "median": 150.792688,
+        "minimum": 150.537794,
+        "maximum": 150.935733
+      },
+      "private_element_bytes_per_process": 512,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r95",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.9303529409283569,
+          0.9310197115714428,
+          0.8994944512438006,
+          0.9311745972709733,
+          0.9247461134665859
+        ],
+        "median": 0.9303529409283569,
+        "minimum": 0.8994944512438006,
+        "maximum": 0.9311745972709733
+      },
+      "baseline_ms": {
+        "samples": [
+          1.764566,
+          1.777865,
+          1.743303,
+          1.802619,
+          1.832107
+        ],
+        "median": 1.777865,
+        "minimum": 1.743303,
+        "maximum": 1.832107
+      },
+      "optimized_ms": {
+        "samples": [
+          1.896663,
+          1.909589,
+          1.938092,
+          1.935855,
+          1.9812
+        ],
+        "median": 1.935855,
+        "minimum": 1.896663,
+        "maximum": 1.9812
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r95",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.0362902373306584,
+          1.0146536703517715,
+          1.046055651528998,
+          1.0843355882816477,
+          1.0601704159132008
+        ],
+        "median": 1.046055651528998,
+        "minimum": 1.0146536703517715,
+        "maximum": 1.0843355882816477
+      },
+      "baseline_ms": {
+        "samples": [
+          1.764566,
+          1.777865,
+          1.743303,
+          1.802619,
+          1.832107
+        ],
+        "median": 1.777865,
+        "minimum": 1.743303,
+        "maximum": 1.832107
+      },
+      "optimized_ms": {
+        "samples": [
+          1.702772,
+          1.752189,
+          1.666549,
+          1.662418,
+          1.728125
+        ],
+        "median": 1.702772,
+        "minimum": 1.662418,
+        "maximum": 1.752189
+      },
+      "private_element_bytes_per_process": 512,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r95",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.5584339634596146,
+          0.5579881727991463,
+          0.5582538648355837,
+          0.5591342607874296,
+          0.5584838368678633
+        ],
+        "median": 0.5584339634596146,
+        "minimum": 0.5579881727991463,
+        "maximum": 0.5591342607874296
+      },
+      "baseline_ms": {
+        "samples": [
+          174.8379,
+          175.087931,
+          174.818532,
+          174.981011,
+          175.628497
+        ],
+        "median": 174.981011,
+        "minimum": 174.818532,
+        "maximum": 175.628497
+      },
+      "optimized_ms": {
+        "samples": [
+          313.086079,
+          313.784305,
+          313.15239,
+          312.9499,
+          314.473733
+        ],
+        "median": 313.15239,
+        "minimum": 312.9499,
+        "maximum": 314.473733
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r95",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.100328460549557,
+          1.1036031432758855,
+          1.1001746505737744,
+          1.1017244488355902,
+          1.100724498891244
+        ],
+        "median": 1.100724498891244,
+        "minimum": 1.1001746505737744,
+        "maximum": 1.1036031432758855
+      },
+      "baseline_ms": {
+        "samples": [
+          174.8379,
+          175.087931,
+          174.818532,
+          174.981011,
+          175.628497
+        ],
+        "median": 174.981011,
+        "minimum": 174.818532,
+        "maximum": 175.628497
+      },
+      "optimized_ms": {
+        "samples": [
+          158.896099,
+          158.651171,
+          158.900709,
+          158.82466,
+          159.55718
+        ],
+        "median": 158.896099,
+        "minimum": 158.651171,
+        "maximum": 159.55718
+      },
+      "private_element_bytes_per_process": 512,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r50",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.9260225196786643,
+          0.9335803685953847,
+          0.9192756729816749,
+          0.9636850199988997,
+          0.7218162652560453
+        ],
+        "median": 0.9260225196786643,
+        "minimum": 0.7218162652560453,
+        "maximum": 0.9636850199988997
+      },
+      "baseline_ms": {
+        "samples": [
+          2.150278,
+          2.174768,
+          2.224455,
+          2.347184,
+          2.320666
+        ],
+        "median": 2.224455,
+        "minimum": 2.150278,
+        "maximum": 2.347184
+      },
+      "optimized_ms": {
+        "samples": [
+          2.322058,
+          2.329492,
+          2.419791,
+          2.435634,
+          3.215037
+        ],
+        "median": 2.419791,
+        "minimum": 2.322058,
+        "maximum": 3.215037
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r50",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.0461140428248044,
+          0.9974755443357526,
+          1.0095162846507761,
+          1.088747032503996,
+          1.0688988572973555
+        ],
+        "median": 1.0461140428248044,
+        "minimum": 0.9974755443357526,
+        "maximum": 1.088747032503996
+      },
+      "baseline_ms": {
+        "samples": [
+          2.150278,
+          2.174768,
+          2.224455,
+          2.347184,
+          2.320666
+        ],
+        "median": 2.224455,
+        "minimum": 2.150278,
+        "maximum": 2.347184
+      },
+      "optimized_ms": {
+        "samples": [
+          2.055491,
+          2.180272,
+          2.203486,
+          2.155858,
+          2.171081
+        ],
+        "median": 2.171081,
+        "minimum": 2.055491,
+        "maximum": 2.203486
+      },
+      "private_element_bytes_per_process": 512,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r50",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.5511786167470651,
+          0.5516000144945219,
+          0.5508638938504845,
+          0.5507262626115804,
+          0.552723207330038
+        ],
+        "median": 0.5511786167470651,
+        "minimum": 0.5507262626115804,
+        "maximum": 0.552723207330038
+      },
+      "baseline_ms": {
+        "samples": [
+          247.286729,
+          248.108318,
+          248.402711,
+          248.852971,
+          249.526405
+        ],
+        "median": 248.402711,
+        "minimum": 247.286729,
+        "maximum": 249.526405
+      },
+      "optimized_ms": {
+        "samples": [
+          448.650803,
+          449.797519,
+          450.933005,
+          451.863272,
+          451.449119
+        ],
+        "median": 450.933005,
+        "minimum": 448.650803,
+        "maximum": 451.863272
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r50",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.0660994819388119,
+          1.0712231023428906,
+          1.071403756514508,
+          1.0745549492449302,
+          1.0758564486991977
+        ],
+        "median": 1.071403756514508,
+        "minimum": 1.0660994819388119,
+        "maximum": 1.0758564486991977
+      },
+      "baseline_ms": {
+        "samples": [
+          247.286729,
+          248.108318,
+          248.402711,
+          248.852971,
+          249.526405
+        ],
+        "median": 248.402711,
+        "minimum": 247.286729,
+        "maximum": 249.526405
+      },
+      "optimized_ms": {
+        "samples": [
+          231.954647,
+          231.61218,
+          231.8479,
+          231.587013,
+          231.932806
+        ],
+        "median": 231.8479,
+        "minimum": 231.587013,
+        "maximum": 231.954647
+      },
+      "private_element_bytes_per_process": 512,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r0",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.9052555144925752,
+          0.9492352750922783,
+          0.9138095009859772,
+          0.9055358786006985,
+          0.8892204613982916
+        ],
+        "median": 0.9055358786006985,
+        "minimum": 0.8892204613982916,
+        "maximum": 0.9492352750922783
+      },
+      "baseline_ms": {
+        "samples": [
+          2.574429,
+          2.647271,
+          2.669201,
+          2.498637,
+          2.573661
+        ],
+        "median": 2.574429,
+        "minimum": 2.498637,
+        "maximum": 2.669201
+      },
+      "optimized_ms": {
+        "samples": [
+          2.84387,
+          2.788846,
+          2.92096,
+          2.759291,
+          2.894289
+        ],
+        "median": 2.84387,
+        "minimum": 2.759291,
+        "maximum": 2.92096
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r0",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.057325502597696,
+          1.0720504520819827,
+          1.0907453001162584,
+          0.9968534113377729,
+          1.076776674965996
+        ],
+        "median": 1.0720504520819827,
+        "minimum": 0.9968534113377729,
+        "maximum": 1.0907453001162584
+      },
+      "baseline_ms": {
+        "samples": [
+          2.574429,
+          2.647271,
+          2.669201,
+          2.498637,
+          2.573661
+        ],
+        "median": 2.574429,
+        "minimum": 2.498637,
+        "maximum": 2.669201
+      },
+      "optimized_ms": {
+        "samples": [
+          2.43485,
+          2.469353,
+          2.447135,
+          2.506524,
+          2.390153
+        ],
+        "median": 2.447135,
+        "minimum": 2.390153,
+        "maximum": 2.506524
+      },
+      "private_element_bytes_per_process": 512,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r0",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 64,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.5538522743798409,
+          0.5446654432888353,
+          0.5454816861408657,
+          0.5406966673429003,
+          0.5458828669501696
+        ],
+        "median": 0.5454816861408657,
+        "minimum": 0.5406966673429003,
+        "maximum": 0.5538522743798409
+      },
+      "baseline_ms": {
+        "samples": [
+          334.415188,
+          328.391932,
+          328.773491,
+          326.499376,
+          328.930841
+        ],
+        "median": 328.773491,
+        "minimum": 326.499376,
+        "maximum": 334.415188
+      },
+      "optimized_ms": {
+        "samples": [
+          603.798528,
+          602.924118,
+          602.72141,
+          603.849433,
+          602.566706
+        ],
+        "median": 602.924118,
+        "minimum": 602.566706,
+        "maximum": 603.849433
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r0",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 64,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.0751806397465729,
+          1.0536103664306253,
+          1.0534028633144759,
+          1.0473797355949763,
+          1.055003440210749
+        ],
+        "median": 1.0536103664306253,
+        "minimum": 1.0473797355949763,
+        "maximum": 1.0751806397465729
+      },
+      "baseline_ms": {
+        "samples": [
+          334.415188,
+          328.391932,
+          328.773491,
+          326.499376,
+          328.930841
+        ],
+        "median": 328.773491,
+        "minimum": 326.499376,
+        "maximum": 334.415188
+      },
+      "optimized_ms": {
+        "samples": [
+          311.031631,
+          311.682518,
+          312.10613,
+          311.729705,
+          311.781771
+        ],
+        "median": 311.729705,
+        "minimum": 311.031631,
+        "maximum": 312.10613
+      },
+      "private_element_bytes_per_process": 512,
+      "used_bytes": 75840,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r100",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.97746190522706,
+          0.9438158263730482,
+          0.9431263269339833,
+          0.9341749575007664,
+          0.9354459783849467
+        ],
+        "median": 0.9431263269339833,
+        "minimum": 0.9341749575007664,
+        "maximum": 0.97746190522706
+      },
+      "baseline_ms": {
+        "samples": [
+          1.6911,
+          1.632287,
+          1.672942,
+          1.709571,
+          1.664367
+        ],
+        "median": 1.672942,
+        "minimum": 1.632287,
+        "maximum": 1.709571
+      },
+      "optimized_ms": {
+        "samples": [
+          1.730093,
+          1.729455,
+          1.773826,
+          1.830033,
+          1.779223
+        ],
+        "median": 1.773826,
+        "minimum": 1.729455,
+        "maximum": 1.830033
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r100",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.0576805205656974,
+          1.017903089216739,
+          1.0325699786380838,
+          1.1011211711140152,
+          1.0471372082708115
+        ],
+        "median": 1.0471372082708115,
+        "minimum": 1.017903089216739,
+        "maximum": 1.1011211711140152
+      },
+      "baseline_ms": {
+        "samples": [
+          1.6911,
+          1.632287,
+          1.672942,
+          1.709571,
+          1.664367
+        ],
+        "median": 1.672942,
+        "minimum": 1.632287,
+        "maximum": 1.709571
+      },
+      "optimized_ms": {
+        "samples": [
+          1.598876,
+          1.603578,
+          1.620173,
+          1.552573,
+          1.589445
+        ],
+        "median": 1.598876,
+        "minimum": 1.552573,
+        "maximum": 1.620173
+      },
+      "private_element_bytes_per_process": 4096,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r100",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.5631136305947024,
+          0.5636261656957756,
+          0.5640247034781971,
+          0.5637184188705048,
+          0.5658977512235336
+        ],
+        "median": 0.5637184188705048,
+        "minimum": 0.5631136305947024,
+        "maximum": 0.5658977512235336
+      },
+      "baseline_ms": {
+        "samples": [
+          167.354721,
+          167.52624,
+          168.239812,
+          167.49179,
+          168.118008
+        ],
+        "median": 167.52624,
+        "minimum": 167.354721,
+        "maximum": 168.239812
+      },
+      "optimized_ms": {
+        "samples": [
+          297.195294,
+          297.229352,
+          298.284474,
+          297.119598,
+          297.081951
+        ],
+        "median": 297.195294,
+        "minimum": 297.081951,
+        "maximum": 298.284474
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r100",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 100,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.0996527114127996,
+          1.0951162100741905,
+          1.1070665643335236,
+          1.1002296676147039,
+          1.106084046198649
+        ],
+        "median": 1.1002296676147039,
+        "minimum": 1.0951162100741905,
+        "maximum": 1.1070665643335236
+      },
+      "baseline_ms": {
+        "samples": [
+          167.354721,
+          167.52624,
+          168.239812,
+          167.49179,
+          168.118008
+        ],
+        "median": 167.52624,
+        "minimum": 167.354721,
+        "maximum": 168.239812
+      },
+      "optimized_ms": {
+        "samples": [
+          152.188704,
+          152.975765,
+          151.969012,
+          152.233479,
+          151.993882
+        ],
+        "median": 152.188704,
+        "minimum": 151.969012,
+        "maximum": 152.975765
+      },
+      "private_element_bytes_per_process": 4096,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r95",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.9186332415156973,
+          0.9239901610022532,
+          0.9279730526315789,
+          0.942231660806374,
+          0.8970188018893991
+        ],
+        "median": 0.9239901610022532,
+        "minimum": 0.8970188018893991,
+        "maximum": 0.942231660806374
+      },
+      "baseline_ms": {
+        "samples": [
+          1.664828,
+          1.780177,
+          1.652952,
+          1.65847,
+          1.704403
+        ],
+        "median": 1.664828,
+        "minimum": 1.652952,
+        "maximum": 1.780177
+      },
+      "optimized_ms": {
+        "samples": [
+          1.812288,
+          1.926619,
+          1.78125,
+          1.760151,
+          1.900075
+        ],
+        "median": 1.812288,
+        "minimum": 1.760151,
+        "maximum": 1.926619
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r95",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.0521490072754298,
+          1.0415581330581085,
+          0.9632811953658593,
+          1.020076527113245,
+          1.045054883066143
+        ],
+        "median": 1.0415581330581085,
+        "minimum": 0.9632811953658593,
+        "maximum": 1.0521490072754298
+      },
+      "baseline_ms": {
+        "samples": [
+          1.664828,
+          1.780177,
+          1.652952,
+          1.65847,
+          1.704403
+        ],
+        "median": 1.664828,
+        "minimum": 1.652952,
+        "maximum": 1.780177
+      },
+      "optimized_ms": {
+        "samples": [
+          1.582312,
+          1.709148,
+          1.71596,
+          1.625829,
+          1.630922
+        ],
+        "median": 1.630922,
+        "minimum": 1.582312,
+        "maximum": 1.71596
+      },
+      "private_element_bytes_per_process": 4096,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r95",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.56191972730738,
+          0.5619392416661293,
+          0.5627054686775093,
+          0.5620917960062068,
+          0.5621255803212073
+        ],
+        "median": 0.5620917960062068,
+        "minimum": 0.56191972730738,
+        "maximum": 0.5627054686775093
+      },
+      "baseline_ms": {
+        "samples": [
+          175.513278,
+          176.267361,
+          175.801232,
+          175.734673,
+          176.294951
+        ],
+        "median": 175.801232,
+        "minimum": 175.513278,
+        "maximum": 176.294951
+      },
+      "optimized_ms": {
+        "samples": [
+          312.34582,
+          313.676903,
+          312.421403,
+          312.644081,
+          313.622004
+        ],
+        "median": 312.644081,
+        "minimum": 312.34582,
+        "maximum": 313.676903
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r95",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 95,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.0948128454235784,
+          1.094064074470811,
+          1.0979454468206011,
+          1.0954854197280077,
+          1.09719088807842
+        ],
+        "median": 1.0954854197280077,
+        "minimum": 1.094064074470811,
+        "maximum": 1.0979454468206011
+      },
+      "baseline_ms": {
+        "samples": [
+          175.513278,
+          176.267361,
+          175.801232,
+          175.734673,
+          176.294951
+        ],
+        "median": 175.801232,
+        "minimum": 175.513278,
+        "maximum": 176.294951
+      },
+      "optimized_ms": {
+        "samples": [
+          160.313499,
+          161.112466,
+          160.118367,
+          160.417172,
+          160.678468
+        ],
+        "median": 160.417172,
+        "minimum": 160.118367,
+        "maximum": 161.112466
+      },
+      "private_element_bytes_per_process": 4096,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r50",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.9909699009255675,
+          0.9075803875512155,
+          0.8826343933523855,
+          0.9835065989751286,
+          0.9300732331116702
+        ],
+        "median": 0.9300732331116702,
+        "minimum": 0.8826343933523855,
+        "maximum": 0.9909699009255675
+      },
+      "baseline_ms": {
+        "samples": [
+          2.104279,
+          1.94508,
+          2.106655,
+          2.070901,
+          1.975004
+        ],
+        "median": 2.070901,
+        "minimum": 1.94508,
+        "maximum": 2.106655
+      },
+      "optimized_ms": {
+        "samples": [
+          2.123454,
+          2.143149,
+          2.386781,
+          2.10563,
+          2.123493
+        ],
+        "median": 2.123493,
+        "minimum": 2.10563,
+        "maximum": 2.386781
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r50",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.1131000964311992,
+          1.0292223632090098,
+          1.0639059165280382,
+          1.0740586108247048,
+          1.0132174591122693
+        ],
+        "median": 1.0639059165280382,
+        "minimum": 1.0132174591122693,
+        "maximum": 1.1131000964311992
+      },
+      "baseline_ms": {
+        "samples": [
+          2.104279,
+          1.94508,
+          2.106655,
+          2.070901,
+          1.975004
+        ],
+        "median": 2.070901,
+        "minimum": 1.94508,
+        "maximum": 2.106655
+      },
+      "optimized_ms": {
+        "samples": [
+          1.890467,
+          1.889854,
+          1.980114,
+          1.928108,
+          1.94924
+        ],
+        "median": 1.928108,
+        "minimum": 1.889854,
+        "maximum": 1.980114
+      },
+      "private_element_bytes_per_process": 4096,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r50",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.5509999627542782,
+          0.5526088643870598,
+          0.549940010899071,
+          0.551955218899509,
+          0.5501483261537484
+        ],
+        "median": 0.5509999627542782,
+        "minimum": 0.549940010899071,
+        "maximum": 0.5526088643870598
+      },
+      "baseline_ms": {
+        "samples": [
+          248.636781,
+          249.876336,
+          249.031035,
+          248.636527,
+          248.824969
+        ],
+        "median": 248.824969,
+        "minimum": 248.636527,
+        "maximum": 249.876336
+      },
+      "optimized_ms": {
+        "samples": [
+          451.246457,
+          452.175765,
+          452.833091,
+          450.465035,
+          452.28706
+        ],
+        "median": 452.175765,
+        "minimum": 450.465035,
+        "maximum": 452.833091
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r50",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 50,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.0641330075285431,
+          1.066540530649682,
+          1.062282965898265,
+          1.0641990921746465,
+          1.0618897142052734
+        ],
+        "median": 1.0641330075285431,
+        "minimum": 1.0618897142052734,
+        "maximum": 1.066540530649682
+      },
+      "baseline_ms": {
+        "samples": [
+          248.636781,
+          249.876336,
+          249.031035,
+          248.636527,
+          248.824969
+        ],
+        "median": 248.824969,
+        "minimum": 248.636527,
+        "maximum": 249.876336
+      },
+      "optimized_ms": {
+        "samples": [
+          233.651977,
+          234.28677,
+          234.430037,
+          233.637229,
+          234.322798
+        ],
+        "median": 234.28677,
+        "minimum": 233.637229,
+        "maximum": 234.430037
+      },
+      "private_element_bytes_per_process": 4096,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r0",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.8891155537063784,
+          0.8896260382986944,
+          0.8986000059909404,
+          0.8815740419492777,
+          0.9242650973285558
+        ],
+        "median": 0.8896260382986944,
+        "minimum": 0.8815740419492777,
+        "maximum": 0.9242650973285558
+      },
+      "baseline_ms": {
+        "samples": [
+          2.248086,
+          2.247416,
+          2.429889,
+          2.385944,
+          2.423656
+        ],
+        "median": 2.385944,
+        "minimum": 2.247416,
+        "maximum": 2.429889
+      },
+      "optimized_ms": {
+        "samples": [
+          2.528452,
+          2.526248,
+          2.704083,
+          2.706459,
+          2.622252
+        ],
+        "median": 2.622252,
+        "minimum": 2.526248,
+        "maximum": 2.706459
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r0",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.0430879046334902,
+          1.020493733094248,
+          1.0310351514184595,
+          0.9759823353686546,
+          1.028740920836828
+        ],
+        "median": 1.028740920836828,
+        "minimum": 0.9759823353686546,
+        "maximum": 1.0430879046334902
+      },
+      "baseline_ms": {
+        "samples": [
+          2.248086,
+          2.247416,
+          2.429889,
+          2.385944,
+          2.423656
+        ],
+        "median": 2.385944,
+        "minimum": 2.247416,
+        "maximum": 2.429889
+      },
+      "optimized_ms": {
+        "samples": [
+          2.155222,
+          2.202283,
+          2.356747,
+          2.444659,
+          2.355944
+        ],
+        "median": 2.355944,
+        "minimum": 2.155222,
+        "maximum": 2.444659
+      },
+      "private_element_bytes_per_process": 4096,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r0",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "keys": 512,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          0.547742419993972,
+          0.548380810910593,
+          0.5470768887599502,
+          0.5457884114236636,
+          0.5473156257461917
+        ],
+        "median": 0.5473156257461917,
+        "minimum": 0.5457884114236636,
+        "maximum": 0.548380810910593
+      },
+      "baseline_ms": {
+        "samples": [
+          330.966717,
+          331.229017,
+          331.541946,
+          330.214023,
+          331.117416
+        ],
+        "median": 331.117416,
+        "minimum": 330.214023,
+        "maximum": 331.541946
+      },
+      "optimized_ms": {
+        "samples": [
+          604.237877,
+          604.012778,
+          606.024405,
+          605.022049,
+          604.984401
+        ],
+        "median": 604.984401,
+        "minimum": 604.012778,
+        "maximum": 606.024405
+      },
+      "private_element_bytes_per_process": 0,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r0",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "keys": 512,
+        "read_pct": 0,
+        "ops_per_process": 4096,
+        "value_bytes": 1010,
+        "protocol": "Tigon_CCHashTable_TwoPLHelper"
+      },
+      "speedup": {
+        "samples": [
+          1.0472941490053835,
+          1.046705359097414,
+          1.042811284961074,
+          1.0428692488124396,
+          1.0474685036524232
+        ],
+        "median": 1.046705359097414,
+        "minimum": 1.042811284961074,
+        "maximum": 1.0474685036524232
+      },
+      "baseline_ms": {
+        "samples": [
+          330.966717,
+          331.229017,
+          331.541946,
+          330.214023,
+          331.117416
+        ],
+        "median": 331.117416,
+        "minimum": 330.214023,
+        "maximum": 331.541946
+      },
+      "optimized_ms": {
+        "samples": [
+          316.020783,
+          316.449146,
+          317.930915,
+          316.639908,
+          316.11205
+        ],
+        "median": 316.449146,
+        "minimum": 316.020783,
+        "maximum": 317.930915
+      },
+      "private_element_bytes_per_process": 4096,
+      "used_bytes": 577600,
+      "arena_bytes": 1114112,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "read4096",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "read",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9583375748023021,
+          1.023418002068203,
+          1.0096179179361084,
+          0.9590778860907747,
+          0.9734572773891873
+        ],
+        "median": 0.9734572773891873,
+        "minimum": 0.9583375748023021,
+        "maximum": 1.023418002068203
+      },
+      "baseline_ms": {
+        "samples": [
+          27.424042,
+          28.746908,
+          27.839995,
+          27.757777,
+          27.791555
+        ],
+        "median": 27.791555,
+        "minimum": 27.424042,
+        "maximum": 28.746908
+      },
+      "optimized_ms": {
+        "samples": [
+          28.616265,
+          28.089117,
+          27.574783,
+          28.942151,
+          28.549332
+        ],
+        "median": 28.549332,
+        "minimum": 27.574783,
+        "maximum": 28.942151
+      },
+      "private_element_bytes_per_process": 8192,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "read4096",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "kind": "read",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9607665633008055,
+          0.9823725971742764,
+          0.9727983314269302,
+          0.9595598848753957,
+          0.9657699408953372
+        ],
+        "median": 0.9657699408953372,
+        "minimum": 0.9595598848753957,
+        "maximum": 0.9823725971742764
+      },
+      "baseline_ms": {
+        "samples": [
+          27.424042,
+          28.746908,
+          27.839995,
+          27.757777,
+          27.791555
+        ],
+        "median": 27.791555,
+        "minimum": 27.424042,
+        "maximum": 28.746908
+      },
+      "optimized_ms": {
+        "samples": [
+          28.543918,
+          29.262734,
+          28.618465,
+          28.927613,
+          28.776579
+        ],
+        "median": 28.776579,
+        "minimum": 28.543918,
+        "maximum": 29.262734
+      },
+      "private_element_bytes_per_process": 12288,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "read4096",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "read",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          4.844573116690501,
+          4.8774849257060255,
+          4.849703108608801,
+          4.840756631417352,
+          4.857636306492099
+        ],
+        "median": 4.849703108608801,
+        "minimum": 4.840756631417352,
+        "maximum": 4.8774849257060255
+      },
+      "baseline_ms": {
+        "samples": [
+          438.106122,
+          449.319101,
+          439.20407,
+          438.014368,
+          438.077342
+        ],
+        "median": 438.106122,
+        "minimum": 438.014368,
+        "maximum": 449.319101
+      },
+      "optimized_ms": {
+        "samples": [
+          90.432348,
+          92.121064,
+          90.563084,
+          90.484691,
+          90.183232
+        ],
+        "median": 90.484691,
+        "minimum": 90.183232,
+        "maximum": 92.121064
+      },
+      "private_element_bytes_per_process": 8192,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "read4096",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "kind": "read",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          6.584319517156248,
+          6.638759662914871,
+          6.61396002774645,
+          6.598048331197424,
+          6.591016192426222
+        ],
+        "median": 6.598048331197424,
+        "minimum": 6.584319517156248,
+        "maximum": 6.638759662914871
+      },
+      "baseline_ms": {
+        "samples": [
+          438.106122,
+          449.319101,
+          439.20407,
+          438.014368,
+          438.077342
+        ],
+        "median": 438.106122,
+        "minimum": 438.014368,
+        "maximum": 449.319101
+      },
+      "optimized_ms": {
+        "samples": [
+          66.537798,
+          67.681182,
+          66.405613,
+          66.385444,
+          66.465827
+        ],
+        "median": 66.465827,
+        "minimum": 66.385444,
+        "maximum": 67.681182
+      },
+      "private_element_bytes_per_process": 12288,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "search4096",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "search",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9789975424138586,
+          0.9605011373890128,
+          0.9915957294990148,
+          0.9962602307259084,
+          0.9683827035706897
+        ],
+        "median": 0.9789975424138586,
+        "minimum": 0.9605011373890128,
+        "maximum": 0.9962602307259084
+      },
+      "baseline_ms": {
+        "samples": [
+          34.913633,
+          34.796335,
+          35.332425,
+          35.228763,
+          34.671249
+        ],
+        "median": 34.913633,
+        "minimum": 34.671249,
+        "maximum": 35.332425
+      },
+      "optimized_ms": {
+        "samples": [
+          35.662636,
+          36.227271,
+          35.631885,
+          35.361005,
+          35.803251
+        ],
+        "median": 35.662636,
+        "minimum": 35.361005,
+        "maximum": 36.227271
+      },
+      "private_element_bytes_per_process": 8192,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "search4096",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "kind": "search",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9775539067260302,
+          1.0023817427930957,
+          1.006857761023994,
+          0.9894645985615493,
+          0.9811184653199992
+        ],
+        "median": 0.9894645985615493,
+        "minimum": 0.9775539067260302,
+        "maximum": 1.006857761023994
+      },
+      "baseline_ms": {
+        "samples": [
+          34.913633,
+          34.796335,
+          35.332425,
+          35.228763,
+          34.671249
+        ],
+        "median": 34.913633,
+        "minimum": 34.671249,
+        "maximum": 35.332425
+      },
+      "optimized_ms": {
+        "samples": [
+          35.715302,
+          34.713656,
+          35.091774,
+          35.603864,
+          35.338494
+        ],
+        "median": 35.338494,
+        "minimum": 34.713656,
+        "maximum": 35.715302
+      },
+      "private_element_bytes_per_process": 12288,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "search4096",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "search",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          5.489326793686682,
+          5.468248077631995,
+          5.457723951556478,
+          5.474219377565415,
+          5.47745225823289
+        ],
+        "median": 5.474219377565415,
+        "minimum": 5.457723951556478,
+        "maximum": 5.489326793686682
+      },
+      "baseline_ms": {
+        "samples": [
+          852.093635,
+          848.382629,
+          847.888383,
+          848.129337,
+          848.212436
+        ],
+        "median": 848.212436,
+        "minimum": 847.888383,
+        "maximum": 852.093635
+      },
+      "optimized_ms": {
+        "samples": [
+          155.227347,
+          155.147063,
+          155.355674,
+          154.931558,
+          154.855286
+        ],
+        "median": 155.147063,
+        "minimum": 154.855286,
+        "maximum": 155.355674
+      },
+      "private_element_bytes_per_process": 8192,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "search4096",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "kind": "search",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          10.6890254876517,
+          10.650612581571158,
+          10.482406524989997,
+          10.6631199891293,
+          10.642024021564174
+        ],
+        "median": 10.650612581571158,
+        "minimum": 10.482406524989997,
+        "maximum": 10.6890254876517
+      },
+      "baseline_ms": {
+        "samples": [
+          852.093635,
+          848.382629,
+          847.888383,
+          848.129337,
+          848.212436
+        ],
+        "median": 848.212436,
+        "minimum": 847.888383,
+        "maximum": 852.093635
+      },
+      "optimized_ms": {
+        "samples": [
+          79.716681,
+          79.655759,
+          80.886806,
+          79.538572,
+          79.704052
+        ],
+        "median": 79.704052,
+        "minimum": 79.538572,
+        "maximum": 80.886806
+      },
+      "private_element_bytes_per_process": 12288,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "append4096",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "append",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9827376588593046,
+          0.9804662374841667,
+          0.97346935731332,
+          0.9852552115610608,
+          0.9751985224536682
+        ],
+        "median": 0.9804662374841667,
+        "minimum": 0.97346935731332,
+        "maximum": 0.9852552115610608
+      },
+      "baseline_ms": {
+        "samples": [
+          35.484201,
+          35.453265,
+          37.329499,
+          35.416641,
+          36.087352
+        ],
+        "median": 35.484201,
+        "minimum": 35.416641,
+        "maximum": 37.329499
+      },
+      "optimized_ms": {
+        "samples": [
+          36.107501,
+          36.159598,
+          38.346866,
+          35.946667,
+          37.005134
+        ],
+        "median": 36.159598,
+        "minimum": 35.946667,
+        "maximum": 38.346866
+      },
+      "private_element_bytes_per_process": 8192,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "append4096",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "kind": "append",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9832997389271403,
+          0.9729115064112943,
+          0.9714386945125209,
+          0.972445149523366,
+          0.9398011746267252
+        ],
+        "median": 0.972445149523366,
+        "minimum": 0.9398011746267252,
+        "maximum": 0.9832997389271403
+      },
+      "baseline_ms": {
+        "samples": [
+          35.484201,
+          35.453265,
+          37.329499,
+          35.416641,
+          36.087352
+        ],
+        "median": 35.484201,
+        "minimum": 35.416641,
+        "maximum": 37.329499
+      },
+      "optimized_ms": {
+        "samples": [
+          36.086861,
+          36.44038,
+          38.427025,
+          36.420194,
+          38.398922
+        ],
+        "median": 36.44038,
+        "minimum": 36.086861,
+        "maximum": 38.427025
+      },
+      "private_element_bytes_per_process": 12288,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "append4096",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "append",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9838515072504215,
+          0.9907319882346026,
+          0.9851444363215738,
+          0.9865681117418382,
+          0.987487720424837
+        ],
+        "median": 0.9865681117418382,
+        "minimum": 0.9838515072504215,
+        "maximum": 0.9907319882346026
+      },
+      "baseline_ms": {
+        "samples": [
+          109.856512,
+          110.453328,
+          115.663704,
+          109.939138,
+          115.264833
+        ],
+        "median": 110.453328,
+        "minimum": 109.856512,
+        "maximum": 115.663704
+      },
+      "optimized_ms": {
+        "samples": [
+          111.659647,
+          111.486587,
+          117.407864,
+          111.435933,
+          116.725333
+        ],
+        "median": 111.659647,
+        "minimum": 111.435933,
+        "maximum": 117.407864
+      },
+      "private_element_bytes_per_process": 8192,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "append4096",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "kind": "append",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.7260080827633197,
+          0.7308617153169569,
+          0.7229397642201779,
+          0.7261833332431707,
+          0.7242040730303864
+        ],
+        "median": 0.7260080827633197,
+        "minimum": 0.7229397642201779,
+        "maximum": 0.7308617153169569
+      },
+      "baseline_ms": {
+        "samples": [
+          109.856512,
+          110.453328,
+          115.663704,
+          109.939138,
+          115.264833
+        ],
+        "median": 110.453328,
+        "minimum": 109.856512,
+        "maximum": 115.663704
+      },
+      "optimized_ms": {
+        "samples": [
+          151.315825,
+          151.127533,
+          159.99079,
+          151.393089,
+          159.160708
+        ],
+        "median": 151.393089,
+        "minimum": 151.127533,
+        "maximum": 159.99079
+      },
+      "private_element_bytes_per_process": 12288,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "mixed4096",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "mixed",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9925793345698604,
+          1.0008278820824064,
+          0.9739657059685348,
+          0.9791228008273308,
+          0.9751280957996211
+        ],
+        "median": 0.9791228008273308,
+        "minimum": 0.9739657059685348,
+        "maximum": 1.0008278820824064
+      },
+      "baseline_ms": {
+        "samples": [
+          31.034584,
+          30.041202,
+          31.295244,
+          29.137079,
+          28.900631
+        ],
+        "median": 30.041202,
+        "minimum": 28.900631,
+        "maximum": 31.295244
+      },
+      "optimized_ms": {
+        "samples": [
+          31.266603,
+          30.016352,
+          32.131772,
+          29.75835,
+          29.637779
+        ],
+        "median": 30.016352,
+        "minimum": 29.637779,
+        "maximum": 32.131772
+      },
+      "private_element_bytes_per_process": 8192,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "mixed4096",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "kind": "mixed",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9827812267680831,
+          1.0022213126378687,
+          0.9884010407770758,
+          0.9815297600249281,
+          0.9689763675511988
+        ],
+        "median": 0.9827812267680831,
+        "minimum": 0.9689763675511988,
+        "maximum": 1.0022213126378687
+      },
+      "baseline_ms": {
+        "samples": [
+          31.034584,
+          30.041202,
+          31.295244,
+          29.137079,
+          28.900631
+        ],
+        "median": 30.041202,
+        "minimum": 28.900631,
+        "maximum": 31.295244
+      },
+      "optimized_ms": {
+        "samples": [
+          31.578324,
+          29.974619,
+          31.662496,
+          29.685375,
+          29.82594
+        ],
+        "median": 29.974619,
+        "minimum": 29.685375,
+        "maximum": 31.662496
+      },
+      "private_element_bytes_per_process": 12288,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "mixed4096",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "mixed",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          4.2453094464129695,
+          4.304795736533614,
+          4.264143488860136,
+          4.29357047560757,
+          4.303852094457543
+        ],
+        "median": 4.29357047560757,
+        "minimum": 4.2453094464129695,
+        "maximum": 4.304795736533614
+      },
+      "baseline_ms": {
+        "samples": [
+          358.550549,
+          350.537429,
+          359.185368,
+          350.598032,
+          350.676018
+        ],
+        "median": 350.676018,
+        "minimum": 350.537429,
+        "maximum": 359.185368
+      },
+      "optimized_ms": {
+        "samples": [
+          84.458048,
+          81.429515,
+          84.233884,
+          81.656522,
+          81.47957
+        ],
+        "median": 81.656522,
+        "minimum": 81.429515,
+        "maximum": 84.458048
+      },
+      "private_element_bytes_per_process": 8192,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "mixed4096",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "kind": "mixed",
+        "capacity": 4096,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          5.167787952184537,
+          5.137061119619941,
+          5.072232808476126,
+          5.150011632393338,
+          5.137155884801355
+        ],
+        "median": 5.137155884801355,
+        "minimum": 5.072232808476126,
+        "maximum": 5.167787952184537
+      },
+      "baseline_ms": {
+        "samples": [
+          358.550549,
+          350.537429,
+          359.185368,
+          350.598032,
+          350.676018
+        ],
+        "median": 350.676018,
+        "minimum": 350.537429,
+        "maximum": 359.185368
+      },
+      "optimized_ms": {
+        "samples": [
+          69.381823,
+          68.236959,
+          70.814054,
+          68.077134,
+          68.262678
+        ],
+        "median": 68.262678,
+        "minimum": 68.077134,
+        "maximum": 70.814054
+      },
+      "private_element_bytes_per_process": 12288,
+      "used_bytes": 12288,
+      "arena_bytes": 73728,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "read65536",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "read",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9717948873135831,
+          0.9844804416012427,
+          0.975116258625665,
+          0.9667825870492943,
+          1.0000285859373532
+        ],
+        "median": 0.975116258625665,
+        "minimum": 0.9667825870492943,
+        "maximum": 1.0000285859373532
+      },
+      "baseline_ms": {
+        "samples": [
+          29.704762,
+          30.107182,
+          29.915815,
+          30.487078,
+          30.715281
+        ],
+        "median": 30.107182,
+        "minimum": 29.704762,
+        "maximum": 30.715281
+      },
+      "optimized_ms": {
+        "samples": [
+          30.566905,
+          30.581798,
+          30.679229,
+          31.534575,
+          30.714403
+        ],
+        "median": 30.679229,
+        "minimum": 30.566905,
+        "maximum": 31.534575
+      },
+      "private_element_bytes_per_process": 131072,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "read65536",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "kind": "read",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9349784553490781,
+          0.9533168859432126,
+          0.9590365809512538,
+          0.938288550305273,
+          0.951956468822076
+        ],
+        "median": 0.951956468822076,
+        "minimum": 0.9349784553490781,
+        "maximum": 0.9590365809512538
+      },
+      "baseline_ms": {
+        "samples": [
+          29.704762,
+          30.107182,
+          29.915815,
+          30.487078,
+          30.715281
+        ],
+        "median": 30.107182,
+        "minimum": 29.704762,
+        "maximum": 30.715281
+      },
+      "optimized_ms": {
+        "samples": [
+          31.770531,
+          31.581505,
+          31.193612,
+          32.49222,
+          32.265426
+        ],
+        "median": 31.770531,
+        "minimum": 31.193612,
+        "maximum": 32.49222
+      },
+      "private_element_bytes_per_process": 196608,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "read65536",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "read",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          1.7720573025116264,
+          1.744540438183759,
+          1.7439837985313784,
+          1.7265062721092452,
+          1.7304675981349844
+        ],
+        "median": 1.7439837985313784,
+        "minimum": 1.7265062721092452,
+        "maximum": 1.7720573025116264
+      },
+      "baseline_ms": {
+        "samples": [
+          858.888114,
+          866.261406,
+          865.479215,
+          884.193095,
+          884.313696
+        ],
+        "median": 866.261406,
+        "minimum": 858.888114,
+        "maximum": 884.313696
+      },
+      "optimized_ms": {
+        "samples": [
+          484.684165,
+          496.555647,
+          496.265628,
+          512.128516,
+          511.025862
+        ],
+        "median": 496.555647,
+        "minimum": 484.684165,
+        "maximum": 512.128516
+      },
+      "private_element_bytes_per_process": 131072,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "read65536",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "kind": "read",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9907706973115288,
+          1.0018190956417938,
+          0.9984712420957177,
+          1.0215876040631928,
+          0.9922868347716514
+        ],
+        "median": 0.9984712420957177,
+        "minimum": 0.9907706973115288,
+        "maximum": 1.0215876040631928
+      },
+      "baseline_ms": {
+        "samples": [
+          858.888114,
+          866.261406,
+          865.479215,
+          884.193095,
+          884.313696
+        ],
+        "median": 866.261406,
+        "minimum": 858.888114,
+        "maximum": 884.313696
+      },
+      "optimized_ms": {
+        "samples": [
+          866.888894,
+          864.688455,
+          866.804349,
+          865.508833,
+          891.187573
+        ],
+        "median": 866.804349,
+        "minimum": 864.688455,
+        "maximum": 891.187573
+      },
+      "private_element_bytes_per_process": 196608,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "search65536",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "search",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9889981405159076,
+          0.978424962398047,
+          0.9909318809855575,
+          0.9898653221733893,
+          0.9737905104033135
+        ],
+        "median": 0.9889981405159076,
+        "minimum": 0.9737905104033135,
+        "maximum": 0.9909318809855575
+      },
+      "baseline_ms": {
+        "samples": [
+          243.331259,
+          243.555965,
+          243.467063,
+          243.474858,
+          243.437061
+        ],
+        "median": 243.467063,
+        "minimum": 243.331259,
+        "maximum": 243.555965
+      },
+      "optimized_ms": {
+        "samples": [
+          246.038136,
+          248.926565,
+          245.695055,
+          245.967661,
+          249.989149
+        ],
+        "median": 246.038136,
+        "minimum": 245.695055,
+        "maximum": 249.989149
+      },
+      "private_element_bytes_per_process": 131072,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "search65536",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "kind": "search",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.984895593370499,
+          0.9877617070975622,
+          0.9779055232177382,
+          0.9840621369064743,
+          0.9860062260742563
+        ],
+        "median": 0.984895593370499,
+        "minimum": 0.9779055232177382,
+        "maximum": 0.9877617070975622
+      },
+      "baseline_ms": {
+        "samples": [
+          243.331259,
+          243.555965,
+          243.467063,
+          243.474858,
+          243.437061
+        ],
+        "median": 243.467063,
+        "minimum": 243.331259,
+        "maximum": 243.555965
+      },
+      "optimized_ms": {
+        "samples": [
+          247.062999,
+          246.573605,
+          248.967878,
+          247.418175,
+          246.892012
+        ],
+        "median": 247.062999,
+        "minimum": 246.573605,
+        "maximum": 248.967878
+      },
+      "private_element_bytes_per_process": 196608,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "search65536",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "search",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          4.746355792480122,
+          4.919551131324282,
+          4.928293963404517,
+          4.912137883173845,
+          4.925829513719758
+        ],
+        "median": 4.919551131324282,
+        "minimum": 4.746355792480122,
+        "maximum": 4.928293963404517
+      },
+      "baseline_ms": {
+        "samples": [
+          7249.724415,
+          7512.095966,
+          7519.999549,
+          7518.442936,
+          7520.129739
+        ],
+        "median": 7518.442936,
+        "minimum": 7249.724415,
+        "maximum": 7520.129739
+      },
+      "optimized_ms": {
+        "samples": [
+          1527.429618,
+          1526.988086,
+          1525.882913,
+          1530.584669,
+          1526.67276
+        ],
+        "median": 1526.988086,
+        "minimum": 1525.882913,
+        "maximum": 1530.584669
+      },
+      "private_element_bytes_per_process": 131072,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "search65536",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "kind": "search",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          6.631779522969913,
+          6.874054943674163,
+          6.886285534896396,
+          6.871428393301078,
+          6.873754232033255
+        ],
+        "median": 6.873754232033255,
+        "minimum": 6.631779522969913,
+        "maximum": 6.886285534896396
+      },
+      "baseline_ms": {
+        "samples": [
+          7249.724415,
+          7512.095966,
+          7519.999549,
+          7518.442936,
+          7520.129739
+        ],
+        "median": 7518.442936,
+        "minimum": 7249.724415,
+        "maximum": 7520.129739
+      },
+      "optimized_ms": {
+        "samples": [
+          1093.179348,
+          1092.818726,
+          1092.025521,
+          1094.160123,
+          1094.035295
+        ],
+        "median": 1093.179348,
+        "minimum": 1092.025521,
+        "maximum": 1094.160123
+      },
+      "private_element_bytes_per_process": 196608,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "append65536",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "append",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9831235287367013,
+          0.9795294356048452,
+          0.9898728270905338,
+          0.9810748795876261,
+          0.9734514041153283
+        ],
+        "median": 0.9810748795876261,
+        "minimum": 0.9734514041153283,
+        "maximum": 0.9898728270905338
+      },
+      "baseline_ms": {
+        "samples": [
+          43.116301,
+          41.706132,
+          41.669836,
+          41.371807,
+          41.229699
+        ],
+        "median": 41.669836,
+        "minimum": 41.229699,
+        "maximum": 43.116301
+      },
+      "optimized_ms": {
+        "samples": [
+          43.856443,
+          42.577722,
+          42.096151,
+          42.169877,
+          42.354142
+        ],
+        "median": 42.354142,
+        "minimum": 42.096151,
+        "maximum": 43.856443
+      },
+      "private_element_bytes_per_process": 131072,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "append65536",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "kind": "append",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.907769047447508,
+          0.9314211886639615,
+          0.936379871955672,
+          0.9341880927810353,
+          0.9286142044685566
+        ],
+        "median": 0.9314211886639615,
+        "minimum": 0.907769047447508,
+        "maximum": 0.936379871955672
+      },
+      "baseline_ms": {
+        "samples": [
+          43.116301,
+          41.706132,
+          41.669836,
+          41.371807,
+          41.229699
+        ],
+        "median": 41.669836,
+        "minimum": 41.229699,
+        "maximum": 43.116301
+      },
+      "optimized_ms": {
+        "samples": [
+          47.496994,
+          44.776877,
+          44.500995,
+          44.286378,
+          44.399169
+        ],
+        "median": 44.500995,
+        "minimum": 44.286378,
+        "maximum": 47.496994
+      },
+      "private_element_bytes_per_process": 196608,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "append65536",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "append",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9995268007495441,
+          0.999067364408303,
+          1.000536855248006,
+          0.9819155135346349,
+          0.9966148231136105
+        ],
+        "median": 0.999067364408303,
+        "minimum": 0.9819155135346349,
+        "maximum": 1.000536855248006
+      },
+      "baseline_ms": {
+        "samples": [
+          953.782851,
+          918.257413,
+          916.705326,
+          917.673803,
+          915.134591
+        ],
+        "median": 917.673803,
+        "minimum": 915.134591,
+        "maximum": 953.782851
+      },
+      "optimized_ms": {
+        "samples": [
+          954.234394,
+          919.114612,
+          916.213452,
+          934.575114,
+          918.243006
+        ],
+        "median": 919.114612,
+        "minimum": 916.213452,
+        "maximum": 954.234394
+      },
+      "private_element_bytes_per_process": 131072,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "append65536",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "kind": "append",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.5268703459941331,
+          0.5221268938573682,
+          0.5222661025179522,
+          0.5229329417262019,
+          0.5204019290626619
+        ],
+        "median": 0.5222661025179522,
+        "minimum": 0.5204019290626619,
+        "maximum": 0.5268703459941331
+      },
+      "baseline_ms": {
+        "samples": [
+          953.782851,
+          918.257413,
+          916.705326,
+          917.673803,
+          915.134591
+        ],
+        "median": 917.673803,
+        "minimum": 915.134591,
+        "maximum": 953.782851
+      },
+      "optimized_ms": {
+        "samples": [
+          1810.280002,
+          1758.686296,
+          1755.245691,
+          1754.859428,
+          1758.514986
+        ],
+        "median": 1758.514986,
+        "minimum": 1754.859428,
+        "maximum": 1810.280002
+      },
+      "private_element_bytes_per_process": 196608,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "mixed65536",
+      "mode": "dram-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "mixed",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9715805995796497,
+          0.9822538255522053,
+          0.9735800298457689,
+          0.9860560710751579,
+          0.9921204075089062
+        ],
+        "median": 0.9822538255522053,
+        "minimum": 0.9715805995796497,
+        "maximum": 0.9921204075089062
+      },
+      "baseline_ms": {
+        "samples": [
+          33.36031,
+          33.516467,
+          33.146863,
+          33.284795,
+          34.915253
+        ],
+        "median": 33.36031,
+        "minimum": 33.146863,
+        "maximum": 34.915253
+      },
+      "optimized_ms": {
+        "samples": [
+          34.336122,
+          34.122002,
+          34.046367,
+          33.755479,
+          35.192556
+        ],
+        "median": 34.122002,
+        "minimum": 33.755479,
+        "maximum": 35.192556
+      },
+      "private_element_bytes_per_process": 131072,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "mixed65536",
+      "mode": "dram-on",
+      "variant": "locality",
+      "config": {
+        "kind": "mixed",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          0.9377373485059476,
+          0.9415419481348412,
+          0.921985240164421,
+          0.9410271329888882,
+          0.918513343456944
+        ],
+        "median": 0.9377373485059476,
+        "minimum": 0.918513343456944,
+        "maximum": 0.9415419481348412
+      },
+      "baseline_ms": {
+        "samples": [
+          33.36031,
+          33.516467,
+          33.146863,
+          33.284795,
+          34.915253
+        ],
+        "median": 33.36031,
+        "minimum": 33.146863,
+        "maximum": 34.915253
+      },
+      "optimized_ms": {
+        "samples": [
+          35.575324,
+          35.597423,
+          35.95162,
+          35.370707,
+          38.012788
+        ],
+        "median": 35.597423,
+        "minimum": 35.370707,
+        "maximum": 38.012788
+      },
+      "private_element_bytes_per_process": 196608,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "mixed65536",
+      "mode": "cxl-on",
+      "variant": "copy64",
+      "config": {
+        "kind": "mixed",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          1.725972161809841,
+          1.7088627312238933,
+          1.7256450531601182,
+          1.7352842342238122,
+          1.7602907422100473
+        ],
+        "median": 1.725972161809841,
+        "minimum": 1.7088627312238933,
+        "maximum": 1.7602907422100473
+      },
+      "baseline_ms": {
+        "samples": [
+          711.793795,
+          727.343516,
+          712.683167,
+          716.398547,
+          726.907487
+        ],
+        "median": 716.398547,
+        "minimum": 711.793795,
+        "maximum": 727.343516
+      },
+      "optimized_ms": {
+        "samples": [
+          412.401666,
+          425.630159,
+          412.995225,
+          412.842192,
+          412.947401
+        ],
+        "median": 412.947401,
+        "minimum": 412.401666,
+        "maximum": 425.630159
+      },
+      "private_element_bytes_per_process": 131072,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    },
+    {
+      "family": "arvm",
+      "configuration": "mixed65536",
+      "mode": "cxl-on",
+      "variant": "locality",
+      "config": {
+        "kind": "mixed",
+        "capacity": 65536,
+        "steps": 100,
+        "dsec": 1
+      },
+      "speedup": {
+        "samples": [
+          1.0097400662415685,
+          0.9919332354451678,
+          0.987939295445076,
+          0.9616289227510953,
+          1.0081502344346078
+        ],
+        "median": 0.9919332354451678,
+        "minimum": 0.9616289227510953,
+        "maximum": 1.0097400662415685
+      },
+      "baseline_ms": {
+        "samples": [
+          711.793795,
+          727.343516,
+          712.683167,
+          716.398547,
+          726.907487
+        ],
+        "median": 716.398547,
+        "minimum": 711.793795,
+        "maximum": 727.343516
+      },
+      "optimized_ms": {
+        "samples": [
+          704.927752,
+          733.25854,
+          721.383561,
+          744.984401,
+          721.030916
+        ],
+        "median": 721.383561,
+        "minimum": 704.927752,
+        "maximum": 744.984401
+      },
+      "private_element_bytes_per_process": 196608,
+      "used_bytes": 135168,
+      "arena_bytes": 196608,
+      "control_bytes": 2752728
+    }
+  ],
+  "tier_comparisons": [
+    {
+      "family": "libpgas",
+      "configuration": "get64",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          87.41526850462452,
+          95.09353737745774,
+          95.63660318700593,
+          95.56512577118616,
+          94.28079900889641
+        ],
+        "median": 95.09353737745774,
+        "minimum": 87.41526850462452,
+        "maximum": 95.63660318700593
+      }
+    },
+    {
+      "family": "libpgas",
+      "configuration": "get64",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          159.42796650347015,
+          168.54116257471017,
+          167.00829676091348,
+          167.39481521855504,
+          168.6758056604699
+        ],
+        "median": 167.39481521855504,
+        "minimum": 159.42796650347015,
+        "maximum": 168.6758056604699
+      }
+    },
+    {
+      "family": "libpgas",
+      "configuration": "put64",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          23.128855921527737,
+          23.5076592203974,
+          24.40846629144164,
+          23.139346937058484,
+          24.66146854626745
+        ],
+        "median": 23.5076592203974,
+        "minimum": 23.128855921527737,
+        "maximum": 24.66146854626745
+      }
+    },
+    {
+      "family": "libpgas",
+      "configuration": "put64",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          42.931105979368446,
+          43.42771802498445,
+          47.052155561140765,
+          43.70405119126912,
+          47.41799830068872
+        ],
+        "median": 43.70405119126912,
+        "minimum": 42.931105979368446,
+        "maximum": 47.41799830068872
+      }
+    },
+    {
+      "family": "libpgas",
+      "configuration": "get512",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          422.20934421528057,
+          424.67597928886465,
+          418.71412316962096,
+          424.9988195454823,
+          424.02247465390025
+        ],
+        "median": 424.02247465390025,
+        "minimum": 418.71412316962096,
+        "maximum": 424.9988195454823
+      }
+    },
+    {
+      "family": "libpgas",
+      "configuration": "get512",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          661.1331356060177,
+          654.1740766381304,
+          628.4777743880554,
+          663.9098350263581,
+          663.501387824344
+        ],
+        "median": 661.1331356060177,
+        "minimum": 628.4777743880554,
+        "maximum": 663.9098350263581
+      }
+    },
+    {
+      "family": "libpgas",
+      "configuration": "put512",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          103.23889526565368,
+          104.85658033984318,
+          103.73171519910396,
+          103.43498640144712,
+          103.31355067045048
+        ],
+        "median": 103.43498640144712,
+        "minimum": 103.23889526565368,
+        "maximum": 104.85658033984318
+      }
+    },
+    {
+      "family": "libpgas",
+      "configuration": "put512",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          193.69906702457598,
+          193.8348634613883,
+          193.86373936151838,
+          191.08524681468526,
+          191.06627118128816
+        ],
+        "median": 193.69906702457598,
+        "minimum": 191.06627118128816,
+        "maximum": 193.86373936151838
+      }
+    },
+    {
+      "family": "libpgas",
+      "configuration": "get4096",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          11313.825739937123,
+          11078.537114309753,
+          10941.438006557206,
+          11303.82384846881,
+          11652.891288025143
+        ],
+        "median": 11303.82384846881,
+        "minimum": 10941.438006557206,
+        "maximum": 11652.891288025143
+      }
+    },
+    {
+      "family": "libpgas",
+      "configuration": "get4096",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          941.996339330104,
+          936.0024853295349,
+          924.155283501528,
+          921.3888107902538,
+          946.6295841258055
+        ],
+        "median": 936.0024853295349,
+        "minimum": 921.3888107902538,
+        "maximum": 946.6295841258055
+      }
+    },
+    {
+      "family": "libpgas",
+      "configuration": "put4096",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          2062.755030786489,
+          1998.248072212207,
+          1978.5900630367407,
+          2014.9720761152846,
+          1962.561918948007
+        ],
+        "median": 1998.248072212207,
+        "minimum": 1962.561918948007,
+        "maximum": 2062.755030786489
+      }
+    },
+    {
+      "family": "libpgas",
+      "configuration": "put4096",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          258.47991116596125,
+          249.32182452909808,
+          249.40041587197462,
+          255.61945904698936,
+          248.13520915941845
+        ],
+        "median": 249.40041587197462,
+        "minimum": 248.13520915941845,
+        "maximum": 258.47991116596125
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r100",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          17.048288286968717,
+          16.69010638107027,
+          16.99427277353505,
+          17.19141923332595,
+          16.823310354693632
+        ],
+        "median": 16.99427277353505,
+        "minimum": 16.69010638107027,
+        "maximum": 17.19141923332595
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r100",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          24.656483669665874,
+          24.80120466080362,
+          25.020325236569217,
+          24.29111008261649,
+          24.718103422691982
+        ],
+        "median": 24.718103422691982,
+        "minimum": 24.29111008261649,
+        "maximum": 25.020325236569217
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r100",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          18.882533756625293,
+          17.37493614577779,
+          16.80042874715718,
+          17.547045452832037,
+          17.077488565624975
+        ],
+        "median": 17.37493614577779,
+        "minimum": 16.80042874715718,
+        "maximum": 18.882533756625293
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r95",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          13.57981353432062,
+          13.563461308393714,
+          13.272151311616385,
+          13.857656542902392,
+          13.517293008192691
+        ],
+        "median": 13.563461308393714,
+        "minimum": 13.272151311616385,
+        "maximum": 13.857656542902392
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r95",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          29.985247432955923,
+          29.08628585017028,
+          29.08743079398462,
+          30.21354618405929,
+          29.518340107770435
+        ],
+        "median": 29.518340107770435,
+        "minimum": 29.08628585017028,
+        "maximum": 30.21354618405929
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r95",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          13.56245521606229,
+          14.29314553341136,
+          13.871870392442503,
+          13.616055767463875,
+          13.261638731347253
+        ],
+        "median": 13.616055767463875,
+        "minimum": 13.261638731347253,
+        "maximum": 14.29314553341136
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r50",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          10.564281427044753,
+          11.150257590321273,
+          11.608344476734123,
+          10.31483738711286,
+          10.513004589395567
+        ],
+        "median": 10.564281427044753,
+        "minimum": 10.31483738711286,
+        "maximum": 11.608344476734123
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r50",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          27.760255081876156,
+          28.904439795714342,
+          28.62191599289217,
+          27.601574205945457,
+          27.91338371443517
+        ],
+        "median": 27.91338371443517,
+        "minimum": 27.601574205945457,
+        "maximum": 28.904439795714342
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r50",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          10.539489321328489,
+          11.118945872231627,
+          11.090079009147244,
+          10.176967990627716,
+          10.299083635041873
+        ],
+        "median": 10.539489321328489,
+        "minimum": 10.176967990627716,
+        "maximum": 11.118945872231627
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r0",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          9.934959052862263,
+          9.473298707430798,
+          9.435351136268256,
+          9.467069781571912,
+          9.296899173898515
+        ],
+        "median": 9.467069781571912,
+        "minimum": 9.296899173898515,
+        "maximum": 9.934959052862263
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r0",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          26.87686620409681,
+          29.588908800540153,
+          27.124608245186156,
+          27.229058084192253,
+          27.023919761469216
+        ],
+        "median": 27.124608245186156,
+        "minimum": 26.87686620409681,
+        "maximum": 29.588908800540153
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k64-r0",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          9.407553443562882,
+          9.968634073427452,
+          9.556438701657056,
+          9.595982737687411,
+          9.507165264449881
+        ],
+        "median": 9.556438701657056,
+        "minimum": 9.407553443562882,
+        "maximum": 9.968634073427452
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r100",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          18.050172661729746,
+          16.786276697252973,
+          17.301925802118184,
+          17.761300720073407,
+          16.390872536946354
+        ],
+        "median": 17.301925802118184,
+        "minimum": 16.390872536946354,
+        "maximum": 18.050172661729746
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r100",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          26.539324967409975,
+          25.653353641972185,
+          26.21945393953079,
+          26.01717506995911,
+          25.32812876550175
+        ],
+        "median": 26.01717506995911,
+        "minimum": 25.32812876550175,
+        "maximum": 26.539324967409975
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r100",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          17.965161286515894,
+          17.0987321037195,
+          17.191598720178693,
+          17.780207712706925,
+          16.833414468710796
+        ],
+        "median": 17.191598720178693,
+        "minimum": 16.833414468710796,
+        "maximum": 17.965161286515894
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r95",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          15.486721113656634,
+          15.053910861718665,
+          15.832784943758808,
+          15.455745526422943,
+          15.46561342585527
+        ],
+        "median": 15.46561342585527,
+        "minimum": 15.053910861718665,
+        "maximum": 15.832784943758808
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r95",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          28.199846599855995,
+          27.35749628364814,
+          28.31228908860947,
+          28.677520663882778,
+          28.001239162916374
+        ],
+        "median": 28.199846599855995,
+        "minimum": 27.35749628364814,
+        "maximum": 28.677520663882778
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r95",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          15.986799278304014,
+          15.036899127449649,
+          15.67055596296352,
+          15.626161481699157,
+          15.357057101278542
+        ],
+        "median": 15.626161481699157,
+        "minimum": 15.036899127449649,
+        "maximum": 15.986799278304014
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r50",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          12.327541746506613,
+          11.003828269389167,
+          12.358983244380946,
+          12.558430071862908,
+          12.324387520264832
+        ],
+        "median": 12.327541746506613,
+        "minimum": 11.003828269389167,
+        "maximum": 12.558430071862908
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r50",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          31.570677566266827,
+          30.819663668992217,
+          32.27648086836413,
+          31.580521627297404,
+          31.804177490752057
+        ],
+        "median": 31.580521627297404,
+        "minimum": 30.819663668992217,
+        "maximum": 32.27648086836413
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r50",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          12.160632134707987,
+          11.009759245810166,
+          12.353819009094364,
+          12.335371962905263,
+          12.230895548615248
+        ],
+        "median": 12.230895548615248,
+        "minimum": 11.009759245810166,
+        "maximum": 12.353819009094364
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r0",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          12.062462512551978,
+          11.049430538912244,
+          10.69955323656508,
+          10.351586728991691,
+          11.99136680672497
+        ],
+        "median": 11.049430538912244,
+        "minimum": 10.351586728991691,
+        "maximum": 12.062462512551978
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r0",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          32.775479509859466,
+          31.9399735120147,
+          30.886753103001425,
+          31.126854721627755,
+          32.71839882442779
+        ],
+        "median": 31.9399735120147,
+        "minimum": 30.886753103001425,
+        "maximum": 32.775479509859466
+      }
+    },
+    {
+      "family": "memcached-pgas",
+      "configuration": "k512-r0",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          11.74421472347338,
+          11.019139649435578,
+          10.49942578551715,
+          10.32085364953716,
+          11.751092019773548
+        ],
+        "median": 11.019139649435578,
+        "minimum": 10.32085364953716,
+        "maximum": 11.751092019773548
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r100",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          94.829167993434,
+          94.54919472150597,
+          93.1787696592765,
+          96.144959342601,
+          95.8589957974052
+        ],
+        "median": 94.829167993434,
+        "minimum": 93.1787696592765,
+        "maximum": 96.144959342601
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r100",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          160.98817139362765,
+          161.97440869903994,
+          155.378081335552,
+          155.69350137326592,
+          160.76992378788935
+        ],
+        "median": 160.76992378788935,
+        "minimum": 155.378081335552,
+        "maximum": 161.97440869903994
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r100",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          72.66406467182537,
+          93.1322860604503,
+          91.51107896065561,
+          93.07279123542432,
+          93.63107853099143
+        ],
+        "median": 93.07279123542432,
+        "minimum": 72.66406467182537,
+        "maximum": 93.63107853099143
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r95",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          99.08266395249596,
+          98.48212940802591,
+          100.28006146952079,
+          97.07043529442439,
+          95.86148461852937
+        ],
+        "median": 98.48212940802591,
+        "minimum": 95.86148461852937,
+        "maximum": 100.28006146952079
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r95",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          165.0720655171741,
+          164.32033542296276,
+          161.57767020347848,
+          161.6597834031991,
+          158.72891833232384
+        ],
+        "median": 161.6597834031991,
+        "minimum": 158.72891833232384,
+        "maximum": 165.0720655171741
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r95",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          93.31613334022406,
+          90.54455369825972,
+          95.3471569092778,
+          95.53834234229899,
+          92.329652079566
+        ],
+        "median": 93.31613334022406,
+        "minimum": 90.54455369825972,
+        "maximum": 95.53834234229899
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r50",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          115.0022132021999,
+          114.08495894734519,
+          111.66902050165096,
+          106.02192712629261,
+          107.52361821994204
+        ],
+        "median": 111.66902050165096,
+        "minimum": 106.02192712629261,
+        "maximum": 115.0022132021999
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r50",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          193.21257393226182,
+          193.08824370291893,
+          186.3520465197201,
+          185.52182799221887,
+          140.4180166511303
+        ],
+        "median": 186.3520465197201,
+        "minimum": 140.4180166511303,
+        "maximum": 193.21257393226182
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r50",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          112.84634522846366,
+          106.23086477283569,
+          105.21868530138154,
+          107.42220174055991,
+          106.82826020770298
+        ],
+        "median": 106.82826020770298,
+        "minimum": 105.21868530138154,
+        "maximum": 112.84634522846366
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r0",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          129.89878066165352,
+          124.04923107607797,
+          123.17299858646838,
+          130.67099222496105,
+          127.80659185494903
+        ],
+        "median": 127.80659185494903,
+        "minimum": 123.17299858646838,
+        "maximum": 130.67099222496105
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r0",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          212.31579783886042,
+          216.19125545117944,
+          206.34360278812446,
+          218.84224353284955,
+          208.19161666302156
+        ],
+        "median": 212.31579783886042,
+        "minimum": 206.34360278812446,
+        "maximum": 218.84224353284955
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k64-r0",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          127.74159845575703,
+          126.22031681983094,
+          127.53940015569226,
+          124.36733300778289,
+          130.44427323271773
+        ],
+        "median": 127.53940015569226,
+        "minimum": 124.36733300778289,
+        "maximum": 130.44427323271773
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r100",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          98.96204896221394,
+          102.63283356419551,
+          100.5652389622593,
+          97.97299439450013,
+          101.01017864449368
+        ],
+        "median": 100.5652389622593,
+        "minimum": 97.97299439450013,
+        "maximum": 102.63283356419551
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r100",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          171.77995286958563,
+          171.86301580555724,
+          168.1588126456597,
+          162.35750830722725,
+          166.9728589389863
+        ],
+        "median": 168.1588126456597,
+        "minimum": 162.35750830722725,
+        "maximum": 171.86301580555724
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r100",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          95.18480732714733,
+          95.3965226512212,
+          93.79801539712118,
+          98.05238078982437,
+          95.62701571932341
+        ],
+        "median": 95.3965226512212,
+        "minimum": 93.79801539712118,
+        "maximum": 98.05238078982437
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r95",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          105.4242708556079,
+          99.01676125463929,
+          106.35592080108799,
+          105.96192454491188,
+          103.43501566237562
+        ],
+        "median": 105.4242708556079,
+        "minimum": 99.01676125463929,
+        "maximum": 106.35592080108799
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r95",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          172.34888715259385,
+          162.81210919232086,
+          175.39447185964912,
+          177.62344310232476,
+          165.0576971961633
+        ],
+        "median": 172.34888715259385,
+        "minimum": 162.81210919232086,
+        "maximum": 177.62344310232476
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r95",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          101.31598509017185,
+          94.26478338915062,
+          93.31124676565888,
+          98.66792387145266,
+          98.5200199641675
+        ],
+        "median": 98.5200199641675,
+        "minimum": 93.31124676565888,
+        "maximum": 101.31598509017185
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r50",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          118.15770674896247,
+          128.4658399654513,
+          118.21158898823016,
+          120.06200537833533,
+          125.98707091226144
+        ],
+        "median": 120.06200537833533,
+        "minimum": 118.15770674896247,
+        "maximum": 128.4658399654513
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r50",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          212.50587815888642,
+          210.98662062227126,
+          189.7254465323798,
+          213.93361369281402,
+          212.99201833959424
+        ],
+        "median": 212.50587815888642,
+        "minimum": 189.7254465323798,
+        "maximum": 213.93361369281402
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r50",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          123.59484561222175,
+          123.97083055093145,
+          118.39219206570935,
+          121.17434759878596,
+          120.21238944409103
+        ],
+        "median": 121.17434759878596,
+        "minimum": 118.39219206570935,
+        "maximum": 123.97083055093145
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r0",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          147.22155513623588,
+          147.38215666347486,
+          136.44324740759762,
+          138.39973737858054,
+          136.61898223180188
+        ],
+        "median": 138.39973737858054,
+        "minimum": 136.44324740759762,
+        "maximum": 147.38215666347486
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r0",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          238.9754193474901,
+          239.09480700232123,
+          224.1145722967823,
+          223.54746515650154,
+          230.71177026464275
+        ],
+        "median": 230.71177026464275,
+        "minimum": 223.54746515650154,
+        "maximum": 239.09480700232123
+      }
+    },
+    {
+      "family": "tigon",
+      "configuration": "k512-r0",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          146.63026964275605,
+          143.69140841572133,
+          134.90243755481603,
+          129.52313921900765,
+          134.17638534702013
+        ],
+        "median": 134.90243755481603,
+        "minimum": 129.52313921900765,
+        "maximum": 146.63026964275605
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "read4096",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          15.975257111989546,
+          15.630171460527164,
+          15.77601109482958,
+          15.779879202862679,
+          15.762966196026095
+        ],
+        "median": 15.77601109482958,
+        "minimum": 15.630171460527164,
+        "maximum": 15.975257111989546
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "read4096",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          3.1601729995161842,
+          3.2795998535660624,
+          3.2842718653488587,
+          3.126398276340967,
+          3.158856116143103
+        ],
+        "median": 3.1601729995161842,
+        "minimum": 3.126398276340967,
+        "maximum": 3.2842718653488587
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "read4096",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          2.331067444910681,
+          2.3128796509581093,
+          2.320376477214973,
+          2.294881503012364,
+          2.3097195465798768
+        ],
+        "median": 2.3128796509581093,
+        "minimum": 2.294881503012364,
+        "maximum": 2.331067444910681
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "search4096",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          24.405756771287596,
+          24.381378929706248,
+          23.99745794408394,
+          24.074911088987143,
+          24.464432648503664
+        ],
+        "median": 24.381378929706248,
+        "minimum": 23.99745794408394,
+        "maximum": 24.464432648503664
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "search4096",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          4.352660498792069,
+          4.28260420168,
+          4.36001839363817,
+          4.381424057376197,
+          4.325173878763133
+        ],
+        "median": 4.352660498792069,
+        "minimum": 4.28260420168,
+        "maximum": 4.381424057376197
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "search4096",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          2.232003554106864,
+          2.2946519663615956,
+          2.3050076066259857,
+          2.233987075110724,
+          2.2554456338744937
+        ],
+        "median": 2.2554456338744937,
+        "minimum": 2.232003554106864,
+        "maximum": 2.3050076066259857
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "append4096",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          3.095927452332941,
+          3.1154627930601033,
+          3.098453156309438,
+          3.1041661460780543,
+          3.194050730017542
+        ],
+        "median": 3.1041661460780543,
+        "minimum": 3.095927452332941,
+        "maximum": 3.194050730017542
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "append4096",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          3.0924224581479622,
+          3.0831810408954214,
+          3.0617329718678965,
+          3.1000351993691098,
+          3.1543010491463157
+        ],
+        "median": 3.0924224581479622,
+        "minimum": 3.0617329718678965,
+        "maximum": 3.1543010491463157
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "append4096",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          4.193100225591802,
+          4.147254584063064,
+          4.163496653722218,
+          4.1568446615083925,
+          4.144926464341889
+        ],
+        "median": 4.1568446615083925,
+        "minimum": 4.144926464341889,
+        "maximum": 4.193100225591802
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "mixed4096",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          11.553257778483514,
+          11.668555372717776,
+          11.47731482777383,
+          12.03271034821301,
+          12.133853340433985
+        ],
+        "median": 11.668555372717776,
+        "minimum": 11.47731482777383,
+        "maximum": 12.133853340433985
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "mixed4096",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          2.7012223873504904,
+          2.7128384888343526,
+          2.6215138088244867,
+          2.7439868809930656,
+          2.7491793497751638
+        ],
+        "median": 2.7128384888343526,
+        "minimum": 2.6215138088244867,
+        "maximum": 2.7491793497751638
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "mixed4096",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          2.197134433100376,
+          2.2764912875122785,
+          2.236527846699136,
+          2.293288664872854,
+          2.2887016469556367
+        ],
+        "median": 2.2764912875122785,
+        "minimum": 2.197134433100376,
+        "maximum": 2.293288664872854
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "read65536",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          28.914155716851056,
+          28.772583432086073,
+          28.930490946009662,
+          29.002224975446975,
+          28.790675755172156
+        ],
+        "median": 28.914155716851056,
+        "minimum": 28.772583432086073,
+        "maximum": 29.002224975446975
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "read65536",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          15.856501173409608,
+          16.23696706779634,
+          16.175948489448675,
+          16.24022254937636,
+          16.63798778703268
+        ],
+        "median": 16.23696706779634,
+        "minimum": 15.856501173409608,
+        "maximum": 16.63798778703268
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "read65536",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          27.285942875805254,
+          27.37958355689509,
+          27.787880063392468,
+          26.637417603352432,
+          27.6205115965306
+        ],
+        "median": 27.37958355689509,
+        "minimum": 26.637417603352432,
+        "maximum": 27.787880063392468
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "search65536",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          29.793641987443955,
+          30.843407863157857,
+          30.88713297124712,
+          30.879750779031156,
+          30.89147440454845
+        ],
+        "median": 30.879750779031156,
+        "minimum": 29.793641987443955,
+        "maximum": 30.89147440454845
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "search65536",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          6.208101080720267,
+          6.134291396340122,
+          6.210474659329225,
+          6.222706931379894,
+          6.106956106322839
+        ],
+        "median": 6.208101080720267,
+        "minimum": 6.106956106322839,
+        "maximum": 6.222706931379894
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "search65536",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          4.4246987708588446,
+          4.432018285168844,
+          4.386210501420589,
+          4.422311024644815,
+          4.431230018895873
+        ],
+        "median": 4.4246987708588446,
+        "minimum": 4.386210501420589,
+        "maximum": 4.432018285168844
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "append65536",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          22.121165983139417,
+          22.01732380744395,
+          21.999254472707786,
+          22.181139030257974,
+          22.19600465674028
+        ],
+        "median": 22.121165983139417,
+        "minimum": 21.999254472707786,
+        "maximum": 22.19600465674028
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "append65536",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          21.75813469414289,
+          21.58674933337204,
+          21.764779682589033,
+          22.162149393985665,
+          21.68012294995847
+        ],
+        "median": 21.75813469414289,
+        "minimum": 21.58674933337204,
+        "maximum": 22.162149393985665
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "append65536",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          38.113569924025086,
+          39.27666272929218,
+          39.4428414690503,
+          39.62526418394388,
+          39.60693467033133
+        ],
+        "median": 39.4428414690503,
+        "minimum": 38.113569924025086,
+        "maximum": 39.62526418394388
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "mixed65536",
+      "variant": "baseline",
+      "cxl_dram_slowdown": {
+        "samples": [
+          21.336546183173958,
+          21.701079532040175,
+          21.50077269755512,
+          21.523297559741618,
+          20.819195753787035
+        ],
+        "median": 21.50077269755512,
+        "minimum": 20.819195753787035,
+        "maximum": 21.701079532040175
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "mixed65536",
+      "variant": "copy64",
+      "cxl_dram_slowdown": {
+        "samples": [
+          12.01072345910234,
+          12.473774516512835,
+          12.130375760797033,
+          12.230375756184648,
+          11.733941717674613
+        ],
+        "median": 12.130375760797033,
+        "minimum": 11.733941717674613,
+        "maximum": 12.473774516512835
+      }
+    },
+    {
+      "family": "arvm",
+      "configuration": "mixed65536",
+      "variant": "locality",
+      "cxl_dram_slowdown": {
+        "samples": [
+          19.8150760903822,
+          20.598641087024756,
+          20.065397915309518,
+          21.062185751616443,
+          18.968114519776872
+        ],
+        "median": 20.065397915309518,
+        "minimum": 18.968114519776872,
+        "maximum": 21.062185751616443
+      }
+    }
+  ],
+  "scope": "Fresh 32 B-runtime baseline; two processes; LAM on; UC CXL vs cached DRAM. Memcached denied-transfer fix common to every arm. Payload/locking/checks retained; no isolated CEU, CXL wire-coalescing, hostile-OS, physical-multi-host or total-memory-budget claim.",
+  "counter_scope": "Only wrapped copy calls and explicit helper word accesses are counted. Direct hashlib, index, lock and other accesses are not totalled; these counters are not CXL wire requests or total device traffic.",
+  "memory_accounting": "Tigon locality: exact private key-directory elements (8 B/key/process), fill timed. arVM: conservative extra temporary element bound 2*capacity for copy64 and 3*capacity for locality, excluding Python/container headers and pre-existing state; not measured RSS. Memcached reuses an existing GET buffer. All retain 2.63 MiB fixture control state.",
+  "statistics": "Median of five same-repetition baseline/variant ratios; all samples and observed min/max, no confidence interval or significance claim. Shared host, variable frequency; cases shuffled and arm order rotated.",
+  "exclusions": [
+    "r2 pilot and its controls, r3 22-job preflight",
+    "controls-r3 test-harness setup failed when trying to widen already narrowed permissions; repaired controls-r3b uses separate objects",
+    "GAPBS mutation is a legacy control, not new GAPBS performance"
+  ],
+  "evidence_sha256": {
+    "SHA256SUMS": "ca8dd04dc7f9f0eb26ea185d8b0c5a6596a3e24c72bbb0a1099ba03b9e648383",
+    "suite-evidence.tar.gz": "4be6f3ee55ed6049fd57c2e1f1aca496fcb0aff3326993289b99141289d5333f",
+    "formal/results.json": "1752a2805c90d913957c4516a6897f44daced3ce03d5888a779de7972d867e4a",
+    "controls-r3b/result.json": "a979ec3d6a12a0659240a9d52a219ae9e118de9b27158fca99bb12afa8b0e8ff"
+  }
+}

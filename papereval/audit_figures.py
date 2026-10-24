@@ -37,7 +37,19 @@ latest = json.loads((root.parent/'paper/challenges-20261013/latest-evidence.json
 latest_figure = root/'figures/eval-lam-sharing.pdf'
 latest_ok = (latest['passed'] and latest['configurations'] == 40 and latest['pairs'] == 200
              and latest['figure_sha256'] == hashlib.sha256(latest_figure.read_bytes()).hexdigest())
-report={'passed':all(all(r['checks'].values()) for r in records) and coverage and latest_ok,
+workload = json.loads((root/'workload-optimization/report.json').read_text())
+workload_figure = json.loads((root/'workload-optimization/figure-data.json').read_text())
+workload_paper = json.loads((root.parent/'paper/challenges-20261013/workload-evidence.json').read_text())
+key = lambda r:(r['family'],r['configuration'],r['mode'],r['variant'])
+workload_ok = (workload['passed'] and workload['jobs']==840 and workload['native_cxl_jobs']==420
+    and len(workload_figure['points'])==108
+    and {key(r):r for r in workload_figure['points']}=={key(r):r for r in workload['comparisons']}
+    and workload_figure['report_sha256']==hashlib.sha256((root/'workload-optimization/report.json').read_bytes()).hexdigest()
+    and workload_paper['source_report_sha256']==workload_figure['report_sha256']
+    and workload_paper['figure_sha256']==hashlib.sha256((root/'figures/workload-optimization-overview.pdf').read_bytes()).hexdigest()
+    and all(hashlib.sha256((root/'workload-optimization'/n).read_bytes()).hexdigest()==h for n,h in workload_figure['figure_sha256'].items()))
+report={'passed':all(all(r['checks'].values()) for r in records) and coverage and latest_ok and workload_ok,
+        'workload_optimization':{'passed':workload_ok,'jobs':840,'native_cxl_jobs':420,'configurations':30,'comparisons_per_backend':54,'scope':workload['scope']},
         'configuration_ids_exactly_once':coverage,
         'latest_lam':{'passed':latest_ok, 'configurations':40, 'paired_comparisons':200,
                       'source':'paper/challenges-20261013/latest-evidence.json',

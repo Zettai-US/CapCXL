@@ -3,7 +3,11 @@ PYTHON ?= python3
 CAPCXL_REPO ?= ../..
 .DEFAULT_GOAL := all
 
-.PHONY: all evidence audit clean dual-ceu-note context-grants-note latest-evidence
+.PHONY: all evidence audit clean dual-ceu-note context-grants-note latest-evidence workload-evidence
+workload-evidence:
+	$(PYTHON) $(CAPCXL_REPO)/tools/audit_capcxl_workload_optimization.py
+	$(PYTHON) $(CAPCXL_REPO)/papereval/export_workload_optimization.py
+
 latest-evidence:
 	$(PYTHON) export_latest.py
 

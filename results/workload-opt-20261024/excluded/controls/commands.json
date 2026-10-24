@@ -1,0 +1,24 @@
+[
+  [
+    "cc",
+    "-O2",
+    "-std=c11",
+    "-I/root/capcxl-workload-opt-20261024/suite-r2/harness",
+    "-I/root/capcxl-workload-opt-20261024/suite-r2/sources/splash/src/libpgas/include",
+    "/root/capcxl-workload-opt-20261024/repo/sw/workloads/uc_optimization/pgas_control.c",
+    "/root/capcxl-workload-opt-20261024/suite-r2/bin/pgas_adapter.o",
+    "-Wl,--wrap=cxl_init",
+    "-Wl,--wrap=cxl_alloc",
+    "-Wl,--wrap=cxl_free",
+    "-Wl,--wrap=cxl_finalize",
+    "/root/capcxl-workload-opt-20261024/suite-r2/build/pgas/libpgas.a",
+    "-L/root/capcxl-workload-opt-20261024/suite-r2/bin",
+    "-llam_arena",
+    "-lcapcxl_shared_malloc",
+    "-Wl,-rpath,/root/capcxl-workload-opt-20261024/suite-r2/bin",
+    "-pthread",
+    "-lrt",
+    "-o",
+    "/root/capcxl-workload-opt-20261024/controls/pgas-control"
+  ]
+]

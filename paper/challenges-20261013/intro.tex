@@ -1,30 +1,25 @@
 \section{Introduction}\label{sec:introduction}
-CXL makes device memory accessible through CPU loads and stores, but a
-physical address identifies a location, not the allocation or process
-that authorized the access~\cite{linuxcxl,stark2023}. Sharing creates a
-second mismatch: copying an object reference need not install authority
-in the recipient, and withdrawing that authority must account for mappings,
-cached permissions and transactions already accepted by the device.
+CXL exposes device memory through CPU loads and stores, but a physical
+address identifies a location, not the allocation or process authorizing
+an access~\cite{linuxcxl,stark2023}. Copying a reference need not grant
+recipient authority; withdrawal must account for mappings, cached
+permissions and accepted transactions.
 
 We study \emph{explicit object sharing with transaction-safe authorization}.
-An owner grants another context rights to the same object key and backing
-bytes. The recipient imports the grant before accessing memory. A policy
-change becomes effective only after the affected access paths quiesce.
-The central design choice is to separate the allocation's identity, the
-recipient's authority and the lifetime of an admitted transaction. Packing
-metadata or caching a decision must preserve all three.
+An owner grants rights to the same object key and backing bytes; recipients
+import before accessing memory. Changes take effect after affected paths
+quiesce. Allocation identity, recipient authority and transaction lifetime
+remain separate, including when metadata is packed or decisions cached.
 
-\sys implements this contract at two clearly separated boundaries.
-The native prototype trusts Linux: referenced process identities authorize
-uncached (UC) mappings, while FPGA windows and both DDR stripes enforce
-installed permissions. Intel linear address masking (LAM) supports local
-tagged handles, but masks tags before paging~\cite{intellam}; full keys
-travel through grant/import control operations, not each memory request.
-A separate two-context RTL design consults one fixed-size allocation record
-from two CEUs. It requires protected ingress and authenticated host drain
-acknowledgments that the native Xeon prototype does not implement.
-This separation makes the deployable result testable without claiming
-host-independent capability enforcement.
+The native prototype trusts Linux: process identities authorize uncached
+(UC) mappings, while FPGA windows and both DDR stripes enforce installed
+permissions. Intel linear address masking (LAM) supplies local handles
+but masks tags before paging~\cite{intellam}; full keys travel through
+grant/import, not each load. A separate two-context RTL design shares
+one fixed-size allocation record between two CEUs. It requires protected
+ingress and authenticated host-drain acknowledgments absent from the
+native Xeon. Thus the deployable result does not claim host-independent
+capability enforcement.
 
 Our contributions are:
 \begin{enumerate}
@@ -37,11 +32,13 @@ authorization-batching prototypes, with bounded membership and explicit
 invalidation/completion requirements.
 \item Matched evidence: 800 two-process workload jobs, including 200 native
 LAM-on/off pairs across 40 configurations; functional mutation controls;
-and separately scoped earlier application, placement and RTL studies.
+two new matched allocator/workload optimization cohorts; and separately
+scoped earlier application, placement and RTL studies.
 \end{enumerate}
 
 The native LAM comparison has configuration-median time overheads from
 \LamOverheadMin{}\% to +\LamOverheadMax{}\%. This isolates LAM within one
 UC memory path, not hardware CEU cost. UC-versus-cached-DRAM slowdowns remain
-large. These results motivate work on mapping and authorization reuse,
-while preserving the different guarantees of each experimental profile.
+large. The optimization cohorts distinguish record compaction from
+permission, index and payload reuse; gains depend on the actual access
+path. Each experiment retains its own enforcement and placement contract.

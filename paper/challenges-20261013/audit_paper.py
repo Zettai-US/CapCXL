@@ -19,7 +19,7 @@ def main():
                     'verification.tex', 'eval.tex', 'discussion.tex', 'related.tex',
                     'conclusion.tex', 'results.tex', 'cycle-table.tex', 'optimization-results.tex',
                     'evaluation-ranges.tex', 'cache-results.tex', 'permission-results.tex',
-                    'shared-hardware-results.tex']
+                    'shared-hardware-results.tex', 'workload-results.tex']
     source = '\n'.join((root / p).read_text() for p in source_files)
     bib = (root / 'cite.bib').read_text()
     keys = re.findall(r'@\w+\s*\{\s*([^,\s]+)', bib)

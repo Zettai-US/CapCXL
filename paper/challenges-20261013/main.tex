@@ -19,6 +19,7 @@ pdftitle={CapCXL: Explicit Object Sharing and Transaction-Safe CXL Authorization
 \input{permission-results}
 \input{shared-hardware-results}
 \input{latest-results}
+\input{workload-results}
 \begin{document}
 \bstctlcite{bst-control}
 \pdfpagewidth=8.5in
@@ -45,9 +46,9 @@ Three malloc lifecycle runs pass on real CXL DDR. Another 800 two-process
 workload jobs, including 400 on CXL, pass their correctness checks. Across 40 configurations, 200 paired
 CXL-only comparisons yield LAM time-overhead medians from
 \LamOverheadMin{}\% to +\LamOverheadMax{}\%, with SAT/CEU enabled throughout.
-UC CXL remains substantially slower than cached DRAM. Earlier permission
-caching, packing and shared placement measurements motivate reuse but
-retain distinct controls. The work establishes explicit sharing and
+UC CXL remains substantially slower than cached DRAM. Matched follow-ups show that smaller local records alone do not
+accelerate traversal; index and locked payload reuse have workload-specific
+benefits, while indiscriminate copy changes regress. The work establishes explicit sharing and
 transaction-safe reconfiguration under stated trust boundaries, not native
 CHERI provenance, hostile-OS enforcement or isolated CEU performance.
 \end{abstract}
