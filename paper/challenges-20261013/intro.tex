@@ -36,9 +36,14 @@ two new matched allocator/workload optimization cohorts; and separately
 scoped earlier application, placement and RTL studies.
 \end{enumerate}
 
-The native LAM comparison has configuration-median time overheads from
-\LamOverheadMin{}\% to +\LamOverheadMax{}\%. This isolates LAM within one
-UC memory path, not hardware CEU cost. UC-versus-cached-DRAM slowdowns remain
-large. The optimization cohorts distinguish record compaction from
-permission, index and payload reuse; gains depend on the actual access
-path. Each experiment retains its own enforcement and placement contract.
+\paragraph{Measured overhead and its baseline}
+\textbf{LAM adds \mbox{\LamOverheadMin{}\%} to \mbox{+\LamOverheadMax{}\%} time across
+40 configuration medians}, with five matched pairs each. Both arms use the
+same protected UC CXL path; grant/import and withdrawal are outside timing.
+This is an incremental LAM result, not a bound on individual runs.
+\textbf{Total \sys overhead over unprotected DAX remains unmeasured.}
+It requires a matched protection-off control with the same mapping cache
+attributes. Historical DAX software-check costs are reported separately
+(Table~\ref{tab:app-ranges}); UC-versus-cached-DRAM slowdowns remain large.
+Optimization gains depend on permission, index and payload reuse, rather
+than record compaction alone.

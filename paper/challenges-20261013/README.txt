@@ -66,6 +66,19 @@ format and allows 12 body pages plus references: this IEEE PDF is not labeled
 OSDI-formatted. Submission ID, author review/declarations, stronger novelty
 and matched comparisons remain open. submission_ready=false is deliberate.
 
+October 31 overhead clarification
+---------------------------------
+The abstract and Introduction now emphasize the measured incremental LAM
+range (-3.60% to +4.21% across 40 configuration medians), with its protected
+UC-CXL baseline alongside it. Total CapCXL protection overhead relative to
+unprotected DAX is unmeasured: both arms retain SAT/CEU. Grant/import and
+withdrawal are excluded from this LAM timing. This is not a bound on every run.
+The historical DAX table now labels software checks explicitly. Cached Tigon
+check costs of 3.40% (4K keys, one worker, 16K cache) and 18.46% (64K keys,
+four workers, 64K cache) remain configuration-specific, from separate Linux 7
+cohorts. Neither is a native LAM or hardware CEU ablation. No new hardware job
+was run for this revision.
+
 Historical revision notes follow; their counts and pending states are dated.
 The combined-native-LAM pending state below was resolved by the October 22
 native lifecycle and workload archives described above.

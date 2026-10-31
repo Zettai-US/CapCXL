@@ -10,7 +10,8 @@ Linux 6.18.0-rc5 with LAM, the S21 image and UC process windows.
 The older 98-configuration matrix uses cacheable 4\,GiB DAX on Linux
 6.18; Linux 7.0 supplies separate memory, allocator, PUT, caching and
 inference cohorts. All retain SAT/CEU. We do not pool these kernels,
-images, cache attributes or timing definitions. Affinity is fixed but
+images, cache attributes or timing definitions. Neither DAX checks-off nor
+CXL LAM-off is an unprotected-DAX control. Affinity is fixed but
 frequency varies on a shared host using the powersave governor.
 
 The capacity revision exposes 32\,GiB HDM, with 31.0293\,GiB payload
@@ -174,8 +175,9 @@ frequency are not isolated, so they do not establish a capability speedup.
 
 \begin{table}[t]
 \centering
-\caption{Ranges across all configuration estimates, not confidence
-intervals or pooled averages. Tier ratios use application checks on.}
+\caption{Historical software-check overhead on the same protected DAX
+backend; SAT/CEU is always on. Ranges span configuration estimates, not
+confidence intervals or pooled averages. Tier ratios use checks on.}
 \label{tab:app-ranges}
 \small
 \input{evaluation-ranges}
