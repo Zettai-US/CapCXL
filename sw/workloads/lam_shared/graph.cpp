@@ -65,7 +65,11 @@ int main(int argc,char**argv){
  // Reference generation and correctness checks are excluded from timing.
  bs_fork(1);bs_pgas_rebase(&ctx);
  {
-  suite_cap_mode(1);graph.FlushGraph();bs_barrier();
+  // Preflight denials above always run with checks on. Only the measured
+  // permission-check arm follows the explicit experiment mode.
+  const char *checks=getenv("CAPCXL_APP_CHECK");
+  require(checks && (!strcmp(checks,"0") || !strcmp(checks,"1")));
+  suite_cap_mode(checks[0]=='1');graph.FlushGraph();bs_barrier();
   uint64_t checks_before=suite_cap_calls();
   uint64_t checksum=0;double seconds=0;uint64_t start_ns=bs_now(),end_ns=0;auto start=Clock::now();
   graph.BeginReadPhase(read_mode);uint64_t prepared_ns=bs_now();

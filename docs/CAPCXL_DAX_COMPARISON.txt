@@ -1,0 +1,132 @@
+Full CapCXL versus unprotected DAX: experiment contract
+2026-11-03
+
+Status
+------
+The full-protection bypass has passed Verilator and VCS functional regression.
+Its new 450 MHz board fit/timing/CDC run is in progress. It is NOT the S21
+production image and has not yet been accepted or programmed.
+
+S21 was restored through shu and cold-booted on 6787p on 2026-11-03. Linux
+6.18.0-rc5-capcxl-lam-20261017, native ABI 4 and two-process grants/withdrawal
+pass. All ten small LAM+CXL workload cases pass. These are protected-side
+preflight results, not a full-stack overhead comparison.
+
+No measured full CapCXL / protection-disabled DAX ratio is available yet.
+The older -3.60%..+4.21% result is the incremental LAM ablation with protection
+enabled on both sides. It must not be substituted for the missing ratio.
+
+Hardware control
+----------------
+Compile with CAPCXL_DAX_ABLATION=1. Capability bit 8 (0x100) advertises this
+laboratory-only control; ABI-4 capabilities become 0x1df. Policy bit 199
+(bit 7 of the fourth policy word) selects the bypass. It belongs to the
+existing pause-and-drain-protected register bank and clears on reset.
+Production RTL ignores the bit. The old CAPCXL_CEU_ABLATION/bit-198 control
+only bypassed the context checker and is NOT an unprotected-DAX baseline.
+
+Protection off removes SAT requests, context CEU requests, mapping-window
+translation/authorization, and object-directory requests/refills. Native HPA
+is converted directly to DPA. The following remain the same in both arms:
+HDM enable/range checks, AXI line/stripe shape, 31.0293 GiB payload boundary,
+retired-page quarantine, DDR/FIFO/RMW path, response ownership, and clock.
+Metadata capacity remains reserved to keep payload geometry identical.
+This measures execution cost, not the area/power saving of deleting CEUs.
+
+tools/prepare_capcxl_dax_ablation.py freezes the accepted S21 input inventory,
+overlays the five RTL files, and adds only the laboratory macro. It does not
+reuse a fit database or approve a candidate for hardware. All actual timing
+and scoped CDC checks must be reviewed before assembling/loading that image.
+Existing vendor-model/coverage signoff limitations are not waived.
+
+The explicit capcxl-dax-lab-ctl binary checks native PCI identity, exact
+laboratory capability, healthy/initialized directories, no live windows,
+HDM geometry and the inherited exclusive policy lock. 'on' requires all
+mapping drivers unloaded; it pauses/drains, clears SAT grants and enables
+the raw path. 'inspect' is read-only and reports mode and directory counters.
+There is no runtime 'off': returning from WB DAX to UC windows requires a
+cold boot. Device drain alone cannot flush CPU caches or remove synonyms.
+Production capcxl_memory intentionally reports raw laboratory policy as
+invalid rather than falsely reporting that protection is ready.
+
+Workload control
+----------------
+tools/build_capcxl_dax_comparison.py starts from a source/binary-hash-verified
+workload suite. Both arms retain the same algorithms, data, process count,
+locks, operation traces, copy variant and independent payload oracles.
+
+Protected: ordinary malloc ABI, PID grant/import/withdraw, local LAM handles,
+UC CXL windows, SAT/context/window/object checks enabled, compact 32-byte
+allocator records. Pregrant import and stale-mapping withdrawal must fail.
+
+Unprotected: direct shared mmap of the real /dev/dax0.0 at different VAs in
+two processes, no LAM tag, no CapCXL allocation or key/grant/import path.
+The raw PGAS library compiles out the injected capability table and check
+functions, verified by absence of suite_cap_* symbols in all three linked
+binaries. A separate raw arena and raw binaries also omit the CapCXL malloc
+interposer entirely; their dependency/symbol checks confirm no runtime link. GAPBS preserves the preflight allocation/free placement but only
+the protected build executes permission-denial preflight. Application-native
+TwoPL locking and arVM Store/DSec semantics are retained in both arms.
+
+IMPORTANT: standard device DAX is WB; current protected windows are UC.
+Their total runtime difference includes this cache-attribute difference,
+software lifecycle/checks, and hardware checks. It is an end-to-end comparison
+of the current prototype, not an isolated hardware CEU latency measurement.
+A separately accepted matched-UC raw control is still needed for that claim.
+Both use the same lab image for the final comparison. S21 pilots cannot be
+paired against a different fitted image and called the final comparison.
+
+Timed makespan is max(worker stop)-min(worker start); grant/import/withdraw,
+creation, teardown/flush and correctness checks are recorded separately.
+These times must not simply be added together as a lifecycle critical path.
+Inputs use CPUs 8 and 10 and NUMA node 0. Record power policy, image, kernel,
+boot, binaries, raw logs and AER/kernel-log deltas. Frequency remains a
+shared-host variable; cross-boot order and variation must be disclosed.
+
+Functional testing
+------------------
+The explicit fixture library supports a shared regular file and DRAM only
+for correctness testing. Hardware binaries reject the fixture backend;
+real-DAX mode rejects regular files and non-DAX character devices. Synthetic
+results carry file_fixture and never become hardware performance evidence.
+
+91 checks pass: 21 workload configurations x 2 backing fixtures x 2 software
+check builds, plus seven negative controls including an omitted PUT detected
+by the independent data oracle. The five families are libpgas, Memcached
+PGAS storage operations, Splash GAPBS, Tigon index/TwoPL, and arVM Store/DSec.
+They are scoped storage/algorithm fixtures, not full distributed deployments.
+
+Verilator and VCS exercise both stripes, subline writes, blank SAT/invalid
+context/uninitialized directory bypass, payload/HDM bounds, quarantine,
+stalled responses, rejected live mode change, protection restoration, and
+reset fail-closed. Production mode rejects bit-199 bypass. The full window
+regression additionally executes 4096 randomized concurrent-stripe operations.
+
+Reproduction
+------------
+python3 tools/build_capcxl_dax_comparison.py --parent-suite PARENT --output SUITE
+python3 tools/check_capcxl_dax_workloads.py --suite SUITE --output FILE_TESTS
+python3 tools/check_capcxl_object_directory.py --simulator verilator \
+  --mapping-windows --dax-ablation --build-dir RTL_LAB
+python3 tools/check_capcxl_object_directory.py --simulator vcs \
+  --mapping-windows --build-dir RTL_PRODUCTION
+
+After same-boot image, driver and memory acceptance, run a SINGLE arm:
+python3 tools/run_capcxl_dax_comparison.py --suite SUITE --activation ACCEPTANCE \
+  --mode protected --lab-controller LAB_CTL --reps 7 --output PROTECTED
+python3 tools/run_capcxl_dax_comparison.py --suite SUITE --activation ACCEPTANCE \
+  --mode dax --lab-controller LAB_CTL --reps 7 --output DAX
+
+The runner never flashes, reboots, loads drivers or changes protection mode.
+--pilot is protected-only; --smoke is functional preflight. Neither establishes
+the final ratio. Raw DAX requires explicit full_protection_bypass acceptance
+and unchanged directory counters across each workload, not just a DAX node.
+
+Acceptance boundary
+-------------------
+This is a trusted-kernel, two-Linux-process prototype. LAM tags do not travel
+over CXL; full keys move on grant/import through privileged control writes.
+It does not establish hostile-OS enforcement or physical multi-host isolation.
+The measured workloads use the first 64 MiB backing reservation. Passing them
+does not resolve the earlier full-capacity memory failure or prove a fresh
+31.03 GiB sweep. Do not change these scope statements when exporting plots.

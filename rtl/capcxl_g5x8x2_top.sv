@@ -1899,6 +1899,7 @@ module capcxl_g5x8x2_top
       // reset tree with both directory engines and the window descriptor RAM.
       .clk(ip2hdm_clk), .rst_n(capcxl_reset_n[3]), .host_id(p1_host_id),
       .memory_pause, .upstream_idle(&memory_slice_idle),
+      .lab_dax_bypass(memory_cap[199]),
       .admission_hold(hold_admission), .idle(object_idle),
       .csr_address(ceu_avmm_address[8:0]),
       .csr_read(ceu_avmm_read && object_csr_select),

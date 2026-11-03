@@ -438,15 +438,22 @@ module capcxl_sat_interceptor
   logic raw_sat_out_valid, raw_sat_violation, raw_violation_irq;
   logic ceu_result_valid, ceu_fault, ceu_done, ceu_fault_q, hdm_fault_q;
   logic [64:0] hdm_limit;
+  // A separate laboratory image can remove all policy lookups. The selector
+  // lives in the existing pause/drain-protected bank; ordinary images ignore it.
+`ifdef CAPCXL_DAX_ABLATION
+  wire dax_bypass = MEMORY_POLICY && memory_cap[199];
+`else
+  wire dax_bypass = 1'b0;
+`endif
   assign hdm_limit = {1'b0, memory_base} + {1'b0, memory_size};
   if (MEMORY_POLICY) begin : g_memory_ceu
     // Lab-only paired experiment, absent from production builds. Bit 198 is
     // writable only through the existing paused-and-drained policy bank.
     // SAT, HDM bounds, response ownership and DDR routing remain enforced.
 `ifdef CAPCXL_CEU_ABLATION
-    wire ceu_bypass = memory_cap[198];
+    wire ceu_bypass = memory_cap[198] || dax_bypass;
 `else
-    wire ceu_bypass = 1'b0;
+    wire ceu_bypass = dax_bypass;
 `endif
     initial assert(MC_SINGLE_BEAT && AXI_STRB_WIDTH == 64) else $fatal(1,"Memory CEU requires the 64-byte board profile");
     logic policy_req_q;
@@ -457,6 +464,7 @@ module capcxl_sat_interceptor
     logic hdm_base_hi_lt_q, hdm_base_hi_eq_q, hdm_base_lo_lt_q;
     logic hdm_end_hi_gt_q, hdm_end_hi_eq_q, hdm_end_lo_gt_q;
     logic hdm_invalid_q;
+    logic bypass_result_q;
     // Separate read/write selection from full-width CEU/HDM comparisons.
     // SAT hits may finish before CEU/HDM. Retain that SAT result until the
     // other checks finish; all decisions belong to the one owned lookup.
@@ -478,10 +486,13 @@ module capcxl_sat_interceptor
         memory_base[63:52] != 0 || hdm_limit > (65'd1 << 52) || policy_end_q == 0;
     end
     always_ff @(posedge clk or negedge rst_n) begin
-      if (!rst_n) begin policy_req_q <= 1'b0; hdm_req_q <= 1'b0; end
+      if (!rst_n) begin policy_req_q <= 1'b0; hdm_req_q <= 1'b0; bypass_result_q <= 0; end
       else begin
         policy_req_q <= sat_req_valid && sat_req_ready;
         hdm_req_q <= policy_req_q;
+        // One-cycle completion after the registered HDM result. No request is
+        // submitted to SAT, and no old SAT result may authorize this owner.
+        bypass_result_q <= hdm_req_q && dax_bypass;
       end
     end
     // This checker consumes device-resident, privileged management metadata.
@@ -511,9 +522,10 @@ module capcxl_sat_interceptor
         if (ceu_bypass && hdm_req_q) begin ceu_done <= 1; ceu_fault_q <= 0; end
       end
     end
-    assign sat_out_valid = raw_sat_out_valid && ceu_done && !ceu_fault_q && !hdm_fault_q;
-    assign sat_violation = raw_sat_violation ||
-      (raw_sat_out_valid && ceu_done && (ceu_fault_q || hdm_fault_q));
+    assign sat_out_valid = dax_bypass ? (bypass_result_q && !hdm_fault_q) :
+      (raw_sat_out_valid && ceu_done && !ceu_fault_q && !hdm_fault_q);
+    assign sat_violation = dax_bypass ? (bypass_result_q && hdm_fault_q) :
+      (raw_sat_violation || (raw_sat_out_valid && ceu_done && (ceu_fault_q || hdm_fault_q)));
     assign sat_out_ready = ceu_done;
     assign violation_irq = raw_violation_irq || sat_violation;
   end else begin : g_sat_only
@@ -577,7 +589,7 @@ module capcxl_sat_interceptor
     .clk                (clk),
     .rst_n              (rst_n),
 
-    .mem_req_valid      (lookup_valid),
+    .mem_req_valid      (lookup_valid && !dax_bypass),
     .mem_req_addr       (lookup_addr),
     .mem_req_end        (lookup_end),
     .mem_req_host_id    (lookup_host),

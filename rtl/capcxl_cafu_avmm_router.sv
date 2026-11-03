@@ -128,6 +128,11 @@ module capcxl_cafu_avmm_router #(
   wire ref_cap_sel  = ip_address[21:4] == CXL_CM_CAP_BASE_REF[21:4];
   wire capcxl_id_sel = ip_address == CAPCXL_ID_ADDR;
   wire capcxl_caps_sel = ip_address == CAPCXL_CAPS_ADDR;
+`ifdef CAPCXL_DAX_ABLATION
+  localparam logic [63:0] LAB_DAX_CAPS = 64'h100;
+`else
+  localparam logic [63:0] LAB_DAX_CAPS = 64'h0;
+`endif
   wire hdm_sel      = (ip_address >= CXL_HDM_BASE_LIVE && ip_address < (CXL_HDM_BASE_LIVE + 22'h40)) ||
                       (ip_address >= CXL_HDM_BASE_REF  && ip_address < (CXL_HDM_BASE_REF  + 22'h40));
   wire cap_sel      = live_cap_sel || ref_cap_sel;
@@ -240,10 +245,10 @@ module capcxl_cafu_avmm_router #(
 `ifdef CAPCXL_CEU_ABLATION
       // Bit 5 advertises the lab-only CEU comparison switch (cap bit 198).
       ip_readdata = NATIVE_MEMORY ? ((OBJECT_DIRECTORY ? 64'h7f : 64'h3f) |
-        (MAPPING_WINDOWS ? 64'h80 : 64'h0)) : CAPCXL_CAPS;
+        (MAPPING_WINDOWS ? 64'h80 : 64'h0) | LAB_DAX_CAPS) : CAPCXL_CAPS;
 `else
       ip_readdata = NATIVE_MEMORY ? ((OBJECT_DIRECTORY ? 64'h5f : 64'h1f) |
-        (MAPPING_WINDOWS ? 64'h80 : 64'h0)) : CAPCXL_CAPS;
+        (MAPPING_WINDOWS ? 64'h80 : 64'h0) | LAB_DAX_CAPS) : CAPCXL_CAPS;
 `endif
     end else if (cap_sel) begin
       unique case (cap_off[11:3])

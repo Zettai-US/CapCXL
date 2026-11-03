@@ -11,6 +11,7 @@ module capcxl_object_pair #(
   parameter int TIMEOUT_CYCLES = 65536
 )(
   input logic clk, rst_n, memory_pause, upstream_idle,
+  input logic lab_dax_bypass,
   input logic [15:0] host_id,
   output logic admission_hold, idle,
   input logic [8:0] csr_address,
@@ -120,6 +121,13 @@ module capcxl_object_pair #(
   logic [63:0] object_readdata, window_readdata;
   logic object_readdatavalid, window_readdatavalid;
   logic window_idle;
+  logic object_admission_hold;
+`ifdef CAPCXL_DAX_ABLATION
+  wire dax_bypass = lab_dax_bypass;
+`else
+  wire dax_bypass = 1'b0;
+`endif
+  assign admission_hold = object_admission_hold && !dax_bypass;
   logic quiesced_q;
   wire quiesced = memory_pause && quiesced_q;
   wire window_select = MAPPING_WINDOWS && csr_address[8];
@@ -156,7 +164,7 @@ module capcxl_object_pair #(
     .clk, .rst_n, .quiesced, .address(csr_address[7:0]),
     .read(csr_read && !window_select), .write(csr_write && !window_select),
     .writedata(csr_writedata), .byteenable(csr_byteenable),
-    .readdata(object_readdata), .readdatavalid(object_readdatavalid), .admission_hold,
+    .readdata(object_readdata), .readdatavalid(object_readdatavalid), .admission_hold(object_admission_hold),
     .cfg_valid, .cfg_ready, .cfg_done, .cfg_error, .armed, .fault,
     .cfg_command, .cfg_object, .cfg_record, .cfg_readback,
     .lookups, .hits, .misses, .fills, .denied, .invalidations
@@ -165,7 +173,7 @@ module capcxl_object_pair #(
     capcxl_object_axi #(.MAPPING_WINDOWS(MAPPING_WINDOWS), .RAW_BYTES(RAW_BYTES), .PAYLOAD_BYTES(PAYLOAD_BYTES),
       .SLICE(c), .CACHE_LINES(CACHE_LINES), .TIMEOUT_CYCLES(TIMEOUT_CYCLES),
       .RETIRED_PAGE(RETIRED_PAGE), .SPARE_PAGE(SPARE_PAGE)) u_filter (
-      .clk, .rst_n, .host_id,
+      .clk, .rst_n, .host_id, .lab_dax_bypass(dax_bypass),
       // cfg_valid is issued only after qualification; the registered global
       // hold is already asserted on that edge and covers both engines.
       .cfg_valid(cfg_valid[c]), .cfg_ready(cfg_ready[c]), .cfg_quiesced(quiesced_q),

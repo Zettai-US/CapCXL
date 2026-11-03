@@ -64,6 +64,7 @@ logic [7:0] object_csr_byteenable;
     instance = '''
 capcxl_object_pair #(.PAYLOAD_BYTES(TEST_PAYLOAD), .CACHE_LINES(2), .RETIRED_PAGE(52'h20000)) objects (
  .clk(ipclk), .rst_n(ipresetn), .memory_pause, .upstream_idle(&memory_idle), .host_id(16'd1),
+ .lab_dax_bypass(memory_cap[199]),
  .admission_hold(object_hold), .idle(object_idle),
  .csr_address(object_csr_address[8:0]), .csr_read(object_csr_read), .csr_write(object_csr_write),
  .csr_writedata(object_csr_writedata), .csr_byteenable(object_csr_byteenable),
@@ -83,9 +84,13 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--build-dir', type=Path, required=True)
     p.add_argument('--simulator', choices=['verilator','vcs'], default='verilator')
-    p.add_argument('--case', choices=['all','control'], default='all')
+    p.add_argument('--case', choices=['all','control','backend'], default='all')
     p.add_argument('--mapping-windows', action='store_true')
+    p.add_argument('--dax-ablation', action='store_true',
+                   help='Lab-only full SAT/context/window/directory bypass with retained HDM/backend')
     a = p.parse_args()
+    if a.dax_ablation and not a.mapping_windows:
+        p.error('--dax-ablation requires --mapping-windows')
     build = a.build_dir.resolve()
     build.mkdir(parents=True, exist_ok=True)
     reports=[]
@@ -105,6 +110,8 @@ def main():
           '+define+CAPCXL_BACKEND_CSR=1','+incdir+'+str(build/'backend')])]:
         if a.case == 'control' and not top.endswith('_control'):
             continue
+        if a.case == 'backend' and not top.endswith('_backend'):
+            continue
         directory=build/('core' if top.endswith('_ceu') else 'geometry' if top.endswith('_geometry')
                          else 'control' if top.endswith('_control') else 'backend')
         directory.mkdir(exist_ok=True)
@@ -112,21 +119,30 @@ def main():
             generate(directory, a.mapping_windows)
             if a.mapping_windows:
                 defines += ['+define+CAPCXL_MAPPING_WINDOWS_TEST=1', '+incdir+'+str(ROOT/'rtl/tb')]
+            if a.dax_ablation:
+                defines += ['+define+CAPCXL_DAX_ABLATION=1']
         checked_sources = source_names + (['rtl/tb/capcxl_mapping_windows_tests.svh']
             if a.mapping_windows and top.endswith('_backend') else [])
+        if a.mapping_windows and top.endswith('_backend'):
+            checked_sources += ['rtl/tb/capcxl_dax_ablation_tests.svh']
         hashes = {str(s):hashlib.sha256((ROOT/s).read_bytes()).hexdigest() for s in checked_sources}
         binary=compile_top(a.simulator,directory,top,source_names,defines)
         code, output, seconds=execute([binary],directory,directory/'run.log',180)
         if hashes != {str(s):hashlib.sha256((ROOT/s).read_bytes()).hexdigest() for s in checked_sources}:
             raise RuntimeError('Sources changed during object-directory regression')
         passed=code==0 and top+': PASS' in output and 'Fatal:' not in output
+        if a.mapping_windows and top.endswith('_backend'):
+            passed &= ('DAX_ABLATION_PASS' if a.dax_ablation else 'DAX_PRODUCTION_LOCK_PASS') in output
+            if a.dax_ablation:
+                passed &= 'DAX_RESET_PASS' in output
         report=dict(top=top,passed=passed,seconds=seconds,simulator=a.simulator,
           mapping_windows=a.mapping_windows and top.endswith('_backend'), source_sha256=hashes,
+          dax_ablation=a.dax_ablation and top.endswith('_backend'),
           evidence=[s for s in output.splitlines() if 'PASS' in s or 'Error' in s])
         reports.append(report)
         print(output,flush=True)
         if not passed: break
-    result=dict(passed=len(reports)==(1 if a.case == 'control' else 4) and all(r['passed'] for r in reports),cases=reports,
+    result=dict(passed=len(reports)==(4 if a.case == 'all' else 1) and all(r['passed'] for r in reports),cases=reports,
       mapping_windows=a.mapping_windows,
       scope='Functional RTL with real mc_top/FIFO controls; modeled RAM/FIFOs, shortened DDR init, '
             '256 KiB payload for exhaustive management tests plus full 32 GiB geometry address sweep. '

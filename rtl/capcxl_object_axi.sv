@@ -13,6 +13,7 @@ module capcxl_object_axi #(
   parameter int TIMEOUT_CYCLES = 65536
 )(
   input logic clk, rst_n,
+  input logic lab_dax_bypass,
   input logic [15:0] host_id,
   input logic cfg_valid, cfg_quiesced,
   input logic [2:0] cfg_command,
@@ -116,8 +117,9 @@ module capcxl_object_axi #(
   input logic [1:0] m_rresp,
   output logic  m_rready
 );
-  typedef enum logic [2:0] {IDLE, CHECK_SEND, CHECK_WAIT, DATA_SEND,
-                            DATA_WAIT, RESPONSE, WINDOW_SEND, WINDOW_WAIT} state_t;
+  typedef enum logic [3:0] {IDLE, CHECK_SEND, CHECK_WAIT, DATA_SEND,
+                            DATA_WAIT, RESPONSE, WINDOW_SEND, WINDOW_WAIT,
+                            BASELINE_PREPARE} state_t;
   state_t state;
   logic [51:0] address_q;
   logic [51:0] backend_address_q;
@@ -138,6 +140,11 @@ module capcxl_object_axi #(
   logic [511:0] meta_rdata_q;
   wire host_take_write = s_awvalid && s_awready;
   wire host_take_read = s_arvalid && s_arready;
+`ifdef CAPCXL_DAX_ABLATION
+  wire dax_bypass = lab_dax_bypass;
+`else
+  wire dax_bypass = 1'b0;
+`endif
   wire host_send = state == DATA_SEND;
   wire metadata_send = !host_send && meta_valid && !meta_pending;
   wire backend_write = host_send ? write_q : meta_write;
@@ -260,8 +267,16 @@ module capcxl_object_axi #(
           // single-line profile. This is deliberately not a general AXI bridge.
           if (host_take_write ? (s_awlen != 0 || s_awsize != 6 || !s_wlast) :
                                 (s_arlen != 0 || s_arsize != 6)) state <= RESPONSE;
-          else state <= MAPPING_WINDOWS ? WINDOW_SEND : CHECK_SEND;
+          else state <= dax_bypass ? BASELINE_PREPARE :
+                        (MAPPING_WINDOWS ? WINDOW_SEND : CHECK_SEND);
         end
+        // Raw DPA addressing in the laboratory DAX arm: no window, key,
+        // descriptor or directory lookup. Retain identical payload capacity,
+        // line/stripe geometry, retired-page remapping and response ownership.
+        // This stage also lets backend_address_q capture the current DPA.
+        BASELINE_PREPARE: state <= address_q[5:0] == 0 &&
+          address_q[6] == 1'(SLICE) && {12'b0,address_q} <= PAYLOAD_BYTES-64 ?
+          DATA_SEND : RESPONSE;
         WINDOW_SEND: if (window_ready) state <= WINDOW_WAIT;
         WINDOW_WAIT: if (window_rsp_valid) state <= window_allow ? CHECK_SEND : RESPONSE;
         CHECK_SEND: if (fault) state <= RESPONSE;

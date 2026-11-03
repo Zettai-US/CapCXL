@@ -1,0 +1,464 @@
+{
+  "passed": true,
+  "hardware_ablation_validated": false,
+  "physical_fit_pending": true,
+  "rtl_reports": [
+    {
+      "report": "build/dax-ablation-20261103/verilator-lab-final/object-directory.json",
+      "sha256": "5b7b7a7f388bc6374e1c986fec1f9bc17d8ba5262e24bf172c26eaed363cde08",
+      "cases": [
+        {
+          "top": "tb_capcxl_object_control",
+          "passed": true,
+          "seconds": 0.007839283905923367,
+          "simulator": "verilator",
+          "mapping_windows": false,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_csr.sv": "0f1cd237262c61870d26bd0b7f559e0edd9fea3557495d6fc971f83cfb43c935",
+            "rtl/tb/tb_capcxl_object_control.sv": "0873c86b4f9245c74da7ee16e69faccbeb77d16bd778e001a5399535867cd3c6"
+          },
+          "dax_ablation": false,
+          "evidence": [
+            "tb_capcxl_object_control: PASS same-edge hold, staggered completion, early resume, mismatch, fault and reset"
+          ]
+        },
+        {
+          "top": "tb_capcxl_object_ceu",
+          "passed": true,
+          "seconds": 0.06402332941070199,
+          "simulator": "verilator",
+          "mapping_windows": false,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_ceu.sv": "942ceec83bf6747c320287da82011b674613f0fe94164b78397e37d638538689",
+            "rtl/tb/tb_capcxl_object_ceu.sv": "88a8396d601092a26f9e5e6de409bbb8a62392745fcf1115dac4c6ddd1640e42"
+          },
+          "dax_ablation": false,
+          "evidence": [
+            "OBJECT_CEU_FUNCTIONAL_PASS requests=2019 hits=69 misses=1947 fills=1947 invalidations=159",
+            "OBJECT_CEU_FAULT_PASS DDR_error request_timeout response_timeout late_reply malformed_tag bounds readback_corruption CRC_all_128_single_bit_flips",
+            "tb_capcxl_object_ceu: PASS"
+          ]
+        },
+        {
+          "top": "tb_capcxl_object_geometry",
+          "passed": true,
+          "seconds": 0.0075780670158565044,
+          "simulator": "verilator",
+          "mapping_windows": false,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_ceu.sv": "942ceec83bf6747c320287da82011b674613f0fe94164b78397e37d638538689",
+            "rtl/tb/tb_capcxl_object_geometry.sv": "058a2f7748ee9496b9ebc5ff99f3da5f7fc05f362068d858bbb29a1283c01981"
+          },
+          "dax_ablation": false,
+          "evidence": [
+            "OBJECT_GEOMETRY_PASS raw_bytes=34359738368 payload_bytes=33317453824 metadata_bytes=1041170432 objects=32536576 records=33 replicas=2",
+            "tb_capcxl_object_geometry: PASS"
+          ]
+        },
+        {
+          "top": "tb_capcxl_object_backend",
+          "passed": true,
+          "seconds": 5.571796078234911,
+          "simulator": "verilator",
+          "mapping_windows": true,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_ceu.sv": "942ceec83bf6747c320287da82011b674613f0fe94164b78397e37d638538689",
+            "rtl/capcxl_object_axi.sv": "acf3bb0d5f8ddcc68977a6fe41bf2961137a1716b03d7d813d2fc50032283bdb",
+            "rtl/capcxl_object_csr.sv": "0f1cd237262c61870d26bd0b7f559e0edd9fea3557495d6fc971f83cfb43c935",
+            "rtl/capcxl_object_pair.sv": "2baa53f8fa04e56c345330a390794929f7fc11e1814e8c9e8411f38a59e38b2d",
+            "rtl/capcxl_mapping_windows.sv": "876caf721d713e59eba4bdd91d7b2013e67e2969cf30dd186a053e43f6646002",
+            "rtl/capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449",
+            "rtl/capcxl_access_control.sv": "ac282a706a039a1f41cb9636b61fb148a39b5550f380c3f58f4a2fd81fb533b9",
+            "rtl/capcxl_cheri_check.sv": "11ed0b0ea0dadd2120cc4d89cd539a9896281bc0a1dd922e07c797a13052bfc6",
+            "rtl/capcxl_sat_interceptor.sv": "a213534529aca4d81f6e3b0e1606d26a8b0c55d04f3b0fbc8fc44bff96b2dc57",
+            "rtl/capcxl_cafu_avmm_router.sv": "3ae3dbae226c036bc629dacfaee291178da74a5b451ab1998428afdf7c14a81b",
+            "rtl/mc_top/ddr_mc_top_common_pkg.sv": "660ac1ca9ef387dd63146d243d037be125ce4c3dc3348e5e850334766047bc9b",
+            "rtl/mc_top/hdm_axi_if_pkg.sv": "20d11766a6da47547a72162fcf724dba9f3335ff160716d71490ebd8357dcd10",
+            "rtl/mc_top/mc_ecc_pkg.sv": "579a69eee4a9bc905de83f407fddb5e3b31e9ce9f780031eaaa670e0e8baeac4",
+            "rtl/mc_top/mc_top.sv": "2be744aee74599c56b54b09a6a6f10275947d2903b51c0e8d8c5336c11a4db12",
+            "rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv": "c9a302953ea7b767ea5a3590711e15ba79873de077c39f64ea1a3329ca8d3c70",
+            "rtl/mc_top/mc_single_chan_hdm2ip_axi_resp_chans.sv": "9b277e43d34180869cdd01abf32c32b211ea03b1d363fdc486cc8939bd1404c1",
+            "rtl/mc_top/mc_single_chan_cdc_reqfifo_ver2.sv": "c72930d7e270e693276330acda449067533f31fc6ee13b29b8f05d11dc70d8f9",
+            "rtl/mc_top/mc_single_chan_ram_init_ver2.sv": "ec47bd91ce56ee813009f8ddd39a3dff74bab5f5c33a3b88529fa7d1d680bae3",
+            "rtl/mc_top/mc_single_chan_rmw_block_ver2.sv": "db8596c6dfd65e4f4c7deb9f036b80e02b0f1ebc69d81a15a48b5981faa9cad5",
+            "rtl/mc_top/mc_single_chan_ecc_req.sv": "08d02c85fc65ad04b3374b80fe7a42a3d85a6f1cd5e36b3c031a59bbd63be057",
+            "rtl/mc_top/mc_single_chan_ecc_rsp.sv": "3c2eddec6e71b3cca732e3c1848faf0fe8908708a685e0c6bf60dc8e930f2e66",
+            "rtl/mc_top/mc_single_chan_avmm_fsm.sv": "917cff2bcd66d20f94c9f5ba0f60e96eca01bd5ae9820e0b9e2e2586d9a36cd1",
+            "rtl/mc_top/mc_single_chan_avmm_rsp.sv": "cabf40fb9de2eadf2b8fa806837d552423244e3a6ff27b0cfb5a15311ed67190",
+            "rtl/mc_top/mc_single_chan_hdm_axi_fsm.sv": "a644a86c9a3a1d7ae27fd0f6110254eb4245961add66c789f90486614dcff41d",
+            "rtl/mc_top/mc_single_chan_devmem_errors.sv": "06f59c72febbf20533360acabeb97ab3a3292434a842e64ae2fc3809a98d451f",
+            "rtl/mc_top/mc_devmem_top.sv": "5fd84e232a6ab4e5691bfa71cccccd1310687829cd9f023bcffd8e7939ff4cee",
+            "rtl/mc_top/emif_ip/emif/altera_emif_arch_fm_191/synth/altera_std_synchronizer_nocut.v": "67e5e86d0b034b14a095ed82c2ed901e54981be2e5f12599dbb4a578b4b72fd4",
+            "/root/CapCXL/build/dax-ablation-20261103/verilator-lab-final/backend/fifo_models.sv": "5e1d74a660bf6add0a83371db51b1419871ebb880874b348412c4faf0f24c394",
+            "rtl/tb/tb_capcxl_object_backend.sv": "29078807b027b979de78ddc0068fdc217c0fb78e248a84c461ef1ffd085de1be",
+            "rtl/tb/capcxl_mapping_windows_tests.svh": "c1595b297a11de3830fd0ed710e3ac2592da1a08312b7fd60f9922b00406f9b7",
+            "rtl/tb/capcxl_dax_ablation_tests.svh": "134f0b1883861c1ec8c76d13d925c366ebf45093e0cb235d0bddc62f8b4b7d5a"
+          },
+          "dax_ablation": true,
+          "evidence": [
+            "DAX_RESET_PASS bypass_cleared admission_paused",
+            "DAX_ABLATION_PASS stripes=2 SAT_context_windows_directory_bypassed HDM_payload_bounds_quarantine_retained partial_writes live_mode_rejected restored_protection",
+            "MAPPING_WINDOWS_STRESS_PASS operations=4096 concurrent_stripes=2 windows=16 shared_pages=4 final_lines=256 retired_lines=64 seeds=73195ace,8c012f37",
+            "MAPPING_WINDOWS_BACKEND_PASS transactions=4168 denied=1185 stripes=2 high_alias_slot=15 partial=1234 command_sequence=50",
+            "tb_capcxl_object_backend: PASS"
+          ]
+        }
+      ]
+    },
+    {
+      "report": "build/dax-ablation-20261103/verilator-production-final/object-directory.json",
+      "sha256": "ed710bfcdef92066f5db5a5bf8d936202f81fbe18725f0b64deaa848664b5812",
+      "cases": [
+        {
+          "top": "tb_capcxl_object_control",
+          "passed": true,
+          "seconds": 0.008128844201564789,
+          "simulator": "verilator",
+          "mapping_windows": false,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_csr.sv": "0f1cd237262c61870d26bd0b7f559e0edd9fea3557495d6fc971f83cfb43c935",
+            "rtl/tb/tb_capcxl_object_control.sv": "0873c86b4f9245c74da7ee16e69faccbeb77d16bd778e001a5399535867cd3c6"
+          },
+          "dax_ablation": false,
+          "evidence": [
+            "tb_capcxl_object_control: PASS same-edge hold, staggered completion, early resume, mismatch, fault and reset"
+          ]
+        },
+        {
+          "top": "tb_capcxl_object_ceu",
+          "passed": true,
+          "seconds": 0.06423102412372828,
+          "simulator": "verilator",
+          "mapping_windows": false,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_ceu.sv": "942ceec83bf6747c320287da82011b674613f0fe94164b78397e37d638538689",
+            "rtl/tb/tb_capcxl_object_ceu.sv": "88a8396d601092a26f9e5e6de409bbb8a62392745fcf1115dac4c6ddd1640e42"
+          },
+          "dax_ablation": false,
+          "evidence": [
+            "OBJECT_CEU_FUNCTIONAL_PASS requests=2019 hits=69 misses=1947 fills=1947 invalidations=159",
+            "OBJECT_CEU_FAULT_PASS DDR_error request_timeout response_timeout late_reply malformed_tag bounds readback_corruption CRC_all_128_single_bit_flips",
+            "tb_capcxl_object_ceu: PASS"
+          ]
+        },
+        {
+          "top": "tb_capcxl_object_geometry",
+          "passed": true,
+          "seconds": 0.007720875088125467,
+          "simulator": "verilator",
+          "mapping_windows": false,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_ceu.sv": "942ceec83bf6747c320287da82011b674613f0fe94164b78397e37d638538689",
+            "rtl/tb/tb_capcxl_object_geometry.sv": "058a2f7748ee9496b9ebc5ff99f3da5f7fc05f362068d858bbb29a1283c01981"
+          },
+          "dax_ablation": false,
+          "evidence": [
+            "OBJECT_GEOMETRY_PASS raw_bytes=34359738368 payload_bytes=33317453824 metadata_bytes=1041170432 objects=32536576 records=33 replicas=2",
+            "tb_capcxl_object_geometry: PASS"
+          ]
+        },
+        {
+          "top": "tb_capcxl_object_backend",
+          "passed": true,
+          "seconds": 5.321032244712114,
+          "simulator": "verilator",
+          "mapping_windows": true,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_ceu.sv": "942ceec83bf6747c320287da82011b674613f0fe94164b78397e37d638538689",
+            "rtl/capcxl_object_axi.sv": "acf3bb0d5f8ddcc68977a6fe41bf2961137a1716b03d7d813d2fc50032283bdb",
+            "rtl/capcxl_object_csr.sv": "0f1cd237262c61870d26bd0b7f559e0edd9fea3557495d6fc971f83cfb43c935",
+            "rtl/capcxl_object_pair.sv": "2baa53f8fa04e56c345330a390794929f7fc11e1814e8c9e8411f38a59e38b2d",
+            "rtl/capcxl_mapping_windows.sv": "876caf721d713e59eba4bdd91d7b2013e67e2969cf30dd186a053e43f6646002",
+            "rtl/capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449",
+            "rtl/capcxl_access_control.sv": "ac282a706a039a1f41cb9636b61fb148a39b5550f380c3f58f4a2fd81fb533b9",
+            "rtl/capcxl_cheri_check.sv": "11ed0b0ea0dadd2120cc4d89cd539a9896281bc0a1dd922e07c797a13052bfc6",
+            "rtl/capcxl_sat_interceptor.sv": "a213534529aca4d81f6e3b0e1606d26a8b0c55d04f3b0fbc8fc44bff96b2dc57",
+            "rtl/capcxl_cafu_avmm_router.sv": "3ae3dbae226c036bc629dacfaee291178da74a5b451ab1998428afdf7c14a81b",
+            "rtl/mc_top/ddr_mc_top_common_pkg.sv": "660ac1ca9ef387dd63146d243d037be125ce4c3dc3348e5e850334766047bc9b",
+            "rtl/mc_top/hdm_axi_if_pkg.sv": "20d11766a6da47547a72162fcf724dba9f3335ff160716d71490ebd8357dcd10",
+            "rtl/mc_top/mc_ecc_pkg.sv": "579a69eee4a9bc905de83f407fddb5e3b31e9ce9f780031eaaa670e0e8baeac4",
+            "rtl/mc_top/mc_top.sv": "2be744aee74599c56b54b09a6a6f10275947d2903b51c0e8d8c5336c11a4db12",
+            "rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv": "c9a302953ea7b767ea5a3590711e15ba79873de077c39f64ea1a3329ca8d3c70",
+            "rtl/mc_top/mc_single_chan_hdm2ip_axi_resp_chans.sv": "9b277e43d34180869cdd01abf32c32b211ea03b1d363fdc486cc8939bd1404c1",
+            "rtl/mc_top/mc_single_chan_cdc_reqfifo_ver2.sv": "c72930d7e270e693276330acda449067533f31fc6ee13b29b8f05d11dc70d8f9",
+            "rtl/mc_top/mc_single_chan_ram_init_ver2.sv": "ec47bd91ce56ee813009f8ddd39a3dff74bab5f5c33a3b88529fa7d1d680bae3",
+            "rtl/mc_top/mc_single_chan_rmw_block_ver2.sv": "db8596c6dfd65e4f4c7deb9f036b80e02b0f1ebc69d81a15a48b5981faa9cad5",
+            "rtl/mc_top/mc_single_chan_ecc_req.sv": "08d02c85fc65ad04b3374b80fe7a42a3d85a6f1cd5e36b3c031a59bbd63be057",
+            "rtl/mc_top/mc_single_chan_ecc_rsp.sv": "3c2eddec6e71b3cca732e3c1848faf0fe8908708a685e0c6bf60dc8e930f2e66",
+            "rtl/mc_top/mc_single_chan_avmm_fsm.sv": "917cff2bcd66d20f94c9f5ba0f60e96eca01bd5ae9820e0b9e2e2586d9a36cd1",
+            "rtl/mc_top/mc_single_chan_avmm_rsp.sv": "cabf40fb9de2eadf2b8fa806837d552423244e3a6ff27b0cfb5a15311ed67190",
+            "rtl/mc_top/mc_single_chan_hdm_axi_fsm.sv": "a644a86c9a3a1d7ae27fd0f6110254eb4245961add66c789f90486614dcff41d",
+            "rtl/mc_top/mc_single_chan_devmem_errors.sv": "06f59c72febbf20533360acabeb97ab3a3292434a842e64ae2fc3809a98d451f",
+            "rtl/mc_top/mc_devmem_top.sv": "5fd84e232a6ab4e5691bfa71cccccd1310687829cd9f023bcffd8e7939ff4cee",
+            "rtl/mc_top/emif_ip/emif/altera_emif_arch_fm_191/synth/altera_std_synchronizer_nocut.v": "67e5e86d0b034b14a095ed82c2ed901e54981be2e5f12599dbb4a578b4b72fd4",
+            "/root/CapCXL/build/dax-ablation-20261103/verilator-production-final/backend/fifo_models.sv": "5e1d74a660bf6add0a83371db51b1419871ebb880874b348412c4faf0f24c394",
+            "rtl/tb/tb_capcxl_object_backend.sv": "29078807b027b979de78ddc0068fdc217c0fb78e248a84c461ef1ffd085de1be",
+            "rtl/tb/capcxl_mapping_windows_tests.svh": "c1595b297a11de3830fd0ed710e3ac2592da1a08312b7fd60f9922b00406f9b7",
+            "rtl/tb/capcxl_dax_ablation_tests.svh": "134f0b1883861c1ec8c76d13d925c366ebf45093e0cb235d0bddc62f8b4b7d5a"
+          },
+          "dax_ablation": false,
+          "evidence": [
+            "DAX_PRODUCTION_LOCK_PASS reserved_bit_199_ignored stripes=2",
+            "MAPPING_WINDOWS_STRESS_PASS operations=4096 concurrent_stripes=2 windows=16 shared_pages=4 final_lines=256 retired_lines=64 seeds=73195ace,8c012f37",
+            "MAPPING_WINDOWS_BACKEND_PASS transactions=3970 denied=1177 stripes=2 high_alias_slot=15 partial=1169 command_sequence=50",
+            "tb_capcxl_object_backend: PASS"
+          ]
+        }
+      ]
+    },
+    {
+      "report": "build/dax-ablation-20261103/vcs-collected/build/vcs-lab-final/object-directory.json",
+      "sha256": "00514f9f13de776317952e0a74fd21bfb22d82968a3b0f112b1a0b3bc8542948",
+      "cases": [
+        {
+          "top": "tb_capcxl_object_control",
+          "passed": true,
+          "seconds": 0.21887641097418964,
+          "simulator": "vcs",
+          "mapping_windows": false,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_csr.sv": "0f1cd237262c61870d26bd0b7f559e0edd9fea3557495d6fc971f83cfb43c935",
+            "rtl/tb/tb_capcxl_object_control.sv": "0873c86b4f9245c74da7ee16e69faccbeb77d16bd778e001a5399535867cd3c6"
+          },
+          "dax_ablation": false,
+          "evidence": [
+            "tb_capcxl_object_control: PASS same-edge hold, staggered completion, early resume, mismatch, fault and reset"
+          ]
+        },
+        {
+          "top": "tb_capcxl_object_ceu",
+          "passed": true,
+          "seconds": 0.32138343108817935,
+          "simulator": "vcs",
+          "mapping_windows": false,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_ceu.sv": "942ceec83bf6747c320287da82011b674613f0fe94164b78397e37d638538689",
+            "rtl/tb/tb_capcxl_object_ceu.sv": "88a8396d601092a26f9e5e6de409bbb8a62392745fcf1115dac4c6ddd1640e42"
+          },
+          "dax_ablation": false,
+          "evidence": [
+            "OBJECT_CEU_FUNCTIONAL_PASS requests=2019 hits=69 misses=1947 fills=1947 invalidations=159",
+            "OBJECT_CEU_FAULT_PASS DDR_error request_timeout response_timeout late_reply malformed_tag bounds readback_corruption CRC_all_128_single_bit_flips",
+            "tb_capcxl_object_ceu: PASS"
+          ]
+        },
+        {
+          "top": "tb_capcxl_object_geometry",
+          "passed": true,
+          "seconds": 0.2671261499635875,
+          "simulator": "vcs",
+          "mapping_windows": false,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_ceu.sv": "942ceec83bf6747c320287da82011b674613f0fe94164b78397e37d638538689",
+            "rtl/tb/tb_capcxl_object_geometry.sv": "058a2f7748ee9496b9ebc5ff99f3da5f7fc05f362068d858bbb29a1283c01981"
+          },
+          "dax_ablation": false,
+          "evidence": [
+            "OBJECT_GEOMETRY_PASS raw_bytes=34359738368 payload_bytes=33317453824 metadata_bytes=1041170432 objects=32536576 records=33 replicas=2",
+            "tb_capcxl_object_geometry: PASS"
+          ]
+        },
+        {
+          "top": "tb_capcxl_object_backend",
+          "passed": true,
+          "seconds": 24.21308366698213,
+          "simulator": "vcs",
+          "mapping_windows": true,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_ceu.sv": "942ceec83bf6747c320287da82011b674613f0fe94164b78397e37d638538689",
+            "rtl/capcxl_object_axi.sv": "acf3bb0d5f8ddcc68977a6fe41bf2961137a1716b03d7d813d2fc50032283bdb",
+            "rtl/capcxl_object_csr.sv": "0f1cd237262c61870d26bd0b7f559e0edd9fea3557495d6fc971f83cfb43c935",
+            "rtl/capcxl_object_pair.sv": "2baa53f8fa04e56c345330a390794929f7fc11e1814e8c9e8411f38a59e38b2d",
+            "rtl/capcxl_mapping_windows.sv": "876caf721d713e59eba4bdd91d7b2013e67e2969cf30dd186a053e43f6646002",
+            "rtl/capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449",
+            "rtl/capcxl_access_control.sv": "ac282a706a039a1f41cb9636b61fb148a39b5550f380c3f58f4a2fd81fb533b9",
+            "rtl/capcxl_cheri_check.sv": "11ed0b0ea0dadd2120cc4d89cd539a9896281bc0a1dd922e07c797a13052bfc6",
+            "rtl/capcxl_sat_interceptor.sv": "a213534529aca4d81f6e3b0e1606d26a8b0c55d04f3b0fbc8fc44bff96b2dc57",
+            "rtl/capcxl_cafu_avmm_router.sv": "3ae3dbae226c036bc629dacfaee291178da74a5b451ab1998428afdf7c14a81b",
+            "rtl/mc_top/ddr_mc_top_common_pkg.sv": "660ac1ca9ef387dd63146d243d037be125ce4c3dc3348e5e850334766047bc9b",
+            "rtl/mc_top/hdm_axi_if_pkg.sv": "20d11766a6da47547a72162fcf724dba9f3335ff160716d71490ebd8357dcd10",
+            "rtl/mc_top/mc_ecc_pkg.sv": "579a69eee4a9bc905de83f407fddb5e3b31e9ce9f780031eaaa670e0e8baeac4",
+            "rtl/mc_top/mc_top.sv": "2be744aee74599c56b54b09a6a6f10275947d2903b51c0e8d8c5336c11a4db12",
+            "rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv": "c9a302953ea7b767ea5a3590711e15ba79873de077c39f64ea1a3329ca8d3c70",
+            "rtl/mc_top/mc_single_chan_hdm2ip_axi_resp_chans.sv": "9b277e43d34180869cdd01abf32c32b211ea03b1d363fdc486cc8939bd1404c1",
+            "rtl/mc_top/mc_single_chan_cdc_reqfifo_ver2.sv": "c72930d7e270e693276330acda449067533f31fc6ee13b29b8f05d11dc70d8f9",
+            "rtl/mc_top/mc_single_chan_ram_init_ver2.sv": "ec47bd91ce56ee813009f8ddd39a3dff74bab5f5c33a3b88529fa7d1d680bae3",
+            "rtl/mc_top/mc_single_chan_rmw_block_ver2.sv": "db8596c6dfd65e4f4c7deb9f036b80e02b0f1ebc69d81a15a48b5981faa9cad5",
+            "rtl/mc_top/mc_single_chan_ecc_req.sv": "08d02c85fc65ad04b3374b80fe7a42a3d85a6f1cd5e36b3c031a59bbd63be057",
+            "rtl/mc_top/mc_single_chan_ecc_rsp.sv": "3c2eddec6e71b3cca732e3c1848faf0fe8908708a685e0c6bf60dc8e930f2e66",
+            "rtl/mc_top/mc_single_chan_avmm_fsm.sv": "917cff2bcd66d20f94c9f5ba0f60e96eca01bd5ae9820e0b9e2e2586d9a36cd1",
+            "rtl/mc_top/mc_single_chan_avmm_rsp.sv": "cabf40fb9de2eadf2b8fa806837d552423244e3a6ff27b0cfb5a15311ed67190",
+            "rtl/mc_top/mc_single_chan_hdm_axi_fsm.sv": "a644a86c9a3a1d7ae27fd0f6110254eb4245961add66c789f90486614dcff41d",
+            "rtl/mc_top/mc_single_chan_devmem_errors.sv": "06f59c72febbf20533360acabeb97ab3a3292434a842e64ae2fc3809a98d451f",
+            "rtl/mc_top/mc_devmem_top.sv": "5fd84e232a6ab4e5691bfa71cccccd1310687829cd9f023bcffd8e7939ff4cee",
+            "rtl/mc_top/emif_ip/emif/altera_emif_arch_fm_191/synth/altera_std_synchronizer_nocut.v": "67e5e86d0b034b14a095ed82c2ed901e54981be2e5f12599dbb4a578b4b72fd4",
+            "/tmp/capcxl-dax-20261103/build/vcs-lab-final/backend/fifo_models.sv": "5e1d74a660bf6add0a83371db51b1419871ebb880874b348412c4faf0f24c394",
+            "rtl/tb/tb_capcxl_object_backend.sv": "29078807b027b979de78ddc0068fdc217c0fb78e248a84c461ef1ffd085de1be",
+            "rtl/tb/capcxl_mapping_windows_tests.svh": "c1595b297a11de3830fd0ed710e3ac2592da1a08312b7fd60f9922b00406f9b7",
+            "rtl/tb/capcxl_dax_ablation_tests.svh": "134f0b1883861c1ec8c76d13d925c366ebf45093e0cb235d0bddc62f8b4b7d5a"
+          },
+          "dax_ablation": true,
+          "evidence": [
+            "DAX_RESET_PASS bypass_cleared admission_paused",
+            "DAX_ABLATION_PASS stripes=2 SAT_context_windows_directory_bypassed HDM_payload_bounds_quarantine_retained partial_writes live_mode_rejected restored_protection",
+            "MAPPING_WINDOWS_STRESS_PASS operations=4096 concurrent_stripes=2 windows=16 shared_pages=4 final_lines=256 retired_lines=64 seeds=73195ace,8c012f37",
+            "MAPPING_WINDOWS_BACKEND_PASS transactions=4168 denied=1185 stripes=2 high_alias_slot=15 partial=1234 command_sequence=50",
+            "tb_capcxl_object_backend: PASS"
+          ]
+        }
+      ]
+    },
+    {
+      "report": "build/dax-ablation-20261103/vcs-collected/build/vcs-production-final/object-directory.json",
+      "sha256": "0a9c2bb4a94a620a5b3a1e5a25e5efbb673e5602a123de230db189769911028f",
+      "cases": [
+        {
+          "top": "tb_capcxl_object_control",
+          "passed": true,
+          "seconds": 0.31859498703852296,
+          "simulator": "vcs",
+          "mapping_windows": false,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_csr.sv": "0f1cd237262c61870d26bd0b7f559e0edd9fea3557495d6fc971f83cfb43c935",
+            "rtl/tb/tb_capcxl_object_control.sv": "0873c86b4f9245c74da7ee16e69faccbeb77d16bd778e001a5399535867cd3c6"
+          },
+          "dax_ablation": false,
+          "evidence": [
+            "tb_capcxl_object_control: PASS same-edge hold, staggered completion, early resume, mismatch, fault and reset"
+          ]
+        },
+        {
+          "top": "tb_capcxl_object_ceu",
+          "passed": true,
+          "seconds": 0.3189090541563928,
+          "simulator": "vcs",
+          "mapping_windows": false,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_ceu.sv": "942ceec83bf6747c320287da82011b674613f0fe94164b78397e37d638538689",
+            "rtl/tb/tb_capcxl_object_ceu.sv": "88a8396d601092a26f9e5e6de409bbb8a62392745fcf1115dac4c6ddd1640e42"
+          },
+          "dax_ablation": false,
+          "evidence": [
+            "OBJECT_CEU_FUNCTIONAL_PASS requests=2019 hits=69 misses=1947 fills=1947 invalidations=159",
+            "OBJECT_CEU_FAULT_PASS DDR_error request_timeout response_timeout late_reply malformed_tag bounds readback_corruption CRC_all_128_single_bit_flips",
+            "tb_capcxl_object_ceu: PASS"
+          ]
+        },
+        {
+          "top": "tb_capcxl_object_geometry",
+          "passed": true,
+          "seconds": 0.320134615059942,
+          "simulator": "vcs",
+          "mapping_windows": false,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_ceu.sv": "942ceec83bf6747c320287da82011b674613f0fe94164b78397e37d638538689",
+            "rtl/tb/tb_capcxl_object_geometry.sv": "058a2f7748ee9496b9ebc5ff99f3da5f7fc05f362068d858bbb29a1283c01981"
+          },
+          "dax_ablation": false,
+          "evidence": [
+            "OBJECT_GEOMETRY_PASS raw_bytes=34359738368 payload_bytes=33317453824 metadata_bytes=1041170432 objects=32536576 records=33 replicas=2",
+            "tb_capcxl_object_geometry: PASS"
+          ]
+        },
+        {
+          "top": "tb_capcxl_object_backend",
+          "passed": true,
+          "seconds": 23.208748524077237,
+          "simulator": "vcs",
+          "mapping_windows": true,
+          "source_sha256": {
+            "rtl/capcxl_object_pkg.sv": "2985638f41b67146cf3792fe6c739b1638708f899d80e57ed461769b11b57f5d",
+            "rtl/capcxl_object_ceu.sv": "942ceec83bf6747c320287da82011b674613f0fe94164b78397e37d638538689",
+            "rtl/capcxl_object_axi.sv": "acf3bb0d5f8ddcc68977a6fe41bf2961137a1716b03d7d813d2fc50032283bdb",
+            "rtl/capcxl_object_csr.sv": "0f1cd237262c61870d26bd0b7f559e0edd9fea3557495d6fc971f83cfb43c935",
+            "rtl/capcxl_object_pair.sv": "2baa53f8fa04e56c345330a390794929f7fc11e1814e8c9e8411f38a59e38b2d",
+            "rtl/capcxl_mapping_windows.sv": "876caf721d713e59eba4bdd91d7b2013e67e2969cf30dd186a053e43f6646002",
+            "rtl/capcxl_pkg.sv": "e684c85b85c7c150625e79a7b565923f3e2287acfda8d77eaff8e24fdeeeb449",
+            "rtl/capcxl_access_control.sv": "ac282a706a039a1f41cb9636b61fb148a39b5550f380c3f58f4a2fd81fb533b9",
+            "rtl/capcxl_cheri_check.sv": "11ed0b0ea0dadd2120cc4d89cd539a9896281bc0a1dd922e07c797a13052bfc6",
+            "rtl/capcxl_sat_interceptor.sv": "a213534529aca4d81f6e3b0e1606d26a8b0c55d04f3b0fbc8fc44bff96b2dc57",
+            "rtl/capcxl_cafu_avmm_router.sv": "3ae3dbae226c036bc629dacfaee291178da74a5b451ab1998428afdf7c14a81b",
+            "rtl/mc_top/ddr_mc_top_common_pkg.sv": "660ac1ca9ef387dd63146d243d037be125ce4c3dc3348e5e850334766047bc9b",
+            "rtl/mc_top/hdm_axi_if_pkg.sv": "20d11766a6da47547a72162fcf724dba9f3335ff160716d71490ebd8357dcd10",
+            "rtl/mc_top/mc_ecc_pkg.sv": "579a69eee4a9bc905de83f407fddb5e3b31e9ce9f780031eaaa670e0e8baeac4",
+            "rtl/mc_top/mc_top.sv": "2be744aee74599c56b54b09a6a6f10275947d2903b51c0e8d8c5336c11a4db12",
+            "rtl/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv": "c9a302953ea7b767ea5a3590711e15ba79873de077c39f64ea1a3329ca8d3c70",
+            "rtl/mc_top/mc_single_chan_hdm2ip_axi_resp_chans.sv": "9b277e43d34180869cdd01abf32c32b211ea03b1d363fdc486cc8939bd1404c1",
+            "rtl/mc_top/mc_single_chan_cdc_reqfifo_ver2.sv": "c72930d7e270e693276330acda449067533f31fc6ee13b29b8f05d11dc70d8f9",
+            "rtl/mc_top/mc_single_chan_ram_init_ver2.sv": "ec47bd91ce56ee813009f8ddd39a3dff74bab5f5c33a3b88529fa7d1d680bae3",
+            "rtl/mc_top/mc_single_chan_rmw_block_ver2.sv": "db8596c6dfd65e4f4c7deb9f036b80e02b0f1ebc69d81a15a48b5981faa9cad5",
+            "rtl/mc_top/mc_single_chan_ecc_req.sv": "08d02c85fc65ad04b3374b80fe7a42a3d85a6f1cd5e36b3c031a59bbd63be057",
+            "rtl/mc_top/mc_single_chan_ecc_rsp.sv": "3c2eddec6e71b3cca732e3c1848faf0fe8908708a685e0c6bf60dc8e930f2e66",
+            "rtl/mc_top/mc_single_chan_avmm_fsm.sv": "917cff2bcd66d20f94c9f5ba0f60e96eca01bd5ae9820e0b9e2e2586d9a36cd1",
+            "rtl/mc_top/mc_single_chan_avmm_rsp.sv": "cabf40fb9de2eadf2b8fa806837d552423244e3a6ff27b0cfb5a15311ed67190",
+            "rtl/mc_top/mc_single_chan_hdm_axi_fsm.sv": "a644a86c9a3a1d7ae27fd0f6110254eb4245961add66c789f90486614dcff41d",
+            "rtl/mc_top/mc_single_chan_devmem_errors.sv": "06f59c72febbf20533360acabeb97ab3a3292434a842e64ae2fc3809a98d451f",
+            "rtl/mc_top/mc_devmem_top.sv": "5fd84e232a6ab4e5691bfa71cccccd1310687829cd9f023bcffd8e7939ff4cee",
+            "rtl/mc_top/emif_ip/emif/altera_emif_arch_fm_191/synth/altera_std_synchronizer_nocut.v": "67e5e86d0b034b14a095ed82c2ed901e54981be2e5f12599dbb4a578b4b72fd4",
+            "/tmp/capcxl-dax-20261103/build/vcs-production-final/backend/fifo_models.sv": "5e1d74a660bf6add0a83371db51b1419871ebb880874b348412c4faf0f24c394",
+            "rtl/tb/tb_capcxl_object_backend.sv": "29078807b027b979de78ddc0068fdc217c0fb78e248a84c461ef1ffd085de1be",
+            "rtl/tb/capcxl_mapping_windows_tests.svh": "c1595b297a11de3830fd0ed710e3ac2592da1a08312b7fd60f9922b00406f9b7",
+            "rtl/tb/capcxl_dax_ablation_tests.svh": "134f0b1883861c1ec8c76d13d925c366ebf45093e0cb235d0bddc62f8b4b7d5a"
+          },
+          "dax_ablation": false,
+          "evidence": [
+            "DAX_PRODUCTION_LOCK_PASS reserved_bit_199_ignored stripes=2",
+            "MAPPING_WINDOWS_STRESS_PASS operations=4096 concurrent_stripes=2 windows=16 shared_pages=4 final_lines=256 retired_lines=64 seeds=73195ace,8c012f37",
+            "MAPPING_WINDOWS_BACKEND_PASS transactions=3970 denied=1177 stripes=2 high_alias_slot=15 partial=1169 command_sequence=50",
+            "tb_capcxl_object_backend: PASS"
+          ]
+        }
+      ]
+    }
+  ],
+  "software": {
+    "passed": true,
+    "cases": 91,
+    "matched_geometry_checked": true,
+    "unprotected_malloc_interposer": false,
+    "hardware_measurement": false,
+    "report_sha256": "d25fef38366cccee55754ec33b68992f31121046843e1086bf27fa488addc6c2",
+    "source_manifest_sha256": "4b207fa4d8405813cc12bdbfe5d856d9eb03084f5a6c6185378fc5f4c4df3045",
+    "binary_manifest_sha256": "6f942a5710f1620b64d3af416a64329b1aec0c38e2ca3ad98659fb8cc541da81",
+    "checker_sha256": "c2fef3ec60957580de9ddbcf03bd8ae900720e2c4ae765b1e5eef9e6251d6828"
+  },
+  "source_delta": {
+    "rtl/capcxl_sat_interceptor.sv": {
+      "before": "a34eaa8253f4fcb47a7defb91bfe63f230bfc5b12fe33dd2fb56d471dae978f7",
+      "after": "a213534529aca4d81f6e3b0e1606d26a8b0c55d04f3b0fbc8fc44bff96b2dc57"
+    },
+    "rtl/capcxl_object_pair.sv": {
+      "before": "8307701a23a09e1e48941c402b97218e64da59c676d79eacaa87b9c6b3c93523",
+      "after": "2baa53f8fa04e56c345330a390794929f7fc11e1814e8c9e8411f38a59e38b2d"
+    },
+    "rtl/capcxl_object_axi.sv": {
+      "before": "41ce3a71305098dd231761cae6fc70b54683e94d7677702ba36e70d37d055076",
+      "after": "acf3bb0d5f8ddcc68977a6fe41bf2961137a1716b03d7d813d2fc50032283bdb"
+    },
+    "rtl/capcxl_cafu_avmm_router.sv": {
+      "before": "2096675cddab3b77035eefe44fd7ea61131ce7f3f9fd5f8a040c6129cb29f8de",
+      "after": "3ae3dbae226c036bc629dacfaee291178da74a5b451ab1998428afdf7c14a81b"
+    },
+    "rtl/capcxl_g5x8x2_top.sv": {
+      "before": "b2d96c35f6a5ac5daa61efa2e1a99cb3b73b9552086ab918516ca4a6c35d37b3",
+      "after": "13b197fd233e49dab1b042d686c84a7069bbfb43cd5cb3c951d41b67a533537f"
+    }
+  },
+  "scope": "Simulation and software fixtures only. S21 hardware is a separate protected-side pilot; no full-stack DAX ratio.",
+  "captured_utc": "2026-11-03T18:57:50.326743+00:00"
+}

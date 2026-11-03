@@ -321,6 +321,7 @@ module tb_capcxl_object_backend;
   bit concurrent_go=0, concurrent_done0=0, concurrent_done1=0;
 `ifdef CAPCXL_MAPPING_WINDOWS_TEST
   `include "capcxl_mapping_windows_tests.svh"
+  `include "capcxl_dax_ablation_tests.svh"
 `endif
   bit stalled_go=0, stalled_done=0;
   initial begin
@@ -353,6 +354,19 @@ module tb_capcxl_object_backend;
     repeat(12) @(negedge ipclk);
     ipresetn=1; emifresetn='1;
     wait(mc_sr_status_ipclk[0][4] && mc_sr_status_ipclk[1][4]);
+`ifdef CAPCXL_DAX_ABLATION
+    // A lab bypass never survives a board-domain reset. This exercises the
+    // real policy CSR reset bank, not a testbench assignment to memory_cap.
+    configure_memory(22'h1c3038,64'h80);
+    assert(memory_cap[199]) else $fatal(1,"DAX_RESET_TEST_NOT_ARMED");
+    @(negedge ipclk); ipresetn=0; emifresetn=0;
+    repeat(12) @(negedge ipclk);
+    assert(!memory_cap[199] && memory_pause && object_hold)
+      else $fatal(1,"DAX_RESET_DID_NOT_FAIL_CLOSED");
+    ipresetn=1; emifresetn='1;
+    wait(mc_sr_status_ipclk[0][4] && mc_sr_status_ipclk[1][4]);
+    $display("DAX_RESET_PASS bypass_cleared admission_paused");
+`endif
     configure_sat(SAT_TEST_ENTRY+8,64'(TEST_HPA));
     configure_sat(SAT_TEST_ENTRY+16,64'd34359738368);
     configure_sat(SAT_TEST_ENTRY,(64'd1<<48)|(64'd3<<29)|(64'd1<<28));
@@ -370,8 +384,16 @@ module tb_capcxl_object_backend;
     read_csr(8'h08,status); assert(status==0 && object_hold) else $fatal(1,"Unsafe initial admission");
     full_record=0; full_record.valid=1; full_record.read_allowed=1;
     full_record.write_allowed=1; full_record.host_id=1; full_record.upper=1024; full_record.generation=1;
+`ifdef CAPCXL_MAPPING_WINDOWS_TEST
+`ifdef CAPCXL_DAX_ABLATION
+    run_dax_ablation(descriptor);
+`endif
+`endif
     command(OBJ_INIT,0,full_record);
 `ifdef CAPCXL_MAPPING_WINDOWS_TEST
+`ifndef CAPCXL_DAX_ABLATION
+    run_dax_production_lock(descriptor);
+`endif
     run_mapping_windows(full_record);
     $display("tb_capcxl_object_backend: PASS"); $finish;
 `endif
