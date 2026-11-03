@@ -21,7 +21,13 @@ module tb_capcxl_csr_fabric;
 `endif
   localparam logic [63:0] TEST_ID = WINDOW_PROFILE ? 64'h43415043584c0004 : OBJECT_PROFILE ? 64'h43415043584c0003 :
     NATIVE_PROFILE ? 64'h43415043584c0002 : 64'h43415043584c0001;
-  localparam logic [63:0] TEST_CAPS = WINDOW_PROFILE ? 223 : OBJECT_PROFILE ? 95 : NATIVE_PROFILE ? 31 : 15;
+`ifdef CAPCXL_DAX_ABLATION
+  localparam logic [63:0] LAB_CAPS = 64'h100;
+`else
+  localparam logic [63:0] LAB_CAPS = 0;
+`endif
+  localparam logic [63:0] TEST_CAPS =
+    (WINDOW_PROFILE ? 223 : OBJECT_PROFILE ? 95 : NATIVE_PROFILE ? 31 : 15) | LAB_CAPS;
 `ifdef CAPCXL_PIPELINE_CFG_READ
   localparam bit CFG_PIPELINE = 1;
 `else
@@ -57,6 +63,8 @@ module tb_capcxl_csr_fabric;
   logic ceu_valid_raw, ceu_wait_raw;
   logic [63:0] ceu_data_raw, object_readdata;
   logic object_readdatavalid, memory_pause;
+  logic memory_idle = 1;
+  wire [255:0] memory_cap;
   logic [63:0] window_readdata;
   logic window_readdatavalid;
   wire window_select = WINDOW_PROFILE && ceu_address[15:8] == 8'h09;
@@ -98,8 +106,8 @@ module tb_capcxl_csr_fabric;
   capcxl_csr_fabric #(.NATIVE_MEMORY(NATIVE_PROFILE), .OBJECT_DIRECTORY(OBJECT_PROFILE),
     .MAPPING_WINDOWS(WINDOW_PROFILE), .MEMORY_BYTES(CAPACITY), .TARGET_TIMEOUT_CYCLES(32), .CAFU_TIMEOUT_CYCLES(128)) dut (
     .memory_status,
-    .memory_ready(1'b1), .memory_idle(1'b1), .memory_pause, .memory_hdm_enable(),
-    .memory_base(), .memory_size(), .memory_cap(),
+    .memory_ready(1'b1), .memory_idle, .memory_pause, .memory_hdm_enable(),
+    .memory_base(), .memory_size(), .memory_cap,
     .clk, .rst_n,
     .pio_address(m_address), .pio_read(m_read), .pio_write(m_write),
     .pio_writedata(m_writedata), .pio_byteenable(m_byteenable),
@@ -238,9 +246,12 @@ module tb_capcxl_csr_fabric;
   task automatic reset_all;
     @(negedge cafu_clk); rst_n = 0; cafu_rst_n = 0;
     ceu_stall = 0; drop_response = 0; late_response = 0;
+    memory_idle = 1;
     repeat (5) @(negedge cafu_clk);
     rst_n = 1; cafu_rst_n = 1;
     repeat (8) @(negedge cafu_clk);
+    if (NATIVE_PROFILE && (memory_cap !== 0 || memory_pause !== 1))
+      $fatal(1, "CSR_POLICY_RESET: policy did not reset to paused/zero");
   endtask
 
   initial begin
@@ -412,6 +423,25 @@ module tb_capcxl_csr_fabric;
       cafu_transfer(1, 22'h1c3020, 64'hff00000000000000, 8'h80);
       pio_transfer(0, 22'h1c3020, 64'hff23456789abcdef);
       $display("CSR_CASE_PASS: native Device DVSEC and policy CSRs through CAFU CDC and PIO adapter");
+      // Exercise the exact laboratory policy byte through both ingresses.
+      // Its datapath meaning is checked by the integrated backend suite;
+      // here updates must never slip past pause AND drain qualification.
+      cafu_transfer(1, 22'h1c3038, 64'h96, 8'h01);
+      pio_transfer(0, 22'h1c3038, 64'h96);
+      pio_transfer(1, 22'h1c3000, 0, 8'h01);
+      cafu_transfer(1, 22'h1c3038, 64'h16, 8'h01);
+      pio_transfer(0, 22'h1c3038, 64'h96);
+      pio_transfer(0, 22'h1c3000, 64'h04, 8'hff, 64'h05);
+      cafu_transfer(1, 22'h1c3000, 64'h05, 8'h01);
+      @(negedge clk); memory_idle = 0;
+      pio_transfer(1, 22'h1c3038, 64'h16, 8'h01);
+      cafu_transfer(0, 22'h1c3038, 64'h96);
+      pio_transfer(0, 22'h1c3000, 64'h05, 8'hff, 64'h07);
+      @(negedge clk); memory_idle = 1;
+      pio_transfer(1, 22'h1c3038, 64'h16, 8'h01);
+      cafu_transfer(0, 22'h1c3038, 64'h16);
+      pio_transfer(1, 22'h1c3000, 64'h05, 8'h01);
+      $display("CSR_CASE_PASS: policy bit 199 dual-ingress transport, live/busy write rejection and drained update");
     end
 
     cafu_transfer(0, 22'h151000, 0);

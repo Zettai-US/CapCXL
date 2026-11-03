@@ -30,8 +30,10 @@ def main():
     p.add_argument('--lab-controller',type=Path)
     p.add_argument('--pilot',action='store_true')
     p.add_argument('--smoke',action='store_true')
+    p.add_argument('--application-ablation',action='store_true',help='Paired application checks on/off on protected S21; never an unprotected DAX comparison')
     p.add_argument('--reps',type=int,default=7)
     a=p.parse_args();r=a.suite.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
+    require(not a.application_ablation or (a.mode=='protected' and a.pilot),'Application ablation requires protected --pilot')
     protected=a.mode=='protected';require(not a.pilot or protected,'Pilot is protected-only')
     require(1<=a.reps<=31,'repetitions');require(a.pilot or a.lab_controller,'Exact lab controller required')
     require(not os.environ.get('LD_PRELOAD'),'Unexpected preload instrumentation')
@@ -88,8 +90,11 @@ def main():
         activation_sha256=sha(a.activation/'result.json'),source_manifest_sha256=sha(r/'source-sha256.json'),
         binary_manifest_sha256=sha(r/'binary-sha256.json'),runner_sha256=sha(__file__),
         controller_sha256=sha(a.lab_controller) if a.lab_controller else None,
-        cache_type='UC' if protected else 'WB',application_checks='enabled' if protected else 'compiled_out_PGAS',
-        app_native_locks_and_DSec_retained=True,per_load_tag_transport=False,untrusted_os_enforcement=False,
+        application_ablation=a.application_ablation,
+        application_ablation_scope='PGAS runtime check toggle; arVM DSec versus Store including registry/pin synchronization; Tigon unchanged negative control',
+        cache_type='UC' if protected else 'WB',application_checks='paired_runtime_toggle' if a.application_ablation else ('enabled' if protected else 'compiled_out_PGAS'),
+        app_native_locks_retained=True,DSec_retained_in_both_arms=not a.application_ablation,
+        per_load_tag_transport=False,untrusted_os_enforcement=False,
         cpus=[8,10],numa_memory_node=0,lscpu=subprocess.check_output(['lscpu'],text=True),
         cmdline=read('/proc/cmdline'),governors={p.parent.name:read(p) for p in Path('/sys/devices/system/cpu/cpufreq').glob('policy*/scaling_governor')},
         initial_state=initial,started_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())))
@@ -107,16 +112,20 @@ def main():
     plan=[];rng=random.Random(9917)
     for rep in range(1 if a.smoke else a.reps):
         order=list(configs);rng.shuffle(order)
-        plan.extend(dict(rep=rep,**c) for c in order)
+        for c in order:
+            arms=[0,1] if a.application_ablation else [int(protected)]
+            rng.shuffle(arms)
+            plan.extend(dict(rep=rep,app_check=arm,**c) for arm in arms)
     save('plan.json',plan);results=[]
     try:
         for index,job in enumerate(plan):
-            before=state();family=job['family'];binary=job['binary'];label=f'{index:04}-{family}-{job["label"]}-r{job["rep"]}'
+            before=state();family=job['family'];binary=job['binary'];label=f'{index:04}-{family}-{job["label"]}-r{job["rep"]}-checks{job["app_check"]}'
             directory='bin' if protected else 'raw-bin'
             argv=[str(r/directory/binary)] if binary else ['python3',str(r/'sources/damer/workloads/agent_sharing/lam_bench.py')]
             argv=['numactl','--membind=0',*argv,*job['args']]
+            if a.application_ablation and family=='arvm':argv += ['--dsec',str(job['app_check'])]
             env=dict(os.environ,CAPCXL_BENCH_BACKEND='cxl' if protected else 'dax',CAPCXL_BENCH_LAM='on' if protected else 'off',
-                CAPCXL_APP_CHECK='1' if protected else '0',CAPCXL_DAX_DEVICE='/dev/dax0.0',CAPCXL_BENCH_CPU0='8',CAPCXL_BENCH_CPU1='10',
+                CAPCXL_APP_CHECK=str(job['app_check']),CAPCXL_DAX_DEVICE='/dev/dax0.0',CAPCXL_BENCH_CPU0='8',CAPCXL_BENCH_CPU1='10',
                 CAPCXL_MALLOC_LOCK_FD=str(lock.fileno()),CAPCXL_BENCH_LIBRARY=str(r/directory/'liblam_arena.so'),LD_LIBRARY_PATH=str(r/directory),
                 CAPCXL_WORKLOAD_OPT='baseline',CAPCXL_GRAPH_MODE='baseline',OMP_NUM_THREADS='1')
             save('active-job.json',dict(index=index,job=job,argv=argv))
@@ -140,8 +149,9 @@ def main():
             save('results.json',results);previous_log=current;previous_hash=current_hash
             print('HARDWARE_PASS',index+1,len(plan),label,round(row['wall_ns']/1e6,3),'ms',flush=True)
         save('result.json',dict(passed=True,native_cxl_hardware=True,boot_id=boot,mode=a.mode,pilot=a.pilot,smoke=a.smoke,
+            application_ablation=a.application_ablation,hardware_protection_retained=protected,
             jobs=len(results),repetitions=1 if a.smoke else a.reps,full_comparison_complete=False,
-            note='A single arm is not an overhead measurement; pair with the matching accepted arm.'))
+            note=('Application/DSec ablation only; Tigon unchanged control; hardware remains protected. Not unprotected DAX.' if a.application_ablation else 'A single arm is not an overhead measurement; pair with the matching accepted arm.')))
     except BaseException as e:
         save('failure.json',dict(passed=False,error=str(e),boot_id=boot,completed_jobs=len(results)));raise
 

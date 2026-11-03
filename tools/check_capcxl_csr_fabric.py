@@ -19,12 +19,15 @@ def main():
     parser.add_argument('--native-memory', action='store_true')
     parser.add_argument('--object-directory', action='store_true')
     parser.add_argument('--mapping-windows', action='store_true')
+    parser.add_argument('--dax-ablation', action='store_true')
     parser.add_argument('--capacity-gib',type=int,choices=(4,8,16,32),default=4)
     args = parser.parse_args()
     if args.mutation and args.negative_control:
         parser.error('Choose one negative control')
     if args.mapping_windows and not args.object_directory:
         parser.error('Mapping windows require the object-directory profile')
+    if args.dax_ablation and not args.mapping_windows:
+        parser.error('DAX ablation requires the native mapping-window profile')
     if args.object_directory and (not args.native_memory or args.capacity_gib != 32):
         parser.error('Object directory requires the native 32 GiB profile')
     if args.native_memory and args.negative_control:
@@ -48,6 +51,8 @@ def main():
     if args.mapping_windows:
         defines.append('+define+CAPCXL_MAPPING_WINDOWS_TEST')
         sources += ['rtl/capcxl_cheri_check.sv', 'rtl/capcxl_mapping_windows.sv']
+    if args.dax_ablation:
+        defines.append('+define+CAPCXL_DAX_ABLATION')
     if args.simulator == 'verilator':
         # Verilator 5.032 can split the coroutine containing fork/join and
         # lose VlForkSync state in this larger integrated testbench. Keep
@@ -94,6 +99,7 @@ def main():
                   native_memory=args.native_memory,capacity_bytes=args.capacity_gib*2**30,
                   object_directory=args.object_directory,
                   mapping_windows=args.mapping_windows,
+                  dax_ablation=args.dax_ablation,
                   guard_boundary_passed=guard_passed,
                   simulator_exit_code=code, source_sha256=hashes,
                   evidence=[line for line in output.splitlines() if 'CSR_' in line or 'timeout' in line],

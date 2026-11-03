@@ -4,12 +4,14 @@ Full CapCXL versus unprotected DAX: experiment contract
 Status
 ------
 The full-protection bypass has passed Verilator and VCS functional regression.
-Its new 450 MHz board fit/timing/CDC run is in progress. It is NOT the S21
-production image and has not yet been accepted or programmed.
+The new 450 MHz board build was stopped at the user's request on 2026-11-03.
+Only the running S21 image will be used. The laboratory image has not been
+accepted or programmed; full unprotected-DAX overhead remains unmeasured.
 
 S21 was restored through shu and cold-booted on 6787p on 2026-11-03. Linux
 6.18.0-rc5-capcxl-lam-20261017, native ABI 4 and two-process grants/withdrawal
-pass. All ten small LAM+CXL workload cases pass. These are protected-side
+pass. All 161 protected pilot jobs (23 configurations, seven repetitions)
+and ten latest-build small LAM+CXL workload cases pass. These are protected-side
 preflight results, not a full-stack overhead comparison.
 
 No measured full CapCXL / protection-disabled DAX ratio is available yet.
@@ -130,3 +132,23 @@ It does not establish hostile-OS enforcement or physical multi-host isolation.
 The measured workloads use the first 64 MiB backing reservation. Passing them
 does not resolve the earlier full-capacity memory failure or prove a fresh
 31.03 GiB sweep. Do not change these scope statements when exporting plots.
+
+Current-image application ablation
+---------------------------------
+--application-ablation --mode protected --pilot runs randomly ordered, adjacent
+checks-on/off pairs, with LAM enabled and the same protected UC mapping on both
+sides. Seven repetitions cover 23 configurations (322 jobs). This option does
+not invoke raw-bin, raw DAX, change FPGA policy, or reboot.
+
+libpgas, Memcached PGAS and GAPBS toggle runtime permission validation; the
+function-call/counter and table-allocation cost remain in the off arm. arVM
+compares SandboxStore/DSec with Store, including registry/pin synchronization,
+so this is broader than a permission lookup. Tigon has no check toggle in this
+pinned harness and serves as an unchanged negative control. Never report its
+runtime fluctuation as permission overhead. Data oracles, grant denial and
+withdrawal checks run on both arms.
+
+python3 tools/run_capcxl_dax_comparison.py --suite SUITE --activation ACCEPTANCE \
+  --mode protected --pilot --application-ablation --reps 7 --output APP_RESULTS
+python3 tools/summarize_capcxl_application_ablation.py --input APP_RESULTS \
+  --output APP_SUMMARY
