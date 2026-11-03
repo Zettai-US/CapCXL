@@ -1,0 +1,182 @@
+{
+  "passed": true,
+  "native_cxl_hardware": true,
+  "jobs": 84,
+  "configurations": 4,
+  "repetitions": 7,
+  "boot_id": "49f478e2-50bc-4c62-92e6-74252c23960a",
+  "image_sha256": "c11425abe52f28d808f5cd8d47c8b054e282f093d12310b291358e228674825e",
+  "scope": "Two-process trusted-kernel S21 Tigon fixture; shared DRAM shadow serves selected reads and CXL remains write-through source of truth",
+  "full_tigon_distribution": false,
+  "hostile_os_safe": false,
+  "revocation_contract": "Shared DRAM shadow must be inaccessible or invalidated at withdrawal; benchmark only revokes after all work",
+  "capacity": "50% shadow uses 258560 DRAM bytes, 44.8% of 577600 used CXL bytes; 100% is diagnostic and exceeds a 50%-of-CXL footprint budget",
+  "formula": "median(baseline wall_ns)/median(shadow wall_ns)",
+  "uncertainty": "Seven randomized same-boot repeats per mode, descriptive ranges only",
+  "results": [
+    {
+      "read_pct": 0,
+      "baseline_ms": 330.275074,
+      "variants": [
+        {
+          "shadow_pct": 50,
+          "shadow_bytes": 258560,
+          "median_ms": 257.448956,
+          "speedup": 1.2828759499805469,
+          "range_ms": [
+            256.5783,
+            285.126236
+          ],
+          "baseline_range_ms": [
+            329.295617,
+            393.926039
+          ],
+          "cxl_to_dram": 113.29126247771131
+        },
+        {
+          "shadow_pct": 100,
+          "shadow_bytes": 517120,
+          "median_ms": 183.128138,
+          "speedup": 1.8035189873442605,
+          "range_ms": [
+            182.682884,
+            184.866125
+          ],
+          "baseline_range_ms": [
+            329.295617,
+            393.926039
+          ],
+          "cxl_to_dram": 80.58614131343589
+        }
+      ],
+      "dram_median_ms": 2.272452,
+      "baseline_cxl_to_dram": 145.33863597558937
+    },
+    {
+      "read_pct": 50,
+      "baseline_ms": 247.8175,
+      "variants": [
+        {
+          "shadow_pct": 50,
+          "shadow_bytes": 258560,
+          "median_ms": 174.960454,
+          "speedup": 1.416420078562439,
+          "range_ms": [
+            174.616901,
+            175.650559
+          ],
+          "baseline_range_ms": [
+            247.372582,
+            295.175116
+          ],
+          "cxl_to_dram": 88.79010299442525
+        },
+        {
+          "shadow_pct": 100,
+          "shadow_bytes": 517120,
+          "median_ms": 101.34052,
+          "speedup": 2.445394004293643,
+          "range_ms": [
+            101.194574,
+            107.643251
+          ],
+          "baseline_range_ms": [
+            247.372582,
+            295.175116
+          ],
+          "cxl_to_dram": 51.428965818233486
+        }
+      ],
+      "dram_median_ms": 1.970495,
+      "baseline_cxl_to_dram": 125.76408465893087
+    },
+    {
+      "read_pct": 95,
+      "baseline_ms": 173.715913,
+      "variants": [
+        {
+          "shadow_pct": 50,
+          "shadow_bytes": 258560,
+          "median_ms": 100.971716,
+          "speedup": 1.7204413263611367,
+          "range_ms": [
+            100.740992,
+            118.827862
+          ],
+          "baseline_range_ms": [
+            173.174068,
+            186.692225
+          ],
+          "cxl_to_dram": 60.240190627103026
+        },
+        {
+          "shadow_pct": 100,
+          "shadow_bytes": 517120,
+          "median_ms": 28.126787,
+          "speedup": 6.176173375224123,
+          "range_ms": [
+            27.905164,
+            32.772986
+          ],
+          "baseline_range_ms": [
+            173.174068,
+            186.692225
+          ],
+          "cxl_to_dram": 16.780570616507333
+        }
+      ],
+      "dram_median_ms": 1.676152,
+      "baseline_cxl_to_dram": 103.63971346274084
+    },
+    {
+      "read_pct": 100,
+      "baseline_ms": 165.812165,
+      "variants": [
+        {
+          "shadow_pct": 50,
+          "shadow_bytes": 258560,
+          "median_ms": 93.110611,
+          "speedup": 1.7808084730536244,
+          "range_ms": [
+            92.674423,
+            93.403419
+          ],
+          "baseline_range_ms": [
+            165.233935,
+            191.305181
+          ],
+          "cxl_to_dram": 54.47540256596126
+        },
+        {
+          "shadow_pct": 100,
+          "shadow_bytes": 517120,
+          "median_ms": 19.900749,
+          "speedup": 8.331955998239062,
+          "range_ms": [
+            19.858491,
+            22.656105
+          ],
+          "baseline_range_ms": [
+            165.233935,
+            191.305181
+          ],
+          "cxl_to_dram": 11.643155398681156
+        }
+      ],
+      "dram_median_ms": 1.709223,
+      "baseline_cxl_to_dram": 97.01025846247096
+    }
+  ],
+  "inputs": {
+    "result.json": "0b8aafafdbddcf0f934cebe61b7050b0aa24571f27c025ca393b1d2add12ee37",
+    "identity.json": "6e42ee5eb8984f4c97c18dc0cf882b35be78cb65825ec74f85cd4190c7e05338",
+    "results.json": "45b43a0d258e34b886a0e4bb942e56e7d930b78080093900f78e9bbce4942c67",
+    "plan.json": "f6d87b75331e562e96069ca03544ac23faf41050e061c1d8c592686c6ba37f0a"
+  },
+  "dram_reference": {
+    "jobs": 28,
+    "boot_id": "49f478e2-50bc-4c62-92e6-74252c23960a",
+    "result_sha256": "33bee4b3d6c1124e109d7f37ba78bdec80857a5e4f9f033d0385431e2675cfc9",
+    "scope": "Same host/boot DRAM fixture, LAM off, no CXL; cacheable DRAM versus UC protected CXL, descriptive diagnostic only"
+  }
+}

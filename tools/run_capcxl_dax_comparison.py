@@ -31,9 +31,12 @@ def main():
     p.add_argument('--pilot',action='store_true')
     p.add_argument('--smoke',action='store_true')
     p.add_argument('--application-ablation',action='store_true',help='Paired application checks on/off on protected S21; never an unprotected DAX comparison')
+    p.add_argument('--tigon-shadow-scan',action='store_true',help='Protected Tigon 0/50/100 percent shared DRAM shadow scan')
     p.add_argument('--reps',type=int,default=7)
     a=p.parse_args();r=a.suite.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     require(not a.application_ablation or (a.mode=='protected' and a.pilot),'Application ablation requires protected --pilot')
+    require(not a.tigon_shadow_scan or (a.mode=='protected' and a.pilot and not a.application_ablation and not a.smoke),
+            'Tigon shadow scan requires non-smoke protected --pilot')
     protected=a.mode=='protected';require(not a.pilot or protected,'Pilot is protected-only')
     require(1<=a.reps<=31,'repetitions');require(a.pilot or a.lab_controller,'Exact lab controller required')
     require(not os.environ.get('LD_PRELOAD'),'Unexpected preload instrumentation')
@@ -91,6 +94,7 @@ def main():
         binary_manifest_sha256=sha(r/'binary-sha256.json'),runner_sha256=sha(__file__),
         controller_sha256=sha(a.lab_controller) if a.lab_controller else None,
         application_ablation=a.application_ablation,
+        tigon_shadow_scan=a.tigon_shadow_scan,
         application_ablation_scope='PGAS runtime check toggle; arVM DSec versus Store including registry/pin synchronization; Tigon unchanged negative control',
         cache_type='UC' if protected else 'WB',application_checks='paired_runtime_toggle' if a.application_ablation else ('enabled' if protected else 'compiled_out_PGAS'),
         app_native_locks_retained=True,DSec_retained_in_both_arms=not a.application_ablation,
@@ -111,8 +115,12 @@ def main():
         add('arvm',None,['--kind',kind,'--capacity',4096 if a.smoke else 65536,'--steps',20 if a.smoke else 100],kind)
     plan=[];rng=random.Random(9917)
     for rep in range(1 if a.smoke else a.reps):
-        order=list(configs);rng.shuffle(order)
+        order=[c for c in configs if not a.tigon_shadow_scan or c['family']=='tigon'];rng.shuffle(order)
         for c in order:
+            if a.tigon_shadow_scan:
+                arms=[0,50,100];rng.shuffle(arms)
+                plan.extend(dict(rep=rep,app_check=1,shadow_pct=pct,**c) for pct in arms)
+                continue
             arms=[0,1] if a.application_ablation else [int(protected)]
             rng.shuffle(arms)
             plan.extend(dict(rep=rep,app_check=arm,**c) for arm in arms)
@@ -120,6 +128,7 @@ def main():
     try:
         for index,job in enumerate(plan):
             before=state();family=job['family'];binary=job['binary'];label=f'{index:04}-{family}-{job["label"]}-r{job["rep"]}-checks{job["app_check"]}'
+            if a.tigon_shadow_scan:label+=f'-shadow{job["shadow_pct"]}'
             directory='bin' if protected else 'raw-bin'
             argv=[str(r/directory/binary)] if binary else ['python3',str(r/'sources/damer/workloads/agent_sharing/lam_bench.py')]
             argv=['numactl','--membind=0',*argv,*job['args']]
@@ -127,7 +136,8 @@ def main():
             env=dict(os.environ,CAPCXL_BENCH_BACKEND='cxl' if protected else 'dax',CAPCXL_BENCH_LAM='on' if protected else 'off',
                 CAPCXL_APP_CHECK=str(job['app_check']),CAPCXL_DAX_DEVICE='/dev/dax0.0',CAPCXL_BENCH_CPU0='8',CAPCXL_BENCH_CPU1='10',
                 CAPCXL_MALLOC_LOCK_FD=str(lock.fileno()),CAPCXL_BENCH_LIBRARY=str(r/directory/'liblam_arena.so'),LD_LIBRARY_PATH=str(r/directory),
-                CAPCXL_WORKLOAD_OPT='baseline',CAPCXL_GRAPH_MODE='baseline',OMP_NUM_THREADS='1')
+                CAPCXL_WORKLOAD_OPT='baseline',CAPCXL_GRAPH_MODE='baseline',
+                CAPCXL_TIGON_SHADOW_PCT=str(job.get('shadow_pct',0)),OMP_NUM_THREADS='1')
             save('active-job.json',dict(index=index,job=job,argv=argv))
             with (out/(label+'.log')).open('w') as log:
                 result=subprocess.run(argv,env=env,pass_fds=(lock.fileno(),),stdout=log,stderr=subprocess.STDOUT,timeout=240)
@@ -138,6 +148,9 @@ def main():
             require(not row['file_fixture'] and row['cache_type']==('UC' if protected else 'WB'),'Synthetic or wrong-cache sample')
             require(row['owner_pid']!=row['recipient_pid'] and row['different_va'] and row['pregrant_denied']==protected and row['revoked_fault']==protected,'Sharing/revocation coverage')
             require(row['wall_ns']>0 and row['operations']==sum(w['operations'] for w in row['workers']),'Invalid timing/operation count')
+            if a.tigon_shadow_scan:
+                require(row['config']['shadow_pct']==job['shadow_pct'] and
+                        row['config']['shadow_bytes']<=2**20 and row['used_bytes']>0,'Wrong shadow arm or capacity')
             after=state()
             if not protected:require(after['object_counters']==before['object_counters'],'Baseline consulted object directory')
             require(aer()==aer0,'AER counters changed')
@@ -149,9 +162,12 @@ def main():
             save('results.json',results);previous_log=current;previous_hash=current_hash
             print('HARDWARE_PASS',index+1,len(plan),label,round(row['wall_ns']/1e6,3),'ms',flush=True)
         save('result.json',dict(passed=True,native_cxl_hardware=True,boot_id=boot,mode=a.mode,pilot=a.pilot,smoke=a.smoke,
-            application_ablation=a.application_ablation,hardware_protection_retained=protected,
+            application_ablation=a.application_ablation,tigon_shadow_scan=a.tigon_shadow_scan,
+            hardware_protection_retained=protected,
             jobs=len(results),repetitions=1 if a.smoke else a.reps,full_comparison_complete=False,
-            note=('Application/DSec ablation only; Tigon unchanged control; hardware remains protected. Not unprotected DAX.' if a.application_ablation else 'A single arm is not an overhead measurement; pair with the matching accepted arm.')))
+            note=('Shared-DRAM Tigon shadow scan: compare 0/50/100% within this accepted S21 arm; CXL originals remain protected, DRAM hits bypass endpoint requests.' if a.tigon_shadow_scan else
+                  'Application/DSec ablation only; Tigon unchanged control; hardware remains protected. Not unprotected DAX.' if a.application_ablation else
+                  'A single arm is not an overhead measurement; pair with the matching accepted arm.')))
     except BaseException as e:
         save('failure.json',dict(passed=False,error=str(e),boot_id=boot,completed_jobs=len(results)));raise
 

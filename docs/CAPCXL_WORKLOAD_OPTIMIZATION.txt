@@ -134,3 +134,15 @@ Suggested next experiments
 
 These suggestions are derived from the scoped implementation and matched
 experiments, not claims of deployed multi-host behavior or full-service gains.
+
+2026-11-03 S21 Tigon shared DRAM row shadow
+------------------------------------------
+A separate same-image 84-job scan keeps all YCSB rows in CXL, writes through
+under TwoPL, and copies selected reads from shared DRAM. With half the keys
+shadowed, it improves four read mixes by 1.283-1.781x over the new matched
+0%-shadow control at an extra 258,560 DRAM bytes (44.8% of used CXL bytes).
+Full shadow reaches 1.804-8.332x but uses 89.5% extra DRAM relative to
+used CXL bytes. The matched DRAM control is still 54.5-113.3x faster than
+the half-shadow arm. This is a trusted-kernel two-process optimization;
+cache hits bypass endpoint requests, and hostile-OS revocation is not solved.
+See results/tigon-shadow-20261103/README.txt and papereval/tigon-shadow-20261103.
