@@ -167,11 +167,23 @@ all paired samples and exploratory intervals appear in the companion
 \end{figure*}
 
 \subsection{RQ4: Application Checks and Memory Placement}
-The primary matrix plus changing-PUT supplement contains 612 accepted
-jobs and 2,744 samples. Figure~\ref{fig:applications} includes every
-configuration, with ranges in Table~\ref{tab:app-ranges}. We retain
-negative estimates; cache effects, scheduling, code layout and variable
-frequency are not isolated, so they do not establish a capability speedup.
+\paragraph{Deployed S21 ablation}
+On S21, 322 native jobs form 161 randomized adjacent check-on/off pairs
+(23 configurations, seven repeats) under the same boot, LAM-enabled UC
+windows and active SAT/CEU. Configuration-median time differences are
+$[-5.73,+2.90]$\% for libpgas, $[-4.87,+1.96]$\% for Memcached PGAS,
+and $[-7.29,+1.35]$\% for GAPBS. The off arm retains check calls, counters
+and metadata allocation. arVM DSec/Store, including registry and pin
+synchronization, spans $[-2.91,+0.52]$\%; unchanged Tigon controls span
+$[-0.76,+0.75]$\%. Payload and grant/withdrawal oracles pass, with no new
+PCIe errors. Negative estimates are descriptive. The 4\,KiB PGAS GET/PUT
+medians remain about 37/43\,s with checks off. These data do not measure
+full protection cost against unprotected DAX; raw logs and pair ranges
+are in the artifact.
+
+The separate historical matrix and PUT supplement contain 612 jobs
+and 2,744 samples (Fig.~\ref{fig:applications}, Table~\ref{tab:app-ranges}).
+Negative estimates remain descriptive because frequency and scheduling vary.
 
 \begin{table}[t]
 \centering
@@ -184,27 +196,20 @@ confidence intervals or pooled averages. Tier ratios use checks on.}
 \end{table}
 
 \paragraph{Historical workload scope}
-The matrix contains 10 libpgas, 24 GAPBS, 12 in-process Memcached GET/SET,
-36 arVM Store/DSec/SpinLock and 16 TwoPLPasha YCSB configurations.
-Tigon uses NoOP coherence and inverse commit rate after two warmup seconds
-of seven; arVM sums worker API latency. These differ from the native
-two-process paths. All 101 cohort/configuration records and their placement
-contracts remain in the artifact; neither suite measures network Memcached
-or physical multi-host execution.
+The historical matrix covers libpgas, GAPBS, in-process Memcached,
+arVM and TwoPLPasha. Tigon uses NoOP coherence and inverse commit rate;
+arVM sums worker API latency. Their timing differs from the native
+paired suite. All 101 configuration records remain in the artifact.
+Neither suite measures network Memcached or multi-host execution.
 
 \paragraph{Costs follow the check being performed}
-Four-agent/64\,KiB mixed arVM costs +18.35\%
-$[7.25,24.20]$, and four-worker/65,536-key/95\%-read Tigon costs
-+53.17\% $[47.01,55.45]$. arVM checks the full DSec access lifecycle;
-Tigon adds synchronized object-map lookup and capability dereference,
-even on local-cache hits. These policies do more work than local handle
-lookup or a checked adjacency borrow. Hardware caching and application
-caching remain enabled; a DAX allocation does not imply every logical
-access reaches the FPGA.
+Historical mixed arVM costs +18.35\% $[7.25,24.20]$ and Tigon
++53.17\% $[47.01,55.45]$ in their cited configurations. arVM checks the
+DSec lifecycle; Tigon adds synchronized object lookup and dereference.
+These exceed local handle checks, while host caching can filter FPGA traffic.
 
-A separate Linux 7.0 changing-PUT supplement adds 84 samples at
-64\,B/4\,KiB/32\,KiB, not the other 95 configurations. All 404 historical
-overhead/tier estimates are independently recomputed.
+The Linux 7.0 changing-PUT supplement adds 84 samples at
+64\,B/4\,KiB/32\,KiB. All 404 historical estimates are recomputed.
 
 \subsection{RQ5: Software Optimizations}
 \paragraph{Amortizing application checks}
