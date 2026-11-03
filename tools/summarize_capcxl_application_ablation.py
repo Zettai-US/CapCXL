@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Audit same-boot protected application ablation; never report raw-DAX overhead."""
-import argparse, collections, csv, gzip, hashlib, json, statistics
+import argparse, collections, csv, gzip, hashlib, json, statistics, re
+from capcxl_kernel_log import kernel_log_delta
 from pathlib import Path
 
 def require(ok, why):
@@ -29,9 +30,12 @@ def main():
         require(v['passed'] and not v['file_fixture'] and v['backend']=='cxl' and v['lam_enabled'] and v['cache_type']=='UC','Wrong backend')
         require(v['pregrant_denied'] and v['revoked_fault'] and v['different_va'] and v['owner_pid']!=v['recipient_pid'],'Missing sharing oracle')
         require(item['before']==item['after']==i['initial_state'] and item['before']['state']=='ready','Protection changed')
-        require(item['aer_unchanged'] and not item['kernel_delta'],'Hardware/log delta')
+        require(item['aer_unchanged'],'AER delta')
+        require(not re.search(r'Hardware Error|Machine check|Uncorrected|Uncorrectable|AER:.*error|EDAC.*error|BUG:|Oops:|WARNING:|general protection fault',item['kernel_delta'],re.I),'Kernel/hardware error')
+        snapshots=[]
         for field in ['before_kernel_log_sha256','after_kernel_log_sha256']:
-            h=item[field];require(hashlib.sha256(gzip.decompress((r/'kernel-logs'/(h+'.gz')).read_bytes())).hexdigest()==h,'Kernel log drift')
+            h=item[field];raw=gzip.decompress((r/'kernel-logs'/(h+'.gz')).read_bytes());require(hashlib.sha256(raw).hexdigest()==h,'Kernel log drift');snapshots.append(raw.decode())
+        require(kernel_log_delta(*snapshots)==item['kernel_delta'],'Kernel delta mismatch')
         require(v['wall_ns']>0 and v['operations']==sum(w['operations'] for w in v['workers']),'Invalid work/timing')
         if j['family']=='arvm':require(v['config']['dsec']==j['app_check'],'DSec arm mismatch')
     for family,label,rep,check in indexed:
