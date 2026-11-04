@@ -6,8 +6,9 @@ SAT/CEU remains active. UC-CXL versus cached-DRAM changes memory behavior,
 so its ratio cannot identify the remaining bottleneck.
 
 \paragraph{Optimization should follow the observed hot path}
-Compaction saves capacity with negligible traversal benefit; index caching
-removes repeated UC reads. Copy and staging regressions motivate three
+Existing PGAS and storage interfaces need access paths tuned to UC CXL:
+compaction saves capacity with negligible traversal benefit, while index
+caching removes repeated UC reads. Copy and staging regressions motivate three
 recommendations: select copy kernels by direction and size under the
 deployed mapping; invalidate immutable directories with object lifetime;
 and confine mutable snapshots to an existing lock or validated epoch.
