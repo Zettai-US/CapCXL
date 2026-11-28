@@ -1,0 +1,38 @@
+#========================================================================================== 
+# Symbol logging is performed at the PIPE interface.  If the pipe interface is configured 
+# as multiple bytes, all bytes transferred at a timestep are logged at the same timestep.
+# For operation in spipe mode when pipe_clk is a per-lane input, there may be small amounts of skew between lanes.
+# In this case the symbol time shown is for the lane that is last in time to be logged.
+# 
+# Symbol logging uses the following special encodings for all link data rates: 
+#    z   - Electrical idle 
+#    ?   - Invalid or unknown value 
+#    .   - No information available to log.  This may occur at startup, at changes to link speed or 
+#          link width, or if the Rx and Tx sides are operating at offset timesteps at either 2.5 or 5 Gt/s. 
+#    q   - Error injection pending: appended on each symbol that will have disparity inverted. Only applies on TX lanes. 
+#    j   - Error injection pending: appended on each symbol that will have a random bit flipped. Only applies on TX lanes.
+#    v   - Error injection pending: appended on each symbol that will have an invalid encoding. Only applies on TX lanes.
+# 
+# For link operation at 8 Gt/s, the symbols after sync headers are prepended with these encodings of the sync headers: 
+#    @   - 2'b'00 (reserved) 
+#    *   - 2'b'01 (OS block) 
+#    =   - 2'b'10 (Data block) 
+#    $   - 2'b'11 (reserved) 
+# 
+# Other special character encodings for link operation at 8 Gt/s: 
+#    ::  - Data skip cycle (no valid data) 
+#    +   - Start of  TLP Token for non-flit mode. Prepended on 1st symbol of token. Replaces = symbol at start of block. Only noted on TX lanes.  Start of flit for PCIE flit mode.  Protocol ID for flexbus mode.
+#    ^   - Start of DLLP Token. Prepended on 1st symbol of token. Replaces = symbol at start of block. Only noted on TX lanes.
+#    }   - End of packet. Appended on last symbol of a tlp or dllp. Only noted on TX lanes.
+#    Q   - Error injection pending on last symbol of a tlp or dllp: appended if last symbol will have disparity inverted. Only applies on TX lanes. 
+#    J   - Error injection pending on last symbol of a tlp or dllp: appended if last symbol will have a random bit flipped. Only applies on TX lanes.
+#    V   - Error injection pending on last symbol of a tlp or dllp: appended if last symbol will have an invalid encoding. Only applies on TX lanes.
+#==========================================================================================
+
+TIME           INSTANCE                       R00  |  T00  -> LTSSM State
+---------------------------------------------------|-----------------------
+
+spd_1                          --  Detected change in link width from 1 to 8.
+
+TIME           INSTANCE                       R00  R01  R02  R03  R04  R05  R06  R07  |  T00  T01  T02  T03  T04  T05  T06  T07  -> LTSSM State
+--------------------------------------------------------------------------------------|----------------------------------------------------------
