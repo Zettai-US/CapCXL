@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Activate the isolated CapCXL stack on 6787p's Ubuntu 7.0.0-38 kernel.
+"""Activate an isolated CapCXL stack on a supported 6787p kernel.
 
 Never reboots, flashes, installs system modules, or onlines System RAM.
 Fresh activation requires exclusive device ownership and overwrites 128 bytes.
@@ -64,13 +64,16 @@ def main():
     p.add_argument('--image-evidence', type=Path, required=True)
     p.add_argument('--profile',type=Path,help='Reviewed image/capacity pins; default is the accepted 4 GiB image')
     p.add_argument('--control-only', action='store_true')
+    p.add_argument('--kernel', choices=(KERNEL, '6.18.0-rc5-capcxl-lam-20261017'),
+                   default=KERNEL, help='Exact release; all module identities must match')
     a = p.parse_args()
+    kernel = a.kernel
     profile = load_profile(a.profile)
     IMAGE, RBF_SHA256 = profile["image"], profile["rbf_sha256"]
     HPA, SIZE = profile["hpa"], profile["capacity_bytes"]
     PAYLOAD = profile.get('payload_bytes', SIZE)
     object_directory = profile.get('abi', 2) == 3
-    require(os.geteuid() == 0 and os.uname().release == KERNEL, 'Matching root/kernel required')
+    require(os.geteuid() == 0 and os.uname().release == kernel, 'Matching root/kernel required')
     boot = read('/proc/sys/kernel/random/boot_id')
     image = json.loads(a.image_evidence.read_text())
     require(image['boot_id'] == boot and image['card_serial'] == '9100125'
@@ -119,13 +122,13 @@ def main():
     modules['capcxl_memory'] = driver/'capcxl_memory.ko'
     versions = {}
     for m, f in modules.items():
-        require(run('vermagic-'+m, ['modinfo','-F','vermagic',f]).split()[0] == KERNEL,
+        require(run('vermagic-'+m, ['modinfo','-F','vermagic',f]).split()[0] == kernel,
                 'Module kernel mismatch: '+m)
         versions[m] = run('srcversion-'+m, ['modinfo','-F','srcversion',f]).strip()
         require(versions[m], 'Missing module source identity')
     save('modules.json', {m:dict(path=str(f), srcversion=versions[m],
          sha256=hashlib.sha256(f.read_bytes()).hexdigest()) for m,f in modules.items()})
-    save('boot', dict(boot_id=boot, kernel=KERNEL, cmdline=read('/proc/cmdline'), image=image))
+    save('boot', dict(boot_id=boot, kernel=kernel, cmdline=read('/proc/cmdline'), image=image))
 
     def loaded(m):
         return Path('/sys/module',m).exists()
@@ -198,6 +201,11 @@ def main():
     require((pf0/'driver').resolve().name == 'capcxl_memory', 'Control probe did not bind')
     require(read('/sys/module/cxl_acpi/parameters/capcxl_rch_uid') == '2'
             and read('/sys/module/cxl_acpi/parameters/capcxl_vh_uid') == '3', 'Topology alias differs')
+    if kernel.startswith('6.18.'):
+        for name, value in (('rch_hpa_size', '0'), ('rch_force_ram_hpa_base', '0'),
+                            ('rch_parent_uid', '-1')):
+            require(read('/sys/module/cxl_acpi/parameters/'+name) == value,
+                    'Legacy diagnostic topology override is active: '+name)
     status = json.loads(run('control-status',[driver/'capcxl-memory-ctl',BDF,'status',out/'control-mmio.jsonl']))
     save('control-ceu.json', ceu())
     require(status['hpa'] == HPA and status['size'] == SIZE
@@ -300,7 +308,7 @@ def main():
         text = run('test-128',[driver/'capcxl-memory-test',dev,128,1,4,out/'test-128-journal.jsonl'])
         require('MEMORY_TEST_PASS' in text, 'First cachelines failed')
         audit()
-        save('state.json',dict(state='FIRST_CACHELINES_PASS',boot_id=boot,kernel=KERNEL,
+        save('state.json',dict(state='FIRST_CACHELINES_PASS',boot_id=boot,kernel=kernel,
                               hpa=HPA,bytes=PAYLOAD,raw_bytes=SIZE,ceu=ceu(),image=image))
     print('CAPCXL_KERNEL7_FIRST_CACHELINES_PASS',flush=True)
 
